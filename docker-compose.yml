@@ -7,7 +7,8 @@ services:
       POSTGRES_USER: thayquyt
       POSTGRES_PASSWORD: thayquyt_local
       POSTGRES_DB: thayquyt
-    ports: ["127.0.0.1:5432:5432"]
+    # Cổng 5433 để không đụng PostgreSQL cài sẵn trên máy.
+    ports: ["127.0.0.1:5433:5432"]
     volumes: ["postgres:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U thayquyt"]
