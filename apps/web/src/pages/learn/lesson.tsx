@@ -1,7 +1,8 @@
 import type { LearningCourse, LearningLesson } from "@thayquyt/contracts";
-import { Button, LessonPath } from "@thayquyt/ui";
+import { Button, HealthBar, LessonPath } from "@thayquyt/ui";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { Band } from "../../band.tsx";
 import { duration, LESSON_TYPES } from "../../lib/course-labels.ts";
 import { learning, lessonUrl, toPath } from "../../lib/learning.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -15,9 +16,15 @@ export function LearnPage() {
   const load = useCallback(() => learning.course(courseId), [courseId]);
   const { state, retry } = useLoad(load);
   return (
-    <LoadView state={state} retry={retry} what="khoá học">
+    <LoadView page state={state} retry={retry} what="khoá học">
       {(course) =>
-        course ? <Player key={course.courseId} initial={course} /> : <NotHere what="khoá" />
+        course ? (
+          <Player key={course.courseId} initial={course} />
+        ) : (
+          <Band>
+            <NotHere what="khoá" />
+          </Band>
+        )
       }
     </LoadView>
   );
@@ -39,24 +46,49 @@ function Player({ initial }: { initial: LearningCourse }) {
   const { lessonId = "" } = useParams();
   const [course, setCourse] = useState(initial);
   const load = useCallback(() => learning.lesson(lessonId), [lessonId]);
+  const all = course.modules.flatMap((m) => m.lessons);
+  const lesson = all.find((l) => l.id === lessonId);
+  const done = all.filter((l) => l.status === "completed").length;
   return (
-    <div
-      data-khoi={course.educationLevel.code}
-      className="grid gap-x-12 py-8 text-(length:--co-chu) lg:grid-cols-[17rem_minmax(0,1fr)]"
-    >
-      <aside className="mb-6 lg:mb-0">
-        <p className="mb-2 font-semibold wrap-anywhere">
-          <Link to={`/khoa-hoc/${course.slug}`}>{course.title}</Link>
-        </p>
-        <details className="border-y border-ke lg:hidden">
-          <summary className="cursor-pointer py-3 font-semibold text-troi">Mục lục</summary>
-          <Contents course={course} current={lessonId} />
-        </details>
-        <div className="hidden lg:block">
-          <Contents course={course} current={lessonId} />
+    <div data-khoi={course.educationLevel.code} className="text-(length:--co-chu)">
+      <Band className="pt-3 pb-7">
+        <div className="flex flex-wrap items-center justify-between gap-x-8">
+          <Link
+            to={`/khoa-hoc/${course.slug}`}
+            className="inline-flex min-h-11 items-center wrap-anywhere"
+          >
+            {course.title}
+          </Link>
+          <div className="flex items-center gap-3">
+            <p className="text-muc-nhat">
+              Xong {done} trên {all.length} bài
+            </p>
+            <div className="w-32 sm:w-48">
+              <HealthBar done={done} total={all.length} />
+            </div>
+          </div>
         </div>
-      </aside>
-      <LessonLoader key={lessonId} load={load} course={course} onProgress={setCourse} />
+        {lesson && (
+          <>
+            <h1 className="mt-2 text-4xl wrap-anywhere">{lesson.title}</h1>
+            <p className="mt-2 text-muc-nhat">
+              {LESSON_TYPES[lesson.type]}, khoảng {duration(lesson.durationMinutes)}
+            </p>
+          </>
+        )}
+      </Band>
+      <div className="grid gap-x-12 pt-8 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <aside className="mb-6 lg:mb-0">
+          <details className="border-y-3 border-ke lg:hidden">
+            <summary className="cursor-pointer py-3">Mục lục</summary>
+            <Contents course={course} current={lessonId} />
+          </details>
+          <div className="hidden lg:block">
+            <Contents course={course} current={lessonId} />
+          </div>
+        </aside>
+        <LessonLoader key={lessonId} load={load} course={course} onProgress={setCourse} />
+      </div>
     </div>
   );
 }
@@ -75,12 +107,10 @@ function Contents({ course, current }: { course: LearningCourse; current: string
                 <Link
                   to={lessonUrl(course.courseId, lesson.id)}
                   aria-current={lesson.id === current ? "page" : undefined}
-                  className="flex min-h-11 items-center justify-between gap-3 px-2 text-muc no-underline hover:underline aria-[current]:bg-nen aria-[current]:font-semibold"
+                  className="flex min-h-11 items-center justify-between gap-3 px-2 text-muc no-underline hover:underline aria-[current]:bg-muc aria-[current]:text-giay"
                 >
                   <span className="wrap-anywhere">{lesson.title}</span>
-                  {lesson.status === "completed" && (
-                    <span className="shrink-0 text-sm font-semibold text-la">xong</span>
-                  )}
+                  {lesson.status === "completed" && <span className="shrink-0 text-sm">xong</span>}
                 </Link>
               </li>
             ))}
@@ -138,13 +168,9 @@ function Lesson({ lesson, course, onProgress }: LessonProps & { lesson: Learning
   return (
     <article className="min-w-0">
       <title>{`${lesson.title} - ${course.title}`}</title>
-      <h1 className="text-4xl wrap-anywhere">{lesson.title}</h1>
-      <p className="mt-2 mb-8 text-muc-nhat">
-        {LESSON_TYPES[lesson.type]}, khoảng {duration(lesson.durationMinutes)}
-      </p>
       <LessonBlocks blocks={lesson.content.blocks} />
 
-      <div className="mt-10 max-w-[68ch] border-t border-ke pt-6">
+      <div className="mt-10 max-w-[68ch] border-t-3 border-ke pt-6">
         {status !== "completed" ? (
           <Button disabled={busy} onClick={() => void finish()}>
             {busy ? "Đang lưu" : following ? "Học xong, sang bài tiếp" : "Học xong bài này"}
@@ -179,7 +205,7 @@ function EndOfCourse({ course }: { course: LearningCourse }) {
       <h2 className="text-2xl">
         {left === 0 ? `Xong cả ${all.length} bài` : `Còn ${left} bài em chưa xong`}
       </h2>
-      <div className="my-5">
+      <div className="tq-khung my-5">
         <LessonPath
           label="Các bài của khoá"
           groups={toPath(courseId, nextLessonId, all)}

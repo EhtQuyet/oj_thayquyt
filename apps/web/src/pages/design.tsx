@@ -23,7 +23,7 @@ const GROUPS = [
   [lesson("Kiểm tra cuối chương", "locked")],
 ];
 
-/** Trang nội bộ, chỉ có khi chạy dev: xem thành phần ở cả bốn mức nghịch. */
+/** Trang nội bộ, chỉ có khi chạy dev: xem thành phần ở cả bốn mức nghịch. soi-bo-qua: h1 */
 export function DesignPage() {
   const [level, setLevel] = useState<string>("thcs");
   return (
@@ -66,9 +66,7 @@ export function DesignPage() {
       </div>
 
       <h2 className="mt-10 mb-4 text-xl">Lời phê</h2>
-      <p className="font-phe text-xl text-but-do">
-        Ý tưởng đúng rồi, em xem lại điều kiện dừng nhé.
-      </p>
+      <p className="text-xl text-but-do">Ý tưởng đúng rồi, em xem lại điều kiện dừng nhé.</p>
     </div>
   );
 }

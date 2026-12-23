@@ -17,12 +17,12 @@ Trả lời bốn câu, viết ngắn trong phần trả lời cho người dùn
 
 ## Học sinh
 
-**Tổng quan.** Trên cùng là bài đang học dở với dãy ô lò cò và nút "Học tiếp", chiếm khoảng hai phần ba chiều rộng. Bên cạnh là việc cần nộp, xếp theo hạn. Lịch học và kỳ thi bên dưới dạng danh sách. Thành tích nằm cuối. Không mở đầu bằng hàng ô số liệu: các em đến để học tiếp, không phải để xem báo cáo. *Nghịch: ô lò cò.*
+**Tổng quan.** Trên cùng là bài đang học dở với bản đồ và nút "Học tiếp", chiếm khoảng hai phần ba chiều rộng. Bên cạnh là việc cần nộp, xếp theo hạn. Lịch học và kỳ thi bên dưới dạng danh sách. Thành tích nằm cuối. Không mở đầu bằng hàng ô số liệu: các em đến để học tiếp, không phải để xem báo cáo. *Nghịch: bản đồ.*
 
 **Bài học.** Cột đọc 65-72 ký tự, mục lục bên trái thu gọn được, thành ngăn kéo ở màn hẹp. Video, quiz, bài code nằm trong mạch đọc. Cuối bài một nút duy nhất dẫn sang việc kế tiếp. Video không tự phát; video bị gỡ thì vẫn đọc được phần chữ. *Nghịch: gần như không, trừ minh hoạ trong nội dung.*
 
 **Khu viết code.** Đây là màn quan trọng nhất.
-- Từ 1024px: đề trái, code phải, kéo được vách ngăn, kết quả ở dưới phần code. Tại 1366×768 phải thấy ít nhất 18 dòng code. Header thu còn một hàng.
+- Từ 1024px: đề trái, code phải, kéo được vách ngăn, kết quả ở dưới phần code. Tại 1366×768 phải thấy ít nhất 18 dòng code. Header thu còn một hàng. Đã dựng ở `apps/web/src/pages/practice/problem.tsx`, dùng lại `StatementView`, `CodeArea`, `DifficultyMark`.
 - Dưới 1024px: ba tab Đề bài / Code / Kết quả. Nộp xong tự chuyển sang Kết quả.
 - "Chạy thử" là nút phụ, "Nộp bài" là nút chính, đặt xa nhau vừa đủ để không bấm nhầm.
 - Ví dụ vào/ra có nút sao chép. Giới hạn thời gian và bộ nhớ luôn thấy.
@@ -32,7 +32,7 @@ Trả lời bốn câu, viết ngắn trong phần trả lời cho người dùn
 
 **Danh sách bài luyện.** Bảng kẻ dòng: trạng thái, tên bài, chủ đề, độ khó, tỉ lệ đúng. Lọc theo chủ đề và độ khó nằm trên URL để giáo viên gửi link được. Màn hẹp: tên bài ở tầng một, thông tin phụ ở tầng hai.
 
-**Scratch (tiểu học).** `data-khoi="tieu-hoc"`. Mỗi bước một màn: hình lớn, một câu, một nút. Thanh bước là ô lò cò. Màn nộp cho chọn hai ô lớn "Dán link dự án" và "Chọn tệp .sb3", có hình chỉ cách lấy link. Tiêu chí chấm viết thành câu các em hiểu: "Nhân vật di chuyển được bằng phím mũi tên". *Nghịch: nhiều nhất.*
+**Scratch (tiểu học).** `data-khoi="tieu-hoc"`. Mỗi bước một màn: hình lớn, một câu, một nút. Thanh bước là bản đồ. Màn nộp cho chọn hai ô lớn "Dán link dự án" và "Chọn tệp .sb3", có hình chỉ cách lấy link. Tiêu chí chấm viết thành câu các em hiểu: "Nhân vật di chuyển được bằng phím mũi tên". *Nghịch: nhiều nhất.*
 
 **Quiz.** Một câu mỗi màn với tiểu học, danh sách câu với cấp trên. Cả dòng đáp án đều bấm được. Giải thích hiện ngay dưới câu, không phải hộp thoại.
 
@@ -44,17 +44,23 @@ Trả lời bốn câu, viết ngắn trong phần trả lời cho người dùn
 
 **Trang chủ.** Mở đầu bằng thứ thật của sản phẩm: một đoạn code ngắn chạy được, hoặc bài nộp đang được chấm và con bọ ló ra. Không dùng ảnh học sinh cười trước laptop. Ngay sau đó là ba lối vào theo cấp học, kích thước và nội dung khác nhau thật (dự án Scratch, một đề C++, một câu ôn thi). Phụ huynh cần thấy: học gì, miễn phí thế nào, dữ liệu của con được giữ ra sao. Không có số học viên hay lời nhận xét nếu chưa có thật.
 
-**Danh mục khoá.** Bìa vở xếp như trên giá, lọc theo cấp học trước tiên.
+**Danh mục khoá.** Sách xếp như trên giá, lọc theo cấp học trước tiên.
 
 **Đăng ký.** Một cột, ít trường nhất có thể. Mỗi thông tin nhạy cảm (nhóm tuổi) có một câu giải thích lý do hỏi. Luồng đồng ý của phụ huynh đang là TBD trong docs: chừa bước, hỏi Product Owner, không tự quyết.
 
 ## Giáo viên và admin
 
-`data-khoi="nghe"`. Mật độ cao, không minh hoạ, phím tắt, thao tác hàng loạt.
+Mật độ cao, không minh hoạ bọ, có phím tắt, thao tác hàng loạt. Vẫn cùng phong cách với trang học sinh, không phải bộ form xám.
+
+**Kệ khoá.** Sách kèm đèn trạng thái, lọc theo trạng thái. Tạo khoá thì bìa đổi theo lúc gõ.
+
+**Trang khoá.** Trên là phần mở đầu: bìa, chặng (soạn, duyệt, trên kệ), dãy đèn kiểm tra và nút xuất bản. Dưới là mục lục kéo thả và nhãn vở.
+
+**Soạn bài.** Ba cột: khay khối, chồng khối ghép, màn hình học sinh. Xem trước đổi ngay khi gõ; khối đang sửa được đánh dấu ở màn hình. Bỏ khối thì lấy lại được. Dưới 1024px khay nằm ở đáy, xem trước là một nút.
 
 **Trang lớp.** Mở đầu bằng "Cần chú ý": em nào trễ hạn, bài nào nhiều người sai. Sau đó là ma trận học sinh × bài tập, cột tên và hàng tiêu đề cố định, ô ghi điểm hoặc mã kết quả. Bấm ô mở bài nộp ở ngăn bên phải để không mất chỗ đang xem.
 
-**Chấm bài.** Bài nộp trái, rubric và lời phê phải, có nút sang em kế tiếp. Lời phê sẽ hiện với học sinh bằng chữ viết tay, nên cho xem trước.
+**Chấm bài.** Bài nộp trái, rubric và lời phê phải, có nút sang em kế tiếp. Lời phê hiện với học sinh kèm tên giáo viên, nên cho xem trước.
 
 **Admin.** Bảng, bộ lọc, nhật ký. Thao tác nguy hiểm hiện đúng tên đối tượng và hậu quả. Xoá nhiều phải gõ lại tên.
 

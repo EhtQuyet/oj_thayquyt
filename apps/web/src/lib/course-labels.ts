@@ -15,9 +15,9 @@ export const LESSON_TYPES: Record<LessonType, string> = {
   practice: "Thực hành",
 };
 export const STATUSES: Record<CourseStatus, string> = {
-  draft: "Bản nháp",
+  draft: "Đang soạn",
   review: "Chờ duyệt",
-  published: "Đã xuất bản",
+  published: "Đang trên kệ",
   archived: "Đã cất",
 };
 

@@ -1,6 +1,8 @@
 import type { CourseDetail } from "@thayquyt/contracts";
 import { useCallback } from "react";
 import { Link, useParams } from "react-router";
+import { Band } from "../../band.tsx";
+import { CourseCover } from "../../course-cover.tsx";
 import { api } from "../../lib/api.ts";
 import { DIFFICULTIES, duration, LANGUAGES, LESSON_TYPES } from "../../lib/course-labels.ts";
 import { learning, lessonUrl } from "../../lib/learning.ts";
@@ -15,7 +17,7 @@ export function CoursePage() {
   const { state, retry } = useLoad(load);
   const signedIn = useSession().status === "user";
   return (
-    <LoadView state={state} retry={retry} what="khoá học">
+    <LoadView page state={state} retry={retry} what="khoá học">
       {(course) =>
         // Đổi trạng thái đăng nhập thì hỏi lại tiến độ từ đầu, không giữ kết quả của khách.
         course ? <Course key={String(signedIn)} course={course} signedIn={signedIn} /> : <Missing />
@@ -26,13 +28,13 @@ export function CoursePage() {
 
 function Missing() {
   return (
-    <div className="py-10">
+    <Band className="py-10">
       <h1 className="text-4xl">Không có khoá học này</h1>
       <p className="mt-3">
         Có thể khoá đã được cất đi hoặc đường dẫn bị gõ sai.{" "}
         <Link to="/khoa-hoc">Xem các khoá đang mở</Link>
       </p>
-    </div>
+    </Band>
   );
 }
 
@@ -55,27 +57,35 @@ function Course({ course, signedIn }: { course: CourseDetail; signedIn: boolean 
   ].filter(([, value]) => value);
 
   return (
-    <article className="py-10" data-khoi={course.educationLevel.code}>
+    <article data-khoi={course.educationLevel.code}>
       <title>{`${course.title} - ThayQuyt`}</title>
-      <p>
-        <Link to="/khoa-hoc">Khoá học</Link>
-      </p>
-      <h1 className="mt-2 max-w-3xl text-4xl wrap-anywhere">{course.title}</h1>
-      <p className="mt-3 max-w-[68ch] text-lg">{course.summary}</p>
-
-      <div className="mt-6">
-        <Enroll course={course} learningState={state} retry={retry} />
-      </div>
-
-      <div className="mt-8 grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <dl className="h-fit border-t border-ke lg:order-last">
+      <Band className="pt-4 pb-10">
+        <Link to="/khoa-hoc" className="inline-flex min-h-11 items-center">
+          Kệ khoá học
+        </Link>
+        <div className="mt-2 grid items-start gap-x-10 md:grid-cols-[15rem_minmax(0,1fr)]">
+          <div aria-hidden="true" className="max-md:hidden">
+            <CourseCover title={course.title} language={course.language} />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-4xl wrap-anywhere">{course.title}</h1>
+            <p className="mt-3 max-w-[68ch] text-lg">{course.summary}</p>
+            <div className="mt-6">
+              <Enroll course={course} learningState={state} retry={retry} />
+            </div>
+          </div>
+        </div>
+        <dl className="tq-khung tq-o-nho mt-8">
           {facts.map(([name, value]) => (
-            <div key={name} className="flex justify-between gap-4 border-b border-ke py-2">
-              <dt className="text-muc-nhat">{name}</dt>
-              <dd className="text-right font-semibold wrap-anywhere">{value}</dd>
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
             </div>
           ))}
         </dl>
+      </Band>
+
+      <div className="pt-10">
         <div className="max-w-[68ch]">
           <h2 className="text-2xl">Học xong em làm được</h2>
           <ul className="mt-3 list-disc pl-5">
@@ -84,18 +94,18 @@ function Course({ course, signedIn }: { course: CourseDetail; signedIn: boolean 
             ))}
           </ul>
           <h2 className="mt-8 text-2xl">Giới thiệu</h2>
-          <p className="mt-3 whitespace-pre-line wrap-anywhere">{course.description}</p>
+          <p className="tq-doc mt-3 whitespace-pre-line wrap-anywhere">{course.description}</p>
           <h2 className="mt-8 text-2xl">Nội dung</h2>
           {course.modules.map((module, m) => (
             <section key={module.id} className="mt-6">
               <h3 className="text-xl wrap-anywhere">
                 Chương {m + 1}. {module.title}
               </h3>
-              <ol className="mt-2 border-t border-ke">
+              <ol className="mt-2 border-t-3 border-ke">
                 {module.lessons.map((lesson) => (
                   <li
                     key={lesson.id}
-                    className="flex justify-between gap-4 border-b border-ke py-2"
+                    className="flex justify-between gap-4 border-b-3 border-ke py-2"
                   >
                     <span className="wrap-anywhere">
                       {status.has(lesson.id) ? (
@@ -104,7 +114,7 @@ function Course({ course, signedIn }: { course: CourseDetail; signedIn: boolean 
                         lesson.title
                       )}
                       {status.get(lesson.id) === "completed" && (
-                        <span className="ml-2 text-sm font-semibold text-la">xong</span>
+                        <span className="ml-2 text-sm text-la">xong</span>
                       )}
                     </span>
                     <span className="shrink-0 text-sm text-muc-nhat">

@@ -41,7 +41,7 @@ export const learning = {
 export type LearningLessonRow = LearningCourse["modules"][number]["lessons"][number];
 export const lessonUrl = (courseId: string, lessonId: string) => `/hoc/${courseId}/${lessonId}`;
 
-/** Các ô lò cò của một khoá: viên sỏi nằm ở bài nên học tiếp. */
+/** Các ô bản đồ của một khoá: con trỏ đứng ở bài nên học tiếp. */
 export function toPath(
   courseId: string,
   nextLessonId: string | null,

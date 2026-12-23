@@ -738,22 +738,23 @@ Không tải video YouTube về storage.
 ## 5. Problem and Judge
 
 ### problems
-`id, slug UNIQUE, title, statement_md, input_format, output_format, constraints_md, difficulty, time_limit_ms, memory_limit_mb, allow_custom_run, status, created_by`
-`allow_custom_run`: bài có cho chạy thử hay không, mặc định bật.
+`id, slug UNIQUE, title, difficulty, languages, time_limit_ms, memory_limit_mb, allow_custom_run, statement_json, test_groups_json, status, review_note, published_version_id nullable, created_by, created_at, updated_at`
+- Bản đang soạn. Trạng thái và quyền chuyển trạng thái giống `courses`: draft, review, published, archived.
+- `languages`: mảng mã nội bộ (`cpp17`, `python3`). Mã Judge0 tương ứng nằm trong cấu hình của Judge Worker, không nằm trong database.
+- `statement_json`: `story`, `inputFormat`, `outputFormat`, `constraints` (văn bản thường, không có HTML) và `samples` (`input`, `output`, `note`), tối đa 5 ví dụ.
+- `test_groups_json`: các nhóm test ẩn, mỗi nhóm có `name`, `points`, `tests` (`input`, `output`). Để riêng cột để truy vấn công khai không đọc nhầm. Không bao giờ trả qua API công khai.
+- `allow_custom_run`: bài có cho chạy thử hay không, mặc định bật.
 
-### problem_languages
-`problem_id, language_code, judge0_language_id, is_enabled`
-Mapping language ID phải được quản trị cấu hình, không hardcode theo môi trường.
+Giới hạn: 20 nhóm, 50 test mỗi nhóm, 20000 ký tự mỗi ô, 300000 ký tự cho cả bộ test. Bộ test nằm trong PostgreSQL ở mức này; test lớn hơn cần object storage, cách lưu TBD.
 
-### test_groups
-`id, problem_id, name, points, visibility, sort_order`
+### problem_versions
+`id, problem_id, version, title, difficulty, languages, time_limit_ms, memory_limit_mb, allow_custom_run, statement_json, test_groups_json, search_text, published_by, created_at`
+Unique `(problem_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản. Học sinh chỉ đọc bản mà `problems.published_version_id` trỏ tới. Nhờ đó sửa bộ test không làm đổi kết quả của bài đã nộp.
 
-### test_cases
-`id, test_group_id, input_object_key, expected_output_object_key, checker_type, sort_order`
-Test data không public qua API. Có thể lưu object storage mã hóa.
+Checker so khớp riêng (nhiều đáp án đúng, sai số thực) chưa có, làm cùng phần chấm.
 
 ### submissions
-`id, problem_id, user_id, client_request_id, assignment_item_id nullable, exam_attempt_id nullable, exam_item_id nullable, language_code, source_code, status, verdict nullable, score, compile_output nullable, execution_time_ms, memory_kb, submitted_at, judged_at`
+`id, problem_id, problem_version_id, user_id, client_request_id, assignment_item_id nullable, exam_attempt_id nullable, exam_item_id nullable, language_code, source_code, status, verdict nullable, score, compile_output nullable, execution_time_ms, memory_kb, submitted_at, judged_at`
 - Unique `(user_id, client_request_id)` để chống nộp trùng.
 - Ngữ cảnh: tất cả null là luyện tập tự do; `assignment_item_id` là bài được giao; cặp `exam_attempt_id` + `exam_item_id` là kỳ thi. CHECK: chỉ một ngữ cảnh, và cặp kỳ thi phải cùng có hoặc cùng null.
 - `status` là tiến trình (queued, dispatched, running, final, system_error); `verdict` chỉ có giá trị khi đã có kết quả cuối.
@@ -763,8 +764,8 @@ Test data không public qua API. Có thể lưu object storage mã hóa.
 Cân nhắc lưu source code sang object storage khi quy mô lớn.
 
 ### submission_test_results
-`id, submission_id, test_case_id, judge0_token nullable, status, verdict nullable, execution_time_ms, memory_kb, judged_at`
-Unique `(submission_id, test_case_id)`. Mỗi test có một token Judge0 riêng; khi retry lỗi hạ tầng thì cập nhật token trên cùng dòng, lịch sử nằm ở `judge_events`. API không trả `test_case_id` hay chi tiết của test ẩn.
+`id, submission_id, group_index, test_index, judge0_token nullable, status, verdict nullable, execution_time_ms, memory_kb, judged_at`
+Unique `(submission_id, group_index, test_index)`, là vị trí của test trong `problem_versions.test_groups_json` mà bài nộp trỏ tới. Mỗi test có một token Judge0 riêng; khi retry lỗi hạ tầng thì cập nhật token trên cùng dòng, lịch sử nằm ở `judge_events`. API không trả vị trí hay chi tiết của test ẩn.
 
 ### Lượt chạy thử (không có bảng)
 Lượt chạy thử chỉ nằm trong Redis với TTL 15 phút, không lưu vào PostgreSQL. Mất Redis thì học sinh chạy lại, không ảnh hưởng dữ liệu học tập.
@@ -1028,7 +1029,7 @@ Mã nguồn Judge0 (kiểm tra ngày 23/12/2026) có 14 status, trong đó khôn
 
 ## 8. Language configuration
 
-Bảng `problem_languages` liên kết mã nội bộ với Judge0 language ID. Cần kiểm tra language list khi deploy và khóa version runtime đã kiểm thử.
+Mỗi bài lưu danh sách mã nội bộ được dùng. Mã nội bộ đổi sang Judge0 language ID trong cấu hình của Judge Worker, theo từng môi trường. Cần kiểm tra language list khi deploy và khóa version runtime đã kiểm thử.
 
 Ví dụ mã nội bộ:
 - `cpp17` hoặc `cpp20` (chọn chuẩn chính thức sau khi xác nhận).
@@ -1181,14 +1182,16 @@ Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nh�
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/problems` | Danh sách bài |
-| GET | `/problems/:slug` | Đề bài và sample public |
+| GET | `/problems` | Danh sách bài đang mở, lọc theo `difficulty`, `language`, `q`, `page` |
+| GET | `/problems/:slug` | Đề bài, ví dụ, giới hạn, tên và điểm từng nhóm test |
 | POST | `/problems/:problemId/runs` | Chạy thử với input tự nhập, nếu bài cho phép |
 | GET | `/runs/:runId` | Trạng thái/kết quả chạy thử của chính mình |
 | POST | `/problems/:problemId/submissions` | Nộp bài |
 | GET | `/submissions/:submissionId` | Trạng thái/kết quả |
 | GET | `/me/submissions` | Lịch sử nộp |
 | GET | `/problems/:problemId/statistics` | Thống kê được phép công khai |
+
+Hai endpoint đọc đề không cần đăng nhập. Bài nháp hoặc đã cất trả 404. Nội dung test ẩn không có trong phản hồi nào ngoài khu soạn. Các endpoint chạy thử, nộp bài và thống kê chưa làm.
 
 POST submission body:
 
@@ -1344,8 +1347,6 @@ Các nhóm endpoint:
 - `/admin/users`
 - `/admin/roles`
 - `/admin/curricula`
-- `/admin/problems`
-- `/admin/test-cases`
 - `/admin/exams`
 - `/admin/integrations`
 - `/admin/audit-logs`
@@ -1378,6 +1379,21 @@ Vai trò: `teacher`, `content_editor`, `admin`. Giáo viên chỉ thấy khoá m
 Người duyệt là `content_editor` hoặc `admin`. Sửa khoá đã xuất bản đưa nó về `draft`, bản học sinh đang thấy giữ nguyên tới lần xuất bản sau. Mỗi lần đổi trạng thái ghi một dòng audit.
 
 Lỗi riêng: `COURSE_NOT_READY` (422, `details` liệt kê chỗ thiếu), `COURSE_LOCKED`, `INVALID_TRANSITION`, `OUTLINE_STALE`, `MODULE_NOT_EMPTY`, `LIMIT_REACHED` (409).
+
+### Soạn bài tập
+
+Vai trò, cách ẩn bài của người khác, bảng `action` và audit giống soạn khoá học.
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/teacher/problems` | Danh sách bài, bài chờ duyệt đứng đầu |
+| POST | `/teacher/problems` | Tạo bài nháp: `title`, `difficulty` |
+| GET, PUT | `/teacher/problems/:id` | Xem, lưu cả bài gồm đề, ví dụ, bộ test và luật chấm |
+| POST | `/teacher/problems/:id/transition` | Đổi trạng thái: `action`, `note` (bắt buộc khi `reject`) |
+
+Bài còn thiếu vẫn lưu được. Gửi duyệt và xuất bản cần: đủ đề bài, dữ liệu vào, kết quả; ít nhất một ví dụ, một ngôn ngữ, một nhóm test; mọi nhóm có test, mọi test có đáp án; tổng điểm đúng 100.
+
+Lỗi riêng: `PROBLEM_NOT_READY` (422), `PROBLEM_LOCKED`, `INVALID_TRANSITION` (409). Request JSON tối đa 1 MB.
 
 Mọi endpoint cần policy authorization cụ thể, kiểm tra tenant/scope nếu bổ sung mô hình đa tổ chức.
 
@@ -1412,11 +1428,17 @@ Thiết kế thân thiện, hiện đại, dễ học; phù hợp học sinh ti�
 - Giáo viên: hiệu quả, bảng dữ liệu, bộ lọc và thao tác hàng loạt.
 - Admin: ưu tiên quản trị, audit và kiểm soát nội dung.
 
-### 1.1 Định hướng hình ảnh: "Vở ô ly và lũ bọ"
+### 1.1 Định hướng hình ảnh: "Pixel Quest"
 
-- **Quyển vở**: giấy trắng kẻ ô ly, mực xanh đen, bìa vở, bút đỏ cho lời phê của giáo viên.
-- **Lũ bọ**: mỗi verdict có một con bọ riêng. Giao diện trêu con bọ, không chê học sinh.
-- **Ô lò cò**: lộ trình bài học là dãy ô nhảy lò cò.
+Nguồn là `design.md` ở gốc dự án: game nhập vai 8-bit, nền kem, khung mực, một màu vàng cho hành động chính.
+
+- **Khung game**: mảng phẳng, góc vuông, khung dày khuyết góc, nút lún khi bấm.
+- **Lũ bọ**: mỗi verdict có một con bọ pixel riêng. Giao diện trêu con bọ, không chê học sinh.
+- **Bản đồ và thanh máu**: lộ trình bài học là dãy ô trên lưới, tiến độ là thanh máu.
+- **Màn CRT**: vùng tối cho code và máy chấm, có đèn trạng thái và ô nhớ chạy bằng dữ liệu thật.
+- **Khối ghép**: nội dung bài học là các khối cắm vào nhau như khối lệnh Scratch.
+
+Cả sản phẩm theo một phong cách: tinh nghịch, hiện đại, công nghệ tương lai. Khu giáo viên và admin không phải ngoại lệ, chỉ dày dữ liệu hơn. Mọi giao diện mới hoặc sửa đều phải soi lại trên trang thật (360px và 1366px) trước khi báo xong.
 
 Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm dần: tiểu học, THCS, THPT, giáo viên/admin. Trong phòng thi tắt hoàn toàn. Quy tắc chi tiết, token và hình minh hoạ nằm trong `.claude/skills/thayquyt-giao-dien/`.
 
@@ -1520,8 +1542,8 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 ## 4. Design system
 
 - Dùng design tokens cho màu, spacing, radius, typography.
-- Màu thương hiệu ThayQuyt chưa chốt. Tạm dùng cam quýt `#ff8a1f` và mực `#1b2440`; gọi qua token để đổi ở một chỗ.
-- Font: Be Vietnam Pro (nội dung), Grandstander (tiêu đề cho tiểu học/THCS), Mali (lời phê), JetBrains Mono (code). Tự lưu font, không tải từ bên thứ ba.
+- Bảng màu theo `design.md`: mực `#1e1e2e`, kem `#f6eed6`, mặt khung `#fffdf5`, vàng `#f4c430` chỉ cho hành động chính. Luôn gọi qua token.
+- Font: Handjet (tiêu đề), VT323 (chữ giao diện), Be Vietnam Pro (đoạn đọc dài), Press Start 2P (logo và số, vì thiếu dấu tiếng Việt), JetBrains Mono (code). Tự lưu font, không tải từ bên thứ ba.
 - Không dùng màu sắc làm tín hiệu duy nhất cho verdict; luôn có text/icon.
 - Component cơ bản: Button, Input, Select, Dialog, Tabs, Table, Card, Badge, Toast, Empty State, Skeleton.
 - Có trạng thái loading, empty, error, success cho mọi luồng chính.
@@ -1714,6 +1736,8 @@ Deliverables:
 - Scratch project activities.
 - Queue/worker monitoring and quotas.
 
+Tiến độ (23/12/2026): xong soạn và duyệt bài tập kèm bộ test, danh sách luyện tập, trang làm bài với hai trình soạn code và bản nháp giữ trên máy. Nút nộp bài đang khoá. Còn lại: chạy thử, nộp, chấm, lịch sử nộp (cần máy Judge0 theo ADR-012), hoạt động Scratch.
+
 Exit criteria:
 - C++ và Python chạy được trên bộ test kiểm thử.
 - Test ẩn không lộ.
@@ -1836,6 +1860,7 @@ Tài liệu này là chỉ dẫn bắt buộc cho AI coding agent khi triển kh
 5. Không tạo microservice mới nếu module hiện tại đáp ứng được.
 6. Không thay đổi API/schema breaking mà không migration và cập nhật tài liệu.
 7. Không đưa secret, API key, token hoặc dữ liệu cá nhân vào source control.
+8. Mỗi lần tạo hoặc sửa giao diện: đọc skill `thayquyt-giao-dien` trước khi làm, chạy `pnpm ui:soi` và mở trang thật để soi theo skill `thayquyt-soi-giao-dien` trước khi báo xong.
 
 ## 2. Stack constraints
 

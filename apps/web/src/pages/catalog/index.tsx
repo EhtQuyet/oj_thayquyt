@@ -1,18 +1,16 @@
-import type { CourseSummary, Language } from "@thayquyt/contracts";
-import { Button, SelectField, TextField } from "@thayquyt/ui";
+import type { CourseSummary } from "@thayquyt/contracts";
+import { Button, TextField } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { Link, useSearchParams } from "react-router";
+import { Band } from "../../band.tsx";
+import { CourseCover } from "../../course-cover.tsx";
 import { api } from "../../lib/api.ts";
 import { DIFFICULTIES, duration, LANGUAGES, options } from "../../lib/course-labels.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
+import { Choice, Pages } from "../../search-parts.tsx";
 
 const FILTERS = ["level", "language", "difficulty", "q", "page"];
-const MARKS: Record<Language, string> = {
-  scratch: "khi bấm cờ",
-  cpp: "cout << x;",
-  python: "print(x)",
-};
 
 export function CatalogPage() {
   const [params, setParams] = useSearchParams();
@@ -40,55 +38,63 @@ export function CatalogPage() {
   const level = params.get("level") ?? "";
 
   return (
-    <div className="py-10">
+    <>
       <title>Khoá học - ThayQuyt</title>
-      <h1 className="text-4xl">Khoá học</h1>
-      <nav aria-label="Cấp học" className="mt-6 flex flex-wrap gap-x-6 border-b border-ke">
-        {[{ code: "", name: "Tất cả" }, ...(levels.status === "ready" ? levels.data : [])].map(
-          ({ code, name }) => (
-            <Link
-              key={code}
-              to={linkWith("level", code)}
-              aria-current={code === level ? "true" : undefined}
-              className="inline-flex min-h-11 items-center border-b-3 border-transparent font-semibold text-muc no-underline aria-[current]:border-quyt"
-            >
-              {name}
-            </Link>
-          ),
-        )}
-      </nav>
+      <Band className="pt-10 pb-8">
+        <h1 className="text-4xl sm:text-5xl">Kệ khoá học</h1>
+        <p className="mt-3 text-lg">Khoá nào cũng miễn phí. Rút một cuốn ra xem thử.</p>
+        <nav aria-label="Cấp học" className="mt-6 flex flex-wrap gap-x-6 border-b-3 border-ke">
+          {[{ code: "", name: "Tất cả" }, ...(levels.status === "ready" ? levels.data : [])].map(
+            ({ code, name }) => (
+              <Link
+                key={code}
+                to={linkWith("level", code)}
+                aria-current={code === level ? "true" : undefined}
+                className="tq-muc-loc"
+              >
+                {name}
+              </Link>
+            ),
+          )}
+        </nav>
 
-      <form
-        key={query}
-        role="search"
-        className="mt-5 grid items-end gap-4 sm:grid-cols-[1fr_10rem_10rem_auto]"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const next = new URLSearchParams(level ? { level } : {});
-          for (const [name, value] of new FormData(e.currentTarget)) {
-            if (typeof value === "string" && value.trim()) next.set(name, value.trim());
-          }
-          setParams(next);
-        }}
-      >
-        <TextField
-          name="q"
-          type="search"
-          label="Tên khoá học"
-          maxLength={100}
-          defaultValue={params.get("q") ?? ""}
-        />
-        <Choice name="language" label="Ngôn ngữ" value={params.get("language")} items={LANGUAGES} />
-        <Choice
-          name="difficulty"
-          label="Độ khó"
-          value={params.get("difficulty")}
-          items={DIFFICULTIES}
-        />
-        <Button type="submit" variant="secondary">
-          Tìm
-        </Button>
-      </form>
+        <form
+          key={query}
+          role="search"
+          className="mt-5 grid items-end gap-4 sm:grid-cols-[1fr_10rem_10rem_auto]"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const next = new URLSearchParams(level ? { level } : {});
+            for (const [name, value] of new FormData(e.currentTarget)) {
+              if (typeof value === "string" && value.trim()) next.set(name, value.trim());
+            }
+            setParams(next);
+          }}
+        >
+          <TextField
+            name="q"
+            type="search"
+            label="Tên khoá học"
+            maxLength={100}
+            defaultValue={params.get("q") ?? ""}
+          />
+          <Choice
+            name="language"
+            label="Ngôn ngữ"
+            value={params.get("language")}
+            items={options(LANGUAGES)}
+          />
+          <Choice
+            name="difficulty"
+            label="Độ khó"
+            value={params.get("difficulty")}
+            items={options(DIFFICULTIES)}
+          />
+          <Button type="submit" variant="secondary">
+            Tìm
+          </Button>
+        </form>
+      </Band>
 
       <LoadView state={state} retry={retry} what="khoá học">
         {({ data, meta }) => (
@@ -111,46 +117,16 @@ export function CatalogPage() {
           </>
         )}
       </LoadView>
-    </div>
-  );
-}
-
-function Choice({
-  name,
-  label,
-  value,
-  items,
-}: {
-  name: string;
-  label: string;
-  value: string | null;
-  items: Record<string, string>;
-}) {
-  return (
-    <SelectField name={name} label={label} defaultValue={value ?? ""}>
-      <option value="">Tất cả</option>
-      {options(items).map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </SelectField>
+    </>
   );
 }
 
 function Book({ course }: { course: CourseSummary }) {
   const { language } = course;
   return (
-    <Link to={`/khoa-hoc/${course.slug}`} className="block text-muc no-underline">
-      <span className="tq-bia" data-ngon-ngu={language ?? undefined}>
-        <span aria-hidden="true" className="font-ma text-sm">
-          {language ? MARKS[language] : "tư duy"}
-        </span>
-        <span className="font-tieu text-xl leading-snug text-balance font-bold wrap-anywhere">
-          {course.title}
-        </span>
-      </span>
-      <span className="mt-3 block text-sm font-semibold">
+    <Link to={`/khoa-hoc/${course.slug}`} className="tq-sach block text-muc no-underline">
+      <CourseCover title={course.title} language={language} />
+      <span className="mt-3 block text-sm">
         {[
           course.educationLevel.name,
           language && LANGUAGES[language],
@@ -174,23 +150,5 @@ function Empty({ filtered }: { filtered: boolean }) {
     </p>
   ) : (
     <p>Kệ sách còn trống. Các khoá đầu tiên đang được thầy cô soạn.</p>
-  );
-}
-
-function Pages({ query, page, last }: { query: string; page: number; last: number }) {
-  if (last <= 1) return null;
-  const to = (n: number) => {
-    const next = new URLSearchParams(query);
-    next.set("page", String(n));
-    return `?${next}`;
-  };
-  return (
-    <nav aria-label="Trang" className="mt-10 flex items-center gap-6">
-      {page > 1 && <Link to={to(page - 1)}>Trang trước</Link>}
-      <span>
-        Trang {page} trên {last}
-      </span>
-      {page < last && <Link to={to(page + 1)}>Trang sau</Link>}
-    </nav>
   );
 }

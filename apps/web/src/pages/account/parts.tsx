@@ -1,6 +1,7 @@
 import type { EducationLevel } from "@thayquyt/contracts";
-import { CodeLines, TextField } from "@thayquyt/ui";
+import { Chips, CodeLines, TextField } from "@thayquyt/ui";
 import { type ReactNode, useState } from "react";
+import { Band } from "../../band.tsx";
 
 export function AccountPage({
   title,
@@ -15,25 +16,27 @@ export function AccountPage({
   children: ReactNode;
 }) {
   return (
-    <div className="grid gap-x-16 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
-      <section className="max-w-md py-10">
-        <h1 className="text-4xl">{title}</h1>
-        {intro && <p className="mt-3">{intro}</p>}
-        <div className="mt-8">{children}</div>
-      </section>
-      {code && (
-        <div aria-hidden="true" className="tq-dem hidden self-stretch lg:block">
-          <p className="font-ma border-b border-ke px-5 py-3 text-sm text-muc-nhat">{code.file}</p>
-          <CodeLines code={code.text} />
-        </div>
-      )}
-    </div>
+    <Band className="py-10">
+      <div className="grid items-start gap-x-12 lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
+        <section className="min-w-0">
+          <h1 className="text-4xl sm:text-5xl">{title}</h1>
+          {intro && <p className="mt-3">{intro}</p>}
+          <div className="tq-khung mt-7 p-5 sm:p-7">{children}</div>
+        </section>
+        {code && (
+          <div aria-hidden="true" className="tq-dem tq-khung hidden lg:block">
+            <p className="border-b-3 border-ke bg-nen px-5 py-2 text-muc-nhat">{code.file}</p>
+            <CodeLines code={code.text} />
+          </div>
+        )}
+      </div>
+    </Band>
   );
 }
 
 export function FormFailure({ children }: { children: ReactNode }) {
   return (
-    <div role="alert" className="font-semibold text-but-do">
+    <div role="alert" className="text-but-do">
       {children}
     </div>
   );
@@ -77,33 +80,18 @@ export function LevelField({
   error,
   defaultValue,
 }: {
-  levels: EducationLevel[];
+  levels: Pick<EducationLevel, "code" | "name">[];
   error?: string;
   defaultValue?: string;
 }) {
   return (
-    <fieldset aria-describedby={error ? "educationLevel-loi" : undefined}>
-      <legend className="mb-1 font-semibold">Cấp học</legend>
-      <div className="flex flex-wrap gap-x-6">
-        {levels.map(({ code, name }) => (
-          <label key={code} className="inline-flex min-h-11 items-center gap-2">
-            <input
-              type="radio"
-              name="educationLevel"
-              value={code}
-              defaultChecked={code === defaultValue}
-              className="size-5"
-            />
-            {name}
-          </label>
-        ))}
-      </div>
-      {error && (
-        <p id="educationLevel-loi" className="mt-1 text-sm font-semibold text-but-do">
-          {error}
-        </p>
-      )}
-    </fieldset>
+    <Chips
+      name="educationLevel"
+      legend="Cấp học"
+      options={levels.map((l) => ({ value: l.code, label: l.name }))}
+      defaultValue={defaultValue}
+      error={error}
+    />
   );
 }
 

@@ -20,7 +20,7 @@ interface Props {
   onOpen?: (href: string) => void;
 }
 
-/** Lộ trình kiểu ô lò cò. Mỗi nhóm là một ô đơn (một bài) hoặc ô đôi (cặp bài đi cùng nhau). */
+/** Lộ trình dạng bản đồ. Mỗi nhóm là một ô đơn (một bài) hoặc ô đôi (cặp bài đi cùng nhau). */
 export function LessonPath({ groups, label, onOpen }: Props) {
   const starts = groups.map((_, i) => groups.slice(0, i).reduce((n, g) => n + g.length, 1));
   return (

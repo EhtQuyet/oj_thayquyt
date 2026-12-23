@@ -2,11 +2,20 @@ import type { Block } from "@thayquyt/contracts";
 import { CodeLines } from "@thayquyt/ui";
 
 /** Nội dung bài học đúng như học sinh sẽ đọc. Mọi chữ đều là văn bản thường, không có HTML. */
-export function LessonBlocks({ blocks }: { blocks: Block[] }) {
+export function LessonBlocks({
+  blocks,
+  active,
+}: {
+  blocks: Block[];
+  /** Khối đang được sửa, chỉ dùng ở màn xem thử của giáo viên. */
+  active?: number;
+}) {
   return (
     <div className="grid max-w-[68ch] gap-5">
       {blocks.map((block, i) => (
-        <BlockView key={i} block={block} />
+        <div key={i} className="min-w-0" data-dang-sua={i === active || undefined}>
+          <BlockView block={block} />
+        </div>
       ))}
     </div>
   );
@@ -17,10 +26,10 @@ function BlockView({ block }: { block: Block }) {
     case "heading":
       return <h2 className="mt-3 text-2xl wrap-anywhere">{block.text}</h2>;
     case "paragraph":
-      return <p className="whitespace-pre-line wrap-anywhere">{block.text}</p>;
+      return <p className="tq-doc whitespace-pre-line wrap-anywhere">{block.text}</p>;
     case "code":
       return (
-        <div className="tq-dem min-w-0">
+        <div className="tq-dem tq-khung min-w-0">
           <CodeLines code={block.code.replace(/\n+$/, "")} />
         </div>
       );
@@ -28,7 +37,7 @@ function BlockView({ block }: { block: Block }) {
       return (
         <figure>
           <iframe
-            className="aspect-video w-full border border-vien"
+            className="aspect-video w-full border-4 border-muc"
             src={`https://www.youtube-nocookie.com/embed/${block.videoId}`}
             title={block.title}
             loading="lazy"

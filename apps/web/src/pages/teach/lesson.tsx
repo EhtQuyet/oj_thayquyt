@@ -2,94 +2,171 @@ import {
   type Block,
   blockSchema,
   type BlockType,
+  type LessonType,
   type TeacherLesson,
   updateLessonBodySchema,
 } from "@thayquyt/contracts";
-import { Button, SelectField, TextAreaField, TextField } from "@thayquyt/ui";
-import { useCallback, useState } from "react";
+import { Button, Chips, TextField } from "@thayquyt/ui";
+import { type DragEvent, Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
+import { Band } from "../../band.tsx";
 import { ApiRequestError, fieldErrors } from "../../lib/api.ts";
-import { LANGUAGES, LESSON_TYPES, options } from "../../lib/course-labels.ts";
+import { LESSON_TYPES, options } from "../../lib/course-labels.ts";
 import { teaching } from "../../lib/teaching.ts";
-import { useLeaveGuard } from "../../lib/use-leave-guard.ts";
+import { useLeaveGuard } from "../../lib/use-leave-guard.tsx";
 import { useLoad } from "../../lib/use-load.ts";
+import { withMotion } from "../../lib/with-motion.ts";
 import { LessonBlocks } from "../../lesson-blocks.tsx";
 import { LoadView } from "../../load-view.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
-
-const BLOCKS: Record<BlockType, string> = {
-  paragraph: "Đoạn văn",
-  heading: "Tiêu đề nhỏ",
-  code: "Đoạn code",
-  video: "Video YouTube",
-  link: "Tài liệu",
-};
-const EMPTY: Record<BlockType, () => Block> = {
-  paragraph: () => ({ type: "paragraph", text: "" }),
-  heading: () => ({ type: "heading", text: "" }),
-  code: () => ({ type: "code", language: "cpp", code: "" }),
-  video: () => ({ type: "video", title: "", videoId: "" }),
-  link: () => ({ type: "link", title: "", url: "https://" }),
-};
-const PREFIX = "content.blocks";
+import { PieceView } from "./piece-view.tsx";
+import { type Piece, PIECE_TYPES, PIECES, place, toPiece } from "./pieces.ts";
 
 export function TeachLessonPage() {
   const { id = "" } = useParams();
   const load = useCallback(() => teaching.lesson(id), [id]);
   const { state, retry } = useLoad(load);
   return (
-    <LoadView state={state} retry={retry} what="bài học">
-      {(lesson) => <LessonEditor key={lesson.id} lesson={lesson} />}
+    <LoadView page state={state} retry={retry} what="bài học">
+      {(lesson) =>
+        lesson.editable ? (
+          <Workshop key={lesson.id} lesson={lesson} />
+        ) : (
+          <ReadOnly lesson={lesson} />
+        )
+      }
     </LoadView>
+  );
+}
+
+function BackLink({ lesson }: { lesson: TeacherLesson }) {
+  return (
+    <Link
+      to={`/soan/khoa/${lesson.course.id}`}
+      className="inline-flex min-h-11 min-w-0 items-center"
+    >
+      <span className="truncate">{lesson.course.title}</span>
+    </Link>
+  );
+}
+
+function ReadOnly({ lesson }: { lesson: TeacherLesson }) {
+  return (
+    <Band className="pt-4 pb-16">
+      <title>{`${lesson.title} - Xem bài`}</title>
+      <BackLink lesson={lesson} />
+      <p className="mt-1 mb-6 text-muc-nhat">
+        Khoá đang chờ duyệt hoặc đã cất nên bài này chỉ xem được.
+      </p>
+      <Screen title={lesson.title} blocks={lesson.content.blocks} />
+    </Band>
+  );
+}
+
+/** Màn hình học sinh: đúng những gì các em sẽ đọc. */
+function Screen({
+  title,
+  blocks,
+  active,
+  waiting = 0,
+}: {
+  title: string;
+  blocks: Block[];
+  active?: number;
+  waiting?: number;
+}) {
+  return (
+    <section aria-label="Màn hình học sinh" className="tq-khung tq-man-hinh">
+      <div className="px-5 py-6 sm:px-8">
+        <h2 className="mb-6 text-3xl wrap-anywhere">{title || "Bài chưa có tên"}</h2>
+        {blocks.length === 0 && waiting === 0 && (
+          <p className="text-muc-nhat">Ghép khối đầu tiên thì nội dung hiện ở đây.</p>
+        )}
+        <LessonBlocks blocks={blocks} active={active} />
+        {waiting > 0 && (
+          <p className="mt-5 text-muc-nhat">{waiting} khối chưa điền xong nên chưa hiện.</p>
+        )}
+      </div>
+    </section>
   );
 }
 
 interface Draft {
   title: string;
-  type: string;
+  type: LessonType;
   durationMinutes: string;
-  blocks: { key: number; block: Block }[];
+  pieces: Piece[];
 }
+/** Thứ đang được kéo: khối mới từ khay, hoặc khối đã ghép. */
+type Drag = { type: BlockType } | { key: number };
 
-let nextKey = 0;
-const keyed = (block: Block) => ({ key: nextKey++, block });
-
-function LessonEditor({ lesson }: { lesson: TeacherLesson }) {
+function Workshop({ lesson }: { lesson: TeacherLesson }) {
   const [draft, setDraft] = useState<Draft>(() => ({
     title: lesson.title,
     type: lesson.type,
     durationMinutes: String(lesson.durationMinutes),
-    blocks: lesson.content.blocks.map(keyed),
+    pieces: lesson.content.blocks.map(toPiece),
   }));
   // Bản nháp là dữ liệu bất biến nên khác tham chiếu nghĩa là có sửa.
   const [saved, setSaved] = useState(draft);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [activeKey, setActiveKey] = useState<number | null>(null);
+  const [removed, setRemoved] = useState<{ piece: Piece; index: number } | null>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [slot, setSlot] = useState<number | null>(null);
+  const [viewing, setViewing] = useState(false);
+  const focusKey = useRef<number | null>(null);
   const { busy, failure, run } = useTask();
   const dirty = draft !== saved;
-  useLeaveGuard(dirty);
+  const leaveDialog = useLeaveGuard(dirty);
 
+  const { pieces } = draft;
+  const activeIndex = pieces.findIndex((p) => p.key === activeKey);
   const change = (next: Partial<Draft>) => setDraft((d) => ({ ...d, ...next }));
-  const { blocks } = draft;
 
-  function changeBlocks(next: Draft["blocks"]) {
-    // Lỗi được đánh số theo vị trí khối, đổi vị trí thì không còn đúng.
-    setErrors({});
-    change({ blocks: next });
+  function arrange(next: Piece[]) {
+    withMotion(() => {
+      // Lỗi được đánh số theo vị trí khối, đổi vị trí thì không còn đúng.
+      setErrors({});
+      setDrag(null);
+      setSlot(null);
+      change({ pieces: next });
+    });
   }
+  function insert(block: Block, at: number) {
+    const piece = toPiece(block);
+    focusKey.current = piece.key;
+    setRemoved(null);
+    arrange([...pieces.slice(0, at), piece, ...pieces.slice(at)]);
+  }
+  const insertAfterActive = (type: BlockType) =>
+    insert(PIECES[type].empty(), activeIndex === -1 ? pieces.length : activeIndex + 1);
   function move(index: number, step: -1 | 1) {
-    const next = [...blocks];
-    const [item] = next.splice(index, 1);
-    if (item) next.splice(index + step, 0, item);
-    changeBlocks(next);
+    if (pieces[index + step]) arrange(place(pieces, index, step === 1 ? index + 2 : index - 1));
   }
+  function remove(index: number) {
+    const piece = pieces[index];
+    if (!piece) return;
+    setRemoved({ piece, index });
+    arrange(pieces.filter((p) => p !== piece));
+  }
+
+  // Khối vừa thêm thì đặt con trỏ vào ô đầu tiên để gõ luôn.
+  useEffect(() => {
+    if (focusKey.current === null) return;
+    const piece = document.getElementById(`khoi-${focusKey.current}`);
+    focusKey.current = null;
+    piece?.querySelector<HTMLElement>(".tq-ruot :is(input:not([type=radio]), textarea)")?.focus();
+  }, [pieces]);
 
   function save() {
+    if (busy || !dirty) return;
     const { title, type, durationMinutes } = draft;
     const parsed = updateLessonBodySchema.safeParse({
       title,
       type,
       durationMinutes,
-      content: { blocks: blocks.map((b) => b.block) },
+      content: { blocks: pieces.map((p) => p.block) },
     });
     if (!parsed.success) {
       const issues = parsed.error.issues.map((i) => ({
@@ -97,6 +174,7 @@ function LessonEditor({ lesson }: { lesson: TeacherLesson }) {
         message: i.message,
       }));
       setErrors(fieldErrors(issues));
+      setViewing(false);
       const first = issues[0]?.path;
       if (first) document.getElementById(first)?.focus();
       return;
@@ -106,6 +184,7 @@ function LessonEditor({ lesson }: { lesson: TeacherLesson }) {
       try {
         await teaching.updateLesson(lesson.id, parsed.data);
         setSaved(draft);
+        setRemoved(null);
       } catch (error) {
         if (error instanceof ApiRequestError) setErrors(error.fields);
         throw error;
@@ -113,256 +192,303 @@ function LessonEditor({ lesson }: { lesson: TeacherLesson }) {
     });
   }
 
-  const preview = blocks.flatMap(({ block }) => {
-    const parsed = blockSchema.safeParse(block);
-    return parsed.success ? [parsed.data] : [];
+  function dragOver(event: DragEvent, index: number) {
+    if (!drag) return;
+    event.preventDefault();
+    const box = event.currentTarget.getBoundingClientRect();
+    setSlot(event.clientY < box.top + box.height / 2 ? index : index + 1);
+  }
+  function drop(event: DragEvent) {
+    event.preventDefault();
+    const at = slot ?? pieces.length;
+    if (!drag) return;
+    if ("type" in drag) return insert(PIECES[drag.type].empty(), at);
+    arrange(
+      place(
+        pieces,
+        pieces.findIndex((p) => p.key === drag.key),
+        at,
+      ),
+    );
+  }
+  function startDrag(event: DragEvent, what: Drag) {
+    event.dataTransfer.effectAllowed = "copyMove";
+    // Firefox chỉ bắt đầu kéo khi có dữ liệu.
+    event.dataTransfer.setData("text/plain", "khoi");
+    const piece = event.currentTarget.closest(".tq-manh");
+    if (piece) event.dataTransfer.setDragImage(piece, 16, 16);
+    setDrag(what);
+  }
+  function endDrag() {
+    setDrag(null);
+    setSlot(null);
+  }
+
+  // Số thứ tự trong màn xem thử khác số khối vì khối chưa điền xong không hiện.
+  const shown = pieces.flatMap((piece) => {
+    const parsed = blockSchema.safeParse(piece.block);
+    return parsed.success ? [{ key: piece.key, block: parsed.data }] : [];
   });
-  const skipped = blocks.length - preview.length;
+  const failed = Object.keys(errors).length;
+  const lamp = failed > 0 ? "do" : dirty ? "vang" : "xanh";
 
   return (
-    <>
+    <Band className="pb-16">
       <title>{`${draft.title} - Soạn bài`}</title>
-      <p>
-        <Link to={`/soan/khoa/${lesson.course.id}`}>{lesson.course.title}</Link>
-      </p>
-      <h1 className="mt-1 text-3xl wrap-anywhere">{draft.title || "Bài chưa có tên"}</h1>
-      {!lesson.editable && (
-        <p className="mt-2">Khoá đang chờ duyệt hoặc đã cất nên bài này chỉ xem được.</p>
-      )}
-      <div className={lesson.editable ? "mt-6 grid gap-x-12 gap-y-10 lg:grid-cols-2" : "mt-6"}>
-        {lesson.editable && (
-          <form
-            noValidate
-            className="min-w-0"
-            onSubmit={(e) => {
-              e.preventDefault();
-              save();
-            }}
-          >
-            <div className="grid gap-4 sm:grid-cols-[1fr_1fr]">
-              <div className="sm:col-span-2">
-                <TextField
-                  name="title"
-                  label="Tên bài"
-                  maxLength={120}
-                  value={draft.title}
-                  onChange={(e) => change({ title: e.target.value })}
-                  error={errors.title}
-                />
-              </div>
-              <SelectField
-                name="type"
-                label="Loại bài"
-                value={draft.type}
-                onChange={(e) => change({ type: e.target.value })}
-              >
-                {options(LESSON_TYPES).map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </SelectField>
-              <TextField
-                name="durationMinutes"
-                label="Số phút học"
-                type="number"
-                min={1}
-                max={300}
-                value={draft.durationMinutes}
-                onChange={(e) => change({ durationMinutes: e.target.value })}
-                error={errors.durationMinutes}
+      {leaveDialog}
+      <form
+        noValidate
+        className="tq-rong"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+        onKeyDown={(e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+            e.preventDefault();
+            save();
+          }
+          if (e.altKey && activeIndex !== -1 && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+            e.preventDefault();
+            focusKey.current = activeKey;
+            move(activeIndex, e.key === "ArrowUp" ? -1 : 1);
+          }
+        }}
+      >
+        <div
+          className="sticky top-0 z-10 flex flex-wrap items-center gap-x-5 gap-y-1 border-b-4 border-muc bg-nen py-2"
+          style={{ viewTransitionName: "thanh-may" }}
+        >
+          <div className="flex min-w-0 flex-1 basis-40">
+            <BackLink lesson={lesson} />
+          </div>
+          <p role="status" className="flex items-center gap-2 text-sm">
+            <span className="tq-led" data-den={lamp} />
+            {busy
+              ? "Đang lưu"
+              : failed > 0
+                ? `Còn ${failed} ô cần sửa`
+                : dirty
+                  ? "Chưa lưu"
+                  : "Đã lưu"}
+          </p>
+          <Button variant="secondary" aria-pressed={viewing} onClick={() => setViewing(!viewing)}>
+            {viewing ? "Lắp tiếp" : "Xem thử"}
+          </Button>
+          <Button type="submit" disabled={busy || !dirty} title="Ctrl+S">
+            Lưu bài
+          </Button>
+        </div>
+        <TaskFailure failure={failure} />
+
+        <div
+          className={
+            viewing
+              ? "mx-auto max-w-4xl pt-6"
+              : "grid gap-x-8 gap-y-6 pt-6 lg:grid-cols-[12rem_minmax(0,1fr)_minmax(0,1fr)]"
+          }
+        >
+          {!viewing && (
+            <>
+              <Tray
+                hint={
+                  activeIndex === -1
+                    ? "Bấm để ghép vào cuối bài, hoặc kéo tới chỗ cần."
+                    : `Bấm để ghép ngay sau khối ${activeIndex + 1}.`
+                }
+                onPick={insertAfterActive}
+                onDragStart={(e, type) => startDrag(e, { type })}
+                onDragEnd={endDrag}
               />
-            </div>
-
-            <h2 className="mt-8 text-xl">Nội dung</h2>
-            {errors[PREFIX] && <p className="text-but-do">{errors[PREFIX]}</p>}
-            <ol>
-              {blocks.map(({ key, block }, i) => (
-                <li key={key} className="border-b border-ke py-4">
-                  <div className="mb-2 flex items-center justify-between">
-                    <h3 className="text-base">
-                      {i + 1}. {BLOCKS[block.type]}
-                    </h3>
-                    <div className="flex gap-4">
-                      <SmallButton disabled={i === 0} onClick={() => move(i, -1)}>
-                        Lên
-                      </SmallButton>
-                      <SmallButton disabled={i === blocks.length - 1} onClick={() => move(i, 1)}>
-                        Xuống
-                      </SmallButton>
-                      <SmallButton
-                        onClick={() => changeBlocks(blocks.filter((b) => b.key !== key))}
+              <div
+                className="isolate min-w-0"
+                onDragOver={(e) => {
+                  if (drag) e.preventDefault();
+                }}
+                onDrop={drop}
+              >
+                <div className="relative" style={{ zIndex: pieces.length + 1 }}>
+                  <Opening draft={draft} errors={errors} onChange={change} />
+                </div>
+                {errors["content.blocks"] && (
+                  <p className="mt-3 text-but-do">{errors["content.blocks"]}</p>
+                )}
+                <ol aria-label="Các khối của bài">
+                  {pieces.map((piece, i) => (
+                    <Fragment key={piece.key}>
+                      {drag && slot === i && <li aria-hidden="true" className="tq-cho-tha" />}
+                      <li
+                        id={`khoi-${piece.key}`}
+                        className="relative pt-[3px]"
+                        // Khối trên nằm trước khối dưới để mấu ghép không bị che.
+                        style={{
+                          viewTransitionName: `khoi-${piece.key}`,
+                          zIndex: pieces.length - i,
+                        }}
+                        onFocus={() => setActiveKey(piece.key)}
+                        onDragOver={(e) => dragOver(e, i)}
                       >
-                        Bỏ
-                      </SmallButton>
-                    </div>
-                  </div>
-                  <BlockFields
-                    block={block}
-                    path={`${PREFIX}.${i}`}
-                    errors={errors}
-                    onChange={(next) =>
-                      change({
-                        blocks: blocks.map((b) => (b.key === key ? { key, block: next } : b)),
-                      })
-                    }
-                  />
-                </li>
-              ))}
-            </ol>
-            <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Thêm khối">
-              {(Object.keys(BLOCKS) as BlockType[]).map((type) => (
-                <Button
-                  key={type}
-                  variant="secondary"
-                  onClick={() => changeBlocks([...blocks, keyed(EMPTY[type]())])}
-                >
-                  Thêm {BLOCKS[type].charAt(0).toLowerCase() + BLOCKS[type].slice(1)}
-                </Button>
-              ))}
-            </div>
-
-            <div className="sticky bottom-0 mt-6 border-t border-ke bg-giay py-3">
-              <div className="flex items-center gap-4">
-                <Button type="submit" disabled={busy || !dirty}>
-                  {busy ? "Đang lưu" : "Lưu bài"}
-                </Button>
-                <p role="status">
-                  {Object.keys(errors).length > 0
-                    ? "Còn ô cần sửa"
-                    : dirty
-                      ? "Có thay đổi chưa lưu"
-                      : "Đã lưu"}
-                </p>
+                        <PieceView
+                          piece={piece}
+                          index={i}
+                          count={pieces.length}
+                          active={piece.key === activeKey}
+                          dragging={drag !== null && "key" in drag && drag.key === piece.key}
+                          errors={errors}
+                          onChange={(block) =>
+                            change({
+                              pieces: pieces.map((p) =>
+                                p.key === piece.key ? { ...p, block } : p,
+                              ),
+                            })
+                          }
+                          onMove={(step) => move(i, step)}
+                          onCopy={() => insert(piece.block, i + 1)}
+                          onRemove={() => remove(i)}
+                          onDragStart={(e) => startDrag(e, { key: piece.key })}
+                          onDragEnd={endDrag}
+                        />
+                      </li>
+                    </Fragment>
+                  ))}
+                  {drag && slot === pieces.length && (
+                    <li aria-hidden="true" className="tq-cho-tha" />
+                  )}
+                </ol>
+                <div className="tq-manh mt-[3px]" data-loai="ket">
+                  <strong>Học xong, sang bài tiếp</strong>
+                </div>
+                {removed && (
+                  <p role="status" className="mt-4 flex flex-wrap items-center gap-3">
+                    Đã bỏ khối {PIECES[removed.piece.block.type].name}.
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        const { piece, index } = removed;
+                        setRemoved(null);
+                        arrange([...pieces.slice(0, index), piece, ...pieces.slice(index)]);
+                      }}
+                    >
+                      Lấy lại
+                    </Button>
+                  </p>
+                )}
               </div>
-              <TaskFailure failure={failure} />
-            </div>
-          </form>
-        )}
-        <section aria-labelledby="xem-truoc" className="min-w-0" data-khoi="thcs">
-          <h2 id="xem-truoc" className="mb-4 text-xl">
-            Học sinh sẽ thấy
-          </h2>
-          {blocks.length === 0 && <p>Bài chưa có nội dung.</p>}
-          <LessonBlocks blocks={preview} />
-          {skipped > 0 && (
-            <p className="mt-4 text-muc-nhat">{skipped} khối chưa điền xong nên chưa hiện ở đây.</p>
+            </>
           )}
-        </section>
-      </div>
-    </>
+          <div
+            className={
+              viewing
+                ? ""
+                : "hidden min-w-0 self-start lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
+            }
+          >
+            <Screen
+              title={draft.title}
+              blocks={shown.map((s) => s.block)}
+              active={viewing ? undefined : shown.findIndex((s) => s.key === activeKey)}
+              waiting={pieces.length - shown.length}
+            />
+          </div>
+        </div>
+      </form>
+    </Band>
   );
 }
 
-function SmallButton(props: { disabled?: boolean; onClick: () => void; children: string }) {
-  return (
-    <button
-      type="button"
-      className="inline-flex min-h-(--cham) cursor-pointer items-center text-troi underline disabled:cursor-not-allowed disabled:text-muc-nhat disabled:no-underline"
-      {...props}
-    />
-  );
-}
-
-function BlockFields({
-  block,
-  path,
+/** Khối mở đầu hình mũ, giống khối sự kiện của Scratch. */
+function Opening({
+  draft,
   errors,
   onChange,
 }: {
-  block: Block;
-  path: string;
+  draft: Draft;
   errors: Record<string, string>;
-  onChange: (block: Block) => void;
+  onChange: (next: Partial<Draft>) => void;
 }) {
-  const field = (name: string) => ({ name: `${path}.${name}`, error: errors[`${path}.${name}`] });
-  switch (block.type) {
-    case "heading":
-      return (
+  return (
+    <div className="tq-manh" data-loai="mo-dau">
+      <p className="flex min-h-11 items-center px-4">Khi học sinh mở bài</p>
+      <div className="tq-ruot grid gap-4">
         <TextField
-          {...field("text")}
-          label="Chữ"
-          maxLength={150}
-          value={block.text}
-          onChange={(e) => onChange({ ...block, text: e.target.value })}
+          name="title"
+          label="Tên bài"
+          maxLength={120}
+          value={draft.title}
+          onChange={(e) => onChange({ title: e.target.value })}
+          error={errors.title}
         />
-      );
-    case "paragraph":
-      return (
-        <TextAreaField
-          {...field("text")}
-          label="Chữ"
-          rows={5}
-          maxLength={5000}
-          value={block.text}
-          onChange={(e) => onChange({ ...block, text: e.target.value })}
-        />
-      );
-    case "code":
-      return (
-        <div className="grid gap-3">
-          <SelectField
-            {...field("language")}
-            label="Ngôn ngữ"
-            value={block.language}
-            onChange={(e) =>
-              onChange({ ...block, language: e.target.value === "python" ? "python" : "cpp" })
-            }
-          >
-            <option value="cpp">{LANGUAGES.cpp}</option>
-            <option value="python">{LANGUAGES.python}</option>
-          </SelectField>
-          <TextAreaField
-            {...field("code")}
-            label="Code"
-            rows={8}
-            maxLength={10_000}
-            spellCheck={false}
-            wrap="off"
-            className="font-ma"
-            value={block.code}
-            onChange={(e) => onChange({ ...block, code: e.target.value })}
+        <div className="flex flex-wrap gap-x-8 gap-y-4">
+          <Chips
+            name="type"
+            legend="Loại bài"
+            options={options(LESSON_TYPES)}
+            value={draft.type}
+            onChange={(type) => onChange({ type: type as LessonType })}
           />
+          <div className="w-28">
+            <TextField
+              name="durationMinutes"
+              label="Số phút học"
+              type="number"
+              min={1}
+              max={300}
+              value={draft.durationMinutes}
+              onChange={(e) => onChange({ durationMinutes: e.target.value })}
+              error={errors.durationMinutes}
+            />
+          </div>
         </div>
-      );
-    case "video":
-      return (
-        <div className="grid gap-3">
-          <TextField
-            {...field("title")}
-            label="Tên video"
-            maxLength={150}
-            value={block.title}
-            onChange={(e) => onChange({ ...block, title: e.target.value })}
-          />
-          <TextField
-            {...field("videoId")}
-            label="Liên kết YouTube"
-            hint="Dán địa chỉ của video, ví dụ https://youtu.be/..."
-            value={block.videoId}
-            onChange={(e) => onChange({ ...block, videoId: e.target.value })}
-          />
-        </div>
-      );
-    case "link":
-      return (
-        <div className="grid gap-3">
-          <TextField
-            {...field("title")}
-            label="Tên tài liệu"
-            maxLength={150}
-            value={block.title}
-            onChange={(e) => onChange({ ...block, title: e.target.value })}
-          />
-          <TextField
-            {...field("url")}
-            label="Liên kết"
-            type="url"
-            hint="Bắt đầu bằng https://"
-            value={block.url}
-            onChange={(e) => onChange({ ...block, url: e.target.value })}
-          />
-        </div>
-      );
-  }
+      </div>
+    </div>
+  );
+}
+
+function Tray({
+  hint,
+  onPick,
+  onDragStart,
+  onDragEnd,
+}: {
+  hint: string;
+  onPick: (type: BlockType) => void;
+  onDragStart: (event: DragEvent, type: BlockType) => void;
+  onDragEnd: () => void;
+}) {
+  return (
+    <section
+      aria-labelledby="khay-khoi"
+      className="z-10 min-w-0 self-start bg-nen max-lg:order-last max-lg:sticky max-lg:bottom-0 max-lg:border-t-4 max-lg:border-muc max-lg:py-2 lg:sticky lg:top-20"
+      style={{ viewTransitionName: "khay-khoi" }}
+    >
+      <h2 id="khay-khoi" className="font-chinh text-lg max-lg:sr-only">
+        Khay khối
+      </h2>
+      <ul className="flex gap-2 max-lg:overflow-x-auto max-lg:pb-3 lg:mt-3 lg:flex-col lg:gap-4">
+        {PIECE_TYPES.map((type) => (
+          <li key={type} className="shrink-0">
+            <button
+              type="button"
+              draggable
+              aria-label={`Ghép khối ${PIECES[type].name}`}
+              className="tq-manh flex min-h-11 w-full cursor-grab items-center gap-2 px-3 py-0 text-left"
+              data-loai={type}
+              onClick={() => onPick(type)}
+              onDragStart={(e) => onDragStart(e, type)}
+              onDragEnd={onDragEnd}
+            >
+              <span aria-hidden="true" className="font-ma w-8 text-[0.9375rem]">
+                {PIECES[type].mark}
+              </span>
+              {PIECES[type].name}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-5 text-sm text-muc-nhat max-lg:hidden">{hint}</p>
+      <p className="mt-3 text-sm text-muc-nhat max-lg:hidden">
+        Ctrl+S để lưu. Alt+↑ hoặc Alt+↓ để đổi chỗ khối đang gõ.
+      </p>
+    </section>
+  );
 }

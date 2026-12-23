@@ -1,10 +1,11 @@
 /**
- * Identity, RBAC, danh mục gốc, khoá học, audit và outbox (docs/04 mục 2, 3, 10).
+ * Identity, RBAC, danh mục gốc, khoá học, bài tập, audit và outbox (docs/04 mục 2, 3, 5, 10).
  * Bảng của module khác thêm bằng migration khi làm module đó. guardian_consents chờ chốt pháp lý.
  */
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  boolean,
   check,
   customType,
   index,
@@ -352,4 +353,69 @@ export const lessonProgress = pgTable(
     index().on(t.userId, t.courseId),
     check("lesson_progress_status_check", sql`${t.status} in ('in_progress', 'completed')`),
   ],
+);
+
+/** Phần giống nhau giữa bài đang soạn và bản đã xuất bản. */
+const problemContent = () => ({
+  title: text("title").notNull(),
+  difficulty: text("difficulty").notNull(),
+  languages: text("languages").array().notNull(),
+  timeLimitMs: integer("time_limit_ms").notNull(),
+  memoryLimitMb: integer("memory_limit_mb").notNull(),
+  allowCustomRun: boolean("allow_custom_run").notNull(),
+  /** Đề bài và ví dụ: phần được phép cho học sinh xem. */
+  statementJson: jsonb("statement_json").notNull(),
+  /** Test ẩn. Tách riêng cột để truy vấn công khai không vô tình đọc phải. */
+  testGroupsJson: jsonb("test_groups_json").notNull(),
+});
+
+/** Bản đang soạn. Học sinh chỉ thấy bản chụp mà publishedVersionId trỏ tới. */
+export const problems = pgTable(
+  "problems",
+  {
+    id: id(),
+    slug: text("slug").notNull().unique(),
+    ...problemContent(),
+    status: text("status").notNull().default("draft"),
+    reviewNote: text("review_note"),
+    publishedVersionId: uuid("published_version_id").references(
+      (): AnyPgColumn => problemVersions.id,
+    ),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index().on(t.createdBy),
+    index().on(t.publishedVersionId),
+    check(
+      "problems_status_check",
+      sql`${t.status} in ('draft', 'review', 'published', 'archived')`,
+    ),
+    check(
+      "problems_difficulty_check",
+      sql`${t.difficulty} in ('basic', 'intermediate', 'advanced')`,
+    ),
+  ],
+);
+
+/** Bản chụp bất biến. Bài nộp sẽ trỏ tới đây để luôn biết đã chấm bằng bộ test nào. */
+export const problemVersions = pgTable(
+  "problem_versions",
+  {
+    id: id(),
+    problemId: uuid("problem_id")
+      .notNull()
+      .references(() => problems.id),
+    version: integer("version").notNull(),
+    ...problemContent(),
+    searchText: text("search_text").notNull(),
+    publishedBy: uuid("published_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.problemId, t.version)],
 );

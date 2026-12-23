@@ -1,0 +1,188 @@
+import { z } from "zod";
+import { courseActionSchema, courseStatusSchema, difficultySchema } from "./courses.ts";
+import { languageCodeSchema } from "./judge.ts";
+
+/** Test nằm trong database nên phải nhỏ. Test lớn chờ có kho file (docs/04 mục 5). */
+export const MAX_TEST_CHARS = 20_000;
+export const MAX_SAMPLES = 5;
+export const MAX_GROUPS = 20;
+export const MAX_TESTS_PER_GROUP = 50;
+/** Tổng chữ của mọi test ẩn trong một bài; gateway nhận request tới 1 MB. */
+export const MAX_TOTAL_CHARS = 300_000;
+export const TOTAL_POINTS = 100;
+
+// PostgreSQL không lưu được ký tự NUL.
+const NO_NUL = /^[^\0]*$/;
+const NUL_MESSAGE = "Có ký tự lạ không lưu được";
+const longText = (max: number) =>
+  z.string().trim().max(max, `Dài tối đa ${max} ký tự`).regex(NO_NUL, NUL_MESSAGE);
+/** Giữ nguyên khoảng trắng vì nó là dữ liệu; chỉ thống nhất ký tự xuống dòng. */
+const data = z
+  .string()
+  .max(MAX_TEST_CHARS, `Mỗi ô dài tối đa ${MAX_TEST_CHARS} ký tự`)
+  .regex(NO_NUL, NUL_MESSAGE)
+  .transform((v) => v.replace(/\r\n?/g, "\n"));
+const title = z.string().trim().min(1, "Nhập tên bài").max(120, "Dài tối đa 120 ký tự");
+
+export const testCaseSchema = z.object({ input: data, output: data });
+export type TestCase = z.output<typeof testCaseSchema>;
+
+export const statementSchema = z.object({
+  story: longText(10_000),
+  inputFormat: longText(2000),
+  outputFormat: longText(2000),
+  constraints: longText(2000),
+  samples: z
+    .array(testCaseSchema.extend({ note: longText(1000) }))
+    .max(MAX_SAMPLES, `Tối đa ${MAX_SAMPLES} ví dụ`),
+});
+export type Statement = z.output<typeof statementSchema>;
+
+/** Nhóm test ẩn, tức là một subtask. Đúng hết các test trong nhóm mới được điểm của nhóm. */
+export const testGroupSchema = z.object({
+  name: z.string().trim().min(1, "Nhập tên nhóm").max(100, "Dài tối đa 100 ký tự"),
+  points: z.coerce
+    .number<string | number>("Nhập số điểm")
+    .int("Nhập số nguyên")
+    .min(1, "Từ 1 tới 100 điểm")
+    .max(TOTAL_POINTS, "Từ 1 tới 100 điểm"),
+  tests: z
+    .array(testCaseSchema)
+    .max(MAX_TESTS_PER_GROUP, `Một nhóm có tối đa ${MAX_TESTS_PER_GROUP} test`),
+});
+export type TestGroup = z.output<typeof testGroupSchema>;
+
+const limits = {
+  timeLimitMs: z.coerce
+    .number<string | number>("Nhập thời gian")
+    .int("Nhập số nguyên")
+    .min(100, "Từ 100 tới 10000 ms")
+    .max(10_000, "Từ 100 tới 10000 ms"),
+  memoryLimitMb: z.coerce
+    .number<string | number>("Nhập bộ nhớ")
+    .int("Nhập số nguyên")
+    .min(16, "Từ 16 tới 512 MB")
+    .max(512, "Từ 16 tới 512 MB"),
+};
+const languages = z
+  .array(languageCodeSchema)
+  .refine((v) => new Set(v).size === v.length, "Ngôn ngữ bị lặp");
+
+const id = z.uuid();
+export const createProblemInputSchema = z.object({ title, difficulty: difficultySchema });
+export type CreateProblemInput = z.input<typeof createProblemInputSchema>;
+
+/** Lưu cả bài một lần. Bài chưa đủ vẫn lưu được; đủ hay chưa thì xem problemGaps. */
+export const saveProblemBodySchema = z.object({
+  title,
+  difficulty: difficultySchema,
+  languages,
+  ...limits,
+  allowCustomRun: z.boolean(),
+  statement: statementSchema,
+  groups: z
+    .array(testGroupSchema)
+    .max(MAX_GROUPS, `Tối đa ${MAX_GROUPS} nhóm test`)
+    .refine(
+      (groups) =>
+        groups
+          .flatMap((g) => g.tests)
+          .reduce((sum, t) => sum + t.input.length + t.output.length, 0) <= MAX_TOTAL_CHARS,
+      `Bộ test quá lớn. Tổng cộng tối đa ${MAX_TOTAL_CHARS} ký tự`,
+    ),
+});
+export type SaveProblemBody = z.input<typeof saveProblemBodySchema>;
+export type ProblemContent = z.output<typeof saveProblemBodySchema>;
+export const saveProblemInputSchema = saveProblemBodySchema.extend({ id });
+
+export interface ProblemGap {
+  part: "statement" | "samples" | "languages" | "tests" | "points";
+  message: string;
+}
+
+/** Những chỗ còn thiếu trước khi gửi duyệt. API quyết định theo hàm này, giao diện dùng để báo sớm. */
+export function problemGaps({ statement, languages, groups }: ProblemContent): ProblemGap[] {
+  const gaps: ProblemGap[] = [];
+  const need = (ok: boolean, part: ProblemGap["part"], message: string) => {
+    if (!ok) gaps.push({ part, message });
+  };
+  need(statement.story !== "", "statement", "Viết đề bài.");
+  need(statement.inputFormat !== "", "statement", "Ghi dữ liệu vào có dạng gì.");
+  need(statement.outputFormat !== "", "statement", "Ghi cần in ra gì.");
+  need(statement.samples.length > 0, "samples", "Thêm ít nhất một ví dụ.");
+  need(
+    statement.samples.every((s) => s.output.trim() !== ""),
+    "samples",
+    "Có ví dụ chưa ghi kết quả.",
+  );
+  need(languages.length > 0, "languages", "Chọn ít nhất một ngôn ngữ.");
+  need(groups.length > 0, "tests", "Thêm nhóm test đầu tiên.");
+  for (const g of groups) {
+    need(g.tests.length > 0, "tests", `Nhóm "${g.name}" chưa có test.`);
+    need(
+      g.tests.every((t) => t.output.trim() !== ""),
+      "tests",
+      `Nhóm "${g.name}" có test chưa ghi đáp án.`,
+    );
+  }
+  const total = groups.reduce((sum, g) => sum + g.points, 0);
+  need(total === TOTAL_POINTS, "points", `Tổng điểm đang là ${total}, cần đúng ${TOTAL_POINTS}.`);
+  return gaps;
+}
+
+// ---- Danh sách luyện tập ----
+
+export const problemListQuerySchema = z.object({
+  difficulty: difficultySchema.optional(),
+  language: languageCodeSchema.optional(),
+  q: z.string().trim().max(100).optional(),
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+});
+
+export const problemSummarySchema = z.object({
+  slug: z.string(),
+  title: z.string(),
+  difficulty: difficultySchema,
+  languages,
+});
+export type ProblemSummary = z.infer<typeof problemSummarySchema>;
+export const problemListResponseSchema = z.object({
+  data: z.array(problemSummarySchema),
+  meta: z.object({ page: z.number(), pageSize: z.number(), total: z.number() }),
+});
+
+/** Thứ học sinh thấy. Không có test ẩn, chỉ có tên và điểm của từng nhóm. */
+export const problemDetailSchema = problemSummarySchema.extend({
+  id,
+  timeLimitMs: z.number().int(),
+  memoryLimitMb: z.number().int(),
+  allowCustomRun: z.boolean(),
+  statement: statementSchema,
+  scoring: z.array(z.object({ name: z.string(), points: z.number().int() })),
+});
+export type ProblemDetail = z.output<typeof problemDetailSchema>;
+export const problemDetailResponseSchema = z.object({ data: problemDetailSchema });
+
+// ---- Soạn bài tập ----
+
+const teacherProblemBase = z.object({
+  id,
+  slug: z.string(),
+  title: z.string(),
+  difficulty: difficultySchema,
+  status: courseStatusSchema,
+  author: z.string(),
+  liveVersion: z.number().int().nullable(),
+  updatedAt: z.string(),
+});
+export type TeacherProblemSummary = z.infer<typeof teacherProblemBase>;
+export const teacherProblemsResponseSchema = z.object({ data: z.array(teacherProblemBase) });
+
+export const teacherProblemSchema = teacherProblemBase.extend({
+  ...saveProblemBodySchema.shape,
+  reviewNote: z.string().nullable(),
+  actions: z.array(courseActionSchema),
+  editable: z.boolean(),
+});
+export type TeacherProblem = z.output<typeof teacherProblemSchema>;
+export const teacherProblemResponseSchema = z.object({ data: teacherProblemSchema });

@@ -36,6 +36,13 @@
       "when": 1797997348166,
       "tag": "0004_serious_golden_guardian",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798000340778,
+      "tag": "0005_lean_santa_claus",
+      "breakpoints": true
     }
   ]
 }

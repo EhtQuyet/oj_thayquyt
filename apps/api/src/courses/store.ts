@@ -165,6 +165,7 @@ const toSummary = ({ course, level, author, liveVersion, learnerCount }: Teacher
   title: course.title,
   status: course.status as CourseStatus,
   educationLevel: level,
+  language: course.language as Language | null,
   author,
   liveVersion,
   learnerCount,
@@ -189,7 +190,6 @@ export async function loadCourse(db: Database, id: string, user: AuthUser): Prom
     summary: course.summary,
     description: course.description,
     outcomes: course.outcomes,
-    language: course.language as Language | null,
     difficulty: course.difficulty as Difficulty,
     reviewNote: course.reviewNote,
     actions: allowedActions(summary.status, {

@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import {
   type CourseStatus,
   createCourseInputSchema,
@@ -26,7 +25,7 @@ import {
   lockCourse,
   readyModules,
 } from "../courses/store.ts";
-import { slugify } from "../courses/text.ts";
+import { insertWithSlug } from "../courses/text.ts";
 import { allowedActions, AUTHORS, isPublisher, NEXT_STATUS } from "../courses/workflow.ts";
 import { AppError } from "../errors.ts";
 
@@ -68,20 +67,15 @@ export function teachingService(deps: Dependencies): ServiceSchema {
             educationLevelId: await educationLevelId(db, input.educationLevel),
             createdBy: user.id,
           };
-          const slug = slugify(title);
-          const insert = (s: string) =>
+          const id = await insertWithSlug(title, "khoa-hoc", (slug) =>
             db
               .insert(courses)
-              .values({ ...values, slug: s })
+              .values({ ...values, slug })
               .onConflictDoNothing({ target: courses.slug })
-              .returning({ id: courses.id });
-          const [created] = await insert(slug);
-          const [course] = created
-            ? [created]
-            : await insert(`${slug}-${randomBytes(4).toString("hex")}`);
-          if (!course) throw new Error("Không tạo được đường dẫn cho khoá học");
+              .returning({ id: courses.id }),
+          );
           meta.$statusCode = 201;
-          return { data: await loadCourse(db, course.id, user) };
+          return { data: await loadCourse(db, id, user) };
         },
       }),
 

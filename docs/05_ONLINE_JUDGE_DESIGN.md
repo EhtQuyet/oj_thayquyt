@@ -121,7 +121,7 @@ Mã nguồn Judge0 (kiểm tra ngày 23/12/2026) có 14 status, trong đó khôn
 
 ## 8. Language configuration
 
-Bảng `problem_languages` liên kết mã nội bộ với Judge0 language ID. Cần kiểm tra language list khi deploy và khóa version runtime đã kiểm thử.
+Mỗi bài lưu danh sách mã nội bộ được dùng. Mã nội bộ đổi sang Judge0 language ID trong cấu hình của Judge Worker, theo từng môi trường. Cần kiểm tra language list khi deploy và khóa version runtime đã kiểm thử.
 
 Ví dụ mã nội bộ:
 - `cpp17` hoặc `cpp20` (chọn chuẩn chính thức sau khi xác nhận).

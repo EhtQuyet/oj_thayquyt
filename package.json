@@ -15,6 +15,7 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "vitest run",
+    "ui:ve": "node tools/ve-bo.mjs",
     "ui:soi": "node .claude/skills/thayquyt-soi-giao-dien/scripts/soi.mjs apps/web/src packages/ui/src",
     "db:generate": "pnpm --filter @thayquyt/db generate",
     "db:migrate": "pnpm --filter @thayquyt/db migrate",

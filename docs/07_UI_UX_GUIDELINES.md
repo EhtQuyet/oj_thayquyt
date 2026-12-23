@@ -10,11 +10,17 @@ Thiết kế thân thiện, hiện đại, dễ học; phù hợp học sinh ti�
 - Giáo viên: hiệu quả, bảng dữ liệu, bộ lọc và thao tác hàng loạt.
 - Admin: ưu tiên quản trị, audit và kiểm soát nội dung.
 
-### 1.1 Định hướng hình ảnh: "Vở ô ly và lũ bọ"
+### 1.1 Định hướng hình ảnh: "Pixel Quest"
 
-- **Quyển vở**: giấy trắng kẻ ô ly, mực xanh đen, bìa vở, bút đỏ cho lời phê của giáo viên.
-- **Lũ bọ**: mỗi verdict có một con bọ riêng. Giao diện trêu con bọ, không chê học sinh.
-- **Ô lò cò**: lộ trình bài học là dãy ô nhảy lò cò.
+Nguồn là `design.md` ở gốc dự án: game nhập vai 8-bit, nền kem, khung mực, một màu vàng cho hành động chính.
+
+- **Khung game**: mảng phẳng, góc vuông, khung dày khuyết góc, nút lún khi bấm.
+- **Lũ bọ**: mỗi verdict có một con bọ pixel riêng. Giao diện trêu con bọ, không chê học sinh.
+- **Bản đồ và thanh máu**: lộ trình bài học là dãy ô trên lưới, tiến độ là thanh máu.
+- **Màn CRT**: vùng tối cho code và máy chấm, có đèn trạng thái và ô nhớ chạy bằng dữ liệu thật.
+- **Khối ghép**: nội dung bài học là các khối cắm vào nhau như khối lệnh Scratch.
+
+Cả sản phẩm theo một phong cách: tinh nghịch, hiện đại, công nghệ tương lai. Khu giáo viên và admin không phải ngoại lệ, chỉ dày dữ liệu hơn. Mọi giao diện mới hoặc sửa đều phải soi lại trên trang thật (360px và 1366px) trước khi báo xong.
 
 Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm dần: tiểu học, THCS, THPT, giáo viên/admin. Trong phòng thi tắt hoàn toàn. Quy tắc chi tiết, token và hình minh hoạ nằm trong `.claude/skills/thayquyt-giao-dien/`.
 
@@ -118,8 +124,8 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 ## 4. Design system
 
 - Dùng design tokens cho màu, spacing, radius, typography.
-- Màu thương hiệu ThayQuyt chưa chốt. Tạm dùng cam quýt `#ff8a1f` và mực `#1b2440`; gọi qua token để đổi ở một chỗ.
-- Font: Be Vietnam Pro (nội dung), Grandstander (tiêu đề cho tiểu học/THCS), Mali (lời phê), JetBrains Mono (code). Tự lưu font, không tải từ bên thứ ba.
+- Bảng màu theo `design.md`: mực `#1e1e2e`, kem `#f6eed6`, mặt khung `#fffdf5`, vàng `#f4c430` chỉ cho hành động chính. Luôn gọi qua token.
+- Font: Handjet (tiêu đề), VT323 (chữ giao diện), Be Vietnam Pro (đoạn đọc dài), Press Start 2P (logo và số, vì thiếu dấu tiếng Việt), JetBrains Mono (code). Tự lưu font, không tải từ bên thứ ba.
 - Không dùng màu sắc làm tín hiệu duy nhất cho verdict; luôn có text/icon.
 - Component cơ bản: Button, Input, Select, Dialog, Tabs, Table, Card, Badge, Toast, Empty State, Skeleton.
 - Có trạng thái loading, empty, error, success cho mọi luồng chính.

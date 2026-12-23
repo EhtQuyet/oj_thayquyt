@@ -40,3 +40,35 @@ export function moveLesson(
   else to.push(id);
   return { modules };
 }
+
+/** Thả một bài vào khe `index` của chương đích. Khe đếm theo danh sách trước khi nhấc bài. */
+export function placeLesson(
+  course: Pick<TeacherCourse, "modules">,
+  lessonId: string,
+  moduleId: string,
+  index: number,
+): OutlineBody | null {
+  const modules = toOutline(course);
+  const from = modules.find((m) => m.lessonIds.includes(lessonId));
+  const to = modules.find((m) => m.id === moduleId);
+  if (!from || !to) return null;
+  const old = from.lessonIds.indexOf(lessonId);
+  if (from === to && (index === old || index === old + 1)) return null;
+  from.lessonIds.splice(old, 1);
+  to.lessonIds.splice(from === to && index > old ? index - 1 : index, 0, lessonId);
+  return { modules };
+}
+
+/** Khoá học với thứ tự mới, để hiện ngay trong lúc chờ lưu. */
+export function applyOutline(course: TeacherCourse, { modules }: OutlineBody): TeacherCourse {
+  const lessons = new Map(course.modules.flatMap((m) => m.lessons).map((l) => [l.id, l]));
+  const titles = new Map(course.modules.map((m) => [m.id, m.title]));
+  return {
+    ...course,
+    modules: modules.map(({ id, lessonIds }) => ({
+      id,
+      title: titles.get(id) ?? "",
+      lessons: lessonIds.flatMap((lessonId) => lessons.get(lessonId) ?? []),
+    })),
+  };
+}

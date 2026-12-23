@@ -1,76 +1,77 @@
-/* Token giao diện ThayQuyt. Màu thương hiệu CHƯA CHỐT: chỉ đổi ở file này (và màu tô trong bo/*.svg). */
-/* .tq-giay: tờ giấy sáng nằm trong vùng .tq-dem. */
+/* Token giao diện ThayQuyt, dựng theo design.md (Pixel Quest) ở gốc dự án. Chỉ đổi màu, chữ ở file này. */
+/* .tq-giay: vùng sáng nằm trong vùng .tq-dem. */
 :root,
 .tq-giay {
-  --giay: #ffffff;
-  --nen: #f1f5f9;
-  --ke: #c5daee; /* dòng kẻ, ô ly: chỉ trang trí */
-  --vien: #7b879d; /* viền ô nhập, nút phụ: >= 3:1 */
-  --muc: #1b2440;
-  --muc-nhat: #55607a;
-  --quyt: #ff8a1f; /* nền hành động chính, chữ bên trên dùng --muc */
-  --quyt-dam: #b04600; /* chữ cam trên nền trắng */
-  --la: #1e7a46;
-  --but-do: #c8232c;
-  --troi: #1f5fb8; /* liên kết, focus */
-  --nang: #ffd84d; /* tô dạ quang */
-  --tren-quyt: #1b2440; /* chữ trên nền cam, giữ nguyên cả ở vùng tối */
+  --giay: #fffdf5; /* mặt khung, ô nhập */
+  --nen: #f6eed6; /* nền trang */
+  --ke: #d8cca6; /* dòng kẻ, lưới: chỉ trang trí */
+  --vien: #7a7a99; /* viền ô nhập, thứ đang tắt: >= 3:1 */
+  --muc: #1e1e2e; /* chữ và khung */
+  --muc-nhat: #57576f;
+  --quyt: #f4c430; /* CHỈ cho hành động chính, mỗi màn một nút */
+  --tren-quyt: #1e1e2e; /* chữ trên nền vàng và nền khối, giữ nguyên cả ở vùng tối */
+  --quyt-toi: #c4961a; /* cạnh dưới của nút vàng */
+  --nang: #ffe9a3; /* tô dòng đang chạy, bài đang học */
+  --la: #2b7048;
+  --but-do: #b3262e;
+  --troi: var(--muc); /* liên kết và viền focus: mực, không thêm màu nhấn thứ hai */
 
-  /* Màu code trên nền tối, chỉ dùng trong .tq-dem */
-  --ma-khoa: #ffab5e;
-  --ma-so: #ffd84d;
-  --ma-chuoi: #86dba6;
-  --ma-ham: #8fc4ff;
+  /* Màu dữ liệu: phân loại nội dung, không báo "bấm được". Chữ bên trên dùng --tren-quyt. */
+  --manh-mo-dau: #ffe9a3;
+  --manh-chu: #a9c7e8;
+  --manh-tieu-de: #e9b8c9;
+  --manh-code: #a5d6a7;
+  --manh-video: #f0a58f;
+  --manh-tai-lieu: #c9b6e4;
 
   /* Kết quả chấm: luôn đi cùng tên và hình */
   --kq-accepted: var(--la);
   --kq-wrong-answer: var(--but-do);
-  --kq-time-limit: #875600;
-  --kq-memory-limit: #6b3fa0;
-  --kq-runtime-error: #a82368;
-  --kq-compilation-error: #2f5d8c;
+  --kq-time-limit: #805000;
+  --kq-memory-limit: #643a96;
+  --kq-runtime-error: #9a205f;
+  --kq-compilation-error: #2b5684;
   --kq-cho: var(--muc-nhat);
 
-  --font-chu: "Be Vietnam Pro", "Segoe UI", sans-serif;
-  --font-tieu-de: "Grandstander Variable", var(--font-chu);
-  --font-loi-phe: "Mali", cursive;
+  /* Màu code, chỉ dùng trong .tq-dem */
+  --ma-khoa: #f0b27a;
+  --ma-so: #ffe08a;
+  --ma-chuoi: #7bd88f;
+  --ma-ham: #9cc4f0;
+  --ma-ghi-chu: #a9a7bb;
+
+  --font-chu: "VT323", Consolas, monospace;
+  --font-tieu-de: "Handjet Variable", var(--font-chu); /* bản full.css, đủ dấu tiếng Việt */
+  --font-so:
+    "Press Start 2P", var(--font-chu); /* KHÔNG có dấu tiếng Việt: chỉ logo, số, mã AC/WA */
+  --font-doc-dai: "Be Vietnam Pro", "Segoe UI", sans-serif; /* đoạn đọc dài: nội dung bài, đề bài */
   --font-code: "JetBrains Mono Variable", Consolas, monospace;
 
-  --bo-bia: 3px 14px 14px 3px; /* gáy vở bên trái */
-  --bo-nut: 8px;
+  --khung: 4px; /* độ dày khung pixel */
   --o-ly: 24px;
-  --bong-noi: 0 8px 24px rgb(27 36 64 / 0.18);
-  --nhip: 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --nhip: 240ms steps(4);
 }
 
 :root,
 [data-khoi="thcs"] {
-  --co-chu: 1rem;
+  --co-chu: 1.375rem;
   --cham: 44px;
-  --co-bo: 88px;
-  --dam-tieu-de: 700;
-  --font-dang-dung: var(--font-tieu-de);
+  --co-bo: 96px; /* bội của 16 để điểm ảnh vuông đều */
 }
 [data-khoi="tieu-hoc"] {
-  --co-chu: 1.125rem;
+  --co-chu: 1.5rem;
   --cham: 56px;
-  --co-bo: 136px;
-  --dam-tieu-de: 800;
-  --font-dang-dung: var(--font-tieu-de);
+  --co-bo: 128px;
 }
 [data-khoi="thpt"] {
-  --co-chu: 1rem;
+  --co-chu: 1.375rem;
   --cham: 44px;
-  --co-bo: 56px;
-  --dam-tieu-de: 700;
-  --font-dang-dung: var(--font-chu);
+  --co-bo: 64px;
 }
 [data-khoi="nghe"] {
-  --co-chu: 0.9375rem;
+  --co-chu: 1.25rem;
   --cham: 36px;
   --co-bo: 0px;
-  --dam-tieu-de: 600;
-  --font-dang-dung: var(--font-chu);
 }
 @media (pointer: coarse) {
   [data-khoi="nghe"] {
@@ -78,20 +79,23 @@
   }
 }
 
-/* Vùng máy: máy chấm, đầu trang, bảng code. Đổi token nên mọi component bên trong tự hợp nền tối. */
+/* Màn hình CRT: máy chấm, bảng code, đầu trang. Đổi token nên component bên trong tự hợp nền tối. */
 .tq-dem {
-  --giay: #131a33;
-  --nen: #1d2648;
-  --ke: #35416e;
-  --vien: #7f8cb8;
-  --muc: #edf0fa;
-  --muc-nhat: #adb7d6;
-  --quyt-dam: #ffab5e;
-  --la: #63d694;
-  --but-do: #ff9097;
-  --troi: #8fc4ff;
+  --giay: #1e1e2e;
+  --nen: #2a2a3e;
+  --ke: #48486a;
+  --vien: #9a9aba;
+  --muc: #f6eed6;
+  --muc-nhat: #bab8ca;
+  --la: #7bd88f;
+  --but-do: #ff9a94;
+  --nang: #ffe08a;
   background-color: var(--giay);
   color: var(--muc);
+}
+.tq-dem,
+.tq-giay {
+  --troi: var(--muc);
 }
 
 .o-ly {
@@ -103,8 +107,8 @@
 }
 
 :focus-visible {
-  outline: 3px solid var(--troi);
-  outline-offset: 2px;
+  outline: 3px dashed var(--troi);
+  outline-offset: 7px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -11,6 +11,7 @@ Tài liệu này là chỉ dẫn bắt buộc cho AI coding agent khi triển kh
 5. Không tạo microservice mới nếu module hiện tại đáp ứng được.
 6. Không thay đổi API/schema breaking mà không migration và cập nhật tài liệu.
 7. Không đưa secret, API key, token hoặc dữ liệu cá nhân vào source control.
+8. Mỗi lần tạo hoặc sửa giao diện: đọc skill `thayquyt-giao-dien` trước khi làm, chạy `pnpm ui:soi` và mở trang thật để soi theo skill `thayquyt-soi-giao-dien` trước khi báo xong.
 
 ## 2. Stack constraints
 

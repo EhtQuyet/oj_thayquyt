@@ -8,6 +8,8 @@ import type {
 interface FieldProps {
   name: string;
   label: string;
+  /** Chỉ dùng khi ngữ cảnh đã nói rõ ô này là gì; trình đọc màn hình vẫn đọc nhãn. */
+  hideLabel?: boolean;
   hint?: ReactNode;
   error?: string;
 }
@@ -24,7 +26,7 @@ function Messages({ name, hint, error }: Pick<FieldProps, "name" | "hint" | "err
         </p>
       )}
       {error && (
-        <p id={`${name}-loi`} className="mt-1 text-sm font-semibold text-but-do">
+        <p id={`${name}-loi`} className="mt-1 text-sm text-but-do">
           {error}
         </p>
       )}
@@ -35,13 +37,14 @@ function Messages({ name, hint, error }: Pick<FieldProps, "name" | "hint" | "err
 export function TextField({
   name,
   label,
+  hideLabel,
   hint,
   error,
   ...rest
 }: FieldProps & Omit<InputHTMLAttributes<HTMLInputElement>, "name">) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1 block font-semibold">
+      <label htmlFor={name} className={hideLabel ? "sr-only" : "mb-1 block "}>
         {label}
       </label>
       <input
@@ -60,13 +63,14 @@ export function TextField({
 export function SelectField({
   name,
   label,
+  hideLabel,
   hint,
   error,
   ...rest
 }: FieldProps & Omit<SelectHTMLAttributes<HTMLSelectElement>, "name">) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1 block font-semibold">
+      <label htmlFor={name} className={hideLabel ? "sr-only" : "mb-1 block "}>
         {label}
       </label>
       <select
@@ -85,6 +89,7 @@ export function SelectField({
 export function TextAreaField({
   name,
   label,
+  hideLabel,
   hint,
   error,
   className = "",
@@ -92,7 +97,7 @@ export function TextAreaField({
 }: FieldProps & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "name">) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1 block font-semibold">
+      <label htmlFor={name} className={hideLabel ? "sr-only" : "mb-1 block "}>
         {label}
       </label>
       <textarea

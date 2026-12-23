@@ -1,5 +1,5 @@
 import type { CourseDetail, LearningCourse } from "@thayquyt/contracts";
-import { Button } from "@thayquyt/ui";
+import { Button, HealthBar } from "@thayquyt/ui";
 import { Link, useLocation, useNavigate } from "react-router";
 import { learning, lessonUrl } from "../../lib/learning.ts";
 import { restoreSession, useSession } from "../../lib/session.ts";
@@ -81,15 +81,18 @@ export function Enroll({
   const all = mine.modules.flatMap((m) => m.lessons);
   const done = all.filter((l) => l.status === "completed").length;
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-      {mine.nextLessonId && (
-        <PrimaryLink to={lessonUrl(course.id, mine.nextLessonId)}>Học tiếp</PrimaryLink>
-      )}
-      <span>
-        {mine.nextLessonId
-          ? `Xong ${done} trên ${all.length} bài`
-          : `Em đã xong cả ${all.length} bài. Bấm vào tên bài để xem lại.`}
-      </span>
+    <div className="grid max-w-md gap-4">
+      <HealthBar done={done} total={all.length} />
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        {mine.nextLessonId && (
+          <PrimaryLink to={lessonUrl(course.id, mine.nextLessonId)}>Học tiếp</PrimaryLink>
+        )}
+        <span>
+          {mine.nextLessonId
+            ? `Xong ${done} trên ${all.length} bài`
+            : `Em đã xong cả ${all.length} bài. Bấm vào tên bài để xem lại.`}
+        </span>
+      </div>
     </div>
   );
 }

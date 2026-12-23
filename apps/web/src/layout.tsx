@@ -12,19 +12,19 @@ export function PublicLayout() {
       >
         Tới nội dung chính
       </a>
-      <header className="tq-dem border-b border-ke px-4 sm:px-8">
+      <header className="tq-dem px-4 sm:px-8">
         <nav
           aria-label="Chính"
           className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 sm:gap-x-6"
         >
           <Link
             to="/"
-            className="font-tieu inline-flex min-h-16 items-center gap-2 text-xl font-bold text-muc no-underline"
+            className="font-pixel inline-flex min-h-14 items-center gap-3 text-sm sm:min-h-16 text-muc no-underline"
           >
-            <span className="rounded bg-nang p-1">
-              <img src="/favicon.svg" alt="" width="26" height="26" />
+            <span className="bg-quyt p-1">
+              <img src="/favicon.svg" alt="" width="32" height="32" />
             </span>
-            ThayQuyt
+            <span className="sr-only sm:not-sr-only">ThayQuyt</span>
           </Link>
           <MainLinks />
           <AccountLinks />
@@ -38,7 +38,7 @@ export function PublicLayout() {
       </main>
       <footer className="tq-dem px-4 py-8 text-sm sm:px-8">
         <div className="mx-auto max-w-6xl">
-          <p className="font-tieu text-lg font-bold">ThayQuyt</p>
+          <p className="font-pixel text-sm">ThayQuyt</p>
           <p className="mt-1 text-muc-nhat">
             Học lập trình miễn phí cho học sinh Việt Nam. Trang đang được xây dựng.
           </p>
@@ -48,15 +48,18 @@ export function PublicLayout() {
   );
 }
 
-const LINK = "inline-flex min-h-11 items-center";
+const LINK = "inline-flex min-h-11 items-center whitespace-nowrap";
 
 /** Ở màn hẹp nằm thành hàng thứ hai để không ép tên trang và nút tài khoản. */
 function MainLinks() {
   const session = useSession();
   return (
-    <div className="order-last flex w-full gap-x-5 sm:order-none sm:w-auto">
+    <div className="order-last flex w-full gap-x-3 max-sm:text-[1.25rem] sm:order-none sm:w-auto sm:gap-x-5">
       <Link to="/khoa-hoc" className={LINK}>
         Khoá học
+      </Link>
+      <Link to="/luyen-tap" className={LINK}>
+        Luyện tập
       </Link>
       {session.status === "user" && (
         <Link to="/hoc" className={LINK}>
@@ -92,12 +95,12 @@ function AccountLinks() {
     <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 sm:gap-x-5">
       {session.status === "user" ? (
         <>
-          <Link to="/ho-so" className={`${LINK} max-w-24 min-w-0 sm:max-w-40`}>
+          <Link to="/ho-so" className={`${LINK} max-w-40 min-w-0`}>
             <span className="truncate">{session.user.displayName}</span>
           </Link>
           <button
             type="button"
-            className={`${LINK} cursor-pointer text-troi underline underline-offset-[0.2em]`}
+            className={`${LINK} cursor-pointer underline decoration-2 underline-offset-[0.2em]`}
             onClick={() => void leave()}
           >
             Đăng xuất
@@ -113,7 +116,7 @@ function AccountLinks() {
           <Link to="/dang-nhap" className={LINK}>
             Đăng nhập
           </Link>
-          <Link to="/dang-ky" className="tq-nut border-vien px-2 text-muc no-underline sm:px-5">
+          <Link to="/dang-ky" className="tq-nut px-3 sm:px-5">
             Đăng ký
           </Link>
         </>

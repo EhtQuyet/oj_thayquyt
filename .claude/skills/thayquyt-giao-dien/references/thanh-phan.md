@@ -1,41 +1,16 @@
 # Thành phần
 
-## Cài đặt
+## Nền
 
-Tự lưu font, không gọi Google Fonts lúc chạy: tránh gửi địa chỉ IP của trẻ em sang bên thứ ba và không cần mở CSP.
-
-```bash
-pnpm add @fontsource/be-vietnam-pro @fontsource-variable/grandstander @fontsource/mali @fontsource-variable/jetbrains-mono
-```
-
-Bản `-variable` đăng ký tên có đuôi (`"Grandstander Variable"`, `"JetBrains Mono Variable"`): thêm tên đó vào đầu `--font-tieu-de` và `--font-code`. Chỉ import độ đậm thật sự dùng.
-
-Nối vào Tailwind v4 (v3 thì khai báo tương đương trong `theme.extend`):
-
-```css
-@import "tailwindcss";
-@import "./tokens.css";
-@theme inline {
-  --color-*: initial;            /* bỏ bảng màu mặc định để không ai lỡ tay dùng indigo-500 */
-  --color-giay: var(--giay);     --color-nen: var(--nen);
-  --color-ke: var(--ke);         --color-vien: var(--vien);
-  --color-muc: var(--muc);       --color-muc-nhat: var(--muc-nhat);
-  --color-quyt: var(--quyt);     --color-quyt-dam: var(--quyt-dam);
-  --color-la: var(--la);         --color-but-do: var(--but-do);
-  --color-troi: var(--troi);     --color-nang: var(--nang);
-  --font-doc: var(--font-chu);   --font-ma: var(--font-code);   /* tên khác token để không tự tham chiếu */
-}
-```
-
-Dùng thư viện headless (Radix, React Aria...) cho Dialog, Select, Tabs để có sẵn bàn phím và trình đọc màn hình, rồi khoác token lên. Đừng giữ giao diện mặc định của shadcn: đó là lý do lớn khiến nhiều trang giống hệt nhau.
+Token ở `packages/ui/src/tokens.css` (bản sao trong [../assets/tokens.css](../assets/tokens.css), sửa xong thì chép lại). Lớp dùng chung ở `packages/ui/src/styles.css`. Font tự lưu qua `@fontsource`, không gọi Google Fonts lúc chạy: tránh gửi địa chỉ IP của trẻ em sang bên thứ ba. Bảng màu và bo góc mặc định của Tailwind đã bị tắt.
 
 ## Nút
 
-- **Chính**: nền `--quyt`, chữ `--muc`, đậm 600, cao `--cham`. Một nút mỗi vùng nhìn.
-- **Phụ**: nền giấy, viền 1.5px `--vien`, chữ mực.
-- **Nhẹ**: chữ `--troi`, gạch chân khi rê chuột.
-- **Xoá**: viền và chữ `--but-do`; chỉ tô nền đỏ trong hộp thoại xác nhận.
-- Bấm thì lún 1px. Đang gửi thì giữ nguyên chiều rộng, đổi chữ ("Đang nộp"), khoá nút để không nộp hai lần.
+- **Chính** (`Button`, `PrimaryLink`): nền vàng, cạnh dưới sẫm, khung mực. Một nút mỗi màn.
+- **Phụ** (`variant="secondary"`): cùng hình, nền giấy.
+- **Xoá** (`variant="danger"`): khung và chữ đỏ.
+- **Chỉ có hình** (`IconButton`): luôn có `label`.
+- Bấm thì lún 4px. Đang gửi thì đổi chữ ("Đang nộp") và khoá nút để không nộp hai lần.
 - Nhãn là động từ và việc: "Nộp bài", không phải "Gửi" hay "OK".
 
 ## Kết quả chấm
@@ -57,21 +32,42 @@ Con bọ, tên tiếng Việt, mã viết tắt, một câu gợi ý bước ti�
 - Bọ đi kèm chữ thì `alt=""` vì chữ đã nói đủ. Vùng kết quả đặt `aria-live="polite"`.
 - Danh sách nhiều bài nộp: chỉ chữ và chấm màu, không lặp 20 con bọ.
 
-## Bìa vở (khoá học)
+## Sách (khoá học)
 
-Khối màu phẳng, `border-radius: var(--bo-bia)`, dải gáy đậm bên trái rộng 14px thuộc chính bìa, nhãn vở trắng chứa tên khoá, số bài và cấp học. Mỗi môn một màu bìa cố định để nhớ bằng mắt. Tên khoá dài thì xuống dòng, không cắt.
+`CourseCover`: gáy mực bên trái, bìa phẳng, màu cố định theo ngôn ngữ để nhớ bằng mắt. Tên dài thì xuống dòng, không cắt.
 
-## Ô lò cò (lộ trình)
+## Bản đồ (lộ trình)
 
-`<ol>` các liên kết, mỗi bài một ô vuông có số. Bài lý thuyết là ô đơn, cặp bài luyện đi cùng nhau là ô đôi, nên hình dạng phản ánh đúng cấu trúc chương chứ không phải trang trí. Đã xong: nền `--la`, chữ trắng, dấu tích. Đang học: nền `--quyt`, viên sỏi. Chưa học: nền giấy. Khoá: viền đứt, kèm lý do. Tên bài đang học viết đầy đủ bên cạnh; các ô khác có `aria-label` gồm tên và trạng thái. Trên điện thoại cho xuống hàng, không bắt cuộn ngang.
+`LessonPath`: `<ol>` các liên kết, mỗi bài một ô vuông có số; cặp bài luyện đi cùng nhau là ô đôi. Đã xong: nền `--la`. Đang học: nền `--nang`, con trỏ bên trên. Chưa học: nền giấy. Khoá: viền đứt, kèm lý do. Mỗi ô có `aria-label` gồm tên và trạng thái. Trên điện thoại cho xuống hàng.
+
+## Các thành phần khác
+
+Đều có sẵn trong `packages/ui` và `apps/web/src`, dùng lại thay vì vẽ mới.
+
+| Tên | Dùng cho |
+|---|---|
+| `Band` | Phần mở đầu mỗi trang trên nền kem, có vạch mực tràn ngang ngăn với phần dưới. |
+| `.tq-manh` | Khối ghép có mấu. Màu theo loại nội dung (`--manh-*`), chữ `--tren-quyt`, ruột `.tq-ruot`. |
+| `.tq-den` | Dãy đèn kiểm tra: test của bài nộp, điều kiện xuất bản khoá. |
+| `.tq-led` | Một đèn trạng thái, luôn kèm chữ: xanh là xong, vàng là đang dở, đỏ là cần sửa. |
+| `.tq-khung .tq-o-nho` | Bảng chỉ số ngắn: tên ở trên, giá trị ở dưới. |
+| `.tq-khung` | Khung pixel khuyết góc. Lề 4px đã tính sẵn cho khung. |
+| `HealthBar` | Tiến độ dạng thanh máu. Luôn có chữ "Xong 3 trên 8 bài" đi kèm. |
+| `.tq-doc` | Đoạn đọc dài. |
+| `Chips` | Chọn một trong 2 tới 5 mục. Nhiều hơn thì `SelectField`. |
+| `useConfirm` | Hỏi lại trước việc khó quay lui. Không dùng `window.confirm`. |
+| `CodeEditor` | Ô gõ code ngắn có tô màu. |
+| `withMotion` | Đổi thứ tự có trượt; phần tử cần `viewTransitionName` riêng. |
+
+Kéo thả luôn đi kèm nút lên, xuống để dùng được bằng bàn phím và màn cảm ứng.
 
 ## Danh sách và bảng
 
-Dòng kẻ `--ke`, không bọc thẻ từng dòng. Số căn phải, `font-variant-numeric: tabular-nums`. Ngày giờ viết kiểu Việt Nam: "20:00 thứ Sáu, 25/12". Màn hẹp thì chuyển thành dòng hai tầng, không thu nhỏ chữ.
+Dòng kẻ `--ke` dày 3px, không bọc khung từng dòng. Số căn phải, `font-variant-numeric: tabular-nums`. Ngày giờ viết kiểu Việt Nam: "20:00 thứ Sáu, 25/12". Màn hẹp thì chuyển thành dòng hai tầng, không thu nhỏ chữ.
 
 ## Lời phê
 
-Chữ Mali màu `--but-do`, kèm tên giáo viên. Chỉ hiển thị nội dung giáo viên thật sự viết, không tự sinh.
+Chữ màu `--but-do`, kèm tên giáo viên. Chỉ hiển thị nội dung giáo viên thật sự viết, không tự sinh.
 
 ## Ba trạng thái hay bị quên
 

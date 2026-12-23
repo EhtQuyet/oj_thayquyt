@@ -1,77 +1,103 @@
-import { createCourseInputSchema, type TeacherCourseSummary } from "@thayquyt/contracts";
-import { Button, SelectField, TextField } from "@thayquyt/ui";
-import { Link, useNavigate } from "react-router";
+import {
+  createCourseInputSchema,
+  type Language,
+  languageSchema,
+  type TeacherCourseSummary,
+} from "@thayquyt/contracts";
+import { Button, Chips, TextField } from "@thayquyt/ui";
+import { useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { Band } from "../../band.tsx";
+import { CourseCover } from "../../course-cover.tsx";
 import { api } from "../../lib/api.ts";
-import { DIFFICULTIES, LANGUAGES, options, STATUSES } from "../../lib/course-labels.ts";
+import { DIFFICULTIES, LANGUAGES, options } from "../../lib/course-labels.ts";
 import { teaching } from "../../lib/teaching.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
 import { LoadView } from "../../load-view.tsx";
-import { FormFailure } from "../account/parts.tsx";
+import { FormFailure, LevelField } from "../account/parts.tsx";
+import { StatusLamp, StatusTabs } from "./launch.tsx";
+import { WorkshopNav } from "./workshop-nav.tsx";
 
 export function TeachCoursesPage() {
   const { state, retry } = useLoad(teaching.courses);
+  const [creating, setCreating] = useState(false);
+  const none = state.status === "ready" && state.data.length === 0;
+  const open = creating || none;
   return (
     <>
-      <title>Soạn khoá học - ThayQuyt</title>
-      <h1 className="text-3xl">Soạn khoá học</h1>
-      <div className="mt-6 grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0">
-          <LoadView state={state} retry={retry} what="danh sách khoá">
-            {(courses) => <CourseList courses={courses} />}
+      <title>Xưởng khoá học - ThayQuyt</title>
+      <Band className="pt-4 pb-10">
+        <WorkshopNav />
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-4xl sm:text-5xl">Xưởng khoá học</h1>
+            <p className="mt-3 max-w-prose text-lg">
+              {none
+                ? "Đặt tên cho khoá đầu tiên. Bìa sách bên cạnh đổi theo lúc bạn gõ."
+                : "Chọn một cuốn để soạn tiếp, hoặc đóng một cuốn mới."}
+            </p>
+          </div>
+          {!none && (
+            <Button
+              variant={open ? "secondary" : "primary"}
+              aria-expanded={open}
+              onClick={() => setCreating(!creating)}
+            >
+              {open ? "Để sau" : "Khoá mới"}
+            </Button>
+          )}
+        </div>
+        {open && <NewCourse />}
+      </Band>
+      {!none && (
+        <div className="py-8">
+          <LoadView state={state} retry={retry} what="kệ sách">
+            {(courses) => <Shelf courses={courses} />}
           </LoadView>
         </div>
-        <NewCourse />
-      </div>
+      )}
     </>
   );
 }
 
-function CourseList({ courses }: { courses: TeacherCourseSummary[] }) {
-  if (courses.length === 0) return <p>Chưa có khoá nào. Đặt tên khoá đầu tiên ở khung Khoá mới.</p>;
+function Shelf({ courses }: { courses: TeacherCourseSummary[] }) {
+  const [params] = useSearchParams();
+  const wanted = params.get("trang-thai");
+  const shown = wanted ? courses.filter((c) => c.status === wanted) : courses;
   return (
-    <ul className="border-t border-ke">
-      {courses.map((course) => (
-        <li
-          key={course.id}
-          className="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-ke py-3"
-        >
-          <div className="min-w-0">
-            <Link to={`/soan/khoa/${course.id}`} className="font-semibold wrap-anywhere">
-              {course.title}
+    <>
+      <StatusTabs items={courses} wanted={wanted} />
+      {shown.length === 0 && <p className="mt-6">Không có khoá nào ở trạng thái này.</p>}
+      <ul className="mt-7 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
+        {shown.map((course) => (
+          <li key={course.id}>
+            <Link to={`/soan/khoa/${course.id}`} className="tq-sach block text-muc no-underline">
+              <CourseCover title={course.title} language={course.language} />
+              <span className="mt-3 flex">
+                <StatusLamp status={course.status} />
+              </span>
+              {course.liveVersion !== null && course.status === "draft" && (
+                <span className="block text-sm">Học sinh đang thấy bản {course.liveVersion}</span>
+              )}
+              <span className="mt-1 block text-sm text-muc-nhat">
+                {course.educationLevel.name}, {course.author} soạn. {course.learnerCount} người học.
+              </span>
             </Link>
-            <p className="text-sm text-muc-nhat">
-              {course.educationLevel.name}, {course.author} soạn, sửa ngày{" "}
-              {new Date(course.updatedAt).toLocaleDateString("vi-VN")}
-              {course.learnerCount > 0 && `, ${course.learnerCount} người học`}
-            </p>
-          </div>
-          <StatusText course={course} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function StatusText({
-  course,
-}: {
-  course: Pick<TeacherCourseSummary, "status" | "liveVersion">;
-}) {
-  const { status, liveVersion } = course;
-  return (
-    <p>
-      <strong>{STATUSES[status]}</strong>
-      {liveVersion !== null && status !== "published" && (
-        <span className="text-muc-nhat">, học sinh đang thấy bản {liveVersion}</span>
-      )}
-    </p>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
 function NewCourse() {
   const navigate = useNavigate();
-  const { state } = useLoad(api.educationLevels);
+  const { state, retry } = useLoad(api.educationLevels);
+  const [cover, setCover] = useState<{ title: string; language: Language | null }>({
+    title: "",
+    language: "cpp",
+  });
   const { errors, failure, pending, onSubmit } = useSubmit({
     schema: createCourseInputSchema,
     read: (values) => ({ ...values, language: values.language || null }),
@@ -81,35 +107,50 @@ function NewCourse() {
     },
   });
   return (
-    <section aria-labelledby="khoa-moi" className="border-t border-ke pt-3">
-      <h2 id="khoa-moi" className="text-xl">
-        Khoá mới
-      </h2>
-      <form noValidate onSubmit={(e) => void onSubmit(e)} className="mt-4 grid gap-4">
-        <TextField name="title" label="Tên khoá" maxLength={120} error={errors.title} />
-        <SelectField
-          name="educationLevel"
-          label="Cấp học"
-          defaultValue=""
-          error={errors.educationLevel}
-        >
-          <option value="">
-            {state.status === "error" ? "Chưa tải được, hãy tải lại trang" : "Chọn cấp học"}
-          </option>
-          {state.status === "ready" &&
-            state.data.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.name}
-              </option>
-            ))}
-        </SelectField>
-        <LanguageAndDifficulty />
+    <form
+      noValidate
+      aria-label="Khoá mới"
+      className="mt-8 grid items-start gap-x-12 tq-khung gap-y-8 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_17rem]"
+      onSubmit={(e) => void onSubmit(e)}
+      onChange={(e) => {
+        const data = new FormData(e.currentTarget);
+        setCover({
+          title: String(data.get("title")),
+          language: languageSchema.safeParse(data.get("language")).data ?? null,
+        });
+      }}
+    >
+      <div className="grid gap-5">
+        <TextField
+          name="title"
+          label="Tên khoá"
+          placeholder="Nhập môn C++ cho lớp 8"
+          maxLength={120}
+          error={errors.title}
+        />
+        {state.status === "error" ? (
+          <div role="alert">
+            <p className="mb-2">Chưa tải được danh sách cấp học.</p>
+            <Button variant="secondary" onClick={retry}>
+              Tải lại
+            </Button>
+          </div>
+        ) : (
+          <LevelField
+            levels={state.status === "ready" ? state.data : []}
+            error={errors.educationLevel && "Chọn một cấp học"}
+          />
+        )}
+        <LanguageAndDifficulty language="cpp" />
         {failure && <FormFailure>{failure.message}</FormFailure>}
-        <Button type="submit" disabled={pending}>
-          {pending ? "Đang tạo" : "Tạo khoá"}
+        <Button type="submit" disabled={pending} className="justify-self-start">
+          {pending ? "Đang đóng vở" : "Tạo khoá"}
         </Button>
-      </form>
-    </section>
+      </div>
+      <div aria-hidden="true" className="max-lg:hidden">
+        <CourseCover title={cover.title || "Tên khoá hiện ở đây"} language={cover.language} />
+      </div>
+    </form>
   );
 }
 
@@ -122,21 +163,18 @@ export function LanguageAndDifficulty({
 }) {
   return (
     <>
-      <SelectField name="language" label="Ngôn ngữ" defaultValue={language}>
-        <option value="">Không gắn với ngôn ngữ nào</option>
-        {options(LANGUAGES).map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </SelectField>
-      <SelectField name="difficulty" label="Độ khó" defaultValue={difficulty}>
-        {options(DIFFICULTIES).map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </SelectField>
+      <Chips
+        name="language"
+        legend="Ngôn ngữ"
+        options={[...options(LANGUAGES), { value: "", label: "Không dùng code" }]}
+        defaultValue={language}
+      />
+      <Chips
+        name="difficulty"
+        legend="Độ khó"
+        options={options(DIFFICULTIES)}
+        defaultValue={difficulty}
+      />
     </>
   );
 }

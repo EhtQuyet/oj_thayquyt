@@ -31,7 +31,7 @@ export function TaskFailure({ failure }: { failure: ReturnType<typeof useTask>["
   if (!failure) return null;
   return (
     <div role="alert" className="mt-3 text-but-do">
-      <p className="font-semibold">{failure.message}</p>
+      <p>{failure.message}</p>
       {failure.issues.length > 0 && (
         <ul className="mt-1 list-disc pl-5">
           {failure.issues.map((issue) => (

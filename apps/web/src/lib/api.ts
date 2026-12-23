@@ -74,6 +74,16 @@ export async function request<T>(
   return schema.parse(reply);
 }
 
+/** Đổi lỗi "không tìm thấy" thành null để trang hiện lời nhắn riêng. */
+export async function orNull<T>(reply: Promise<T>): Promise<T | null> {
+  try {
+    return await reply;
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.code === "NOT_FOUND") return null;
+    throw error;
+  }
+}
+
 const post = (path: string) => (body: unknown) =>
   request(path, acceptedResponseSchema, { method: "POST", body });
 
@@ -85,12 +95,7 @@ export const api = {
   /** null khi khoá không tồn tại hoặc chưa xuất bản. */
   course: async (slug: string, signal?: AbortSignal) => {
     const path = `/catalog/courses/${encodeURIComponent(slug)}`;
-    try {
-      return (await request(path, courseDetailResponseSchema, { signal })).data;
-    } catch (error) {
-      if (error instanceof ApiRequestError && error.code === "NOT_FOUND") return null;
-      throw error;
-    }
+    return (await orNull(request(path, courseDetailResponseSchema, { signal })))?.data ?? null;
   },
   forgotPassword: post("/auth/forgot-password"),
   resetPassword: post("/auth/reset-password"),

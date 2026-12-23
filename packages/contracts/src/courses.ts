@@ -202,6 +202,7 @@ const teacherCourseBase = z.object({
   title: z.string(),
   status: courseStatusSchema,
   educationLevel: levelRef,
+  language: languageSchema.nullable(),
   author: z.string(),
   /** Số của bản học sinh đang thấy; null khi chưa hiển thị. */
   liveVersion: z.number().int().nullable(),
@@ -216,7 +217,6 @@ export const teacherCourseSchema = teacherCourseBase.extend({
   summary: z.string(),
   description: z.string(),
   outcomes: z.array(z.string()),
-  language: languageSchema.nullable(),
   difficulty: difficultySchema,
   reviewNote: z.string().nullable(),
   /** Các việc người đang xem được làm ở trạng thái hiện tại. */

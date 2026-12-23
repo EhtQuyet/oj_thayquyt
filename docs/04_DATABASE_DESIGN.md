@@ -107,22 +107,23 @@ Không tải video YouTube về storage.
 ## 5. Problem and Judge
 
 ### problems
-`id, slug UNIQUE, title, statement_md, input_format, output_format, constraints_md, difficulty, time_limit_ms, memory_limit_mb, allow_custom_run, status, created_by`
-`allow_custom_run`: bài có cho chạy thử hay không, mặc định bật.
+`id, slug UNIQUE, title, difficulty, languages, time_limit_ms, memory_limit_mb, allow_custom_run, statement_json, test_groups_json, status, review_note, published_version_id nullable, created_by, created_at, updated_at`
+- Bản đang soạn. Trạng thái và quyền chuyển trạng thái giống `courses`: draft, review, published, archived.
+- `languages`: mảng mã nội bộ (`cpp17`, `python3`). Mã Judge0 tương ứng nằm trong cấu hình của Judge Worker, không nằm trong database.
+- `statement_json`: `story`, `inputFormat`, `outputFormat`, `constraints` (văn bản thường, không có HTML) và `samples` (`input`, `output`, `note`), tối đa 5 ví dụ.
+- `test_groups_json`: các nhóm test ẩn, mỗi nhóm có `name`, `points`, `tests` (`input`, `output`). Để riêng cột để truy vấn công khai không đọc nhầm. Không bao giờ trả qua API công khai.
+- `allow_custom_run`: bài có cho chạy thử hay không, mặc định bật.
 
-### problem_languages
-`problem_id, language_code, judge0_language_id, is_enabled`
-Mapping language ID phải được quản trị cấu hình, không hardcode theo môi trường.
+Giới hạn: 20 nhóm, 50 test mỗi nhóm, 20000 ký tự mỗi ô, 300000 ký tự cho cả bộ test. Bộ test nằm trong PostgreSQL ở mức này; test lớn hơn cần object storage, cách lưu TBD.
 
-### test_groups
-`id, problem_id, name, points, visibility, sort_order`
+### problem_versions
+`id, problem_id, version, title, difficulty, languages, time_limit_ms, memory_limit_mb, allow_custom_run, statement_json, test_groups_json, search_text, published_by, created_at`
+Unique `(problem_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản. Học sinh chỉ đọc bản mà `problems.published_version_id` trỏ tới. Nhờ đó sửa bộ test không làm đổi kết quả của bài đã nộp.
 
-### test_cases
-`id, test_group_id, input_object_key, expected_output_object_key, checker_type, sort_order`
-Test data không public qua API. Có thể lưu object storage mã hóa.
+Checker so khớp riêng (nhiều đáp án đúng, sai số thực) chưa có, làm cùng phần chấm.
 
 ### submissions
-`id, problem_id, user_id, client_request_id, assignment_item_id nullable, exam_attempt_id nullable, exam_item_id nullable, language_code, source_code, status, verdict nullable, score, compile_output nullable, execution_time_ms, memory_kb, submitted_at, judged_at`
+`id, problem_id, problem_version_id, user_id, client_request_id, assignment_item_id nullable, exam_attempt_id nullable, exam_item_id nullable, language_code, source_code, status, verdict nullable, score, compile_output nullable, execution_time_ms, memory_kb, submitted_at, judged_at`
 - Unique `(user_id, client_request_id)` để chống nộp trùng.
 - Ngữ cảnh: tất cả null là luyện tập tự do; `assignment_item_id` là bài được giao; cặp `exam_attempt_id` + `exam_item_id` là kỳ thi. CHECK: chỉ một ngữ cảnh, và cặp kỳ thi phải cùng có hoặc cùng null.
 - `status` là tiến trình (queued, dispatched, running, final, system_error); `verdict` chỉ có giá trị khi đã có kết quả cuối.
@@ -132,8 +133,8 @@ Test data không public qua API. Có thể lưu object storage mã hóa.
 Cân nhắc lưu source code sang object storage khi quy mô lớn.
 
 ### submission_test_results
-`id, submission_id, test_case_id, judge0_token nullable, status, verdict nullable, execution_time_ms, memory_kb, judged_at`
-Unique `(submission_id, test_case_id)`. Mỗi test có một token Judge0 riêng; khi retry lỗi hạ tầng thì cập nhật token trên cùng dòng, lịch sử nằm ở `judge_events`. API không trả `test_case_id` hay chi tiết của test ẩn.
+`id, submission_id, group_index, test_index, judge0_token nullable, status, verdict nullable, execution_time_ms, memory_kb, judged_at`
+Unique `(submission_id, group_index, test_index)`, là vị trí của test trong `problem_versions.test_groups_json` mà bài nộp trỏ tới. Mỗi test có một token Judge0 riêng; khi retry lỗi hạ tầng thì cập nhật token trên cùng dòng, lịch sử nằm ở `judge_events`. API không trả vị trí hay chi tiết của test ẩn.
 
 ### Lượt chạy thử (không có bảng)
 Lượt chạy thử chỉ nằm trong Redis với TTL 15 phút, không lưu vào PostgreSQL. Mất Redis thì học sinh chạy lại, không ảnh hưởng dữ liệu học tập.

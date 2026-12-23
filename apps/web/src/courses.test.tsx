@@ -1,25 +1,12 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { restoreSession } from "./lib/session.ts";
-import { routes } from "./routes.tsx";
+import { calls, fail, level, ok, open, press, session, type, uid } from "./testing.tsx";
 
-const uid = (n: number) => `0b8f6f0e-3c43-4c3b-9d53-0a4b2f7f1f${n}`;
-const level = { code: "thcs", name: "THCS" };
-const ok = (data: unknown, extra = {}) => Response.json({ data, ...extra });
-const fail = (status: number, code: string, message = code, details: unknown[] = []) =>
-  Response.json({ error: { code, message, details, requestId: "r1" } }, { status });
-const session = (role: string) =>
-  ok({
-    accessToken: "t",
-    user: {
-      id: uid(10),
-      email: "gv@example.test",
-      displayName: "Cô An",
-      roles: [role],
-      student: null,
-    },
-  });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
 const summary = {
   slug: "nhap-mon-cpp",
   title: "Nhập môn C++",
@@ -59,37 +46,6 @@ const lesson = {
   course: { id: course.id, title: course.title },
   editable: true,
 };
-
-type Handler = (body: unknown) => Response;
-let calls: { route: string; body: unknown }[] = [];
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
-
-async function open(path: string, handlers: Record<string, Handler>) {
-  calls = [];
-  const all: Record<string, Handler> = {
-    "POST /auth/refresh": () => fail(401, "UNAUTHENTICATED"),
-    "GET /catalog/education-levels": () => ok([{ id: uid(11), ...level }]),
-    ...handlers,
-  };
-  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
-    const route = `${init.method} ${url.replace("/api/v1", "")}`;
-    const body: unknown = typeof init.body === "string" ? JSON.parse(init.body) : undefined;
-    calls.push({ route, body });
-    const handler = all[route];
-    if (!handler) throw new Error(`Test chưa khai báo ${route}`);
-    return handler(body);
-  });
-  await restoreSession();
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<RouterProvider router={router} />);
-  return router;
-}
-const type = (label: string, value: string) =>
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 test("danh mục: tìm kiếm ghi vào địa chỉ trang, không thấy thì có lối bỏ lọc", async () => {
   const meta = { page: 1, pageSize: 12, total: 1 };
@@ -139,6 +95,25 @@ test("gửi duyệt khoá thiếu nội dung: hiện đủ danh sách chỗ thi�
   expect(screen.getByRole("button", { name: "Gửi duyệt" }).hasAttribute("disabled")).toBe(true);
 });
 
+test("soạn bài: đổi chỗ khối, bỏ khối rồi lấy lại đúng chỗ", async () => {
+  await open(`/soan/bai/${lesson.id}`, {
+    "POST /auth/refresh": () => session("teacher"),
+    [`GET /teacher/lessons/${lesson.id}`]: () => ok(lesson),
+  });
+  await screen.findByRole("button", { name: "Ghép khối Đoạn văn" });
+  press("Ghép khối Tiêu đề nhỏ");
+  press("Ghép khối Đoạn code");
+  const names = () =>
+    screen.getAllByRole("heading", { level: 3, name: /^Khối/ }).map((h) => h.textContent);
+  expect(names()).toEqual(["Khối 1: Tiêu đề nhỏ", "Khối 2: Đoạn code"]);
+  press("Đưa khối 2 lên");
+  expect(names()).toEqual(["Khối 1: Đoạn code", "Khối 2: Tiêu đề nhỏ"]);
+  press("Bỏ khối 1");
+  expect(names()).toEqual(["Khối 1: Tiêu đề nhỏ"]);
+  press("Lấy lại");
+  expect(names()).toEqual(["Khối 1: Đoạn code", "Khối 2: Tiêu đề nhỏ"]);
+});
+
 test("soạn bài: xem trước ngay, báo lỗi đúng khối, lưu đúng dữ liệu", async () => {
   const route = `PUT /teacher/lessons/${lesson.id}`;
   await open(`/soan/bai/${lesson.id}`, {
@@ -146,10 +121,10 @@ test("soạn bài: xem trước ngay, báo lỗi đúng khối, lưu đúng dữ
     [`GET /teacher/lessons/${lesson.id}`]: () => ok(lesson),
     [route]: () => ok(lesson),
   });
-  await screen.findByRole("button", { name: "Thêm đoạn văn" });
-  press("Thêm đoạn văn");
-  press("Thêm video YouTube");
-  type("Chữ", "Biến là một cái hộp <b>");
+  await screen.findByRole("button", { name: "Ghép khối Đoạn văn" });
+  press("Ghép khối Đoạn văn");
+  press("Ghép khối Video");
+  type("Nội dung đoạn văn", "Biến là một cái hộp <b>");
   expect(screen.getByText("Biến là một cái hộp <b>", { selector: "p" })).toBeDefined();
   expect(screen.getByText(/1 khối chưa điền xong/)).toBeDefined();
 

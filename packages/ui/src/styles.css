@@ -1,8 +1,9 @@
 @import "@fontsource/be-vietnam-pro/400.css";
 @import "@fontsource/be-vietnam-pro/600.css";
 @import "@fontsource/be-vietnam-pro/700.css";
-@import "@fontsource/mali/500.css";
-@import "@fontsource-variable/grandstander";
+@import "@fontsource/vt323";
+@import "@fontsource/press-start-2p";
+@import "@fontsource-variable/handjet/full.css";
 @import "@fontsource-variable/jetbrains-mono";
 @import "./tokens.css";
 
@@ -18,64 +19,144 @@
   --color-muc: var(--muc);
   --color-muc-nhat: var(--muc-nhat);
   --color-quyt: var(--quyt);
-  --color-quyt-dam: var(--quyt-dam);
   --color-la: var(--la);
   --color-but-do: var(--but-do);
   --color-troi: var(--troi);
   --color-nang: var(--nang);
   --color-tren-quyt: var(--tren-quyt);
-  /* Mặc định của Tailwind cho cỡ lớn là 1-1.2, quá sát cho dấu tiếng Việt. */
-  --text-2xl--line-height: 1.3;
-  --text-3xl--line-height: 1.25;
-  --text-4xl--line-height: 1.25;
+  /* VT323 và Handjet nhỏ hơn chữ thường cùng cỡ nên cả thang được đẩy lên. */
+  --text-sm: 1.125rem;
+  --text-sm--line-height: 1.4;
+  --text-base: 1.375rem;
+  --text-base--line-height: 1.45;
+  --text-lg: 1.5rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.75rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 2.125rem;
+  --text-2xl--line-height: 1.25;
+  --text-3xl: 2.625rem;
+  --text-3xl--line-height: 1.2;
+  --text-4xl: 3.25rem;
+  --text-4xl--line-height: 1.2;
+  --text-5xl: 4rem;
   --text-5xl--line-height: 1.2;
+  --text-6xl: 5.25rem;
   --text-6xl--line-height: 1.2;
+  --radius-*: initial;
   --font-*: initial;
-  --font-doc: var(--font-chu);
-  --font-tieu: var(--font-dang-dung);
-  --font-phe: var(--font-loi-phe);
+  --font-chinh: var(--font-chu);
+  --font-tieu: var(--font-tieu-de);
+  --font-pixel: var(--font-so);
   --font-ma: var(--font-code);
 }
 
 @layer base {
+  /* Thanh cuộn phẳng, cùng màu với vùng đang đứng. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--muc-nhat) transparent;
+  }
+
   body {
-    background: var(--giay);
+    background: var(--nen);
     color: var(--muc);
     font-family: var(--font-chu);
     font-size: var(--co-chu);
-    line-height: 1.6;
+    line-height: 1.45;
+    /* VT323 chỉ có một độ đậm; đậm giả làm nhoè điểm ảnh. */
+    font-synthesis: none;
   }
   h1,
   h2,
   h3 {
-    font-family: var(--font-dang-dung);
-    font-weight: var(--dam-tieu-de);
-    line-height: 1.25;
+    font-family: var(--font-tieu-de);
+    font-weight: 700;
+    line-height: 1.2;
     text-wrap: balance;
   }
   a {
     color: var(--troi);
     text-decoration: underline;
+    text-decoration-thickness: 2px;
     text-underline-offset: 0.2em;
+  }
+  a:hover {
+    background: var(--nang);
+    color: var(--tren-quyt);
   }
 }
 
 @layer components {
+  /* Đoạn đọc dài: chữ thường cho đỡ mỏi mắt, cỡ theo cấp học. */
+  .tq-doc {
+    font-family: var(--font-doc-dai);
+    font-size: calc(var(--co-chu) * 0.78);
+    line-height: 1.7;
+  }
+
+  /* Khung pixel: bốn bóng cứng để góc bị khuyết một điểm ảnh. Lề chừa đúng chỗ cho khung. */
+  .tq-khung,
+  .tq-nut {
+    --mau-khung: var(--muc);
+    margin: var(--khung);
+    box-shadow:
+      0 calc(-1 * var(--khung)) 0 var(--mau-khung),
+      0 var(--khung) 0 var(--mau-khung),
+      calc(-1 * var(--khung)) 0 0 var(--mau-khung),
+      var(--khung) 0 0 var(--mau-khung);
+  }
+  .tq-khung {
+    background: var(--giay);
+    color: var(--muc);
+  }
+  /* Màn CRT đặt trên nền kem: viền kem sẽ chìm mất, nên thân máy liền màu với màn. */
+  .tq-dem.tq-khung {
+    --mau-khung: var(--giay);
+  }
+
   .tq-nut {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: var(--cham);
-    padding: 0 1.25rem;
-    border: 1.5px solid transparent;
-    border-radius: var(--bo-nut);
-    font-weight: 600;
+    min-height: calc(var(--cham) - 2 * var(--khung));
+    padding: 0.25rem 1.25rem;
+    border-bottom: 4px solid var(--canh, var(--ke));
+    background: var(--giay);
+    color: var(--muc);
+    text-align: center;
+    text-decoration: none;
     cursor: pointer;
   }
-  .tq-nut:active {
-    transform: translateY(1px);
+  .tq-nut[data-kieu="primary"] {
+    --canh: var(--quyt-toi);
+    --mau-khung: var(--khung-nut, var(--tren-quyt));
+    background: var(--quyt);
+    color: var(--tren-quyt);
+  }
+  .tq-dem .tq-nut[data-kieu="primary"] {
+    --khung-nut: var(--muc);
+  }
+  .tq-giay .tq-nut[data-kieu="primary"] {
+    --khung-nut: var(--tren-quyt);
+  }
+  .tq-nut[data-kieu="danger"] {
+    --mau-khung: var(--but-do);
+    color: var(--but-do);
+  }
+  .tq-nut:hover:not(:disabled) {
+    background: var(--nang);
+    color: var(--tren-quyt);
+  }
+  .tq-nut:active:not(:disabled) {
+    border-bottom-width: 0;
+    transform: translateY(4px);
   }
   .tq-nut:disabled {
+    --mau-khung: var(--vien);
+    --canh: transparent;
+    background: var(--nen);
+    color: var(--muc-nhat);
     cursor: not-allowed;
   }
 
@@ -84,12 +165,15 @@
     width: 100%;
     min-height: var(--cham);
     padding: 0 0.75rem;
-    border: 1.5px solid var(--vien);
-    border-radius: var(--bo-nut);
+    border: 3px solid var(--vien);
     background: var(--giay);
     color: var(--muc);
-    /* Dưới 16px thì Safari trên iPhone tự phóng to trang khi chạm vào ô. */
-    font-size: max(1rem, var(--co-chu));
+    font-size: max(1.25rem, var(--co-chu));
+  }
+  .tq-o-nhap:focus-visible {
+    border-color: var(--muc);
+    outline: 3px solid var(--nang);
+    outline-offset: 0;
   }
   .tq-o-nhap[aria-invalid] {
     border-color: var(--but-do);
@@ -147,15 +231,14 @@
     justify-content: center;
     min-width: 0;
     min-height: var(--cham);
-    border-right: 1px solid var(--ke);
-    border-bottom: 3px solid transparent;
+    border-right: 3px solid var(--ke);
+    border-bottom: 4px solid transparent;
     color: var(--muc-nhat);
-    font-family: var(--font-code);
-    font-size: 0.875rem;
+    font-size: 1.25rem;
     cursor: pointer;
   }
   .tq-tab:has(:checked) {
-    border-bottom-color: var(--quyt);
+    border-bottom-color: var(--muc);
     background: var(--nen);
     color: var(--muc);
   }
@@ -168,18 +251,16 @@
   .tq-den {
     display: grid;
     place-items: center;
-    min-height: 2.5rem;
-    border-right: 1px solid var(--ke);
+    min-height: 2.75rem;
+    border-right: 3px solid var(--ke);
     color: var(--muc-nhat);
-    font-family: var(--font-code);
-    font-size: 0.875rem;
+    font-size: 1.25rem;
   }
   .tq-den:last-child {
     border-right: 0;
   }
   .tq-den[data-test] {
-    color: var(--tren-quyt);
-    font-weight: 700;
+    color: var(--giay);
   }
   .tq-den[data-test="ACCEPTED"] {
     background: var(--la);
@@ -189,7 +270,7 @@
     text-decoration: line-through;
   }
   .tq-den[data-test="TIME_LIMIT"] {
-    border: 2px dashed var(--nang);
+    border: 3px dashed var(--nang);
     color: var(--nang);
   }
 
@@ -209,18 +290,16 @@
   .tq-khoi ul {
     display: grid;
     justify-items: start;
-    gap: 2px;
+    gap: 3px;
     color: var(--tren-quyt);
-    font-weight: 600;
   }
   .tq-khoi li {
-    padding: 0.625rem 1rem;
-    border-radius: 6px;
+    padding: 0.5rem 0.875rem;
+    border: 3px solid var(--tren-quyt);
   }
   .tq-khoi li:has(ul) {
     padding-right: 0;
-    padding-bottom: 1.25rem;
-    border-radius: 6px 6px 6px 6px;
+    padding-bottom: 1rem;
   }
   .tq-khoi ul {
     margin-top: 0.625rem;
@@ -231,7 +310,6 @@
     display: inline-block;
     min-width: 2.25rem;
     padding: 0 0.5rem;
-    border-radius: 999px;
     background: var(--giay);
     color: var(--muc);
     text-align: center;
@@ -248,7 +326,7 @@
     left: 0;
     width: 14px;
     height: 14px;
-    border: 3px solid var(--muc);
+    border: 4px solid var(--muc);
     background: var(--giay);
     content: "";
   }
@@ -285,36 +363,361 @@
     }
   }
 
-  /* Nền tràn hết chiều ngang dù nằm trong khung nội dung. */
-  .tq-tran {
-    box-shadow: 0 0 0 100vmax var(--giay);
-    clip-path: inset(0 -100vmax);
+  /* Phần mở đầu trang: nền kem, ngăn với phần dưới bằng một vạch mực tràn ngang. */
+  .tq-mo {
+    position: relative;
+  }
+  .tq-mo:not(:last-child)::after {
+    position: absolute;
+    bottom: 0;
+    inset-inline: calc(50% - 50vw);
+    height: var(--khung);
+    background: var(--muc);
+    content: "";
+  }
+  /* 50vw tính cả thanh cuộn nên dư vài px; cắt ở đây để không sinh cuộn ngang. */
+  main:has(.tq-mo) {
+    overflow-x: clip;
   }
 
-  /* Bìa vở của khoá học: gáy bên trái, màu theo ngôn ngữ. */
+  .tq-nut-hinh {
+    display: inline-grid;
+    place-items: center;
+    width: var(--cham);
+    height: var(--cham);
+    flex-shrink: 0;
+    color: inherit;
+    cursor: pointer;
+  }
+  .tq-nut-hinh:hover:not(:disabled) {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+  }
+  .tq-nut-hinh:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .tq-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--cham);
+    padding: 0 1rem;
+    border: 3px solid var(--vien);
+    background: var(--giay);
+    cursor: pointer;
+  }
+  /* Mục đang chọn đảo màu và có con trỏ, như menu của game. */
+  .tq-chip:has(:checked) {
+    border-color: var(--muc);
+    background: var(--muc);
+    color: var(--giay);
+  }
+  .tq-chip:has(:checked)::before,
+  .tq-muc-loc[aria-current]::before {
+    width: 9px;
+    height: 15px;
+    background: currentColor;
+    clip-path: polygon(
+      0 0,
+      33% 0,
+      33% 20%,
+      67% 20%,
+      67% 40%,
+      100% 40%,
+      100% 60%,
+      67% 60%,
+      67% 80%,
+      33% 80%,
+      33% 100%,
+      0 100%
+    );
+    content: "";
+  }
+  .tq-chip:has(:focus-visible) {
+    outline: 3px solid var(--troi);
+    outline-offset: 2px;
+  }
+
+  /* Dãy mục lọc: mục đang mở có con trỏ và vạch mực bên dưới. */
+  .tq-muc-loc {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    border-bottom: 4px solid transparent;
+    color: var(--muc-nhat);
+    text-decoration: none;
+  }
+  .tq-muc-loc:hover {
+    color: var(--muc);
+  }
+  .tq-muc-loc[aria-current] {
+    border-bottom-color: var(--muc);
+    color: var(--muc);
+  }
+
+  /* Đèn báo trạng thái, luôn có chữ đi kèm. */
+  .tq-led {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    border: 3px solid var(--muc);
+  }
+  .tq-led[data-den="xanh"] {
+    background: var(--la);
+  }
+  .tq-led[data-den="vang"] {
+    background: var(--quyt);
+  }
+  .tq-led[data-den="do"] {
+    background: var(--but-do);
+  }
+
+  /* Bảng chỉ số: tên nhỏ ở trên, giá trị ở dưới. Đặt cùng .tq-khung. */
+  .tq-o-nho {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: 3px;
+    background: var(--ke);
+  }
+  .tq-o-nho > div {
+    padding: 0.375rem 1rem;
+    background: var(--giay);
+  }
+  .tq-o-nho dt {
+    color: var(--muc-nhat);
+    font-size: 1.125rem;
+  }
+  .tq-o-nho dd {
+    font-size: 1.375rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* Thanh máu: mỗi vạch là một bài. Luôn có chữ số đi kèm. */
+  .tq-thanh-mau {
+    display: flex;
+    gap: 2px;
+    height: 20px;
+    padding: 2px;
+    border: 3px solid var(--muc);
+    background: var(--giay);
+  }
+  .tq-thanh-mau > span {
+    flex: 1;
+    background: var(--ke);
+  }
+  .tq-thanh-mau > span[data-day] {
+    border-bottom: 3px solid color-mix(in srgb, var(--la), black 25%);
+    background: var(--la);
+  }
+
+  /* Hộp hỏi lại, kiểu hộp thoại RPG: hai lớp khung. */
+  .tq-hop {
+    width: min(30rem, calc(100vw - 2rem));
+    margin: auto;
+    padding: 1.5rem;
+    border: 3px solid var(--muc);
+    outline: 4px solid var(--giay);
+    background: var(--giay);
+    box-shadow: 0 0 0 8px var(--muc);
+    color: var(--muc);
+  }
+  .tq-hop::backdrop {
+    background: rgb(30 30 46 / 0.75);
+  }
+
+  .tq-soan-code {
+    overflow-x: auto;
+    background: var(--giay);
+  }
+  .tq-soan-code > div {
+    position: relative;
+    width: max-content;
+    min-width: 100%;
+  }
+  .tq-soan-code .tq-code {
+    min-height: 7rem;
+    overflow: visible;
+  }
+  .tq-soan-code textarea {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    /* Khớp với lề và cột số dòng của .tq-code. */
+    padding: 0.75rem 1.25rem 0.75rem 3rem;
+    overflow: hidden;
+    background: transparent;
+    caret-color: var(--muc);
+    color: transparent;
+    font-family: var(--font-code);
+    font-size: 0.9375rem;
+    line-height: 1.75;
+    white-space: pre;
+    resize: none;
+  }
+  .tq-soan-code textarea:focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* Khối ghép: mấu ở đáy khối trên cắm vào khối dưới, như khối lệnh Scratch. */
+  .tq-manh {
+    --mau: var(--manh-chu);
+    position: relative;
+    padding: 0 6px 6px;
+    border: 3px solid var(--tren-quyt);
+    background: var(--mau);
+    color: var(--tren-quyt);
+  }
+  .tq-manh::after {
+    position: absolute;
+    z-index: 1;
+    bottom: -12px;
+    left: 26px;
+    width: 36px;
+    height: 12px;
+    border: 3px solid var(--tren-quyt);
+    border-top: 0;
+    background: var(--mau);
+    content: "";
+    pointer-events: none;
+  }
+  .tq-manh[data-loai="mo-dau"] {
+    --mau: var(--manh-mo-dau);
+  }
+  .tq-manh[data-loai="heading"] {
+    --mau: var(--manh-tieu-de);
+  }
+  .tq-manh[data-loai="code"] {
+    --mau: var(--manh-code);
+  }
+  .tq-manh[data-loai="video"] {
+    --mau: var(--manh-video);
+  }
+  .tq-manh[data-loai="link"] {
+    --mau: var(--manh-tai-lieu);
+  }
+  .tq-manh[data-loai="ket"] {
+    --mau: var(--ke);
+    padding: 0.75rem 1rem;
+  }
+  .tq-manh[data-loai="ket"]::after {
+    display: none;
+  }
+  .tq-manh[data-dang-sua] {
+    box-shadow: 0 0 0 4px var(--quyt);
+  }
+  .tq-manh[data-dang-keo] {
+    opacity: 0.45;
+  }
+  /* Ruột khối: mặt khung để gõ. */
+  .tq-ruot {
+    padding: 0.75rem;
+    border: 3px solid var(--tren-quyt);
+    background: var(--giay);
+    color: var(--muc);
+  }
+  .tq-cho-tha {
+    height: 8px;
+    margin-block: 6px;
+    background: var(--muc);
+  }
+  li[data-tha]::before {
+    position: absolute;
+    inset-inline: 0;
+    height: 8px;
+    background: var(--muc);
+    content: "";
+  }
+  li[data-tha="tren"]::before {
+    top: -4px;
+  }
+  li[data-tha="duoi"]::before {
+    bottom: -4px;
+  }
+  .tq-sach .tq-bia {
+    transition: transform 160ms steps(2);
+  }
+  .tq-sach:hover .tq-bia {
+    transform: translateY(-8px);
+  }
+  .tq-tu-gian {
+    field-sizing: content;
+    resize: vertical;
+  }
+
+  /* Khối đang sửa trong màn xem thử, tô như dòng code đang chạy. */
+  .tq-man-hinh [data-dang-sua] {
+    box-shadow: -14px 0 0 -4px var(--quyt);
+  }
+
+  /* Nới rộng khỏi khung nội dung cho các màn làm việc nhiều cột. */
+  .tq-rong {
+    --rong: min(100vw - 4rem, 96rem);
+    width: var(--rong);
+    margin-inline: calc(50% - var(--rong) / 2);
+  }
+  @media (width < 64rem) {
+    .tq-rong {
+      width: auto;
+      margin-inline: 0;
+    }
+  }
+
+  /* Bàn làm bài: đề và code cao vừa màn hình, mỗi bên tự cuộn. Vị trí vách ở --trai. */
+  .tq-khu-code {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: calc(100dvh - 13rem);
+    min-height: 26rem;
+  }
+  @media (width >= 64rem) {
+    .tq-ban-lam {
+      display: grid;
+      grid-template-columns: minmax(0, var(--trai)) 20px minmax(0, 1fr);
+      height: calc(100dvh - 10rem);
+      min-height: 34rem;
+    }
+    .tq-khu-code {
+      height: calc(100% - 2 * var(--khung));
+      min-height: 0;
+    }
+  }
+  .tq-vach {
+    cursor: col-resize;
+    touch-action: none;
+    background: linear-gradient(var(--ke), var(--ke)) center / 4px 100% no-repeat;
+  }
+  .tq-vach:hover,
+  .tq-vach:focus-visible {
+    background-image: linear-gradient(var(--muc), var(--muc));
+    outline-offset: -3px;
+  }
+
+  /* Cuốn sách phép của khoá học: gáy mực bên trái, màu theo ngôn ngữ. */
   .tq-bia {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: 1rem;
-    min-height: 11rem;
-    padding: 1rem 1rem 1rem 1.75rem;
-    border: 1.5px solid var(--muc);
-    border-radius: var(--bo-bia);
-    background: var(--nen);
-    box-shadow: inset 0.75rem 0 0 var(--muc);
-    color: var(--muc);
+    min-height: 12rem;
+    padding: 1rem 1rem 1rem 2rem;
+    border: 4px solid var(--muc);
+    background: var(--giay);
+    box-shadow:
+      inset 1rem 0 0 var(--muc),
+      inset 0 -6px 0 rgb(30 30 46 / 0.18);
+    color: var(--tren-quyt);
   }
   .tq-bia[data-ngon-ngu="scratch"] {
-    background-color: var(--nang);
+    background-color: var(--manh-video);
   }
   .tq-bia[data-ngon-ngu="cpp"] {
-    background-color: var(--troi);
-    color: var(--giay);
+    background-color: var(--manh-chu);
   }
   .tq-bia[data-ngon-ngu="python"] {
-    background-color: var(--la);
-    color: var(--giay);
+    background-color: var(--manh-code);
   }
 
   .tq-ket-qua img {
@@ -332,10 +735,10 @@
     align-items: center;
     gap: 12px 0;
     padding: 24px;
-    border: 1px solid var(--ke);
+    padding-top: 34px;
   }
   .tq-lo-co li {
-    margin-right: -2px;
+    margin-right: -3px;
   }
   .tq-o {
     position: relative;
@@ -343,15 +746,15 @@
     place-items: center;
     width: calc(var(--cham) + 8px);
     height: calc(var(--cham) + 8px);
-    border: 2px solid var(--muc);
+    border: 3px solid var(--muc);
     background: var(--giay);
     color: var(--muc);
-    font-family: var(--font-dang-dung);
-    font-weight: 700;
+    font-family: var(--font-so);
+    font-size: 0.875rem;
     text-decoration: none;
   }
   .tq-o + .tq-o {
-    margin-top: -2px;
+    margin-top: -3px;
   }
   .tq-o[data-trang-thai="done"] {
     background: var(--la);
@@ -359,23 +762,47 @@
   }
   .tq-o[data-trang-thai="current"] {
     z-index: 1;
-    background: var(--quyt);
+    background: var(--nang);
   }
   .tq-o[data-trang-thai="locked"] {
     border-style: dashed;
     border-color: var(--vien);
     color: var(--muc-nhat);
   }
+  /* Con trỏ người chơi, đứng trên bài đang học. */
   .tq-soi {
     position: absolute;
-    top: -9px;
-    right: -7px;
-    width: 22px;
-    height: 18px;
-    border: 2px solid var(--muc);
-    border-radius: 55% 45% 50% 50% / 60% 55% 45% 40%;
-    background: var(--muc-nhat);
+    top: -22px;
+    width: 20px;
+    height: 16px;
+    background: var(--muc);
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 34%,
+      80% 34%,
+      80% 67%,
+      60% 67%,
+      60% 100%,
+      40% 100%,
+      40% 67%,
+      20% 67%,
+      20% 34%,
+      0 34%
+    );
   }
+}
+
+/* Khối trượt tới chỗ mới khi đổi thứ tự; phần còn lại của trang đứng yên. */
+::view-transition-group(*) {
+  animation-duration: 220ms;
+}
+/* Chỉ trượt vị trí, không hoà mờ: hoà mờ làm chữ cũ và chữ mới chồng lên nhau. */
+::view-transition-old(*) {
+  display: none;
+}
+::view-transition-new(*) {
+  animation: none;
 }
 
 @keyframes tq-in-phieu {
@@ -385,7 +812,7 @@
 }
 @keyframes tq-lo-ra {
   from {
-    transform: translateY(24px) rotate(-8deg);
+    transform: translateY(32px);
     opacity: 0;
   }
 }

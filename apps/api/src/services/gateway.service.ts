@@ -49,6 +49,13 @@ export const ALIASES = {
   "GET courses/:courseId/content": "learning.content",
   "GET lessons/:lessonId": "learning.lesson",
   "PUT lessons/:lessonId/progress": "learning.saveProgress",
+  "GET problems": "problems.list",
+  "GET problems/:slug": "problems.get",
+  "GET teacher/problems": "problems.listMine",
+  "POST teacher/problems": "problems.create",
+  "GET teacher/problems/:id": "problems.getMine",
+  "PUT teacher/problems/:id": "problems.save",
+  "POST teacher/problems/:id/transition": "problems.transition",
   "GET teacher/courses": "teaching.listCourses",
   "POST teacher/courses": "teaching.createCourse",
   "GET teacher/courses/:id": "teaching.getCourse",
@@ -86,7 +93,7 @@ export function gatewayService({ config }: Dependencies): ServiceSchema {
           // Chỉ những alias khai báo ở đây mới gọi được từ ngoài.
           mappingPolicy: "restrict",
           aliases: ALIASES,
-          bodyParsers: { json: { strict: true, limit: "256kb" } },
+          bodyParsers: { json: { strict: true, limit: "1mb" } },
           onBeforeCall(
             ctx: Context<unknown, Meta>,
             _route: unknown,

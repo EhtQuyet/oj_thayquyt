@@ -1,0 +1,193 @@
+// Vẽ bộ hình pixel từ lưới ký tự 16x16. Chạy: pnpm ui:ve
+// Thêm hình: thêm một lưới bên dưới. Mỗi ký tự là một điểm ảnh, dấu chấm là trong suốt.
+import { writeFileSync } from "node:fs";
+
+const COLORS = {
+  k: "#1E1E2E",
+  r: "#D9534F",
+  w: "#FFFDF5",
+  y: "#F4C430",
+  g: "#58B368",
+  b: "#7FA8D9",
+  s: "#7A7A99",
+  p: "#9C6B3F",
+};
+
+const BUG = `
+....k......k....
+.....k....k.....
+......kkkk......
+.....kwkkwk.....
+....kkkkkkkk....
+...krrrkkrrrk...
+..krrrrkkrrrrk..
+.kkrkkrkkrkkrkk.
+..krkkrkkrkkrk..
+.kkrrrrkkrrrrkk.
+..krrrrkkrrrrk..
+.kkrrkrkkrkrrkk.
+..krrrrkkrrrrk..
+...krrrkkrrrk...
+....kkkkkkkk....
+................`;
+
+const SPRITES = {
+  "bat-duoc": `
+...pppppppppp...
+...pppppppppp...
+..bbbbbbbbbbbb..
+.bw............b
+.bw..k....k....b
+.b....kkkk.....b
+.b...kwkkwk....b
+.b..krrkkrrk...b
+.b.krkrkkrkrk..b
+.b.krrrkkrrrk..b
+.b.krkrkkrkrk..b
+.b..krrkkrrk...b
+.b...kkkkkk....b
+.b.............b
+.bbbbbbbbbbbbbbb
+................`,
+  "bo-lac": `
+...........kkk..
+..........k...k.
+..............k.
+...k...k.....k..
+....k.k.....k...
+....kkk.........
+...kwkwk....k...
+..krrkrrk.......
+.krkrkrkrk......
+.krrrkrrrk......
+kkrkrkrkrkk.....
+.krrrkrrrk......
+kkrrrkrrrkk.....
+..krrkrrk.......
+...kkkkk........
+................`,
+  "oc-sen": `
+................
+................
+................
+...kkkkkk...k.k.
+..kyyyyyyk..k.k.
+.kyyppppyyk.ggg.
+.kyppyyppyk.gkg.
+.kypyyyypyk.ggg.
+.kypyppypykggg..
+.kypyypyyykggg..
+.kyyppppyykggg..
+..kyyyyyykgggg..
+.gkkkkkkkgggg...
+gggggggggggg....
+................
+................`,
+  "bo-beo": `
+...k........k...
+....k......k....
+.....kkkkkk.....
+....kwwkkwwk....
+..kkkkkkkkkkkk..
+.krrrrrkkrrrrrk.
+krrkkrrkkrrkkrrk
+krrkkrrkkrrkkrrk
+krrrrrrkkrrrrrrk
+krkkrrrkkrrrkkrk
+krkkrrrkkrrrkkrk
+krrrrrrkkrrrrrrk
+.krrkkrkkrkkrrk.
+..kkkkkkkkkkkk..
+...kk......kk...
+................`,
+  "bo-te": `
+................
+..k..k....k..k..
+...k..k..k..k...
+...k..k..k..k...
+....kkkkkkkk....
+..kksssssssskk..
+.kssssssssssssk.
+.ksskssssssksss.
+.kssssssssssssk.
+krrrrrrrrrrrrrrk
+krrkkrrrrrrkkrrk
+.krkkrrkkrrkkrk.
+..krrrrkkrrrrk..
+...kkkkkkkkkk...
+................
+..ssssssssssss..`,
+  "bo-gam": `
+kkkkkkkkkkk.....
+kwwwwwwwwwk.....
+kwbbbbwwwwk.....
+kwwwwwwww.......
+kwwbbbww..k...k.
+kwwwwww....k.k..
+kwwbbbww...kkk..
+kwwwwww...kwkwk.
+kwbbww...krrkrrk
+kwwwwww..krkrkrk
+kwwbbbwwkkrrkrrk
+kwwwwwwwwkrkrkrk
+kwbbbbwww.krkrk.
+kwwwwwwwwwkkkk..
+kkkkkkkkkkk.....
+................`,
+  "bo-cho": `
+................
+................
+................
+...k...k...kkkkk
+....k.k....kyyyk
+....kkk....kyyyk
+...kwkwk....kyk.
+..krrkrrk....k..
+.krkrkrkrk..k.k.
+.krrrkrrrk.k.y.k
+kkrkrkrkrkkkyyyk
+.krrrkrrrk.kkkkk
+kkrrrkrrrkk.....
+..krrkrrk.......
+...kkkkk........
+................`,
+  "rut-dien": `
+................
+..........kkkkk.
+.........kwwwwwk
+.........kwkwkwk
+.........kwwwwwk
+.........kwwwwwk
+..........kkkkk.
+.....s.s........
+.....s.s........
+....kkkkk.......
+....kyyyk.......
+....kyyyk.......
+.....kkk........
+......k.........
+.kkkkk..........
+k...............`,
+};
+
+function toSvg(name, grid) {
+  const rows = grid.trim().split("\n");
+  if (rows.length !== 16 || rows.some((r) => r.length !== 16)) {
+    throw new Error(`${name}: lưới phải đúng 16x16 (${rows.map((r) => r.length).join(",")})`);
+  }
+  const rects = rows.flatMap((row, y) =>
+    [...row.matchAll(/([a-z])\1*/g)].map(
+      (m) =>
+        `<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1" fill="${COLORS[m[1]]}"/>`,
+    ),
+  );
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">${rects.join("")}</svg>\n`;
+}
+
+writeFileSync("apps/web/public/favicon.svg", toSvg("favicon", BUG));
+for (const [name, grid] of Object.entries(SPRITES)) {
+  for (const dir of ["packages/ui/src/bo", ".claude/skills/thayquyt-giao-dien/assets/bo"]) {
+    writeFileSync(`${dir}/${name}.svg`, toSvg(name, grid));
+  }
+}
+console.log(`Đã vẽ ${Object.keys(SPRITES).length + 1} hình.`);

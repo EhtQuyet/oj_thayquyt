@@ -17,7 +17,12 @@ Máy chỉ bắt được triệu chứng. Trang sạch lỗi vẫn có thể nh
 
 ## 2. Nhìn bằng mắt
 
-Mở trang thật, chụp ở 360px và 1366px, nhìn ảnh rồi trả lời:
+Bước này bắt buộc với **mọi** lần tạo hoặc sửa giao diện: chủ dự án yêu cầu màn nào làm xong cũng phải soi lại trước khi báo xong. Chưa mở được trang thật thì nói rõ là chưa soi, đừng báo xong.
+
+Mở trang thật, chụp ở 360px và 1366px. Chụp cả trạng thái trống, lỗi, đang sửa và sau khi bấm nút chính, không chỉ màn đầu tiên. Đặt cạnh ảnh trang chủ rồi trả lời:
+
+0. **Cùng một nhà.** Ba tính chất có đủ không: *tinh nghịch* (một điểm nghịch lấy từ năm ý tưởng gốc), *hiện đại* (gọn, rõ thứ bậc, không form xám xếp dọc), *công nghệ* (màn CRT, đèn trạng thái, ô nhớ, khối ghép; đều phản ánh dữ liệu thật)? Thiếu một cái là chưa xong.
+   Riêng Pixel Quest: đếm nút vàng (một), tìm góc bo, bóng mờ, kẻ 1px, chữ đậm giả, và chữ có dấu lỡ dùng `font-pixel`.
 
 1. **Che logo.** Còn nhận ra đây là chỗ học lập trình cho học sinh Việt Nam không, hay dán sang trang bán phần mềm kế toán cũng hợp?
 2. **Nheo mắt.** Thứ nổi nhất có phải việc chính của màn không?

@@ -1,5 +1,6 @@
 import { Button } from "@thayquyt/ui";
 import { Link } from "react-router";
+import { Band } from "../../band.tsx";
 import { api } from "../../lib/api.ts";
 import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -18,26 +19,26 @@ export function HomePage() {
   const session = useSession();
   return (
     <>
-      <section className="tq-dem tq-tran">
+      <Band>
         <div className="grid gap-x-14 gap-y-10 pt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:pt-14">
           <div className="lg:self-center lg:pb-14">
             <h1 className="text-5xl sm:text-6xl">
               <span className="block">Viết code,</span> <span className="block">nộp thử,</span>{" "}
-              <span className="block text-quyt">bắt bọ</span>
+              <span className="inline-block bg-muc px-3 text-giay">bắt bọ</span>
             </h1>
-            <p className="mt-6 max-w-prose text-lg">
+            <p className="mt-6 max-w-prose">
               ThayQuyt là chỗ học Scratch, C++ và Python miễn phí cho học sinh từ tiểu học tới THPT.
               Code sai thì có một con bọ ló ra và chỉ chỗ để em sửa.
             </p>
             {session.status !== "user" && (
-              <Link to="/dang-ky" className="tq-nut mt-8 border-vien text-muc no-underline">
+              <Link to="/dang-ky" className="tq-nut mt-8">
                 Tạo tài khoản
               </Link>
             )}
           </div>
           <JudgeMachine />
         </div>
-      </section>
+      </Band>
 
       <section aria-labelledby="cap-hoc" className="pt-14">
         <h2 id="cap-hoc" className="text-3xl">
@@ -93,7 +94,7 @@ function EducationLevels() {
       {state.data.map(({ id, code, name }) => (
         <li
           key={id}
-          className="grid gap-x-14 gap-y-5 border-b border-ke py-8 last:border-b-0 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+          className="grid gap-x-14 gap-y-5 border-b-3 border-ke py-8 last:border-b-0 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
         >
           <div>
             <h3 className="text-2xl">{name}</h3>

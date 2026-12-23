@@ -75,7 +75,7 @@ export function VerdictPanel({ state, label, meta, children }: Props) {
         <p className="font-tieu text-xl font-bold" style={{ color }}>
           {label ?? defaultLabel}
         </p>
-        {details && <p className="font-ma text-sm text-muc-nhat">{details}</p>}
+        {details && <p className="font-pixel mt-1 text-xs text-muc-nhat">{details}</p>}
         {children}
       </div>
     </div>

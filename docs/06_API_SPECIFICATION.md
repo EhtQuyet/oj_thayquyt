@@ -87,14 +87,16 @@ Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nh�
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/problems` | Danh sách bài |
-| GET | `/problems/:slug` | Đề bài và sample public |
+| GET | `/problems` | Danh sách bài đang mở, lọc theo `difficulty`, `language`, `q`, `page` |
+| GET | `/problems/:slug` | Đề bài, ví dụ, giới hạn, tên và điểm từng nhóm test |
 | POST | `/problems/:problemId/runs` | Chạy thử với input tự nhập, nếu bài cho phép |
 | GET | `/runs/:runId` | Trạng thái/kết quả chạy thử của chính mình |
 | POST | `/problems/:problemId/submissions` | Nộp bài |
 | GET | `/submissions/:submissionId` | Trạng thái/kết quả |
 | GET | `/me/submissions` | Lịch sử nộp |
 | GET | `/problems/:problemId/statistics` | Thống kê được phép công khai |
+
+Hai endpoint đọc đề không cần đăng nhập. Bài nháp hoặc đã cất trả 404. Nội dung test ẩn không có trong phản hồi nào ngoài khu soạn. Các endpoint chạy thử, nộp bài và thống kê chưa làm.
 
 POST submission body:
 
@@ -250,8 +252,6 @@ Các nhóm endpoint:
 - `/admin/users`
 - `/admin/roles`
 - `/admin/curricula`
-- `/admin/problems`
-- `/admin/test-cases`
 - `/admin/exams`
 - `/admin/integrations`
 - `/admin/audit-logs`
@@ -284,6 +284,21 @@ Vai trò: `teacher`, `content_editor`, `admin`. Giáo viên chỉ thấy khoá m
 Người duyệt là `content_editor` hoặc `admin`. Sửa khoá đã xuất bản đưa nó về `draft`, bản học sinh đang thấy giữ nguyên tới lần xuất bản sau. Mỗi lần đổi trạng thái ghi một dòng audit.
 
 Lỗi riêng: `COURSE_NOT_READY` (422, `details` liệt kê chỗ thiếu), `COURSE_LOCKED`, `INVALID_TRANSITION`, `OUTLINE_STALE`, `MODULE_NOT_EMPTY`, `LIMIT_REACHED` (409).
+
+### Soạn bài tập
+
+Vai trò, cách ẩn bài của người khác, bảng `action` và audit giống soạn khoá học.
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/teacher/problems` | Danh sách bài, bài chờ duyệt đứng đầu |
+| POST | `/teacher/problems` | Tạo bài nháp: `title`, `difficulty` |
+| GET, PUT | `/teacher/problems/:id` | Xem, lưu cả bài gồm đề, ví dụ, bộ test và luật chấm |
+| POST | `/teacher/problems/:id/transition` | Đổi trạng thái: `action`, `note` (bắt buộc khi `reject`) |
+
+Bài còn thiếu vẫn lưu được. Gửi duyệt và xuất bản cần: đủ đề bài, dữ liệu vào, kết quả; ít nhất một ví dụ, một ngôn ngữ, một nhóm test; mọi nhóm có test, mọi test có đáp án; tổng điểm đúng 100.
+
+Lỗi riêng: `PROBLEM_NOT_READY` (422), `PROBLEM_LOCKED`, `INVALID_TRANSITION` (409). Request JSON tối đa 1 MB.
 
 Mọi endpoint cần policy authorization cụ thể, kiểm tra tenant/scope nếu bổ sung mô hình đa tổ chức.
 

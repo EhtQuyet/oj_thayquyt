@@ -11,9 +11,13 @@ import { HomePage } from "./pages/home/index.tsx";
 import { DashboardPage } from "./pages/learn/dashboard.tsx";
 import { LearnPage } from "./pages/learn/lesson.tsx";
 import { NotFoundPage } from "./pages/not-found.tsx";
+import { PracticePage } from "./pages/practice/index.tsx";
+import { ProblemPage } from "./pages/practice/problem.tsx";
 import { TeachCoursePage } from "./pages/teach/course.tsx";
 import { TeachCoursesPage } from "./pages/teach/courses.tsx";
 import { TeachLessonPage } from "./pages/teach/lesson.tsx";
+import { TeachProblemPage } from "./pages/teach/problem.tsx";
+import { TeachProblemsPage } from "./pages/teach/problems.tsx";
 import { TeachShell } from "./pages/teach/shell.tsx";
 import { RequireUser } from "./require-user.tsx";
 
@@ -24,6 +28,8 @@ export const routes: RouteObject[] = [
       { index: true, element: <HomePage /> },
       { path: "khoa-hoc", element: <CatalogPage /> },
       { path: "khoa-hoc/:slug", element: <CoursePage /> },
+      { path: "luyen-tap", element: <PracticePage /> },
+      { path: "luyen-tap/:slug", element: <ProblemPage /> },
       { path: "dang-ky", element: <RegisterPage /> },
       { path: "dang-nhap", element: <LoginPage /> },
       { path: "quen-mat-khau", element: <ForgotPasswordPage /> },
@@ -40,6 +46,8 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, element: <TeachCoursesPage /> },
               { path: "khoa/:id", element: <TeachCoursePage /> },
+              { path: "bai-tap", element: <TeachProblemsPage /> },
+              { path: "bai-tap/:id", element: <TeachProblemPage /> },
               { path: "bai/:id", element: <TeachLessonPage /> },
             ],
           },

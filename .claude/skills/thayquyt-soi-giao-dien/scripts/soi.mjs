@@ -15,6 +15,10 @@ const LUAT = [
   ["LỖI", /outline(?:-none\b|\s*:\s*(?:none|0)\b)/, "Bỏ viền focus"],
   ["LỖI", /dangerouslySetInnerHTML/, "docs/10 cấm hiển thị HTML không tin cậy"],
   ["LỖI", /\bautoplay\b(?!\s*=\s*["{]?(?:false|0))/i, "Tự phát media"],
+  ["LỖI", /\bwindow\.(?:confirm|alert|prompt)\(/, "Hộp thoại của trình duyệt, dùng useConfirm trong packages/ui"],
+  ["LỖI", /\brounded(?:-\w+)?\b(?=[\s"'`])|border-radius\s*:\s*(?!0)/, "Bo góc, Pixel Quest chỉ có góc vuông"],
+  ["LỖI", /box-shadow[^;]*(?:\d+px\s+){2}[1-9]\d*px|\bshadow-(?:sm|md|lg|xl|2xl)\b/, "Bóng mờ, dùng khung hoặc bóng cứng"],
+  ["LỖI", /className="[^"]*\bfont-pixel\b[^"]*"[^>]*>[^<{]*[à-ỹđĐ]/i, "Press Start 2P không có dấu tiếng Việt"],
   ["LỖI", /lorem ipsum/i, "Chữ giả, dùng nội dung thật"],
   ["NÊN XEM", /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b(?=\s*[;"',)])/i, "Mã màu viết thẳng, nên gọi token", (f) => !/tokens?\.css$/.test(f)],
   ["NÊN XEM", /\buppercase\b|text-transform\s*:\s*uppercase/, "Viết hoa toàn bộ, dấu tiếng Việt khó đọc"],
@@ -44,6 +48,11 @@ for (const d of dich) for (const f of duyet(resolve(d))) {
   soFile++;
   const ma = readFileSync(f, "utf8");
   if (/tokens\.css$/.test(f) && ma.includes("--quyt")) fileToken = f;
+  // Mọi trang mở đầu bằng Band, kể cả trang của giáo viên, để cả sản phẩm là một phong cách.
+  if (/[\\/]pages[\\/]/.test(f) && ma.includes("<h1") && !/<Band\b|tq-dem/.test(ma) && !ma.includes("soi-bo-qua: h1")) {
+    loi++;
+    console.log(`LỖI  ${relative(process.cwd(), f)}  Trang có tiêu đề nhưng không có phần mở đầu (Band)`);
+  }
   ma.normalize("NFC").split(/\r?\n/).forEach((dong, i) => {
     if (dong.includes("soi-bo-qua")) return;
     for (const [muc, mau, vi, dk] of LUAT) if (mau.test(dong) && (!dk || dk(f))) {
@@ -73,10 +82,10 @@ function kiemTuongPhan(bien, cap, vung) {
   }
 }
 const trenNen = (ten) => ten.flatMap((t) => [[t, "giay", 4.5], [t, "nen", 4.5]]);
-const CHU = ["muc", "muc-nhat", "quyt-dam", "la", "but-do", "troi"];
+const CHU = ["muc", "muc-nhat", "la", "but-do"];
 const chuQuyt = sangMau["tren-quyt"] ? "tren-quyt" : "muc";
-kiemTuongPhan(sangMau, [[chuQuyt, "quyt", 4.5], ["vien", "giay", 3], ["giay", "la", 4.5], ...trenNen([...CHU, ...Object.keys(sangMau).filter((k) => k.startsWith("kq-"))])], "nền sáng");
-if (khoiDem) kiemTuongPhan({ ...sangMau, ...doc(khoiDem[1]) }, [["vien", "giay", 3], ["vien", "nen", 3], ...["la", "but-do", "nang"].map((n) => ["tren-quyt", n, 4.5]), ...trenNen([...CHU, "quyt", "nang", ...Object.keys(sangMau).filter((k) => k.startsWith("ma-"))])], "nền tối");
+kiemTuongPhan(sangMau, [[chuQuyt, "quyt", 4.5], ["vien", "giay", 3], ["vien", "nen", 3], ["giay", "la", 4.5], ["giay", "but-do", 4.5], ["tren-quyt", "nang", 4.5], ...Object.keys(sangMau).filter((k) => k.startsWith("manh-")).map((n) => ["tren-quyt", n, 4.5]), ...trenNen([...CHU, ...Object.keys(sangMau).filter((k) => k.startsWith("kq-"))])], "nền sáng");
+if (khoiDem) kiemTuongPhan({ ...sangMau, ...doc(khoiDem[1]) }, [["vien", "giay", 3], ["vien", "nen", 3], ["giay", "la", 4.5], ["giay", "but-do", 4.5], ["tren-quyt", "nang", 4.5], ...trenNen([...CHU, "nang", ...Object.keys(sangMau).filter((k) => k.startsWith("ma-"))])], "nền tối");
 console.log(`\nĐã soi ${soFile} file, ${soCap} cặp màu: ${loi} lỗi, ${xem} chỗ nên xem.`);
 if (!soFile) console.log("Không có file giao diện nào trong đường dẫn đã cho.");
 process.exit(loi ? 1 : 0);
