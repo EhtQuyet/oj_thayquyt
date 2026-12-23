@@ -26,6 +26,7 @@
 - Worker chỉ có quyền gọi Judge0 và ghi kết quả tối thiểu.
 - Kiểm tra cấu hình runtime trước khi public.
 - Có quota, rate limit và abuse detection.
+- Chạy thử dùng cùng sandbox và giới hạn như nộp bài; kết quả chỉ chủ sở hữu xem được và tự hết hạn.
 
 ## 3. Upload security
 

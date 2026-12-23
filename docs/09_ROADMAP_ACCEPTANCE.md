@@ -52,6 +52,7 @@ Deliverables:
 - Editor: Monaco trên máy tính, CodeMirror 6 trên màn cảm ứng nhỏ.
 - Judge0 integration.
 - Submission history.
+- Chạy thử với input tự nhập.
 - Verdict and score.
 - Scratch project activities.
 - Queue/worker monitoring and quotas.

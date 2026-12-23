@@ -67,7 +67,8 @@ Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TB
 |---|---|---|
 | GET | `/problems` | Danh sách bài |
 | GET | `/problems/:slug` | Đề bài và sample public |
-| POST | `/problems/:problemId/run` | Chạy custom input nếu bật |
+| POST | `/problems/:problemId/runs` | Chạy thử với input tự nhập, nếu bài cho phép |
+| GET | `/runs/:runId` | Trạng thái/kết quả chạy thử của chính mình |
 | POST | `/problems/:problemId/submissions` | Nộp bài |
 | GET | `/submissions/:submissionId` | Trạng thái/kết quả |
 | GET | `/me/submissions` | Lịch sử nộp |
@@ -98,6 +99,56 @@ Response tạo job:
 ```
 
 Không nhận `judge0LanguageId`, test input ẩn, expected output hoặc điểm từ client.
+
+### Chạy thử
+
+`POST /problems/:problemId/runs` (thêm `examAttemptId` và `examItemId` khi đang thi):
+
+```json
+{
+  "languageCode": "cpp17",
+  "sourceCode": "#include <iostream>\nint main(){...}",
+  "stdin": "3 5\n",
+  "clientRequestId": "uuid"
+}
+```
+
+Trả `202 Accepted`:
+
+```json
+{
+  "data": {
+    "runId": "uuid",
+    "status": "QUEUED",
+    "statusUrl": "/api/v1/runs/uuid",
+    "expiresAt": "2026-12-23T03:15:00Z"
+  }
+}
+```
+
+`GET /runs/:runId` khi đã xong:
+
+```json
+{
+  "data": {
+    "runId": "uuid",
+    "status": "FINAL",
+    "outcome": "COMPLETED",
+    "stdout": "8\n",
+    "stderr": "",
+    "compileOutput": null,
+    "stdoutTruncated": false,
+    "stderrTruncated": false,
+    "executionTimeMs": 12,
+    "memoryKb": 3420
+  }
+}
+```
+
+- `status`: QUEUED, RUNNING, FINAL. `outcome` là null cho tới khi FINAL; các giá trị nằm ở tài liệu 05 mục 4.1.
+- Client nhận `run.status_changed` hoặc polling: bắt đầu 500ms, giãn dần tới 2 giây.
+- Gửi lại cùng `clientRequestId` khi lượt chạy còn hạn trả về lượt cũ.
+- Lỗi: `403 RUN_NOT_ALLOWED` (bài hoặc kỳ thi không cho chạy thử), `413 PAYLOAD_TOO_LARGE` (code hoặc input quá lớn), `429 RATE_LIMITED` (kèm `Retry-After`), `404 RUN_NOT_FOUND` (hết hạn hoặc không phải của mình).
 
 ## 6. Scratch
 
@@ -191,6 +242,7 @@ Mọi endpoint cần policy authorization cụ thể, kiểm tra tenant/scope n�
 
 Event names dự kiến:
 - `submission.status_changed`
+- `run.status_changed` (chỉ gửi trạng thái, client gọi API để lấy output)
 - `notification.created`
 - `exam.time_warning`
 - `contest.scoreboard_updated`

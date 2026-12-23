@@ -54,4 +54,5 @@ Thư mục `docs/` là nguồn chuẩn. File `ThayQuyt_Online_Learning_Platform_
 - Làm rõ cách suy ra MEMORY_LIMIT và điều kiện chạy Judge0 ở chế độ privileged.
 - Thêm ADR-011 (editor cho màn cảm ứng) và ADR-012 (cách ly Judge0).
 - Xếp kỳ thi cơ bản vào P0; bổ sung API bài tập, upload, thông báo; sửa API vào lớp bằng mã.
+- Đặc tả đầy đủ luồng chạy thử: API, giới hạn, lưu tạm trong Redis.
 - Bổ sung định hướng hình ảnh cho giao diện; sửa tổng thời gian dự kiến thành 12–15 tuần.

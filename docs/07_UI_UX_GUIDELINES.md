@@ -88,6 +88,7 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Editor hỗ trợ font monospace, theme, line number, resize.
 - Máy tính dùng Monaco; màn cảm ứng dưới 1024px dùng CodeMirror 6 (ADR-011). Hai editor dùng chung một interface và chung bản nháp.
 - Nút Run và Submit phân biệt rõ.
+- Chạy thử: ô nhập input điền sẵn ví dụ đầu tiên của đề, output hiện ngay bên dưới. Ghi rõ "Chạy thử không tính điểm" và không hiển thị như một verdict.
 - Hiển thị trạng thái chấm và thời gian chờ.
 - Error message dễ hiểu, không lộ test ẩn.
 

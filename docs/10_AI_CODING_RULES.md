@@ -62,6 +62,7 @@ Tài liệu này là chỉ dẫn bắt buộc cho AI coding agent khi triển kh
 - Job phải idempotent và có trạng thái rõ ràng.
 - Không đánh đồng pending với wrong answer.
 - Không đưa source code vào log mặc định.
+- Chạy thử không được tạo submission, cộng XP hay đọc test ẩn; kết quả chỉ lưu tạm trong Redis.
 
 ## 6. Frontend rules
 

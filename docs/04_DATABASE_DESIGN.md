@@ -99,7 +99,8 @@ Không tải video YouTube về storage.
 ## 5. Problem and Judge
 
 ### problems
-`id, slug UNIQUE, title, statement_md, input_format, output_format, constraints_md, difficulty, time_limit_ms, memory_limit_mb, status, created_by`
+`id, slug UNIQUE, title, statement_md, input_format, output_format, constraints_md, difficulty, time_limit_ms, memory_limit_mb, allow_custom_run, status, created_by`
+`allow_custom_run`: bài có cho chạy thử hay không, mặc định bật.
 
 ### problem_languages
 `problem_id, language_code, judge0_language_id, is_enabled`
@@ -125,6 +126,9 @@ Cân nhắc lưu source code sang object storage khi quy mô lớn.
 ### submission_test_results
 `id, submission_id, test_case_id, judge0_token nullable, status, verdict nullable, execution_time_ms, memory_kb, judged_at`
 Unique `(submission_id, test_case_id)`. Mỗi test có một token Judge0 riêng; khi retry lỗi hạ tầng thì cập nhật token trên cùng dòng, lịch sử nằm ở `judge_events`. API không trả `test_case_id` hay chi tiết của test ẩn.
+
+### Lượt chạy thử (không có bảng)
+Lượt chạy thử chỉ nằm trong Redis với TTL 15 phút, không lưu vào PostgreSQL. Mất Redis thì học sinh chạy lại, không ảnh hưởng dữ liệu học tập.
 
 ### judge_events
 `id, submission_id, event_type, payload_json, created_at`

@@ -56,6 +56,22 @@ Trạng thái nội bộ cần phân biệt trạng thái trung gian (queued, di
 8. Cập nhật submission trong transaction.
 9. Phát event cập nhật UI, progress và ranking nếu hợp lệ.
 
+### 4.1 Luồng chạy thử
+
+Chạy thử giúp học sinh xem chương trình in ra gì với input tự nhập. Luồng này tách khỏi luồng nộp bài:
+
+1. Client gửi `languageCode`, `sourceCode`, `stdin`, `clientRequestId`, kèm ngữ cảnh kỳ thi nếu đang thi.
+2. API kiểm tra quyền truy cập bài, `allow_custom_run`, language allowlist, kích thước code và input, rate limit. Trong kỳ thi, `exams.settings_json` phải bật `allowCustomRun` và attempt còn hạn.
+3. API ghi lượt chạy vào Redis (kèm chủ sở hữu, TTL 15 phút), đưa vào queue riêng và trả `runId`.
+4. Worker chạy đúng một lần trên Judge0 với giới hạn thời gian và bộ nhớ của bài. Không gửi expected output, không đọc test ẩn.
+5. Worker ghi stdout, stderr, thông báo biên dịch, thời gian và bộ nhớ vào Redis, rồi phát `run.status_changed`.
+
+Quy tắc:
+- Kết quả không có ACCEPTED hay WRONG_ANSWER vì không so với đáp án. Kết quả là một trong: COMPLETED, COMPILATION_ERROR, RUNTIME_ERROR, TIME_LIMIT, MEMORY_LIMIT, SYSTEM_ERROR.
+- Queue nộp bài được ưu tiên; khi quá tải thì hạn chế chạy thử trước.
+- Giới hạn mặc định (chỉnh sau khi đo tải): input 64 KB, stdout và stderr mỗi loại 64 KB, 10 lượt mỗi phút mỗi user, một lượt đang chạy mỗi user. Output dài hơn bị cắt và đánh dấu.
+- Không log source code, input hay output.
+
 ## 5. Judge0 integration
 
 - API key chỉ nằm ở server-side secret.

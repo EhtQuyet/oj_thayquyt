@@ -63,6 +63,7 @@ Thư mục `docs/` là nguồn chuẩn. File `ThayQuyt_Online_Learning_Platform_
 - Làm rõ cách suy ra MEMORY_LIMIT và điều kiện chạy Judge0 ở chế độ privileged.
 - Thêm ADR-011 (editor cho màn cảm ứng) và ADR-012 (cách ly Judge0).
 - Xếp kỳ thi cơ bản vào P0; bổ sung API bài tập, upload, thông báo; sửa API vào lớp bằng mã.
+- Đặc tả đầy đủ luồng chạy thử: API, giới hạn, lưu tạm trong Redis.
 - Bổ sung định hướng hình ảnh cho giao diện; sửa tổng thời gian dự kiến thành 12–15 tuần.
 
 
@@ -323,6 +324,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-05.10 Rate limit theo user/IP và giới hạn concurrency.
 - FR-05.11 Submission ghi rõ ngữ cảnh: luyện tập tự do, bài được giao hoặc kỳ thi. Quyền xem của giáo viên suy ra từ ngữ cảnh này.
 - FR-05.12 Nộp lại cùng `clientRequestId` trả về submission cũ, không tạo bản mới.
+- FR-05.13 Chạy thử không phải nộp bài: không tạo submission, không tính điểm, XP, số lần nộp hay thống kê. Kết quả chỉ giữ tạm thời.
 
 ### FR-06 Scratch activities
 - FR-06.1 Bài Scratch có hướng dẫn, mục tiêu, tài nguyên và tiêu chí đánh giá.
@@ -693,7 +695,8 @@ Không tải video YouTube về storage.
 ## 5. Problem and Judge
 
 ### problems
-`id, slug UNIQUE, title, statement_md, input_format, output_format, constraints_md, difficulty, time_limit_ms, memory_limit_mb, status, created_by`
+`id, slug UNIQUE, title, statement_md, input_format, output_format, constraints_md, difficulty, time_limit_ms, memory_limit_mb, allow_custom_run, status, created_by`
+`allow_custom_run`: bài có cho chạy thử hay không, mặc định bật.
 
 ### problem_languages
 `problem_id, language_code, judge0_language_id, is_enabled`
@@ -719,6 +722,9 @@ Cân nhắc lưu source code sang object storage khi quy mô lớn.
 ### submission_test_results
 `id, submission_id, test_case_id, judge0_token nullable, status, verdict nullable, execution_time_ms, memory_kb, judged_at`
 Unique `(submission_id, test_case_id)`. Mỗi test có một token Judge0 riêng; khi retry lỗi hạ tầng thì cập nhật token trên cùng dòng, lịch sử nằm ở `judge_events`. API không trả `test_case_id` hay chi tiết của test ẩn.
+
+### Lượt chạy thử (không có bảng)
+Lượt chạy thử chỉ nằm trong Redis với TTL 15 phút, không lưu vào PostgreSQL. Mất Redis thì học sinh chạy lại, không ảnh hưởng dữ liệu học tập.
 
 ### judge_events
 `id, submission_id, event_type, payload_json, created_at`
@@ -912,6 +918,22 @@ Trạng thái nội bộ cần phân biệt trạng thái trung gian (queued, di
 8. Cập nhật submission trong transaction.
 9. Phát event cập nhật UI, progress và ranking nếu hợp lệ.
 
+### 4.1 Luồng chạy thử
+
+Chạy thử giúp học sinh xem chương trình in ra gì với input tự nhập. Luồng này tách khỏi luồng nộp bài:
+
+1. Client gửi `languageCode`, `sourceCode`, `stdin`, `clientRequestId`, kèm ngữ cảnh kỳ thi nếu đang thi.
+2. API kiểm tra quyền truy cập bài, `allow_custom_run`, language allowlist, kích thước code và input, rate limit. Trong kỳ thi, `exams.settings_json` phải bật `allowCustomRun` và attempt còn hạn.
+3. API ghi lượt chạy vào Redis (kèm chủ sở hữu, TTL 15 phút), đưa vào queue riêng và trả `runId`.
+4. Worker chạy đúng một lần trên Judge0 với giới hạn thời gian và bộ nhớ của bài. Không gửi expected output, không đọc test ẩn.
+5. Worker ghi stdout, stderr, thông báo biên dịch, thời gian và bộ nhớ vào Redis, rồi phát `run.status_changed`.
+
+Quy tắc:
+- Kết quả không có ACCEPTED hay WRONG_ANSWER vì không so với đáp án. Kết quả là một trong: COMPLETED, COMPILATION_ERROR, RUNTIME_ERROR, TIME_LIMIT, MEMORY_LIMIT, SYSTEM_ERROR.
+- Queue nộp bài được ưu tiên; khi quá tải thì hạn chế chạy thử trước.
+- Giới hạn mặc định (chỉnh sau khi đo tải): input 64 KB, stdout và stderr mỗi loại 64 KB, 10 lượt mỗi phút mỗi user, một lượt đang chạy mỗi user. Output dài hơn bị cắt và đánh dấu.
+- Không log source code, input hay output.
+
 ## 5. Judge0 integration
 
 - API key chỉ nằm ở server-side secret.
@@ -1094,7 +1116,8 @@ Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TB
 |---|---|---|
 | GET | `/problems` | Danh sách bài |
 | GET | `/problems/:slug` | Đề bài và sample public |
-| POST | `/problems/:problemId/run` | Chạy custom input nếu bật |
+| POST | `/problems/:problemId/runs` | Chạy thử với input tự nhập, nếu bài cho phép |
+| GET | `/runs/:runId` | Trạng thái/kết quả chạy thử của chính mình |
 | POST | `/problems/:problemId/submissions` | Nộp bài |
 | GET | `/submissions/:submissionId` | Trạng thái/kết quả |
 | GET | `/me/submissions` | Lịch sử nộp |
@@ -1125,6 +1148,56 @@ Response tạo job:
 ```
 
 Không nhận `judge0LanguageId`, test input ẩn, expected output hoặc điểm từ client.
+
+### Chạy thử
+
+`POST /problems/:problemId/runs` (thêm `examAttemptId` và `examItemId` khi đang thi):
+
+```json
+{
+  "languageCode": "cpp17",
+  "sourceCode": "#include <iostream>\nint main(){...}",
+  "stdin": "3 5\n",
+  "clientRequestId": "uuid"
+}
+```
+
+Trả `202 Accepted`:
+
+```json
+{
+  "data": {
+    "runId": "uuid",
+    "status": "QUEUED",
+    "statusUrl": "/api/v1/runs/uuid",
+    "expiresAt": "2026-12-23T03:15:00Z"
+  }
+}
+```
+
+`GET /runs/:runId` khi đã xong:
+
+```json
+{
+  "data": {
+    "runId": "uuid",
+    "status": "FINAL",
+    "outcome": "COMPLETED",
+    "stdout": "8\n",
+    "stderr": "",
+    "compileOutput": null,
+    "stdoutTruncated": false,
+    "stderrTruncated": false,
+    "executionTimeMs": 12,
+    "memoryKb": 3420
+  }
+}
+```
+
+- `status`: QUEUED, RUNNING, FINAL. `outcome` là null cho tới khi FINAL; các giá trị nằm ở tài liệu 05 mục 4.1.
+- Client nhận `run.status_changed` hoặc polling: bắt đầu 500ms, giãn dần tới 2 giây.
+- Gửi lại cùng `clientRequestId` khi lượt chạy còn hạn trả về lượt cũ.
+- Lỗi: `403 RUN_NOT_ALLOWED` (bài hoặc kỳ thi không cho chạy thử), `413 PAYLOAD_TOO_LARGE` (code hoặc input quá lớn), `429 RATE_LIMITED` (kèm `Retry-After`), `404 RUN_NOT_FOUND` (hết hạn hoặc không phải của mình).
 
 ## 6. Scratch
 
@@ -1218,6 +1291,7 @@ Mọi endpoint cần policy authorization cụ thể, kiểm tra tenant/scope n�
 
 Event names dự kiến:
 - `submission.status_changed`
+- `run.status_changed` (chỉ gửi trạng thái, client gọi API để lấy output)
 - `notification.created`
 - `exam.time_warning`
 - `contest.scoreboard_updated`
@@ -1322,6 +1396,7 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Editor hỗ trợ font monospace, theme, line number, resize.
 - Máy tính dùng Monaco; màn cảm ứng dưới 1024px dùng CodeMirror 6 (ADR-011). Hai editor dùng chung một interface và chung bản nháp.
 - Nút Run và Submit phân biệt rõ.
+- Chạy thử: ô nhập input điền sẵn ví dụ đầu tiên của đề, output hiện ngay bên dưới. Ghi rõ "Chạy thử không tính điểm" và không hiển thị như một verdict.
 - Hiển thị trạng thái chấm và thời gian chờ.
 - Error message dễ hiểu, không lộ test ẩn.
 
@@ -1415,6 +1490,7 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Worker chỉ có quyền gọi Judge0 và ghi kết quả tối thiểu.
 - Kiểm tra cấu hình runtime trước khi public.
 - Có quota, rate limit và abuse detection.
+- Chạy thử dùng cùng sandbox và giới hạn như nộp bài; kết quả chỉ chủ sở hữu xem được và tự hết hạn.
 
 ## 3. Upload security
 
@@ -1533,6 +1609,7 @@ Deliverables:
 - Editor: Monaco trên máy tính, CodeMirror 6 trên màn cảm ứng nhỏ.
 - Judge0 integration.
 - Submission history.
+- Chạy thử với input tự nhập.
 - Verdict and score.
 - Scratch project activities.
 - Queue/worker monitoring and quotas.
@@ -1710,6 +1787,7 @@ Tài liệu này là chỉ dẫn bắt buộc cho AI coding agent khi triển kh
 - Job phải idempotent và có trạng thái rõ ràng.
 - Không đánh đồng pending với wrong answer.
 - Không đưa source code vào log mặc định.
+- Chạy thử không được tạo submission, cộng XP hay đọc test ẩn; kết quả chỉ lưu tạm trong Redis.
 
 ## 6. Frontend rules
 
