@@ -151,12 +151,11 @@ Không cho client gửi tùy ý Judge0 language ID. Client chỉ gửi mã ngôn
 ## 10. Scratch submission
 
 Scratch activity dùng:
-- Project URL (ví dụ trang chia sẻ dự án) hoặc file `.sb3`.
-- Kiểm tra URL allowlist và kích thước file.
-- Quét file upload.
-- Rubric: yêu cầu chức năng, sáng tạo, cấu trúc khối lệnh, trình bày.
-- Giáo viên đánh giá thủ công hoặc checklist.
-- Không thực thi file `.sb3` trên server MVP.
+- Link dự án trên scratch.mit.edu. Chỉ nhận đúng tên miền này và chỉ giữ lại số của dự án.
+- Máy chủ không tự gọi sang Scratch nên không biết dự án đã chia sẻ hay chưa; trang chấm nhắc giáo viên khả năng này.
+- Rubric do người ra đề viết, mỗi tiêu chí có điểm tối đa. Giáo viên cho điểm từng tiêu chí và viết lời phê.
+- Dự án chạy trong iframe `sandbox` ở trình duyệt của giáo viên.
+- Tệp `.sb3` làm sau: cần kiểm tra kích thước, quét file, và không bao giờ thực thi trên server.
 
 ## 11. Operational metrics
 
@@ -170,10 +169,13 @@ Scratch activity dùng:
 - Per-user submit rate.
 - Judge0 availability.
 
+Trang `/quan-tri/may-cham` (chỉ `admin`, tự cập nhật mỗi 10 giây) đang có: máy chấm chạy hay nghỉ, số việc trong từng hàng đợi, số bài chờ và bài chờ lâu nhất, số bài chấm xong trong giờ qua và thời gian trung vị, 20 bài đang chờ, 20 bài SYSTEM_ERROR mới nhất. Số bài lấy từ PostgreSQL nên mất Redis vẫn đúng. Trang không có mã nguồn, tên học sinh, địa chỉ hay token của máy chấm. Các chỉ số còn lại và cảnh báo tự động làm cùng hệ thống theo dõi chung.
+
 ## 12. Failure handling
 
 - Không gọi được Judge0, sai token, 429, 5xx hoặc quá giờ chờ: thử lại 5 lần giãn dần, vẫn hỏng thì trả bài về QUEUED và chấm khi máy mở lại. Không bao giờ gán WA.
 - Judge0 trả lời nhưng tự báo hỏng (Internal Error, trạng thái lạ, 422): thử lại 5 lần rồi chốt SYSTEM_ERROR.
+- Quản trị viên cho chấm lại được từng bài SYSTEM_ERROR; mỗi lần ghi audit `submission.rejudge`. Bài đã có verdict thật không chấm lại được bằng cách này.
 - Worker giữ một khoá Redis (`judge:online`, hạn 45 giây) khi gọi được Judge0. `GET /judge/status` đọc khoá này để trang làm bài báo máy đang nghỉ.
 - Worker chết giữa chừng: BullMQ giao lại job; test đã chấm không chạy lại.
 - Mất Redis: bài nộp vẫn ở PostgreSQL và được xếp hàng lại.

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   idInputSchema,
+  type JudgeMonitor,
   runInputSchema,
   type RunRecord,
   RUNS_PER_MINUTE,
@@ -14,6 +15,7 @@ import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
 import { AppError } from "../errors.ts";
+import { monitorSubmissions, resetBroken } from "../judge/monitor.ts";
 import { listSubmissions, loadSubmission, openProblem } from "../judge/store.ts";
 import { enforceLimit } from "../rate-limit.ts";
 
@@ -35,6 +37,23 @@ export function judgeService(deps: Dependencies): ServiceSchema {
       onError("Không nói chuyện được với hàng đợi chấm", error);
       throw new AppError(503, "JUDGE_OFFLINE", "Máy chấm đang nghỉ. Thử lại sau ít phút.");
     }
+  }
+
+  /** Bài đã nằm trong database. Không xếp hàng được thì worker tự nhặt lại sau. */
+  const enqueue = (id: string) =>
+    judge
+      .enqueueSubmission(id)
+      .catch((error: unknown) => onError("Chưa xếp hàng được bài nộp", error));
+
+  /** Trạng thái máy chấm. Redis hỏng thì trả null cho phần hàng đợi, trang vẫn mở được. */
+  async function monitor(): Promise<{ data: JudgeMonitor }> {
+    const now = new Date();
+    const [online, queues, stored] = await Promise.all([
+      judge.online().catch(() => false),
+      judge.counts().catch(() => null),
+      monitorSubmissions(db, now),
+    ]);
+    return { data: { checkedAt: now.toISOString(), online, queues, ...stored } };
   }
 
   return {
@@ -72,10 +91,7 @@ export function judgeService(deps: Dependencies): ServiceSchema {
               .onConflictDoNothing()
               .returning({ id: submissions.id });
             if (submission) {
-              // Bài đã nằm trong database. Không xếp hàng được thì worker tự nhặt lại sau.
-              await judge
-                .enqueueSubmission(submission.id)
-                .catch((error: unknown) => onError("Chưa xếp hàng được bài nộp", error));
+              await enqueue(submission.id);
             } else {
               // Hai request giống nhau tới cùng lúc: dùng bài của request kia.
               [submission] = await find();
@@ -159,6 +175,18 @@ export function judgeService(deps: Dependencies): ServiceSchema {
             throw new AppError(404, "RUN_NOT_FOUND", "Kết quả chạy thử đã hết hạn");
           }
           return { data: publicRun(run) };
+        },
+      }),
+
+      monitor: defineAction({ access: ["admin"], handler: monitor }),
+
+      rejudge: defineAction({
+        access: ["admin"],
+        input: idInputSchema,
+        async handler({ input: { id }, user }) {
+          await resetBroken(db, id, user.id);
+          await enqueue(id);
+          return monitor();
         },
       }),
     },

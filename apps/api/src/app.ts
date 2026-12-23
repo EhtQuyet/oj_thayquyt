@@ -11,6 +11,7 @@ import { judgeService } from "./services/judge.service.ts";
 import { learningService } from "./services/learning.service.ts";
 import { meService } from "./services/me.service.ts";
 import { problemsService } from "./services/problems.service.ts";
+import { scratchService } from "./services/scratch.service.ts";
 import { teachingService } from "./services/teaching.service.ts";
 
 export interface Dependencies {
@@ -45,6 +46,7 @@ export function createApp(deps: Dependencies): ServiceBroker {
     learningService,
     problemsService,
     judgeService,
+    scratchService,
     gatewayService,
   ]) {
     broker.createService(service(deps));

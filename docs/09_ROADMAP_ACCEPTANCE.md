@@ -59,7 +59,7 @@ Deliverables:
 - Scratch project activities.
 - Queue/worker monitoring and quotas.
 
-Tiến độ (23/12/2026): xong soạn và duyệt bài tập kèm bộ test, danh sách luyện tập, trang làm bài với hai trình soạn code và bản nháp giữ trên máy. Xong nộp bài, chấm theo nhóm test, chạy thử và lịch sử nộp; đã thử cả đường với một Judge0 giả lập, gồm lúc máy chấm tắt giữa chừng và lúc mất hàng đợi. Đã chấm thật C++ và Python bằng go-judge trên máy phát triển. Chưa có máy ảo riêng cho học sinh (ADR-012), nên security test bên dưới chưa đạt. Còn lại: hoạt động Scratch, theo dõi hàng đợi.
+Tiến độ (23/12/2026): xong soạn và duyệt bài tập kèm bộ test, danh sách luyện tập, trang làm bài với hai trình soạn code và bản nháp giữ trên máy. Xong nộp bài, chấm theo nhóm test, chạy thử và lịch sử nộp; đã thử cả đường với một Judge0 giả lập, gồm lúc máy chấm tắt giữa chừng và lúc mất hàng đợi. Đã chấm thật C++ và Python bằng go-judge trên máy phát triển. Chưa có máy ảo riêng cho học sinh (ADR-012), nên security test bên dưới chưa đạt. Xong hoạt động Scratch: soạn, duyệt, làm từng bước, nộp link, chấm theo tiêu chí (nộp tệp `.sb3` chờ object storage). Xong trang theo dõi hàng đợi và chấm lại bài máy báo hỏng. Còn lại của phase này là máy ảo riêng cho Judge0 và security test.
 
 Exit criteria:
 - C++ và Python chạy được trên bộ test kiểm thử.
@@ -106,7 +106,7 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 - [x] Bài học hiển thị tốt trên desktop/mobile.
 - [x] Tiến độ được lưu.
 - [ ] C++/Python submission trả verdict.
-- [ ] Scratch project submission hoạt động.
+- [x] Scratch project submission hoạt động (bằng link; tệp `.sb3` làm sau).
 - [ ] Giáo viên quản lý lớp và giao bài.
 - [ ] Meet/Zoom link được bảo vệ.
 - [ ] Admin quản lý nội dung và người dùng.

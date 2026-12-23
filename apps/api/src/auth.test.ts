@@ -230,7 +230,8 @@ test("mọi endpoint đều khai báo quyền, và endpoint riêng tư từ ch�
   );
   expect(Object.values(ALIASES).filter((name) => !guarded.has(name))).toEqual([]);
 
-  const open = /^((GET health|GET catalog|POST auth)\/|GET problems(\/:slug)?$|GET judge\/status$)/;
+  const open =
+    /^((GET health|GET catalog|POST auth)\/|GET (problems|scratch\/activities)(\/:slug)?$|GET judge\/status$)/;
   const closed = Object.keys(ALIASES).filter((route) => !open.test(route));
   expect(closed.length).toBeGreaterThan(0);
   for (const route of closed) {

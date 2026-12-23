@@ -92,6 +92,11 @@ export async function startTestApi(
       return record;
     },
     getRun: async (id) => (await reach(), judge.runs.get(id) ?? null),
+    async counts() {
+      await reach();
+      const idle = { waiting: 0, active: 0, delayed: 0 };
+      return { submissions: { ...idle, waiting: judge.queued.length }, runs: idle };
+    },
   };
   const broker = createApp({
     config: loadConfig({ ...TEST_ENV, ...env }),

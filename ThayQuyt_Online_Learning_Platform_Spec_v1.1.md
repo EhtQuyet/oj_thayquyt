@@ -361,10 +361,12 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 
 ### FR-06 Scratch activities
 - FR-06.1 Bài Scratch có hướng dẫn, mục tiêu, tài nguyên và tiêu chí đánh giá.
-- FR-06.2 Học sinh nộp URL dự án Scratch hoặc tệp `.sb3` theo cấu hình.
-- FR-06.3 Giáo viên xem dự án và chấm theo rubric.
-- FR-06.4 Có thể nhúng Scratch project khi chính sách và khả năng kỹ thuật cho phép.
+- FR-06.2 Học sinh nộp link dự án trên scratch.mit.edu. Nộp tệp `.sb3` làm sau, khi có object storage.
+- FR-06.3 Giáo viên xem dự án và chấm theo rubric. Tổng điểm các tiêu chí là 100, học sinh đọc được tiêu chí trước khi làm.
+- FR-06.4 Giáo viên chạy được dự án ngay trong trang chấm. Chỉ tải từ Scratch khi giáo viên bấm nút.
 - FR-06.5 Scratch không được gửi tới Judge0 như code C++/Python.
+- FR-06.6 Đang chờ chấm mà nộp lại thì bản mới thay bản cũ. Đã chấm rồi mà nộp lại thì thành lần nộp mới, điểm cũ giữ nguyên.
+- FR-06.7 Dự án được chấm theo tiêu chí của phiên bản bài lúc nộp, kể cả khi giáo viên sửa bài sau đó.
 
 ### FR-07 Quiz and assignments
 - FR-07.1 Hỗ trợ câu hỏi single choice, multiple choice, true/false và short answer cơ bản.
@@ -428,9 +430,9 @@ Là học sinh, tôi muốn nộp code và nhận kết quả.
 - Không trả test input ẩn hoặc expected output.
 
 ### US-04 Nộp dự án Scratch
-- Học sinh nhập URL hoặc upload `.sb3` theo cấu hình.
-- Hệ thống kiểm tra loại file, dung lượng và URL allowlist.
-- Giáo viên xem được bài nộp và rubric.
+- Học sinh dán link dự án; link không phải của scratch.mit.edu bị từ chối và được nói rõ dạng đúng.
+- Học sinh thấy trạng thái chờ chấm, rồi thấy điểm từng tiêu chí và lời phê kèm tên giáo viên.
+- Giáo viên xem được bài nộp và rubric. Học sinh nộp lại trong lúc giáo viên đang chấm thì điểm không bị lưu nhầm vào bản cũ.
 
 ### US-05 Giáo viên tạo lớp online
 - Giáo viên tạo lớp với tên, mô tả và học viên.
@@ -754,11 +756,12 @@ Unique `(problem_id, version)`. Bản chụp bất biến, tạo mỗi lần xu�
 Checker riêng (nhiều đáp án đúng, sai số thực) chưa có. Cách so hiện tại ở tài liệu 05 mục 6.
 
 ### submissions
-`id, problem_id, problem_version_id, user_id, client_request_id, language_code, source_code, status, verdict nullable, score nullable, group_results_json nullable, compile_output nullable, execution_time_ms, memory_kb, submitted_at, judged_at, updated_at`
+`id, problem_id, problem_version_id, user_id, client_request_id, language_code, source_code, status, verdict nullable, score nullable, group_results_json nullable, compile_output nullable, execution_time_ms, memory_kb, submitted_at, queued_at, judged_at, updated_at`
 - Unique `(user_id, client_request_id)` để chống nộp trùng.
 - `status` là tiến trình: QUEUED, RUNNING, FINAL. `verdict` và `score` chỉ có khi FINAL (CHECK). Máy chấm hỏng là verdict SYSTEM_ERROR, không phải một trạng thái riêng.
 - `group_results_json` là điểm và verdict từng nhóm test, chỉ gồm phần học sinh được xem.
 - `execution_time_ms` và `memory_kb` là giá trị lớn nhất trong các test.
+- `queued_at` là lần vào hàng chờ gần nhất, khác `submitted_at` khi quản trị viên cho chấm lại. Thời gian chờ ở trang theo dõi tính từ cột này.
 - `updated_at` dùng để worker tìm bài đứng yên quá lâu và xếp hàng lại.
 - Index `(user_id, submitted_at DESC)`, `(problem_id, verdict)`, và index riêng cho các bài chưa FINAL.
 - Hiện chỉ có luyện tập tự do. Khi làm bài giao và kỳ thi sẽ thêm `assignment_item_id`, `exam_attempt_id`, `exam_item_id` nullable. CHECK khi đó: chỉ một ngữ cảnh, và cặp kỳ thi phải cùng có hoặc cùng null.
@@ -777,10 +780,21 @@ Chưa có bảng `judge_events`: trạng thái gốc đã nằm ở `submission_
 ## 6. Scratch
 
 ### scratch_activities
-`id, lesson_id nullable, title, instructions_md, rubric_json, submission_mode`
+`id, slug UNIQUE, title, difficulty, content_json, status, review_note, published_version_id nullable, created_by, created_at, updated_at`
+- Bản đang soạn. Trạng thái và quyền chuyển trạng thái giống `courses`.
+- `content_json`: `goal`, `steps` (tối đa 12), `starterUrl` nullable, `resources` (`title`, `url` https, tối đa 5), `criteria` (`text`, `points`, tối đa 8, tổng 100 khi xuất bản). Văn bản thường, không có HTML. Mọi phần học sinh đều đọc được.
+
+### scratch_activity_versions
+`id, activity_id, version, title, difficulty, content_json, search_text, published_by, created_at`
+Unique `(activity_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản.
 
 ### scratch_submissions
-`id, activity_id, user_id, assignment_item_id nullable, project_url nullable, asset_id nullable, notes, status, score nullable, teacher_feedback nullable, submitted_at, reviewed_at`
+`id, activity_id, activity_version_id, user_id, project_url, note, status, submitted_at, points nullable, score nullable, feedback nullable, reviewer_id nullable, reviewed_at nullable`
+- `status`: SUBMITTED, REVIEWED. Năm cột kết quả chỉ có khi REVIEWED và phải có đủ (CHECK).
+- `points` là điểm từng tiêu chí, theo thứ tự trong phiên bản bài mà dự án trỏ tới.
+- Mỗi học sinh có tối đa một dự án đang chờ cho mỗi bài (unique một phần trên `(activity_id, user_id)`). Nộp lại thì thay link của dòng đó; sau khi chấm thì tạo dòng mới.
+- `project_url` luôn lưu dạng `https://scratch.mit.edu/projects/<số>`.
+- Hiện chỉ có luyện tập tự do. `assignment_item_id` thêm khi làm bài giao, `asset_id` thêm khi nhận tệp `.sb3`.
 
 ## 7. Assessment and exams
 
@@ -1059,12 +1073,11 @@ Không cho client gửi tùy ý Judge0 language ID. Client chỉ gửi mã ngôn
 ## 10. Scratch submission
 
 Scratch activity dùng:
-- Project URL (ví dụ trang chia sẻ dự án) hoặc file `.sb3`.
-- Kiểm tra URL allowlist và kích thước file.
-- Quét file upload.
-- Rubric: yêu cầu chức năng, sáng tạo, cấu trúc khối lệnh, trình bày.
-- Giáo viên đánh giá thủ công hoặc checklist.
-- Không thực thi file `.sb3` trên server MVP.
+- Link dự án trên scratch.mit.edu. Chỉ nhận đúng tên miền này và chỉ giữ lại số của dự án.
+- Máy chủ không tự gọi sang Scratch nên không biết dự án đã chia sẻ hay chưa; trang chấm nhắc giáo viên khả năng này.
+- Rubric do người ra đề viết, mỗi tiêu chí có điểm tối đa. Giáo viên cho điểm từng tiêu chí và viết lời phê.
+- Dự án chạy trong iframe `sandbox` ở trình duyệt của giáo viên.
+- Tệp `.sb3` làm sau: cần kiểm tra kích thước, quét file, và không bao giờ thực thi trên server.
 
 ## 11. Operational metrics
 
@@ -1078,10 +1091,13 @@ Scratch activity dùng:
 - Per-user submit rate.
 - Judge0 availability.
 
+Trang `/quan-tri/may-cham` (chỉ `admin`, tự cập nhật mỗi 10 giây) đang có: máy chấm chạy hay nghỉ, số việc trong từng hàng đợi, số bài chờ và bài chờ lâu nhất, số bài chấm xong trong giờ qua và thời gian trung vị, 20 bài đang chờ, 20 bài SYSTEM_ERROR mới nhất. Số bài lấy từ PostgreSQL nên mất Redis vẫn đúng. Trang không có mã nguồn, tên học sinh, địa chỉ hay token của máy chấm. Các chỉ số còn lại và cảnh báo tự động làm cùng hệ thống theo dõi chung.
+
 ## 12. Failure handling
 
 - Không gọi được Judge0, sai token, 429, 5xx hoặc quá giờ chờ: thử lại 5 lần giãn dần, vẫn hỏng thì trả bài về QUEUED và chấm khi máy mở lại. Không bao giờ gán WA.
 - Judge0 trả lời nhưng tự báo hỏng (Internal Error, trạng thái lạ, 422): thử lại 5 lần rồi chốt SYSTEM_ERROR.
+- Quản trị viên cho chấm lại được từng bài SYSTEM_ERROR; mỗi lần ghi audit `submission.rejudge`. Bài đã có verdict thật không chấm lại được bằng cách này.
 - Worker giữ một khoá Redis (`judge:online`, hạn 45 giây) khi gọi được Judge0. `GET /judge/status` đọc khoá này để trang làm bài báo máy đang nghỉ.
 - Worker chết giữa chừng: BullMQ giao lại job; test đã chấm không chạy lại.
 - Mất Redis: bài nộp vẫn ở PostgreSQL và được xếp hàng lại.
@@ -1294,11 +1310,14 @@ Trả `202 Accepted`:
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/scratch/activities` | Danh sách hoạt động |
-| GET | `/scratch/activities/:id` | Chi tiết |
-| POST | `/scratch/activities/:id/submissions` | Nộp URL/file |
-| GET | `/scratch/submissions/:id` | Xem bài nộp |
-| POST | `/scratch/submissions/:id/review` | Giáo viên chấm |
+| GET | `/scratch/activities` | Danh sách bài đang mở, lọc theo `difficulty`, `q`, `page` |
+| GET | `/scratch/activities/:slug` | Mục tiêu, các bước, dự án mẫu, tài liệu, tiêu chí chấm |
+| POST | `/scratch/activities/:activityId/submissions` | Nộp dự án: `projectUrl`, `note` |
+| GET | `/me/scratch-submissions` | Dự án đã nộp kèm điểm và lời phê, lọc theo `activity` (slug), `page` |
+
+Hai endpoint đọc bài không cần đăng nhập. Bài nháp hoặc đã cất trả 404.
+
+`projectUrl` phải là `scratch.mit.edu/projects/<số>`, có thể kèm phần đuôi như `/editor`; server lưu về một dạng. Đang chờ chấm mà nộp lại thì thay bản cũ và giữ nguyên `id`. Giới hạn 6 lần nộp mỗi phút mỗi user.
 
 ## 7. Quiz and exams
 
@@ -1415,6 +1434,33 @@ Vai trò, cách ẩn bài của người khác, bảng `action` và audit giốn
 Bài còn thiếu vẫn lưu được. Gửi duyệt và xuất bản cần: đủ đề bài, dữ liệu vào, kết quả; ít nhất một ví dụ, một ngôn ngữ, một nhóm test; mọi nhóm có test, mọi test có đáp án; tổng điểm đúng 100.
 
 Lỗi riêng: `PROBLEM_NOT_READY` (422), `PROBLEM_LOCKED`, `INVALID_TRANSITION` (409). Request JSON tối đa 1 MB.
+
+### Soạn và chấm Scratch
+
+Vai trò, cách ẩn bài của người khác, bảng `action` và audit giống soạn khoá học. Người chấm là người ra đề hoặc người duyệt.
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/teacher/scratch/activities` | Danh sách bài kèm số dự án chờ chấm (`waitingCount`) |
+| POST | `/teacher/scratch/activities` | Tạo bài nháp: `title`, `difficulty` |
+| GET, PUT | `/teacher/scratch/activities/:id` | Xem, lưu cả bài |
+| POST | `/teacher/scratch/activities/:id/transition` | Đổi trạng thái: `action`, `note` (bắt buộc khi `reject`) |
+| GET | `/teacher/scratch/submissions` | Dự án cần chấm, ai nộp trước đứng trước. Lọc: `status`, `activity` (id), `page` |
+| GET | `/teacher/scratch/submissions/:id` | Dự án, tiêu chí và `nextId` là bài chờ kế tiếp |
+| POST | `/teacher/scratch/submissions/:id/review` | Cho điểm: `submittedAt`, `points` theo thứ tự tiêu chí, `feedback` |
+
+`submittedAt` là lần nộp giáo viên đang xem; học sinh vừa nộp lại thì trả 409. Chấm lại được, mỗi lần chấm ghi một dòng audit.
+
+Lỗi riêng: `ACTIVITY_NOT_READY` (422, `details` liệt kê chỗ thiếu), `ACTIVITY_LOCKED`, `INVALID_TRANSITION`, `SUBMISSION_CHANGED` (409).
+
+### Máy chấm
+
+Chỉ `admin`.
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/admin/judge` | Tình trạng máy chấm và hàng đợi; `queues` là null khi không hỏi được Redis |
+| POST | `/admin/submissions/:id/rejudge` | Chấm lại một bài SYSTEM_ERROR, trả về tình trạng mới. Bài khác trả 409 `NOT_REJUDGEABLE` |
 
 Mọi endpoint cần policy authorization cụ thể, kiểm tra tenant/scope nếu bổ sung mô hình đa tổ chức.
 
@@ -1611,7 +1657,8 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Vai trò `admin` là quản trị cao nhất, luôn qua kiểm tra vai trò ở mọi endpoint. Chỉ gán cho ít người; mỗi lần gán hoặc gỡ đều ghi audit.
 - Rate limit đăng nhập, reset password, submit code, upload. Đăng nhập: 10 lần/15 phút theo cặp email và IP. Hạn mức chỉ theo IP để rộng (300 lần/15 phút) vì cả phòng máy của trường thường dùng chung một IP. Redis lỗi thì từ chối.
 - Không xác minh email khi đăng ký (quyết định 23/12/2026). Chấp nhận: người khác có thể biết một email đã có tài khoản hay chưa, và có thể đăng ký bằng email không phải của mình. Vì vậy không coi email là danh tính đã xác thực, không gửi dữ liệu học tập tới email có `email_verified_at` rỗng. Chủ email lấy lại tài khoản bằng quên mật khẩu, thao tác này thu hồi mọi phiên cũ.
-- Nội dung bài học là khối dữ liệu có kiểu, không nhận HTML. Video chỉ nhúng từ `www.youtube-nocookie.com` (CSP `frame-src`), liên kết tài liệu chỉ nhận https.
+- Nội dung bài học là khối dữ liệu có kiểu, không nhận HTML. Video chỉ nhúng từ `www.youtube-nocookie.com`, dự án Scratch chỉ từ `scratch.mit.edu` (CSP `frame-src`), liên kết tài liệu chỉ nhận https.
+- Dự án Scratch chạy trong iframe có `sandbox`, không gửi referrer, và chỉ tải khi giáo viên bấm nút. Trang nộp nhắc học sinh không ghi họ tên thật, tên trường hay số điện thoại vào dự án, vì dự án đã chia sẻ thì ai cũng xem được.
 - Đăng ký công khai mặc định đóng (`REGISTRATION_ENABLED`). Không bật ở production trước khi chốt mục 4.
 - Validate và sanitize input; output encode chống XSS.
 - ORM parameterization; không ghép SQL tùy tiện.
@@ -1757,7 +1804,7 @@ Deliverables:
 - Scratch project activities.
 - Queue/worker monitoring and quotas.
 
-Tiến độ (23/12/2026): xong soạn và duyệt bài tập kèm bộ test, danh sách luyện tập, trang làm bài với hai trình soạn code và bản nháp giữ trên máy. Xong nộp bài, chấm theo nhóm test, chạy thử và lịch sử nộp; đã thử cả đường với một Judge0 giả lập, gồm lúc máy chấm tắt giữa chừng và lúc mất hàng đợi. Đã chấm thật C++ và Python bằng go-judge trên máy phát triển. Chưa có máy ảo riêng cho học sinh (ADR-012), nên security test bên dưới chưa đạt. Còn lại: hoạt động Scratch, theo dõi hàng đợi.
+Tiến độ (23/12/2026): xong soạn và duyệt bài tập kèm bộ test, danh sách luyện tập, trang làm bài với hai trình soạn code và bản nháp giữ trên máy. Xong nộp bài, chấm theo nhóm test, chạy thử và lịch sử nộp; đã thử cả đường với một Judge0 giả lập, gồm lúc máy chấm tắt giữa chừng và lúc mất hàng đợi. Đã chấm thật C++ và Python bằng go-judge trên máy phát triển. Chưa có máy ảo riêng cho học sinh (ADR-012), nên security test bên dưới chưa đạt. Xong hoạt động Scratch: soạn, duyệt, làm từng bước, nộp link, chấm theo tiêu chí (nộp tệp `.sb3` chờ object storage). Xong trang theo dõi hàng đợi và chấm lại bài máy báo hỏng. Còn lại của phase này là máy ảo riêng cho Judge0 và security test.
 
 Exit criteria:
 - C++ và Python chạy được trên bộ test kiểm thử.
@@ -1804,7 +1851,7 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 - [x] Bài học hiển thị tốt trên desktop/mobile.
 - [x] Tiến độ được lưu.
 - [ ] C++/Python submission trả verdict.
-- [ ] Scratch project submission hoạt động.
+- [x] Scratch project submission hoạt động (bằng link; tệp `.sb3` làm sau).
 - [ ] Giáo viên quản lý lớp và giao bài.
 - [ ] Meet/Zoom link được bảo vệ.
 - [ ] Admin quản lý nội dung và người dùng.

@@ -1,5 +1,4 @@
 import {
-  type CourseStatus,
   createCourseInputSchema,
   idInputSchema,
   outlineInputSchema,
@@ -26,7 +25,7 @@ import {
   readyModules,
 } from "../courses/store.ts";
 import { insertWithSlug } from "../courses/text.ts";
-import { allowedActions, AUTHORS, isPublisher, NEXT_STATUS } from "../courses/workflow.ts";
+import { AUTHORS, startTransition } from "../courses/workflow.ts";
 import { AppError } from "../errors.ts";
 
 const { auditLogs, courseModules, courses, lessons } = schema;
@@ -106,18 +105,7 @@ export function teachingService(deps: Dependencies): ServiceSchema {
         async handler({ input: { id, action, note }, user }) {
           await db.transaction(async (tx) => {
             const course = await lockCourse(tx, id, user);
-            const before = course.status as CourseStatus;
-            const allowed = allowedActions(before, {
-              publisher: isPublisher(user),
-              owner: course.createdBy === user.id,
-            });
-            if (!allowed.includes(action)) {
-              throw new AppError(
-                409,
-                "INVALID_TRANSITION",
-                "Khoá học vừa đổi trạng thái hoặc bạn không được làm việc này. Tải lại trang để xem.",
-              );
-            }
+            const { before, status } = startTransition(course, action, user);
             let publishedVersionId = course.publishedVersionId;
             let version: number | undefined;
             if (action === "submit" || action === "publish") {
@@ -129,7 +117,6 @@ export function teachingService(deps: Dependencies): ServiceSchema {
               }
             }
             if (action === "archive") publishedVersionId = null;
-            const status = NEXT_STATUS[action];
             await tx
               .update(courses)
               .set({

@@ -1,4 +1,5 @@
 import {
+  judgeMonitorResponseSchema,
   runResponseSchema,
   type RunRecord,
   submissionListResponseSchema,
@@ -186,4 +187,87 @@ test("máy chấm nghỉ: báo ra ngoài và không nhận chạy thử", async 
   expect((await api.call(`GET /runs/${crypto.randomUUID()}`, { token: an.token })).status).toBe(
     503,
   );
+});
+
+/** Admin là một tài khoản riêng, để không đổi quyền của An và Bình ở các test khác. */
+async function admin() {
+  const user = await signUp(`admin${crypto.randomUUID().slice(0, 8)}`);
+  const [role] = await api.db.select().from(schema.roles).where(eq(schema.roles.code, "admin"));
+  await api.db.insert(schema.userRoles).values({ userId: user.id, roleId: role?.id ?? "" });
+  return user;
+}
+
+test("theo dõi máy chấm: chỉ admin, đủ số, không lộ code; Redis hỏng vẫn xem được", async () => {
+  const boss = await admin();
+  const monitor = (who: { token: string }) => api.call("GET /admin/judge", { token: who.token });
+  expect((await monitor(an)).status).toBe(403);
+  await api.db.delete(submissions);
+  const [old, recent, done] = [
+    (await submit(code({ sourceCode: "MA-NGUON" }))).body.data.id,
+    (await submit(code())).body.data.id,
+    (await submit(code())).body.data.id,
+  ];
+  const now = Date.now();
+  const ago = (seconds: number) => new Date(now - seconds * 1000);
+  const set = (id: string, change: Partial<typeof submissions.$inferInsert>) =>
+    api.db.update(submissions).set(change).where(eq(submissions.id, id));
+  await set(old, { submittedAt: ago(120), queuedAt: ago(120), status: "RUNNING" });
+  await set(done, {
+    submittedAt: ago(900),
+    queuedAt: ago(30),
+    judgedAt: ago(26),
+    status: "FINAL",
+    verdict: "ACCEPTED",
+    score: 100,
+  });
+
+  const reply = await monitor(boss);
+  expect(reply.status).toBe(200);
+  expect(JSON.stringify(reply.body)).not.toContain("MA-NGUON");
+  const { data } = judgeMonitorResponseSchema.parse(reply.body);
+  expect(data).toMatchObject({
+    online: true,
+    queues: { submissions: { waiting: 3 } },
+    submissions: { queued: 1, running: 1, oldestAt: ago(120).toISOString() },
+    lastHour: { judged: 1, typicalSeconds: 4 },
+    broken: [],
+    brokenTotal: 0,
+  });
+  expect(data.pending.map((s) => s.id)).toEqual([old, recent]);
+
+  api.judge.broken = true;
+  const offline = judgeMonitorResponseSchema.parse((await monitor(boss)).body).data;
+  expect(offline).toMatchObject({ online: false, queues: null, submissions: { queued: 1 } });
+});
+
+test("chấm lại: chỉ bài bị máy báo hỏng, xếp hàng lại và ghi nhật ký", async () => {
+  const boss = await admin();
+  const again = (who: { token: string }, id: string) =>
+    api.call(`POST /admin/submissions/${id}/rejudge`, { token: who.token });
+  const { id } = (await submit(code())).body.data;
+  const finish = (verdict: string) =>
+    api.db
+      .update(submissions)
+      .set({ status: "FINAL", verdict, score: 0, judgedAt: new Date() })
+      .where(eq(submissions.id, id));
+  await finish("WRONG_ANSWER");
+  expect((await again(boss, id)).body.error.code).toBe("NOT_REJUDGEABLE");
+  await finish("SYSTEM_ERROR");
+  const lastWeek = new Date(Date.now() - 7 * 86_400_000);
+  const sentLastWeek = { submittedAt: lastWeek, queuedAt: lastWeek };
+  await api.db.update(submissions).set(sentLastWeek).where(eq(submissions.id, id));
+  expect((await again(an, id)).status).toBe(403);
+  api.judge.queued = [];
+  const reply = await again(boss, id);
+  expect(reply.body.data.brokenTotal).toBe(0);
+  // Thời gian chờ tính từ lúc chấm lại; giờ nộp của học sinh giữ nguyên.
+  const [waiting] = reply.body.data.pending.filter((s: { id: string }) => s.id === id);
+  expect(waiting.submittedAt).toBe(lastWeek.toISOString());
+  expect(Date.now() - Date.parse(waiting.queuedAt)).toBeLessThan(60_000);
+  expect(api.judge.queued).toEqual([id]);
+  const mine = await api.call(`GET /submissions/${id}`, { token: an.token });
+  expect(mine.body.data).toMatchObject({ status: "QUEUED", verdict: null, score: null });
+  const logs = eq(schema.auditLogs.resourceId, id);
+  expect(await api.db.$count(schema.auditLogs, logs)).toBe(1);
+  expect((await again(boss, id)).status).toBe(409);
 });

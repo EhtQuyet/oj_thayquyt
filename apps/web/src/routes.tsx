@@ -15,6 +15,13 @@ import { PracticePage } from "./pages/practice/index.tsx";
 import { ProblemPage } from "./pages/practice/problem.tsx";
 import { SubmissionsPage } from "./pages/submissions/index.tsx";
 import { SubmissionPage } from "./pages/submissions/submission.tsx";
+import { MyProjectsPage } from "./pages/scratch/history.tsx";
+import { ScratchActivityPage } from "./pages/scratch/activity.tsx";
+import { ScratchPage } from "./pages/scratch/index.tsx";
+import { AdminShell, JudgeRoomPage } from "./pages/admin/judge.tsx";
+import { GradePage } from "./pages/teach/grade.tsx";
+import { GradingListPage } from "./pages/teach/grading.tsx";
+import { TeachScratchListPage, TeachScratchPage } from "./pages/teach/scratch.tsx";
 import { TeachCoursePage } from "./pages/teach/course.tsx";
 import { TeachCoursesPage } from "./pages/teach/courses.tsx";
 import { TeachLessonPage } from "./pages/teach/lesson.tsx";
@@ -32,6 +39,8 @@ export const routes: RouteObject[] = [
       { path: "khoa-hoc/:slug", element: <CoursePage /> },
       { path: "luyen-tap", element: <PracticePage /> },
       { path: "luyen-tap/:slug", element: <ProblemPage /> },
+      { path: "scratch", element: <ScratchPage /> },
+      { path: "scratch/:slug", element: <ScratchActivityPage /> },
       { path: "dang-ky", element: <RegisterPage /> },
       { path: "dang-nhap", element: <LoginPage /> },
       { path: "quen-mat-khau", element: <ForgotPasswordPage /> },
@@ -41,6 +50,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: "bai-nop", element: <SubmissionsPage /> },
           { path: "bai-nop/:id", element: <SubmissionPage /> },
+          { path: "du-an", element: <MyProjectsPage /> },
           { path: "ho-so", element: <ProfilePage /> },
           { path: "hoc", element: <DashboardPage /> },
           { path: "hoc/:courseId/:lessonId", element: <LearnPage /> },
@@ -53,7 +63,16 @@ export const routes: RouteObject[] = [
               { path: "bai-tap", element: <TeachProblemsPage /> },
               { path: "bai-tap/:id", element: <TeachProblemPage /> },
               { path: "bai/:id", element: <TeachLessonPage /> },
+              { path: "scratch", element: <TeachScratchListPage /> },
+              { path: "scratch/:id", element: <TeachScratchPage /> },
+              { path: "cham", element: <GradingListPage /> },
+              { path: "cham/:id", element: <GradePage /> },
             ],
+          },
+          {
+            path: "quan-tri",
+            element: <AdminShell />,
+            children: [{ path: "may-cham", element: <JudgeRoomPage /> }],
           },
         ],
       },

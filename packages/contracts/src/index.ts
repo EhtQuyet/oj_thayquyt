@@ -4,5 +4,7 @@ export * from "./courses.ts";
 export * from "./errors.ts";
 export * from "./judge.ts";
 export * from "./learning.ts";
+export * from "./monitoring.ts";
 export * from "./problems.ts";
+export * from "./scratch.ts";
 export * from "./submissions.ts";

@@ -11,19 +11,24 @@ import {
   TOTAL_POINTS,
 } from "@thayquyt/contracts";
 import { Button, Chips, IconButton, TextAreaField, TextField } from "@thayquyt/ui";
-import { type ReactNode, useCallback, useRef, useState } from "react";
+import { useCallback } from "react";
 import { Link, useParams } from "react-router";
 import { Band } from "../../band.tsx";
-import { fieldErrors } from "../../lib/api.ts";
 import { DIFFICULTIES, options } from "../../lib/course-labels.ts";
 import { LANGUAGE_CODES, problemBank } from "../../lib/problems.ts";
-import { useLeaveGuard } from "../../lib/use-leave-guard.tsx";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
-import { TaskFailure, useTask } from "../../task.tsx";
 import { StatementView } from "../practice/statement.tsx";
 import { Launch, Track } from "./launch.tsx";
 import type { Check } from "./readiness.ts";
+import {
+  type Errors,
+  Part,
+  removeAt,
+  replaceAt,
+  StudentPreview,
+  useEditor,
+} from "./use-editor.tsx";
 
 export function TeachProblemPage() {
   const { id = "" } = useParams();
@@ -54,53 +59,21 @@ function checksOf(problem: TeacherProblem): Check[] {
 
 type Group = SaveProblemBody["groups"][number];
 type Sample = SaveProblemBody["statement"]["samples"][number];
-type Errors = Record<string, string>;
-
-const replaceAt = <T,>(list: T[], index: number, change: Partial<T>) =>
-  list.map((item, i) => (i === index ? { ...item, ...change } : item));
-const removeAt = <T,>(list: T[], index: number) => list.filter((_, i) => i !== index);
-
 function Editor({ initial }: { initial: TeacherProblem }) {
-  const [problem, setProblem] = useState(initial);
-  /** Nội dung đang sửa; null khi mọi thứ đã lưu. */
-  const [draft, setDraft] = useState<SaveProblemBody | null>(null);
-  const [errors, setErrors] = useState<Errors>({});
-  const { busy, failure, run } = useTask();
-  const form = useRef<HTMLFormElement>(null);
-  const leaveDialog = useLeaveGuard(draft !== null);
-  const content: SaveProblemBody = draft ?? problem;
+  const editor = useEditor<TeacherProblem, SaveProblemBody, typeof saveProblemBodySchema>({
+    initial,
+    schema: saveProblemBodySchema,
+    send: (content) => problemBank.save(initial.id, content),
+  });
+  const { item: problem, content, errors, edit } = editor;
   const { statement, groups } = content;
-
-  const edit = (change: Partial<SaveProblemBody>) => setDraft({ ...content, ...change });
   const editStatement = (change: Partial<typeof statement>) =>
     edit({ statement: { ...statement, ...change } });
-
-  async function save() {
-    if (!draft || busy) return;
-    const parsed = saveProblemBodySchema.safeParse(draft);
-    if (!parsed.success) {
-      const next = fieldErrors(
-        parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
-      );
-      setErrors(next);
-      const first = [...(form.current?.elements ?? [])].find(
-        (el) => (el.getAttribute("name") ?? "") in next,
-      );
-      if (first instanceof HTMLElement) first.focus();
-      return;
-    }
-    setErrors({});
-    await run(async () => {
-      setProblem(await problemBank.save(problem.id, parsed.data));
-      // Người soạn có thể đã gõ tiếp trong lúc chờ; phần đó vẫn là chưa lưu.
-      setDraft((now) => (now === draft ? null : now));
-    });
-  }
 
   return (
     <>
       <title>{`${problem.title} - Soạn bài tập`}</title>
-      {leaveDialog}
+      {editor.leaveDialog}
       <Band className="pt-4 pb-10">
         <Link to="/soan/bai-tap" className="inline-flex min-h-11 items-center">
           Xưởng bài tập
@@ -112,7 +85,7 @@ function Editor({ initial }: { initial: TeacherProblem }) {
           actions={problem.actions}
           reviewNote={problem.reviewNote}
           checks={checksOf(problem)}
-          unsaved={draft ? "Lưu bài trước rồi mới gửi đi được." : undefined}
+          unsaved={editor.unsaved ? "Lưu bài trước rồi mới gửi đi được." : undefined}
           ready="Đèn xanh hết. Bài sẵn sàng cho học sinh làm."
           archive={{
             title: `Cất bài "${problem.title}"?`,
@@ -122,7 +95,7 @@ function Editor({ initial }: { initial: TeacherProblem }) {
                 : "Học sinh sẽ không mở được bài này nữa. Bạn lấy ra soạn tiếp được.",
           }}
           send={async (action, note) =>
-            setProblem(await problemBank.transition(problem.id, action, note))
+            editor.setItem(await problemBank.transition(problem.id, action, note))
           }
         >
           {problem.liveVersion !== null && (
@@ -133,32 +106,8 @@ function Editor({ initial }: { initial: TeacherProblem }) {
         </Launch>
       </Band>
       <div className="grid gap-x-12 gap-y-12 lg:grid-cols-2">
-        <form
-          ref={form}
-          noValidate
-          className="min-w-0"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save();
-          }}
-          onKeyDown={(e) => {
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-              e.preventDefault();
-              void save();
-            }
-          }}
-        >
-          {problem.editable && (
-            <div className="sticky top-0 z-10 flex flex-wrap items-center gap-x-5 border-b-4 border-muc bg-nen py-2">
-              <Button type="submit" variant="secondary" disabled={!draft || busy}>
-                {busy ? "Đang lưu" : "Lưu bài"}
-              </Button>
-              <p role="status">
-                {Object.keys(errors).length > 0 ? "Có ô cần sửa" : draft ? "Chưa lưu" : "Đã lưu"}
-              </p>
-              <TaskFailure failure={failure} />
-            </div>
-          )}
+        <form {...editor.formProps} className="min-w-0">
+          {problem.editable && editor.saveBar}
           {/* Không khoá ô trong lúc lưu, để người soạn gõ tiếp được. */}
           <fieldset disabled={!problem.editable} className="grid min-w-0 gap-10 pt-6">
             <Part title="Đề bài">
@@ -201,34 +150,14 @@ function Editor({ initial }: { initial: TeacherProblem }) {
             <Settings content={content} errors={errors} onChange={edit} />
           </fieldset>
         </form>
-        <section
-          aria-labelledby="xem-thu"
-          tabIndex={0}
-          className="min-w-0 self-start pr-2 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto"
-        >
-          <p id="xem-thu" className="border-b-4 border-muc py-3 text-muc-nhat">
-            Học sinh sẽ thấy
-          </p>
-          <h2 className="my-5 text-3xl wrap-anywhere">{content.title || "Chưa có tên"}</h2>
+        <StudentPreview title={content.title}>
           <StatementView
             statement={statement}
             scoring={groups.map((g) => ({ name: g.name, points: Number(g.points) || 0 }))}
           />
-        </section>
+        </StudentPreview>
       </div>
     </>
-  );
-}
-
-function Part({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="grid min-w-0 gap-5">
-      <div>
-        <h2 className="text-2xl">{title}</h2>
-        {note && <p className="mt-1 text-muc-nhat">{note}</p>}
-      </div>
-      {children}
-    </section>
   );
 }
 

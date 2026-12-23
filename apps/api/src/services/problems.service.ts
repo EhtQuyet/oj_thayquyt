@@ -1,5 +1,4 @@
 import {
-  type CourseStatus,
   createProblemInputSchema,
   idInputSchema,
   problemListQuerySchema,
@@ -13,8 +12,7 @@ import { z } from "zod";
 import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
 import { containing, insertWithSlug } from "../courses/text.ts";
-import { allowedActions, AUTHORS, isPublisher, NEXT_STATUS } from "../courses/workflow.ts";
-import { AppError } from "../errors.ts";
+import { AUTHORS, startTransition } from "../courses/workflow.ts";
 import {
   assertReady,
   createVersion,
@@ -108,18 +106,7 @@ export function problemsService(deps: Dependencies): ServiceSchema {
         async handler({ input: { id, action, note }, user }) {
           await db.transaction(async (tx) => {
             const problem = await lockProblem(tx, id, user);
-            const before = problem.status as CourseStatus;
-            const allowed = allowedActions(before, {
-              publisher: isPublisher(user),
-              owner: problem.createdBy === user.id,
-            });
-            if (!allowed.includes(action)) {
-              throw new AppError(
-                409,
-                "INVALID_TRANSITION",
-                "Bài vừa đổi trạng thái hoặc bạn không được làm việc này. Tải lại trang để xem.",
-              );
-            }
+            const { before, status } = startTransition(problem, action, user);
             let publishedVersionId = problem.publishedVersionId;
             let version: number | undefined;
             if (action === "submit" || action === "publish") {
@@ -131,7 +118,6 @@ export function problemsService(deps: Dependencies): ServiceSchema {
               }
             }
             if (action === "archive") publishedVersionId = null;
-            const status = NEXT_STATUS[action];
             await tx
               .update(problems)
               .set({ status, publishedVersionId, reviewNote: action === "reject" ? note : null })

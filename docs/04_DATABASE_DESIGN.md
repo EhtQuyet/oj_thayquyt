@@ -123,11 +123,12 @@ Unique `(problem_id, version)`. Bản chụp bất biến, tạo mỗi lần xu�
 Checker riêng (nhiều đáp án đúng, sai số thực) chưa có. Cách so hiện tại ở tài liệu 05 mục 6.
 
 ### submissions
-`id, problem_id, problem_version_id, user_id, client_request_id, language_code, source_code, status, verdict nullable, score nullable, group_results_json nullable, compile_output nullable, execution_time_ms, memory_kb, submitted_at, judged_at, updated_at`
+`id, problem_id, problem_version_id, user_id, client_request_id, language_code, source_code, status, verdict nullable, score nullable, group_results_json nullable, compile_output nullable, execution_time_ms, memory_kb, submitted_at, queued_at, judged_at, updated_at`
 - Unique `(user_id, client_request_id)` để chống nộp trùng.
 - `status` là tiến trình: QUEUED, RUNNING, FINAL. `verdict` và `score` chỉ có khi FINAL (CHECK). Máy chấm hỏng là verdict SYSTEM_ERROR, không phải một trạng thái riêng.
 - `group_results_json` là điểm và verdict từng nhóm test, chỉ gồm phần học sinh được xem.
 - `execution_time_ms` và `memory_kb` là giá trị lớn nhất trong các test.
+- `queued_at` là lần vào hàng chờ gần nhất, khác `submitted_at` khi quản trị viên cho chấm lại. Thời gian chờ ở trang theo dõi tính từ cột này.
 - `updated_at` dùng để worker tìm bài đứng yên quá lâu và xếp hàng lại.
 - Index `(user_id, submitted_at DESC)`, `(problem_id, verdict)`, và index riêng cho các bài chưa FINAL.
 - Hiện chỉ có luyện tập tự do. Khi làm bài giao và kỳ thi sẽ thêm `assignment_item_id`, `exam_attempt_id`, `exam_item_id` nullable. CHECK khi đó: chỉ một ngữ cảnh, và cặp kỳ thi phải cùng có hoặc cùng null.
@@ -146,10 +147,21 @@ Chưa có bảng `judge_events`: trạng thái gốc đã nằm ở `submission_
 ## 6. Scratch
 
 ### scratch_activities
-`id, lesson_id nullable, title, instructions_md, rubric_json, submission_mode`
+`id, slug UNIQUE, title, difficulty, content_json, status, review_note, published_version_id nullable, created_by, created_at, updated_at`
+- Bản đang soạn. Trạng thái và quyền chuyển trạng thái giống `courses`.
+- `content_json`: `goal`, `steps` (tối đa 12), `starterUrl` nullable, `resources` (`title`, `url` https, tối đa 5), `criteria` (`text`, `points`, tối đa 8, tổng 100 khi xuất bản). Văn bản thường, không có HTML. Mọi phần học sinh đều đọc được.
+
+### scratch_activity_versions
+`id, activity_id, version, title, difficulty, content_json, search_text, published_by, created_at`
+Unique `(activity_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản.
 
 ### scratch_submissions
-`id, activity_id, user_id, assignment_item_id nullable, project_url nullable, asset_id nullable, notes, status, score nullable, teacher_feedback nullable, submitted_at, reviewed_at`
+`id, activity_id, activity_version_id, user_id, project_url, note, status, submitted_at, points nullable, score nullable, feedback nullable, reviewer_id nullable, reviewed_at nullable`
+- `status`: SUBMITTED, REVIEWED. Năm cột kết quả chỉ có khi REVIEWED và phải có đủ (CHECK).
+- `points` là điểm từng tiêu chí, theo thứ tự trong phiên bản bài mà dự án trỏ tới.
+- Mỗi học sinh có tối đa một dự án đang chờ cho mỗi bài (unique một phần trên `(activity_id, user_id)`). Nộp lại thì thay link của dòng đó; sau khi chấm thì tạo dòng mới.
+- `project_url` luôn lưu dạng `https://scratch.mit.edu/projects/<số>`.
+- Hiện chỉ có luyện tập tự do. `assignment_item_id` thêm khi làm bài giao, `asset_id` thêm khi nhận tệp `.sb3`.
 
 ## 7. Assessment and exams
 

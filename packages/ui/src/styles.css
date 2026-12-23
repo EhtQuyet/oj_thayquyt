@@ -477,12 +477,13 @@
 
   /* Bảng chỉ số: tên nhỏ ở trên, giá trị ở dưới. Đặt cùng .tq-khung. */
   .tq-o-nho {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 3px;
     background: var(--ke);
   }
   .tq-o-nho > div {
+    flex: 1 1 9.5rem;
     padding: 0.375rem 1rem;
     background: var(--giay);
   }

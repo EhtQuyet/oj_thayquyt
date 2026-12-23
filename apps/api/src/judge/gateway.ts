@@ -1,5 +1,6 @@
 import {
   JUDGE_ONLINE_KEY,
+  type QueueCounts,
   RUN_JOB_OPTIONS,
   RUN_QUEUE,
   RUN_TTL_SECONDS,
@@ -22,6 +23,17 @@ export interface JudgeGateway {
   /** Trả lượt cũ nếu trùng clientRequestId; null khi người này đang có lượt chưa xong. */
   startRun(record: RunRecord, clientRequestId: string): Promise<RunRecord | null>;
   getRun(id: string): Promise<RunRecord | null>;
+  /** Số việc đang nằm trong từng hàng đợi. */
+  counts(): Promise<{ submissions: QueueCounts; runs: QueueCounts }>;
+}
+
+async function countJobs(queue: Queue): Promise<QueueCounts> {
+  const {
+    waiting = 0,
+    active = 0,
+    delayed = 0,
+  } = await queue.getJobCounts("waiting", "active", "delayed");
+  return { waiting, active, delayed };
 }
 
 export function redisJudgeGateway(redis: Redis): JudgeGateway & { close(): Promise<void> } {
@@ -66,6 +78,10 @@ export function redisJudgeGateway(redis: Redis): JudgeGateway & { close(): Promi
       return record;
     },
     getRun,
+    counts: async () => ({
+      submissions: await countJobs(submissions),
+      runs: await countJobs(runs),
+    }),
     async close() {
       await Promise.all([submissions.close(), runs.close()]);
     },

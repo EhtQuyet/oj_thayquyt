@@ -54,12 +54,15 @@ const LINK = "inline-flex min-h-11 items-center whitespace-nowrap";
 function MainLinks() {
   const session = useSession();
   return (
-    <div className="order-last flex w-full gap-x-3 max-sm:text-[1.25rem] sm:order-none sm:w-auto sm:gap-x-5">
+    <div className="order-last flex w-full flex-wrap gap-x-3 max-sm:text-[1.25rem] sm:order-none sm:w-auto sm:gap-x-5">
       <Link to="/khoa-hoc" className={LINK}>
         Khoá học
       </Link>
       <Link to="/luyen-tap" className={LINK}>
         Luyện tập
+      </Link>
+      <Link to="/scratch" className={LINK}>
+        Scratch
       </Link>
       {session.status === "user" && (
         <Link to="/hoc" className={LINK}>

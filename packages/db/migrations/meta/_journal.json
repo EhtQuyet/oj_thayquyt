@@ -57,6 +57,20 @@
       "when": 1798008709770,
       "tag": "0007_zippy_star_brand",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798010421594,
+      "tag": "0008_flimsy_dragon_lord",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798011341906,
+      "tag": "0009_dazzling_mole_man",
+      "breakpoints": true
     }
   ]
 }

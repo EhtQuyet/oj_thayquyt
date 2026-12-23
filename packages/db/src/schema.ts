@@ -1,5 +1,5 @@
 /**
- * Identity, RBAC, danh mục gốc, khoá học, bài tập, bài nộp, audit và outbox (docs/04 mục 2, 3, 5, 10).
+ * Identity, RBAC, danh mục gốc, khoá học, bài tập, bài nộp, Scratch, audit và outbox (docs/04 mục 2, 3, 5, 6, 10).
  * Bảng của module khác thêm bằng migration khi làm module đó. guardian_consents chờ chốt pháp lý.
  */
 import { sql } from "drizzle-orm";
@@ -16,6 +16,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -446,6 +447,8 @@ export const submissions = pgTable(
     executionTimeMs: integer("execution_time_ms"),
     memoryKb: integer("memory_kb"),
     submittedAt: at("submitted_at").notNull().defaultNow(),
+    /** Lần vào hàng chờ gần nhất. Khác giờ nộp khi quản trị viên cho chấm lại. */
+    queuedAt: at("queued_at").notNull().defaultNow(),
     judgedAt: at("judged_at"),
     updatedAt: updatedAt(),
   },
@@ -482,4 +485,101 @@ export const submissionTestResults = pgTable(
     judgedAt: at("judged_at").notNull().defaultNow(),
   },
   (t) => [unique().on(t.submissionId, t.groupIndex, t.testIndex)],
+);
+
+const activityContent = () => ({
+  title: text("title").notNull(),
+  difficulty: text("difficulty").notNull(),
+  /** Mục tiêu, các bước, tài liệu và tiêu chí. Học sinh xem được hết. */
+  contentJson: jsonb("content_json").notNull(),
+});
+
+/** Bản đang soạn. Học sinh chỉ thấy bản chụp mà publishedVersionId trỏ tới. */
+export const scratchActivities = pgTable(
+  "scratch_activities",
+  {
+    id: id(),
+    slug: text("slug").notNull().unique(),
+    ...activityContent(),
+    status: text("status").notNull().default("draft"),
+    reviewNote: text("review_note"),
+    publishedVersionId: uuid("published_version_id").references(
+      (): AnyPgColumn => scratchActivityVersions.id,
+    ),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index().on(t.createdBy),
+    index().on(t.publishedVersionId),
+    check(
+      "scratch_activities_status_check",
+      sql`${t.status} in ('draft', 'review', 'published', 'archived')`,
+    ),
+    check(
+      "scratch_activities_difficulty_check",
+      sql`${t.difficulty} in ('basic', 'intermediate', 'advanced')`,
+    ),
+  ],
+);
+
+/** Bản chụp bất biến, để dự án luôn được chấm theo tiêu chí mà học sinh đã đọc lúc nộp. */
+export const scratchActivityVersions = pgTable(
+  "scratch_activity_versions",
+  {
+    id: id(),
+    activityId: uuid("activity_id")
+      .notNull()
+      .references(() => scratchActivities.id),
+    version: integer("version").notNull(),
+    ...activityContent(),
+    searchText: text("search_text").notNull(),
+    publishedBy: uuid("published_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.activityId, t.version)],
+);
+
+/** Dự án Scratch đã nộp. Mỗi em có tối đa một dự án đang chờ chấm cho mỗi bài. */
+export const scratchSubmissions = pgTable(
+  "scratch_submissions",
+  {
+    id: id(),
+    activityId: uuid("activity_id")
+      .notNull()
+      .references(() => scratchActivities.id),
+    activityVersionId: uuid("activity_version_id")
+      .notNull()
+      .references(() => scratchActivityVersions.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    projectUrl: text("project_url").notNull(),
+    note: text("note").notNull(),
+    status: text("status").notNull().default("SUBMITTED"),
+    submittedAt: at("submitted_at").notNull(),
+    /** Điểm từng tiêu chí, theo thứ tự trong phiên bản bài. */
+    points: integer("points").array(),
+    score: integer("score"),
+    feedback: text("feedback"),
+    reviewerId: uuid("reviewer_id").references(() => users.id),
+    reviewedAt: at("reviewed_at"),
+  },
+  (t) => [
+    uniqueIndex("scratch_submissions_waiting_unique")
+      .on(t.activityId, t.userId)
+      .where(sql`${t.status} = 'SUBMITTED'`),
+    index().on(t.userId, t.submittedAt.desc()),
+    index().on(t.activityId, t.status, t.submittedAt),
+    check("scratch_submissions_status_check", sql`${t.status} in ('SUBMITTED', 'REVIEWED')`),
+    check(
+      "scratch_submissions_review_check",
+      sql`(${t.status} = 'REVIEWED') = (num_nonnulls(${t.points}, ${t.score}, ${t.feedback}, ${t.reviewerId}, ${t.reviewedAt}) = 5)`,
+    ),
+  ],
 );

@@ -79,10 +79,12 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 
 ### FR-06 Scratch activities
 - FR-06.1 Bài Scratch có hướng dẫn, mục tiêu, tài nguyên và tiêu chí đánh giá.
-- FR-06.2 Học sinh nộp URL dự án Scratch hoặc tệp `.sb3` theo cấu hình.
-- FR-06.3 Giáo viên xem dự án và chấm theo rubric.
-- FR-06.4 Có thể nhúng Scratch project khi chính sách và khả năng kỹ thuật cho phép.
+- FR-06.2 Học sinh nộp link dự án trên scratch.mit.edu. Nộp tệp `.sb3` làm sau, khi có object storage.
+- FR-06.3 Giáo viên xem dự án và chấm theo rubric. Tổng điểm các tiêu chí là 100, học sinh đọc được tiêu chí trước khi làm.
+- FR-06.4 Giáo viên chạy được dự án ngay trong trang chấm. Chỉ tải từ Scratch khi giáo viên bấm nút.
 - FR-06.5 Scratch không được gửi tới Judge0 như code C++/Python.
+- FR-06.6 Đang chờ chấm mà nộp lại thì bản mới thay bản cũ. Đã chấm rồi mà nộp lại thì thành lần nộp mới, điểm cũ giữ nguyên.
+- FR-06.7 Dự án được chấm theo tiêu chí của phiên bản bài lúc nộp, kể cả khi giáo viên sửa bài sau đó.
 
 ### FR-07 Quiz and assignments
 - FR-07.1 Hỗ trợ câu hỏi single choice, multiple choice, true/false và short answer cơ bản.
@@ -146,9 +148,9 @@ Là học sinh, tôi muốn nộp code và nhận kết quả.
 - Không trả test input ẩn hoặc expected output.
 
 ### US-04 Nộp dự án Scratch
-- Học sinh nhập URL hoặc upload `.sb3` theo cấu hình.
-- Hệ thống kiểm tra loại file, dung lượng và URL allowlist.
-- Giáo viên xem được bài nộp và rubric.
+- Học sinh dán link dự án; link không phải của scratch.mit.edu bị từ chối và được nói rõ dạng đúng.
+- Học sinh thấy trạng thái chờ chấm, rồi thấy điểm từng tiêu chí và lời phê kèm tên giáo viên.
+- Giáo viên xem được bài nộp và rubric. Học sinh nộp lại trong lúc giáo viên đang chấm thì điểm không bị lưu nhầm vào bản cũ.
 
 ### US-05 Giáo viên tạo lớp online
 - Giáo viên tạo lớp với tên, mô tả và học viên.

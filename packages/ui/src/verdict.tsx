@@ -59,15 +59,17 @@ interface Props {
   state: VerdictState;
   /** Thay tên mặc định của trạng thái. */
   label?: string;
+  /** Bỏ mã viết tắt khi kết quả không do máy chấm code đưa ra, ví dụ dự án Scratch. */
+  plain?: boolean;
   /** Dòng thông tin phụ, ví dụ "6/10 test". */
   meta?: string;
   children?: ReactNode;
 }
 
 /** Đặt trong vùng aria-live nếu kết quả xuất hiện sau thao tác của người dùng. */
-export function VerdictPanel({ state, label, meta, children }: Props) {
+export function VerdictPanel({ state, label, plain = false, meta, children }: Props) {
   const { label: defaultLabel, short, image, color } = VERDICTS[state];
-  const details = [short, meta].filter(Boolean).join(" · ");
+  const details = [plain ? null : short, meta].filter(Boolean).join(" · ");
   return (
     <div className="tq-ket-qua flex flex-wrap items-center gap-x-6 gap-y-3">
       <img key={state} src={image} alt="" />

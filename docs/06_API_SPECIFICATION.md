@@ -197,11 +197,14 @@ Trả `202 Accepted`:
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/scratch/activities` | Danh sách hoạt động |
-| GET | `/scratch/activities/:id` | Chi tiết |
-| POST | `/scratch/activities/:id/submissions` | Nộp URL/file |
-| GET | `/scratch/submissions/:id` | Xem bài nộp |
-| POST | `/scratch/submissions/:id/review` | Giáo viên chấm |
+| GET | `/scratch/activities` | Danh sách bài đang mở, lọc theo `difficulty`, `q`, `page` |
+| GET | `/scratch/activities/:slug` | Mục tiêu, các bước, dự án mẫu, tài liệu, tiêu chí chấm |
+| POST | `/scratch/activities/:activityId/submissions` | Nộp dự án: `projectUrl`, `note` |
+| GET | `/me/scratch-submissions` | Dự án đã nộp kèm điểm và lời phê, lọc theo `activity` (slug), `page` |
+
+Hai endpoint đọc bài không cần đăng nhập. Bài nháp hoặc đã cất trả 404.
+
+`projectUrl` phải là `scratch.mit.edu/projects/<số>`, có thể kèm phần đuôi như `/editor`; server lưu về một dạng. Đang chờ chấm mà nộp lại thì thay bản cũ và giữ nguyên `id`. Giới hạn 6 lần nộp mỗi phút mỗi user.
 
 ## 7. Quiz and exams
 
@@ -318,6 +321,33 @@ Vai trò, cách ẩn bài của người khác, bảng `action` và audit giốn
 Bài còn thiếu vẫn lưu được. Gửi duyệt và xuất bản cần: đủ đề bài, dữ liệu vào, kết quả; ít nhất một ví dụ, một ngôn ngữ, một nhóm test; mọi nhóm có test, mọi test có đáp án; tổng điểm đúng 100.
 
 Lỗi riêng: `PROBLEM_NOT_READY` (422), `PROBLEM_LOCKED`, `INVALID_TRANSITION` (409). Request JSON tối đa 1 MB.
+
+### Soạn và chấm Scratch
+
+Vai trò, cách ẩn bài của người khác, bảng `action` và audit giống soạn khoá học. Người chấm là người ra đề hoặc người duyệt.
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/teacher/scratch/activities` | Danh sách bài kèm số dự án chờ chấm (`waitingCount`) |
+| POST | `/teacher/scratch/activities` | Tạo bài nháp: `title`, `difficulty` |
+| GET, PUT | `/teacher/scratch/activities/:id` | Xem, lưu cả bài |
+| POST | `/teacher/scratch/activities/:id/transition` | Đổi trạng thái: `action`, `note` (bắt buộc khi `reject`) |
+| GET | `/teacher/scratch/submissions` | Dự án cần chấm, ai nộp trước đứng trước. Lọc: `status`, `activity` (id), `page` |
+| GET | `/teacher/scratch/submissions/:id` | Dự án, tiêu chí và `nextId` là bài chờ kế tiếp |
+| POST | `/teacher/scratch/submissions/:id/review` | Cho điểm: `submittedAt`, `points` theo thứ tự tiêu chí, `feedback` |
+
+`submittedAt` là lần nộp giáo viên đang xem; học sinh vừa nộp lại thì trả 409. Chấm lại được, mỗi lần chấm ghi một dòng audit.
+
+Lỗi riêng: `ACTIVITY_NOT_READY` (422, `details` liệt kê chỗ thiếu), `ACTIVITY_LOCKED`, `INVALID_TRANSITION`, `SUBMISSION_CHANGED` (409).
+
+### Máy chấm
+
+Chỉ `admin`.
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/admin/judge` | Tình trạng máy chấm và hàng đợi; `queues` là null khi không hỏi được Redis |
+| POST | `/admin/submissions/:id/rejudge` | Chấm lại một bài SYSTEM_ERROR, trả về tình trạng mới. Bài khác trả 409 `NOT_REJUDGEABLE` |
 
 Mọi endpoint cần policy authorization cụ thể, kiểm tra tenant/scope nếu bổ sung mô hình đa tổ chức.
 

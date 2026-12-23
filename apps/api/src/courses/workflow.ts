@@ -1,5 +1,6 @@
 import type { CourseAction, CourseStatus, RoleCode } from "@thayquyt/contracts";
 import type { AuthUser } from "../auth/sessions.ts";
+import { AppError } from "../errors.ts";
 
 export const AUTHORS = ["teacher", "content_editor", "admin"] satisfies RoleCode[];
 const PUBLISHERS: string[] = ["content_editor", "admin"] satisfies RoleCode[];
@@ -36,4 +37,25 @@ export function allowedActions(
     case "archived":
       return ["restore"];
   }
+}
+
+/** Kiểm tra bước chuyển trên dòng đã khoá và trả về trạng thái trước, sau. */
+export function startTransition(
+  row: { status: string; createdBy: string },
+  action: CourseAction,
+  user: AuthUser,
+) {
+  const before = row.status as CourseStatus;
+  const allowed = allowedActions(before, {
+    publisher: isPublisher(user),
+    owner: row.createdBy === user.id,
+  });
+  if (!allowed.includes(action)) {
+    throw new AppError(
+      409,
+      "INVALID_TRANSITION",
+      "Nội dung vừa đổi trạng thái hoặc bạn không được làm việc này. Tải lại trang để xem.",
+    );
+  }
+  return { before, status: NEXT_STATUS[action] };
 }

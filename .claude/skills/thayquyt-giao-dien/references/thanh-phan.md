@@ -50,7 +50,10 @@ Con bọ, tên tiếng Việt, mã viết tắt, một câu gợi ý bước ti�
 | `.tq-manh` | Khối ghép có mấu. Màu theo loại nội dung (`--manh-*`), chữ `--tren-quyt`, ruột `.tq-ruot`. |
 | `.tq-den` | Dãy đèn kiểm tra: test của bài nộp, điều kiện xuất bản khoá. |
 | `.tq-led` | Một đèn trạng thái, luôn kèm chữ: xanh là xong, vàng là đang dở, đỏ là cần sửa. |
-| `.tq-khung .tq-o-nho` | Bảng chỉ số ngắn: tên ở trên, giá trị ở dưới. |
+| `.tq-khung .tq-o-nho` | Bảng chỉ số ngắn: tên ở trên, giá trị ở dưới. Ô cuối tự giãn hết hàng. |
+| `VerdictPanel plain` | Kết quả không do máy chấm code đưa ra (dự án Scratch): bỏ mã AC/WA. |
+| `Shelf` | Kệ của giáo viên: lọc theo trạng thái, danh sách, nút tạo mới. Dùng chung cho bài tập và Scratch. |
+| `useEditor`, `Part`, `StudentPreview` | Khung trang soạn: thanh lưu, báo lỗi, chặn rời trang, cột xem trước. |
 | `.tq-khung` | Khung pixel khuyết góc. Lề 4px đã tính sẵn cho khung. |
 | `HealthBar` | Tiến độ dạng thanh máu. Luôn có chữ "Xong 3 trên 8 bài" đi kèm. |
 | `.tq-doc` | Đoạn đọc dài. |
