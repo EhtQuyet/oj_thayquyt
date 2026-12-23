@@ -39,7 +39,6 @@ export const loginInputSchema = z.object({
 export type LoginInput = z.infer<typeof loginInputSchema>;
 
 export const emailInputSchema = z.object({ email });
-export const tokenInputSchema = z.object({ token });
 export const resetPasswordInputSchema = z.object({ token, password });
 
 /** Chuỗi rỗng nghĩa là xoá giá trị. */

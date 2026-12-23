@@ -56,18 +56,27 @@ for (const d of dich) for (const f of duyet(resolve(d))) {
 // Tương phản của token (ưu tiên file token của dự án vừa soi)
 fileToken ??= join(dirname(fileURLToPath(import.meta.url)), "../../thayquyt-giao-dien/assets/tokens.css");
 const css = readFileSync(fileToken, "utf8");
-const bien = Object.fromEntries([...css.matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
-const mau = (t) => { let v = bien[t]; for (let n = 0; n < 5 && v?.startsWith("var("); n++) v = bien[v.slice(6, -1)]; return v; };
+const doc = (s) => Object.fromEntries([...s.matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+const khoiDem = /\.tq-dem\s*\{([^}]*)\}/.exec(css);
+const sangMau = doc(khoiDem ? css.replace(khoiDem[0], "") : css);
 const sang = (h) => { const [r, g, b] = [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-const cap = [["muc", "quyt", 4.5], ["vien", "giay", 3], ["giay", "la", 4.5]];
-for (const t of ["muc", "muc-nhat", "quyt-dam", "la", "but-do", "troi", ...Object.keys(bien).filter((k) => k.startsWith("kq-"))]) cap.push([t, "giay", 4.5], [t, "nen", 4.5]);
-for (const [a, b, can] of cap) {
-  const [x, y] = [mau(a), mau(b)];
-  if (![x, y].every((v) => /^#[0-9a-f]{6}$/i.test(v ?? ""))) { xem++; console.log(`NÊN XEM  token: không tính được --${a} trên --${b}`); continue; }
-  const [s, t] = [sang(x), sang(y)].sort((m, n) => n - m);
-  const r = (s + 0.05) / (t + 0.05);
-  if (r < can) { loi++; console.log(`LỖI  token: --${a} trên --${b} chỉ đạt ${r.toFixed(2)}:1, cần ${can}:1`); }
+let soCap = 0;
+function kiemTuongPhan(bien, cap, vung) {
+  soCap += cap.length;
+  const mau = (t) => { let v = bien[t]; for (let n = 0; n < 5 && v?.startsWith("var("); n++) v = bien[v.slice(6, -1)]; return v; };
+  for (const [a, b, can] of cap) {
+    const [x, y] = [mau(a), mau(b)];
+    if (![x, y].every((v) => /^#[0-9a-f]{6}$/i.test(v ?? ""))) { xem++; console.log(`NÊN XEM  token (${vung}): không tính được --${a} trên --${b}`); continue; }
+    const [s, t] = [sang(x), sang(y)].sort((m, n) => n - m);
+    const r = (s + 0.05) / (t + 0.05);
+    if (r < can) { loi++; console.log(`LỖI  token (${vung}): --${a} trên --${b} chỉ đạt ${r.toFixed(2)}:1, cần ${can}:1`); }
+  }
 }
-console.log(`\nĐã soi ${soFile} file, ${cap.length} cặp màu: ${loi} lỗi, ${xem} chỗ nên xem.`);
+const trenNen = (ten) => ten.flatMap((t) => [[t, "giay", 4.5], [t, "nen", 4.5]]);
+const CHU = ["muc", "muc-nhat", "quyt-dam", "la", "but-do", "troi"];
+const chuQuyt = sangMau["tren-quyt"] ? "tren-quyt" : "muc";
+kiemTuongPhan(sangMau, [[chuQuyt, "quyt", 4.5], ["vien", "giay", 3], ["giay", "la", 4.5], ...trenNen([...CHU, ...Object.keys(sangMau).filter((k) => k.startsWith("kq-"))])], "nền sáng");
+if (khoiDem) kiemTuongPhan({ ...sangMau, ...doc(khoiDem[1]) }, [["vien", "giay", 3], ["vien", "nen", 3], ...["la", "but-do", "nang"].map((n) => ["tren-quyt", n, 4.5]), ...trenNen([...CHU, "quyt", "nang", ...Object.keys(sangMau).filter((k) => k.startsWith("ma-"))])], "nền tối");
+console.log(`\nĐã soi ${soFile} file, ${soCap} cặp màu: ${loi} lỗi, ${xem} chỗ nên xem.`);
 if (!soFile) console.log("Không có file giao diện nào trong đường dẫn đã cho.");
 process.exit(loi ? 1 : 0);

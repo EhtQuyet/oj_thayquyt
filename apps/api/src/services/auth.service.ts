@@ -3,7 +3,6 @@ import {
   loginInputSchema,
   registerInputSchema,
   resetPasswordInputSchema,
-  tokenInputSchema,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import { and, eq, gt, isNull } from "drizzle-orm";
@@ -80,97 +79,49 @@ export function authService(deps: Dependencies): ServiceSchema {
     throw new AppError(400, "TOKEN_INVALID", "Liên kết đã hết hạn hoặc đã được dùng");
   }
 
-  const activate = (tx: Database, userId: string) =>
-    tx
-      .update(users)
-      .set({ status: "active", emailVerifiedAt: new Date() })
-      .where(and(eq(users.id, userId), eq(users.status, "pending_verification")));
-
   const findByEmail = async (email: string) =>
     (await db.select().from(users).where(eq(users.email, email)))[0];
 
   return {
     name: "auth",
     actions: {
-      /** Luôn trả lời giống nhau, dù email đã có tài khoản hay chưa. */
+      /** Tạo xong là đăng nhập luôn. Email chưa được chứng minh là của người đăng ký. */
       register: defineAction({
         access: "public",
         input: registerInputSchema,
         async handler({ input, client, meta }) {
+          assertSameOrigin(client);
           if (!config.REGISTRATION_ENABLED) {
             throw new AppError(403, "REGISTRATION_CLOSED", "ThayQuyt chưa mở đăng ký");
           }
           await enforceLimit(limiter, `register:ip:${client.ip}`, PER_IP.register, HOUR);
-          await enforceLimit(limiter, `mail:${input.email.toLowerCase()}`, 5, HOUR);
-          const levelId = await educationLevelId(db, input.educationLevel);
-          const passwordHash = await hashPassword(input.password);
+          const { email, displayName, password, educationLevel } = input;
+          const levelId = await educationLevelId(db, educationLevel);
+          const passwordHash = await hashPassword(password);
 
-          await db.transaction(async (tx) => {
-            const { email, displayName } = input;
+          const session = await db.transaction(async (tx) => {
+            // Để ràng buộc unique quyết định, nên hai người đăng ký cùng lúc chỉ một người thành công.
             const [created] = await tx
               .insert(users)
-              .values({ email, displayName, passwordHash })
+              .values({ email, displayName, passwordHash, lastLoginAt: new Date() })
               .onConflictDoNothing({ target: users.email })
               .returning({ id: users.id });
-            if (created) {
-              await tx
-                .insert(studentProfiles)
-                .values({ userId: created.id, educationLevelId: levelId });
-              const [role] = await tx.select().from(roles).where(eq(roles.code, "student"));
-              if (!role) throw new Error("Chưa seed vai trò student");
-              await tx.insert(userRoles).values({ userId: created.id, roleId: role.id });
-              await enqueueMail(tx, created.id, "user.verify_email");
-              return;
+            if (!created) {
+              throw new AppError(409, "EMAIL_TAKEN", "Email này đã có tài khoản", [
+                { path: "email", message: "Email này đã có tài khoản" },
+              ]);
             }
-            // Tài khoản chưa xác minh thì chưa thuộc về ai: lần đăng ký sau thay lần trước.
-            const [pending] = await tx
-              .update(users)
-              .set({ displayName, passwordHash })
-              .where(and(eq(users.email, email), eq(users.status, "pending_verification")))
-              .returning({ id: users.id });
-            if (pending) {
-              await tx
-                .update(studentProfiles)
-                .set({ educationLevelId: levelId })
-                .where(eq(studentProfiles.userId, pending.id));
-              await enqueueMail(tx, pending.id, "user.verify_email");
-              return;
-            }
-            const [active] = await tx
-              .select({ id: users.id })
-              .from(users)
-              .where(and(eq(users.email, email), eq(users.status, "active")));
-            if (active) await enqueueMail(tx, active.id, "user.already_registered");
+            await tx
+              .insert(studentProfiles)
+              .values({ userId: created.id, educationLevelId: levelId });
+            const [role] = await tx.select().from(roles).where(eq(roles.code, "student"));
+            if (!role) throw new Error("Chưa seed vai trò student");
+            await tx.insert(userRoles).values({ userId: created.id, roleId: role.id });
+            return createSession(tx, created.id);
           });
-          meta.$statusCode = 202;
-          return { data: { status: "VERIFICATION_SENT" } };
-        },
-      }),
-
-      resendVerification: defineAction({
-        access: "public",
-        input: emailInputSchema,
-        async handler({ input, client, meta }) {
-          await enforceLimit(limiter, `mail:ip:${client.ip}`, PER_IP.mail, HOUR);
-          await enforceLimit(limiter, `mail:${input.email.toLowerCase()}`, 5, HOUR);
-          const user = await findByEmail(input.email);
-          if (user?.status === "pending_verification") {
-            await enqueueMail(db, user.id, "user.verify_email");
-          }
-          meta.$statusCode = 202;
-          return { data: { status: "VERIFICATION_SENT" } };
-        },
-      }),
-
-      verifyEmail: defineAction({
-        access: "public",
-        input: tokenInputSchema,
-        async handler({ input, client }) {
-          await enforceLimit(limiter, `token:ip:${client.ip}`, PER_IP.token, HOUR);
-          await db.transaction(async (tx) => {
-            await activate(tx, await consumeToken(tx, input.token, "verify_email"));
-          });
-          return { data: { status: "VERIFIED" } };
+          setCookie(meta, session.refreshToken, REFRESH_TTL_SECONDS);
+          meta.$statusCode = 201;
+          return sessionBody(session);
         },
       }),
 
@@ -192,9 +143,6 @@ export function authService(deps: Dependencies): ServiceSchema {
             throw new AppError(401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu chưa đúng");
           }
           // Chỉ nói trạng thái tài khoản cho người biết đúng mật khẩu.
-          if (user.status === "pending_verification") {
-            throw new AppError(403, "EMAIL_NOT_VERIFIED", "Email chưa được xác minh");
-          }
           if (user.status !== "active") {
             throw new AppError(403, "ACCOUNT_SUSPENDED", "Tài khoản đang bị khoá");
           }
@@ -249,9 +197,11 @@ export function authService(deps: Dependencies): ServiceSchema {
           const passwordHash = await hashPassword(input.password);
           await db.transaction(async (tx) => {
             const userId = await consumeToken(tx, input.token, "reset_password");
-            await tx.update(users).set({ passwordHash }).where(eq(users.id, userId));
-            // Mở được thư đặt lại mật khẩu cũng chứng minh sở hữu email.
-            await activate(tx, userId);
+            // Mở được thư đặt lại mật khẩu là đã chứng minh sở hữu email.
+            await tx
+              .update(users)
+              .set({ passwordHash, emailVerifiedAt: new Date() })
+              .where(eq(users.id, userId));
             await tx
               .update(refreshSessions)
               .set({ revokedAt: new Date() })

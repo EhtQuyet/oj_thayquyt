@@ -18,7 +18,7 @@ export default defineConfig({
         plugins: [react()],
         test: {
           name: "web",
-          include: ["{apps/web,packages/ui}/**/*.test.tsx"],
+          include: ["{apps/web,packages/ui}/**/*.test.{ts,tsx}"],
           exclude: ["**/node_modules/**"],
           environment: "happy-dom",
         },

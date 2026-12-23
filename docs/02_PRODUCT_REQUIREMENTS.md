@@ -11,7 +11,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 | Module | Yêu cầu | Priority |
 |---|---|---|
 | Public website | Trang chủ, giới thiệu, danh mục khóa học, trang chi tiết | P0 |
-| Identity | Đăng ký, xác minh email, đăng nhập, reset password | P0 |
+| Identity | Đăng ký, đăng nhập, reset password | P0 |
 | Student | Hồ sơ, dashboard, đăng ký khóa học | P0 |
 | LMS | Curriculum, course, module, lesson, progress | P0 |
 | Content | Text, image, file, YouTube embed | P0 |
@@ -34,7 +34,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 
 ### FR-01 Identity and access
 - FR-01.1 Người dùng đăng ký bằng email và mật khẩu.
-- FR-01.2 Email phải được xác minh trước khi thực hiện hành động nhạy cảm.
+- FR-01.2 Mỗi email chỉ có một tài khoản, không phân biệt hoa thường. Không gửi thư kích hoạt; `email_verified_at` chỉ có giá trị khi người dùng đã mở thư đặt lại mật khẩu.
 - FR-01.3 Người dùng có thể yêu cầu reset mật khẩu bằng token hết hạn.
 - FR-01.4 Backend áp dụng RBAC và kiểm tra ownership.
 - FR-01.5 Admin có thể khóa/mở khóa tài khoản và xem audit.
@@ -126,8 +126,9 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 
 ### US-01 Đăng ký học
 Là học sinh, tôi muốn tạo tài khoản để tham gia học.
-- Given email chưa tồn tại, when gửi form hợp lệ, then tạo tài khoản trạng thái cần xác minh.
-- Email xác minh có hạn sử dụng và chỉ dùng một lần.
+- Given email chưa tồn tại, when gửi form hợp lệ, then tạo tài khoản và đăng nhập luôn.
+- Given email đã có tài khoản, when gửi form, then báo lỗi ngay tại ô email và không thay đổi tài khoản cũ.
+- Liên kết đặt lại mật khẩu có hạn sử dụng và chỉ dùng một lần.
 - Không tiết lộ email đã tồn tại qua thông báo dễ bị khai thác.
 
 ### US-02 Đăng ký khóa học

@@ -69,9 +69,6 @@ const post = (path: string) => (body: unknown) =>
 export const api = {
   educationLevels: async (signal?: AbortSignal) =>
     (await request("/catalog/education-levels", educationLevelsResponseSchema, { signal })).data,
-  register: post("/auth/register"),
-  resendVerification: post("/auth/resend-verification"),
-  verifyEmail: post("/auth/verify-email"),
   forgotPassword: post("/auth/forgot-password"),
   resetPassword: post("/auth/reset-password"),
 };

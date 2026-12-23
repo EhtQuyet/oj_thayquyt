@@ -1,23 +1,33 @@
 import type { EducationLevel } from "@thayquyt/contracts";
-import { Button, TextField } from "@thayquyt/ui";
+import { CodeLines, TextField } from "@thayquyt/ui";
 import { type ReactNode, useState } from "react";
-import { api } from "../../lib/api.ts";
 
 export function AccountPage({
   title,
   intro,
+  code,
   children,
 }: {
   title: string;
   intro?: ReactNode;
+  /** Đoạn code trang trí bên cạnh form, chỉ hiện ở màn rộng. */
+  code?: { file: string; text: string };
   children: ReactNode;
 }) {
   return (
-    <section className="max-w-md py-10">
-      <h1 className="text-4xl">{title}</h1>
-      {intro && <p className="mt-3">{intro}</p>}
-      <div className="mt-8">{children}</div>
-    </section>
+    <div className="grid gap-x-16 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
+      <section className="max-w-md py-10">
+        <h1 className="text-4xl">{title}</h1>
+        {intro && <p className="mt-3">{intro}</p>}
+        <div className="mt-8">{children}</div>
+      </section>
+      {code && (
+        <div aria-hidden="true" className="tq-dem hidden self-stretch lg:block">
+          <p className="font-ma border-b border-ke px-5 py-3 text-sm text-muc-nhat">{code.file}</p>
+          <CodeLines code={code.text} />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -94,38 +104,6 @@ export function LevelField({
         </p>
       )}
     </fieldset>
-  );
-}
-
-const RESEND_TEXT = {
-  idle: "Gửi lại thư",
-  pending: "Đang gửi",
-  sent: "Đã gửi lại",
-};
-
-export function ResendButton({ email }: { email: string }) {
-  const [status, setStatus] = useState<keyof typeof RESEND_TEXT>("idle");
-  const [error, setError] = useState("");
-
-  async function resend() {
-    setStatus("pending");
-    setError("");
-    try {
-      await api.resendVerification({ email });
-      setStatus("sent");
-    } catch (e) {
-      setStatus("idle");
-      setError(e instanceof Error && "code" in e ? e.message : "Chưa gửi được. Kiểm tra mạng.");
-    }
-  }
-
-  return (
-    <>
-      <Button variant="secondary" disabled={status !== "idle"} onClick={() => void resend()}>
-        {RESEND_TEXT[status]}
-      </Button>
-      {error && <FormFailure>{error}</FormFailure>}
-    </>
   );
 }
 

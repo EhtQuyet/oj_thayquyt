@@ -35,8 +35,6 @@ export const ALIASES = {
   "GET health/ready": "health.ready",
   "GET catalog/education-levels": "catalog.educationLevels",
   "POST auth/register": "auth.register",
-  "POST auth/resend-verification": "auth.resendVerification",
-  "POST auth/verify-email": "auth.verifyEmail",
   "POST auth/login": "auth.login",
   "POST auth/refresh": "auth.refresh",
   "POST auth/logout": "auth.logout",

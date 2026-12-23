@@ -1,22 +1,32 @@
 import { loginInputSchema } from "@thayquyt/contracts";
 import { Button, TextField } from "@thayquyt/ui";
-import { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import { login, useSession } from "../../lib/session.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
-import { AccountPage, FormFailure, PasswordField, ResendButton } from "./parts.tsx";
+import { AccountPage, FormFailure, PasswordField } from "./parts.tsx";
+
+const CODE = {
+  file: "mot_buoi_hoc.cpp",
+  text: `while (conBo) {
+  docDe();
+  vietCode();
+  nopBai();
+
+  if (ketQua == "AC") {
+    nghiTay();
+    break;
+  }
+  timBo();
+}`,
+};
 
 export function LoginPage() {
   const session = useSession();
   // Do RequireUser đặt, không lấy từ URL, nên không dẫn được sang trang ngoài.
   const from = (useLocation().state as { from?: string } | null)?.from ?? "/ho-so";
-  const [email, setEmail] = useState("");
   const { errors, failure, pending, onSubmit } = useSubmit({
     schema: loginInputSchema,
-    async send(input) {
-      setEmail(input.email);
-      await login(input);
-    },
+    send: login,
   });
 
   if (session.status === "user") return <Navigate to={from} replace />;
@@ -24,6 +34,7 @@ export function LoginPage() {
   return (
     <AccountPage
       title="Đăng nhập"
+      code={CODE}
       intro={
         <>
           Chưa có tài khoản? <Link to="/dang-ky">Tạo tài khoản</Link>
@@ -39,14 +50,7 @@ export function LoginPage() {
           error={errors.email}
         />
         <PasswordField error={errors.password} />
-        {failure?.code === "EMAIL_NOT_VERIFIED" ? (
-          <div className="grid justify-items-start gap-3">
-            <FormFailure>Email chưa được xác minh. Bấm liên kết trong thư đã gửi.</FormFailure>
-            <ResendButton key={email} email={email} />
-          </div>
-        ) : (
-          failure && <FormFailure>{failure.message}</FormFailure>
-        )}
+        {failure && <FormFailure>{failure.message}</FormFailure>}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <Button type="submit" disabled={pending}>
             {pending ? "Đang vào" : "Đăng nhập"}

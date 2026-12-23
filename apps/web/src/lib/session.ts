@@ -3,6 +3,7 @@ import {
   type LoginInput,
   type Me,
   meResponseSchema,
+  type RegisterInput,
   sessionResponseSchema,
   type UpdateMeInput,
 } from "@thayquyt/contracts";
@@ -42,15 +43,16 @@ export function restoreSession(): Promise<void> {
   return restoring;
 }
 
-export async function login(input: LoginInput): Promise<void> {
+async function start(path: string, body: unknown): Promise<void> {
   // Đợi lần khôi phục đang chạy, để kết quả của nó không đè lên phiên mới.
   await restoring;
-  const { data } = await request("/auth/login", sessionResponseSchema, {
-    method: "POST",
-    body: input,
-  });
+  const { data } = await request(path, sessionResponseSchema, { method: "POST", body });
   set({ status: "user", user: data.user }, data.accessToken);
 }
+
+export const login = (input: LoginInput) => start("/auth/login", input);
+/** Đăng ký xong là đã đăng nhập. */
+export const register = (input: RegisterInput) => start("/auth/register", input);
 
 export async function logout(): Promise<void> {
   await restoring;

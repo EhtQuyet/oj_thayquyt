@@ -73,7 +73,7 @@ pnpm dev
 
 - Web: <http://localhost:5173>. Trang xem thành phần giao diện: <http://localhost:5173/giao-dien> (chỉ có khi chạy dev).
 - API: <http://localhost:4000/api/v1/health/ready>.
-- Thư gửi đi khi phát triển (xác minh email, đặt lại mật khẩu) nằm ở Mailpit: <http://localhost:8025>, không gửi ra ngoài.
+- Thư gửi đi khi phát triển (đặt lại mật khẩu) nằm ở Mailpit: <http://localhost:8025>, không gửi ra ngoài.
 - Gán vai trò: `pnpm user:role ten@truong.vn +teacher`, gỡ bằng `-teacher`.
 - Kéo code mới về thì chạy lại `pnpm install`, `docker compose up -d --wait`, `pnpm db:migrate`, và so `.env` với `.env.example`.
 - Judge worker chạy riêng bằng `pnpm dev:worker` và cần máy Judge0, xem `infra/judge0/README.md`.
@@ -144,7 +144,7 @@ Không dùng XP hoặc số lượng submission làm thước đo duy nhất cho
 
 ### 3.1 Trong MVP
 - Website công khai giới thiệu nền tảng, chương trình và khóa học.
-- Đăng ký, đăng nhập, xác minh email; khôi phục mật khẩu.
+- Đăng ký, đăng nhập; khôi phục mật khẩu qua email.
 - Hồ sơ học sinh; lựa chọn cấp học và mục tiêu học.
 - Danh mục chương trình, khóa học, chủ đề, bài học.
 - Nội dung bài học: văn bản, hình ảnh, tài liệu, video YouTube.
@@ -198,7 +198,7 @@ RBAC phải kiểm tra ở backend. Ẩn nút trên giao diện không được 
 
 ### 5.1 Đăng ký và bắt đầu học
 1. Người dùng truy cập website.
-2. Đăng ký bằng email và mật khẩu; xác minh email.
+2. Đăng ký bằng email và mật khẩu; email không được trùng. Đăng ký xong vào học luôn, không có bước kích hoạt.
 3. Khai báo tên hiển thị, nhóm tuổi (chỉ hỏi năm sinh nếu chính sách bắt buộc), cấp học và mục tiêu. Nếu nhóm tuổi cần người giám hộ đồng ý thì chuyển sang bước xin đồng ý trước khi kích hoạt đầy đủ (luồng TBD).
 4. Hệ thống tạo hồ sơ Student.
 5. Học sinh chọn khóa học và đăng ký miễn phí.
@@ -265,7 +265,7 @@ Không lưu link họp ở nơi công khai; chỉ thành viên lớp được ph
 ## 7. Giả định và câu hỏi còn mở
 
 - TBD (chặn public beta, cần chốt ở Phase 0): độ tuổi tối thiểu, ngưỡng tuổi cần người giám hộ đồng ý, cách xác minh người giám hộ và phạm vi được dùng khi chưa có đồng ý.
-- TBD: xác minh email, có cho phép đăng ký bằng Google không.
+- TBD: có cho phép đăng ký bằng Google không.
 - TBD: quy mô tải ban đầu và mục tiêu concurrent users.
 - TBD: chính sách công khai profile, ranking và nickname.
 - TBD: giáo viên có được tự xuất bản khóa học hay cần duyệt.
@@ -293,7 +293,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 | Module | Yêu cầu | Priority |
 |---|---|---|
 | Public website | Trang chủ, giới thiệu, danh mục khóa học, trang chi tiết | P0 |
-| Identity | Đăng ký, xác minh email, đăng nhập, reset password | P0 |
+| Identity | Đăng ký, đăng nhập, reset password | P0 |
 | Student | Hồ sơ, dashboard, đăng ký khóa học | P0 |
 | LMS | Curriculum, course, module, lesson, progress | P0 |
 | Content | Text, image, file, YouTube embed | P0 |
@@ -316,7 +316,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 
 ### FR-01 Identity and access
 - FR-01.1 Người dùng đăng ký bằng email và mật khẩu.
-- FR-01.2 Email phải được xác minh trước khi thực hiện hành động nhạy cảm.
+- FR-01.2 Mỗi email chỉ có một tài khoản, không phân biệt hoa thường. Không gửi thư kích hoạt; `email_verified_at` chỉ có giá trị khi người dùng đã mở thư đặt lại mật khẩu.
 - FR-01.3 Người dùng có thể yêu cầu reset mật khẩu bằng token hết hạn.
 - FR-01.4 Backend áp dụng RBAC và kiểm tra ownership.
 - FR-01.5 Admin có thể khóa/mở khóa tài khoản và xem audit.
@@ -408,8 +408,9 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 
 ### US-01 Đăng ký học
 Là học sinh, tôi muốn tạo tài khoản để tham gia học.
-- Given email chưa tồn tại, when gửi form hợp lệ, then tạo tài khoản trạng thái cần xác minh.
-- Email xác minh có hạn sử dụng và chỉ dùng một lần.
+- Given email chưa tồn tại, when gửi form hợp lệ, then tạo tài khoản và đăng nhập luôn.
+- Given email đã có tài khoản, when gửi form, then báo lỗi ngay tại ô email và không thay đổi tài khoản cũ.
+- Liên kết đặt lại mật khẩu có hạn sử dụng và chỉ dùng một lần.
 - Không tiết lộ email đã tồn tại qua thông báo dễ bị khai thác.
 
 ### US-02 Đăng ký khóa học
@@ -540,7 +541,7 @@ Không đặt Judge0 hoặc sandbox có quyền thực thi code cùng trust boun
 
 ## 4. Backend modules
 
-- Identity: users, sessions, email verification, password reset.
+- Identity: users, sessions, password reset.
 - Authorization: roles, permissions, resource ownership.
 - Catalog: education levels, subjects, curriculum, learning paths.
 - LMS: courses, modules, lessons, enrollments, progress.
@@ -648,7 +649,7 @@ Mọi môi trường phải có cấu hình và secret riêng. Không sao chép 
 - password_hash
 - display_name
 - avatar_url nullable
-- status: pending_verification, active, suspended, deleted
+- status: active (mặc định), suspended, deleted
 - email_verified_at nullable
 - last_login_at nullable
 - created_at, updated_at
@@ -677,7 +678,7 @@ Không lưu refresh token plaintext. `previous_token_hash` giữ hash ngay trư�
 
 ### user_action_tokens
 `id, user_id, purpose, token_hash UNIQUE, expires_at, used_at, created_at`
-`purpose`: verify_email, reset_password. Dùng một lần; không lưu token plaintext.
+`purpose`: reset_password. Dùng một lần; không lưu token plaintext.
 
 ### guardian_consents (bản nháp, chờ rà soát pháp lý)
 `id, student_user_id, guardian_email, relationship, policy_version, status, token_hash, requested_at, granted_at, revoked_at`
@@ -876,7 +877,7 @@ XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa
 
 ### outbox_events
 `id, aggregate_type, aggregate_id, event_type, payload_json, published_at, created_at`
-Thư tài khoản (xác minh, đặt lại mật khẩu) đi qua bảng này; payload không chứa token vì token chỉ được tạo lúc gửi. `attempts` và `available_at` dùng để thử lại, giãn dần, tối đa 8 lần.
+Thư đặt lại mật khẩu đi qua bảng này; payload không chứa token vì token chỉ được tạo lúc gửi. `attempts` và `available_at` dùng để thử lại, giãn dần, tối đa 8 lần.
 
 Dùng transactional outbox khi cần đảm bảo sự kiện không mất giữa transaction DB và queue.
 
@@ -1114,9 +1115,7 @@ Scratch activity dùng:
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| POST | `/auth/register` | Đăng ký |
-| POST | `/auth/resend-verification` | Gửi lại thư xác minh |
-| POST | `/auth/verify-email` | Xác minh email |
+| POST | `/auth/register` | Đăng ký và đăng nhập luôn |
 | POST | `/auth/login` | Đăng nhập |
 | POST | `/auth/refresh` | Refresh session |
 | POST | `/auth/logout` | Đăng xuất |
@@ -1127,10 +1126,10 @@ Scratch activity dùng:
 
 Quy ước:
 
-- `login` và `refresh` trả `{ data: { accessToken, user } }`. Access token sống 15 phút, gửi qua header `Authorization: Bearer`. Refresh token sống 30 ngày, chỉ nằm trong cookie `tq_refresh` (httpOnly, SameSite=Strict, Path=/api/v1/auth, Secure ở staging và production).
+- `register` (201), `login` và `refresh` trả `{ data: { accessToken, user } }`. Access token sống 15 phút, gửi qua header `Authorization: Bearer`. Refresh token sống 30 ngày, chỉ nằm trong cookie `tq_refresh` (httpOnly, SameSite=Strict, Path=/api/v1/auth, Secure ở staging và production).
 - `refresh` đổi refresh token mỗi lần gọi. Dùng lại token đã đổi sau hơn 10 giây thì cả phiên bị thu hồi; trong 10 giây được coi là hai tab cùng làm mới và chỉ nhận access token.
-- `register`, `resend-verification`, `forgot-password` trả 202 giống nhau dù email có tài khoản hay không.
-- Liên kết xác minh dùng một lần trong 24 giờ, liên kết đặt lại mật khẩu trong 30 phút. Token nằm sau dấu `#` của URL. Đặt lại mật khẩu thu hồi mọi phiên.
+- `register` trả 409 `EMAIL_TAKEN` kèm `details` ở ô email khi email đã có tài khoản. `forgot-password` luôn trả 202 giống nhau.
+- Liên kết đặt lại mật khẩu dùng một lần trong 30 phút. Token nằm sau dấu `#` của URL. Đặt lại mật khẩu thu hồi mọi phiên.
 - Vai trò và trạng thái tài khoản được đọc lại từ database ở mỗi request, nên khoá tài khoản có hiệu lực ngay.
 - Mỗi action phải khai báo `access`: `public`, `user` hoặc danh sách vai trò. Kiểm tra quyền chạy trước kiểm tra dữ liệu.
 
@@ -1139,7 +1138,8 @@ Quy ước:
 | `VALIDATION_ERROR` | 422 | `details` là danh sách `{ path, message }` theo từng ô |
 | `UNAUTHENTICATED` | 401 | Chưa đăng nhập hoặc phiên hết hiệu lực |
 | `INVALID_CREDENTIALS` | 401 | Email hoặc mật khẩu sai, không nói rõ cái nào |
-| `EMAIL_NOT_VERIFIED`, `ACCOUNT_SUSPENDED` | 403 | Chỉ trả khi mật khẩu đúng |
+| `EMAIL_TAKEN` | 409 | Đăng ký bằng email đã có tài khoản |
+| `ACCOUNT_SUSPENDED` | 403 | Chỉ trả khi mật khẩu đúng |
 | `FORBIDDEN` | 403 | Thiếu vai trò, hoặc origin lạ ở endpoint dùng cookie |
 | `REGISTRATION_CLOSED` | 403 | `REGISTRATION_ENABLED` đang tắt |
 | `TOKEN_INVALID` | 400 | Liên kết hết hạn hoặc đã dùng |
@@ -1530,6 +1530,7 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Cookie refresh: httpOnly, Secure, SameSite phù hợp; chống CSRF khi cần.
 - RBAC + resource ownership check ở server.
 - Rate limit đăng nhập, reset password, submit code, upload. Đăng nhập: 10 lần/15 phút theo cặp email và IP. Hạn mức chỉ theo IP để rộng (300 lần/15 phút) vì cả phòng máy của trường thường dùng chung một IP. Redis lỗi thì từ chối.
+- Không xác minh email khi đăng ký (quyết định 23/12/2026). Chấp nhận: người khác có thể biết một email đã có tài khoản hay chưa, và có thể đăng ký bằng email không phải của mình. Vì vậy không coi email là danh tính đã xác thực, không gửi dữ liệu học tập tới email có `email_verified_at` rỗng. Chủ email lấy lại tài khoản bằng quên mật khẩu, thao tác này thu hồi mọi phiên cũ.
 - Đăng ký công khai mặc định đóng (`REGISTRATION_ENABLED`). Không bật ở production trước khi chốt mục 4.
 - Validate và sanitize input; output encode chống XSS.
 - ORM parameterization; không ghép SQL tùy tiện.
@@ -1660,7 +1661,7 @@ Deliverables:
 Tiến độ (23/12/2026): xong Auth, profile và khung RBAC. Vai trò tạm gán bằng `pnpm user:role`, chờ trang admin. Chưa làm các mục còn lại.
 
 Exit criteria:
-- Học sinh đăng ký, xác minh email, đăng ký khóa và hoàn thành bài học.
+- Học sinh đăng ký tài khoản, đăng ký khóa và hoàn thành bài học.
 - Giáo viên tạo và xuất bản khóa học theo quyền.
 - Unauthorized access tests pass.
 
@@ -1715,7 +1716,7 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 
 ### Product
 - [ ] Guest xem được catalog.
-- [ ] Học sinh đăng ký và xác minh email.
+- [ ] Học sinh đăng ký tài khoản, email trùng bị từ chối.
 - [ ] Học sinh enroll khóa miễn phí.
 - [ ] Bài học hiển thị tốt trên desktop/mobile.
 - [ ] Tiến độ được lưu.

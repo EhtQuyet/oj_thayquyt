@@ -28,9 +28,7 @@
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| POST | `/auth/register` | Đăng ký |
-| POST | `/auth/resend-verification` | Gửi lại thư xác minh |
-| POST | `/auth/verify-email` | Xác minh email |
+| POST | `/auth/register` | Đăng ký và đăng nhập luôn |
 | POST | `/auth/login` | Đăng nhập |
 | POST | `/auth/refresh` | Refresh session |
 | POST | `/auth/logout` | Đăng xuất |
@@ -41,10 +39,10 @@
 
 Quy ước:
 
-- `login` và `refresh` trả `{ data: { accessToken, user } }`. Access token sống 15 phút, gửi qua header `Authorization: Bearer`. Refresh token sống 30 ngày, chỉ nằm trong cookie `tq_refresh` (httpOnly, SameSite=Strict, Path=/api/v1/auth, Secure ở staging và production).
+- `register` (201), `login` và `refresh` trả `{ data: { accessToken, user } }`. Access token sống 15 phút, gửi qua header `Authorization: Bearer`. Refresh token sống 30 ngày, chỉ nằm trong cookie `tq_refresh` (httpOnly, SameSite=Strict, Path=/api/v1/auth, Secure ở staging và production).
 - `refresh` đổi refresh token mỗi lần gọi. Dùng lại token đã đổi sau hơn 10 giây thì cả phiên bị thu hồi; trong 10 giây được coi là hai tab cùng làm mới và chỉ nhận access token.
-- `register`, `resend-verification`, `forgot-password` trả 202 giống nhau dù email có tài khoản hay không.
-- Liên kết xác minh dùng một lần trong 24 giờ, liên kết đặt lại mật khẩu trong 30 phút. Token nằm sau dấu `#` của URL. Đặt lại mật khẩu thu hồi mọi phiên.
+- `register` trả 409 `EMAIL_TAKEN` kèm `details` ở ô email khi email đã có tài khoản. `forgot-password` luôn trả 202 giống nhau.
+- Liên kết đặt lại mật khẩu dùng một lần trong 30 phút. Token nằm sau dấu `#` của URL. Đặt lại mật khẩu thu hồi mọi phiên.
 - Vai trò và trạng thái tài khoản được đọc lại từ database ở mỗi request, nên khoá tài khoản có hiệu lực ngay.
 - Mỗi action phải khai báo `access`: `public`, `user` hoặc danh sách vai trò. Kiểm tra quyền chạy trước kiểm tra dữ liệu.
 
@@ -53,7 +51,8 @@ Quy ước:
 | `VALIDATION_ERROR` | 422 | `details` là danh sách `{ path, message }` theo từng ô |
 | `UNAUTHENTICATED` | 401 | Chưa đăng nhập hoặc phiên hết hiệu lực |
 | `INVALID_CREDENTIALS` | 401 | Email hoặc mật khẩu sai, không nói rõ cái nào |
-| `EMAIL_NOT_VERIFIED`, `ACCOUNT_SUSPENDED` | 403 | Chỉ trả khi mật khẩu đúng |
+| `EMAIL_TAKEN` | 409 | Đăng ký bằng email đã có tài khoản |
+| `ACCOUNT_SUSPENDED` | 403 | Chỉ trả khi mật khẩu đúng |
 | `FORBIDDEN` | 403 | Thiếu vai trò, hoặc origin lạ ở endpoint dùng cookie |
 | `REGISTRATION_CLOSED` | 403 | `REGISTRATION_ENABLED` đang tắt |
 | `TOKEN_INVALID` | 400 | Liên kết hết hạn hoặc đã dùng |

@@ -67,7 +67,7 @@ Không đặt Judge0 hoặc sandbox có quyền thực thi code cùng trust boun
 
 ## 4. Backend modules
 
-- Identity: users, sessions, email verification, password reset.
+- Identity: users, sessions, password reset.
 - Authorization: roles, permissions, resource ownership.
 - Catalog: education levels, subjects, curriculum, learning paths.
 - LMS: courses, modules, lessons, enrollments, progress.

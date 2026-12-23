@@ -36,7 +36,7 @@ Không dùng XP hoặc số lượng submission làm thước đo duy nhất cho
 
 ### 3.1 Trong MVP
 - Website công khai giới thiệu nền tảng, chương trình và khóa học.
-- Đăng ký, đăng nhập, xác minh email; khôi phục mật khẩu.
+- Đăng ký, đăng nhập; khôi phục mật khẩu qua email.
 - Hồ sơ học sinh; lựa chọn cấp học và mục tiêu học.
 - Danh mục chương trình, khóa học, chủ đề, bài học.
 - Nội dung bài học: văn bản, hình ảnh, tài liệu, video YouTube.
@@ -90,7 +90,7 @@ RBAC phải kiểm tra ở backend. Ẩn nút trên giao diện không được 
 
 ### 5.1 Đăng ký và bắt đầu học
 1. Người dùng truy cập website.
-2. Đăng ký bằng email và mật khẩu; xác minh email.
+2. Đăng ký bằng email và mật khẩu; email không được trùng. Đăng ký xong vào học luôn, không có bước kích hoạt.
 3. Khai báo tên hiển thị, nhóm tuổi (chỉ hỏi năm sinh nếu chính sách bắt buộc), cấp học và mục tiêu. Nếu nhóm tuổi cần người giám hộ đồng ý thì chuyển sang bước xin đồng ý trước khi kích hoạt đầy đủ (luồng TBD).
 4. Hệ thống tạo hồ sơ Student.
 5. Học sinh chọn khóa học và đăng ký miễn phí.
@@ -157,7 +157,7 @@ Không lưu link họp ở nơi công khai; chỉ thành viên lớp được ph
 ## 7. Giả định và câu hỏi còn mở
 
 - TBD (chặn public beta, cần chốt ở Phase 0): độ tuổi tối thiểu, ngưỡng tuổi cần người giám hộ đồng ý, cách xác minh người giám hộ và phạm vi được dùng khi chưa có đồng ý.
-- TBD: xác minh email, có cho phép đăng ký bằng Google không.
+- TBD: có cho phép đăng ký bằng Google không.
 - TBD: quy mô tải ban đầu và mục tiêu concurrent users.
 - TBD: chính sách công khai profile, ranking và nickname.
 - TBD: giáo viên có được tự xuất bản khóa học hay cần duyệt.

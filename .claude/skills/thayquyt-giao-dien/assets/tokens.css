@@ -1,17 +1,26 @@
-/* ThayQuyt - token giao diện. Màu thương hiệu CHƯA CHỐT: chỉ đổi ở file này. */
-:root {
+/* Token giao diện ThayQuyt. Màu thương hiệu CHƯA CHỐT: chỉ đổi ở file này (và màu tô trong bo/*.svg). */
+/* .tq-giay: tờ giấy sáng nằm trong vùng .tq-dem. */
+:root,
+.tq-giay {
   --giay: #ffffff;
   --nen: #f1f5f9;
-  --ke: #c5daee;          /* dòng kẻ, ô ly: chỉ trang trí */
-  --vien: #7b879d;        /* viền ô nhập, nút phụ: >= 3:1 */
+  --ke: #c5daee; /* dòng kẻ, ô ly: chỉ trang trí */
+  --vien: #7b879d; /* viền ô nhập, nút phụ: >= 3:1 */
   --muc: #1b2440;
   --muc-nhat: #55607a;
-  --quyt: #ff8a1f;        /* nền hành động chính, chữ bên trên dùng --muc */
-  --quyt-dam: #b04600;    /* chữ cam trên nền trắng */
+  --quyt: #ff8a1f; /* nền hành động chính, chữ bên trên dùng --muc */
+  --quyt-dam: #b04600; /* chữ cam trên nền trắng */
   --la: #1e7a46;
   --but-do: #c8232c;
-  --troi: #1f5fb8;        /* liên kết, focus */
-  --nang: #ffd84d;        /* tô dạ quang */
+  --troi: #1f5fb8; /* liên kết, focus */
+  --nang: #ffd84d; /* tô dạ quang */
+  --tren-quyt: #1b2440; /* chữ trên nền cam, giữ nguyên cả ở vùng tối */
+
+  /* Màu code trên nền tối, chỉ dùng trong .tq-dem */
+  --ma-khoa: #ffab5e;
+  --ma-so: #ffd84d;
+  --ma-chuoi: #86dba6;
+  --ma-ham: #8fc4ff;
 
   /* Kết quả chấm: luôn đi cùng tên và hình */
   --kq-accepted: var(--la);
@@ -23,22 +32,67 @@
   --kq-cho: var(--muc-nhat);
 
   --font-chu: "Be Vietnam Pro", "Segoe UI", sans-serif;
-  --font-tieu-de: "Grandstander", var(--font-chu);
+  --font-tieu-de: "Grandstander Variable", var(--font-chu);
   --font-loi-phe: "Mali", cursive;
-  --font-code: "JetBrains Mono", Consolas, monospace;
+  --font-code: "JetBrains Mono Variable", Consolas, monospace;
 
-  --bo-bia: 3px 14px 14px 3px;   /* gáy vở bên trái */
+  --bo-bia: 3px 14px 14px 3px; /* gáy vở bên trái */
   --bo-nut: 8px;
   --o-ly: 24px;
   --bong-noi: 0 8px 24px rgb(27 36 64 / 0.18);
   --nhip: 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
 
-:root, [data-khoi="thcs"] { --co-chu: 1rem; --cham: 44px; --co-bo: 88px; --dam-tieu-de: 700; --font-dang-dung: var(--font-tieu-de); }
-[data-khoi="tieu-hoc"] { --co-chu: 1.125rem; --cham: 56px; --co-bo: 136px; --dam-tieu-de: 800; --font-dang-dung: var(--font-tieu-de); }
-[data-khoi="thpt"] { --co-chu: 1rem; --cham: 44px; --co-bo: 56px; --dam-tieu-de: 700; --font-dang-dung: var(--font-chu); }
-[data-khoi="nghe"] { --co-chu: 0.9375rem; --cham: 36px; --co-bo: 0px; --dam-tieu-de: 600; --font-dang-dung: var(--font-chu); }
-@media (pointer: coarse) { [data-khoi="nghe"] { --cham: 44px; } }
+:root,
+[data-khoi="thcs"] {
+  --co-chu: 1rem;
+  --cham: 44px;
+  --co-bo: 88px;
+  --dam-tieu-de: 700;
+  --font-dang-dung: var(--font-tieu-de);
+}
+[data-khoi="tieu-hoc"] {
+  --co-chu: 1.125rem;
+  --cham: 56px;
+  --co-bo: 136px;
+  --dam-tieu-de: 800;
+  --font-dang-dung: var(--font-tieu-de);
+}
+[data-khoi="thpt"] {
+  --co-chu: 1rem;
+  --cham: 44px;
+  --co-bo: 56px;
+  --dam-tieu-de: 700;
+  --font-dang-dung: var(--font-chu);
+}
+[data-khoi="nghe"] {
+  --co-chu: 0.9375rem;
+  --cham: 36px;
+  --co-bo: 0px;
+  --dam-tieu-de: 600;
+  --font-dang-dung: var(--font-chu);
+}
+@media (pointer: coarse) {
+  [data-khoi="nghe"] {
+    --cham: 44px;
+  }
+}
+
+/* Vùng máy: máy chấm, đầu trang, bảng code. Đổi token nên mọi component bên trong tự hợp nền tối. */
+.tq-dem {
+  --giay: #131a33;
+  --nen: #1d2648;
+  --ke: #35416e;
+  --vien: #7f8cb8;
+  --muc: #edf0fa;
+  --muc-nhat: #adb7d6;
+  --quyt-dam: #ffab5e;
+  --la: #63d694;
+  --but-do: #ff9097;
+  --troi: #8fc4ff;
+  background-color: var(--giay);
+  color: var(--muc);
+}
 
 .o-ly {
   background-color: var(--giay);
@@ -48,8 +102,17 @@
   background-size: var(--o-ly) var(--o-ly);
 }
 
-:focus-visible { outline: 3px solid var(--troi); outline-offset: 2px; }
+:focus-visible {
+  outline: 3px solid var(--troi);
+  outline-offset: 2px;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

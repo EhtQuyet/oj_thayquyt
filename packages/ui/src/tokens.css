@@ -1,5 +1,7 @@
 /* Token giao diện ThayQuyt. Màu thương hiệu CHƯA CHỐT: chỉ đổi ở file này (và màu tô trong bo/*.svg). */
-:root {
+/* .tq-giay: tờ giấy sáng nằm trong vùng .tq-dem. */
+:root,
+.tq-giay {
   --giay: #ffffff;
   --nen: #f1f5f9;
   --ke: #c5daee; /* dòng kẻ, ô ly: chỉ trang trí */
@@ -12,6 +14,13 @@
   --but-do: #c8232c;
   --troi: #1f5fb8; /* liên kết, focus */
   --nang: #ffd84d; /* tô dạ quang */
+  --tren-quyt: #1b2440; /* chữ trên nền cam, giữ nguyên cả ở vùng tối */
+
+  /* Màu code trên nền tối, chỉ dùng trong .tq-dem */
+  --ma-khoa: #ffab5e;
+  --ma-so: #ffd84d;
+  --ma-chuoi: #86dba6;
+  --ma-ham: #8fc4ff;
 
   /* Kết quả chấm: luôn đi cùng tên và hình */
   --kq-accepted: var(--la);
@@ -67,6 +76,22 @@
   [data-khoi="nghe"] {
     --cham: 44px;
   }
+}
+
+/* Vùng máy: máy chấm, đầu trang, bảng code. Đổi token nên mọi component bên trong tự hợp nền tối. */
+.tq-dem {
+  --giay: #131a33;
+  --nen: #1d2648;
+  --ke: #35416e;
+  --vien: #7f8cb8;
+  --muc: #edf0fa;
+  --muc-nhat: #adb7d6;
+  --quyt-dam: #ffab5e;
+  --la: #63d694;
+  --but-do: #ff9097;
+  --troi: #8fc4ff;
+  background-color: var(--giay);
+  color: var(--muc);
 }
 
 .o-ly {

@@ -24,17 +24,18 @@ beforeEach(() => api.counts.clear());
 const newEmail = () => `hs${++n}@example.test`;
 const tokenIn = (text = "") => /#token=([\w-]+)/.exec(text)?.[1] ?? "";
 
-async function register(email: string, password = PASSWORD) {
-  const body = { email, password, displayName: "Bạn Thử", educationLevel: "thcs" };
-  const reply = await api.call("POST /auth/register", { body });
-  return { reply, mails: await api.mails() };
-}
+const register = (email: string, password = PASSWORD) =>
+  api.call("POST /auth/register", {
+    body: { email, password, displayName: "Bạn Thử", educationLevel: "thcs" },
+  });
 async function activeUser() {
   const email = newEmail();
-  const { mails } = await register(email);
-  const body = { token: tokenIn(mails[0]?.text) };
-  expect((await api.call("POST /auth/verify-email", { body })).status).toBe(200);
+  expect((await register(email)).status).toBe(201);
   return email;
+}
+async function resetToken(email: string) {
+  await api.call("POST /auth/forgot-password", { body: { email } });
+  return tokenIn((await api.mails())[0]?.text);
 }
 const login = (email: string, password = PASSWORD) =>
   api.call("POST /auth/login", { body: { email, password } });
@@ -46,26 +47,17 @@ async function signedIn() {
   return { email, token: token as string, id: user.id as string, cookie: reply.cookie };
 }
 
-test("đăng ký, xác minh, đăng nhập, xem và sửa hồ sơ", async () => {
+test("đăng ký xong vào học luôn, xem và sửa hồ sơ", async () => {
   const email = newEmail();
-  const { reply, mails } = await register(email);
-  expect(reply.status).toBe(202);
-  expect(mails).toHaveLength(1);
-  expect(mails[0]?.to).toBe(email);
+  const reply = await register(email);
+  expect(reply.status).toBe(201);
+  expect(reply.setCookie).toMatch(/HttpOnly; SameSite=Strict/);
+  expect(await api.mails()).toHaveLength(0);
 
-  const early = await login(email);
-  expect([early.status, early.body.error.code]).toEqual([403, "EMAIL_NOT_VERIFIED"]);
-
-  const token = tokenIn(mails[0]?.text);
-  expect((await api.call("POST /auth/verify-email", { body: { token } })).status).toBe(200);
-  const again = await api.call("POST /auth/verify-email", { body: { token } });
-  expect(again.body.error.code).toBe("TOKEN_INVALID");
-
-  const session = await login(email.toUpperCase());
-  expect(session.setCookie).toMatch(/HttpOnly; SameSite=Strict/);
-  const auth = { token: session.body.data.accessToken };
+  const auth = { token: reply.body.data.accessToken };
   const me = meSchema.parse((await api.call("GET /me", auth)).body.data);
   expect(me).toMatchObject({ email, roles: ["student"], student: { grade: null } });
+  expect((await login(email.toUpperCase())).status).toBe(200);
 
   const changed = await api.call("PATCH /me", {
     ...auth,
@@ -79,10 +71,23 @@ test("đăng ký, xác minh, đăng nhập, xem và sửa hồ sơ", async () =>
   });
 });
 
-test("database không giữ token hay mật khẩu dạng đọc được", async () => {
+test("email đã có tài khoản thì báo tại ô email và không đổi mật khẩu", async () => {
+  const email = await activeUser();
+  const reply = await register(email.toUpperCase(), NEW_PASSWORD);
+  expect([reply.status, reply.body.error.code, reply.cookie]).toEqual([409, "EMAIL_TAKEN", null]);
+  expect(reply.body.error.details[0].path).toBe("email");
+  expect((await login(email, NEW_PASSWORD)).status).toBe(401);
+  expect((await login(email)).status).toBe(200);
+});
+
+test("hai lượt đăng ký cùng email cùng lúc chỉ một lượt thành công", async () => {
   const email = newEmail();
-  const { mails } = await register(email);
-  const token = tokenIn(mails[0]?.text);
+  const both = await Promise.all([register(email), register(email.toUpperCase())]);
+  expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
+});
+
+test("database không giữ token hay mật khẩu dạng đọc được", async () => {
+  const token = await resetToken(await activeUser());
   expect(token.length).toBeGreaterThan(30);
   const dump = JSON.stringify([
     await api.db.select().from(userActionTokens),
@@ -91,27 +96,6 @@ test("database không giữ token hay mật khẩu dạng đọc được", asyn
   ]);
   expect(dump).not.toContain(token);
   expect(dump).not.toContain(PASSWORD);
-});
-
-test("đăng ký email đã có trả lời y hệt và không đổi mật khẩu", async () => {
-  const email = await activeUser();
-  const fresh = await register(newEmail());
-  const { reply, mails } = await register(email.toUpperCase(), NEW_PASSWORD);
-  expect([reply.status, reply.body]).toEqual([fresh.reply.status, fresh.reply.body]);
-  expect(mails[0]?.subject).toContain("đã có tài khoản");
-  expect((await login(email, NEW_PASSWORD)).status).toBe(401);
-  expect((await login(email)).status).toBe(200);
-});
-
-test("đăng ký lại khi chưa xác minh thì liên kết cũ mất hiệu lực", async () => {
-  const email = newEmail();
-  const first = await register(email);
-  const second = await register(email, NEW_PASSWORD);
-  const verify = (text?: string) =>
-    api.call("POST /auth/verify-email", { body: { token: tokenIn(text) } });
-  expect((await verify(first.mails[0]?.text)).status).toBe(400);
-  expect((await verify(second.mails[0]?.text)).status).toBe(200);
-  expect((await login(email, NEW_PASSWORD)).status).toBe(200);
 });
 
 test("email lạ và mật khẩu sai nhận cùng một lỗi", async () => {
@@ -129,8 +113,6 @@ test("quên mật khẩu: không lộ email, liên kết dùng một lần, mọ
   expect(mails).toHaveLength(1);
 
   const body = { token: tokenIn(mails[0]?.text), password: NEW_PASSWORD };
-  // Token của việc này không dùng được cho việc khác.
-  expect((await api.call("POST /auth/verify-email", { body })).status).toBe(400);
   const both = await Promise.all([
     api.call("POST /auth/reset-password", { body }),
     api.call("POST /auth/reset-password", { body }),
@@ -144,10 +126,10 @@ test("quên mật khẩu: không lộ email, liên kết dùng một lần, mọ
 });
 
 test("liên kết hết hạn bị từ chối", async () => {
-  const { mails } = await register(newEmail());
+  const token = await resetToken(await activeUser());
   await api.db.update(userActionTokens).set({ expiresAt: new Date(Date.now() - 1000) });
-  const body = { token: tokenIn(mails[0]?.text) };
-  expect((await api.call("POST /auth/verify-email", { body })).status).toBe(400);
+  const body = { token, password: NEW_PASSWORD };
+  expect((await api.call("POST /auth/reset-password", { body })).status).toBe(400);
 });
 
 test("refresh xoay token; dùng lại token cũ thì thu hồi cả phiên", async () => {
@@ -229,9 +211,8 @@ test("đóng đăng ký thì không tạo tài khoản", async () => {
 });
 
 test("gửi thư lỗi thì giữ lại để thử tiếp", async () => {
-  const email = newEmail();
-  const body = { email, password: PASSWORD, displayName: "Thử", educationLevel: "thcs" };
-  await api.call("POST /auth/register", { body });
+  const email = await activeUser();
+  await api.call("POST /auth/forgot-password", { body: { email } });
   const failing = () => Promise.reject(new Error("SMTP hỏng"));
   expect(await api.mails(failing)).toHaveLength(0);
   expect(await api.mails()).toHaveLength(0);

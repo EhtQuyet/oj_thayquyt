@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from "react";
 
 const VARIANTS = {
-  primary: "bg-quyt text-muc",
+  primary: "bg-quyt text-tren-quyt",
   secondary: "border-vien bg-giay text-muc",
   danger: "border-but-do bg-giay text-but-do",
 };

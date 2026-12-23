@@ -44,7 +44,7 @@ Deliverables:
 Tiến độ (23/12/2026): xong Auth, profile và khung RBAC. Vai trò tạm gán bằng `pnpm user:role`, chờ trang admin. Chưa làm các mục còn lại.
 
 Exit criteria:
-- Học sinh đăng ký, xác minh email, đăng ký khóa và hoàn thành bài học.
+- Học sinh đăng ký tài khoản, đăng ký khóa và hoàn thành bài học.
 - Giáo viên tạo và xuất bản khóa học theo quyền.
 - Unauthorized access tests pass.
 
@@ -99,7 +99,7 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 
 ### Product
 - [ ] Guest xem được catalog.
-- [ ] Học sinh đăng ký và xác minh email.
+- [ ] Học sinh đăng ký tài khoản, email trùng bị từ chối.
 - [ ] Học sinh enroll khóa miễn phí.
 - [ ] Bài học hiển thị tốt trên desktop/mobile.
 - [ ] Tiến độ được lưu.

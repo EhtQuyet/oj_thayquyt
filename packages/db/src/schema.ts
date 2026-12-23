@@ -48,18 +48,13 @@ export const users = pgTable(
     passwordHash: text("password_hash").notNull(),
     displayName: text("display_name").notNull(),
     avatarUrl: text("avatar_url"),
-    status: text("status").notNull().default("pending_verification"),
+    status: text("status").notNull().default("active"),
     emailVerifiedAt: at("email_verified_at"),
     lastLoginAt: at("last_login_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [
-    check(
-      "users_status_check",
-      sql`${t.status} in ('pending_verification', 'active', 'suspended', 'deleted')`,
-    ),
-  ],
+  (t) => [check("users_status_check", sql`${t.status} in ('active', 'suspended', 'deleted')`)],
 );
 
 export const studentProfiles = pgTable("student_profiles", {
@@ -164,10 +159,7 @@ export const userActionTokens = pgTable(
   },
   (t) => [
     index().on(t.userId, t.purpose),
-    check(
-      "user_action_tokens_purpose_check",
-      sql`${t.purpose} in ('verify_email', 'reset_password')`,
-    ),
+    check("user_action_tokens_purpose_check", sql`${t.purpose} in ('reset_password')`),
   ],
 );
 

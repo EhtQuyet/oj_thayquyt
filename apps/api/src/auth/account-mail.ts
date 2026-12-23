@@ -5,10 +5,9 @@ import { hashToken, newToken } from "./crypto.ts";
 
 const { outboxEvents, userActionTokens, users } = schema;
 
-export type AccountMail = "user.verify_email" | "user.already_registered" | "user.reset_password";
-type Purpose = "verify_email" | "reset_password";
+export type AccountMail = "user.reset_password";
+type Purpose = "reset_password";
 
-export const VERIFY_TTL_HOURS = 24;
 export const RESET_TTL_MINUTES = 30;
 const MAX_ATTEMPTS = 8;
 
@@ -52,23 +51,8 @@ async function compose(
   const ignore = "Nếu không phải bạn yêu cầu, hãy bỏ qua thư này.";
   // Token nằm sau dấu # để không lọt vào log máy chủ hay header Referer.
   switch (event.eventType as AccountMail) {
-    case "user.verify_email": {
-      if (user.status !== "pending_verification") return null;
-      const token = await issueToken(db, user.id, "verify_email", VERIFY_TTL_HOURS * 3_600_000);
-      return {
-        to: user.email,
-        subject: "Xác minh email để vào học ThayQuyt",
-        text: `${hello}\n\nMở liên kết này để xác minh email. Liên kết dùng được một lần trong ${VERIFY_TTL_HOURS} giờ:\n${webOrigin}/xac-minh-email#token=${token}\n\n${ignore}\n`,
-      };
-    }
-    case "user.already_registered":
-      return {
-        to: user.email,
-        subject: "Email này đã có tài khoản ThayQuyt",
-        text: `${hello}\n\nCó người vừa đăng ký bằng email này, nhưng bạn đã có tài khoản.\nĐăng nhập: ${webOrigin}/dang-nhap\nQuên mật khẩu: ${webOrigin}/quen-mat-khau\n\n${ignore}\n`,
-      };
     case "user.reset_password": {
-      if (user.status !== "active" && user.status !== "pending_verification") return null;
+      if (user.status !== "active") return null;
       const token = await issueToken(db, user.id, "reset_password", RESET_TTL_MINUTES * 60_000);
       return {
         to: user.email,

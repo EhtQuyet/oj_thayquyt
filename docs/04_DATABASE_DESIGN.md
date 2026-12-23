@@ -18,7 +18,7 @@
 - password_hash
 - display_name
 - avatar_url nullable
-- status: pending_verification, active, suspended, deleted
+- status: active (mặc định), suspended, deleted
 - email_verified_at nullable
 - last_login_at nullable
 - created_at, updated_at
@@ -47,7 +47,7 @@ Không lưu refresh token plaintext. `previous_token_hash` giữ hash ngay trư�
 
 ### user_action_tokens
 `id, user_id, purpose, token_hash UNIQUE, expires_at, used_at, created_at`
-`purpose`: verify_email, reset_password. Dùng một lần; không lưu token plaintext.
+`purpose`: reset_password. Dùng một lần; không lưu token plaintext.
 
 ### guardian_consents (bản nháp, chờ rà soát pháp lý)
 `id, student_user_id, guardian_email, relationship, policy_version, status, token_hash, requested_at, granted_at, revoked_at`
@@ -246,7 +246,7 @@ XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa
 
 ### outbox_events
 `id, aggregate_type, aggregate_id, event_type, payload_json, published_at, created_at`
-Thư tài khoản (xác minh, đặt lại mật khẩu) đi qua bảng này; payload không chứa token vì token chỉ được tạo lúc gửi. `attempts` và `available_at` dùng để thử lại, giãn dần, tối đa 8 lần.
+Thư đặt lại mật khẩu đi qua bảng này; payload không chứa token vì token chỉ được tạo lúc gửi. `attempts` và `available_at` dùng để thử lại, giãn dần, tối đa 8 lần.
 
 Dùng transactional outbox khi cần đảm bảo sự kiện không mất giữa transaction DB và queue.
 

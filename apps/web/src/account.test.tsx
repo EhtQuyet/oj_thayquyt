@@ -55,8 +55,12 @@ const type = (label: string, value: string) =>
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const sent = (route: string) => calls.filter((c) => c.route === route);
 
-test("đăng ký: báo lỗi tại ô, không gửi khi sai, gửi xong nhắc mở thư", async () => {
-  await open("/dang-ky", { "POST /auth/register": () => ok({ status: "VERIFICATION_SENT" }) });
+test("đăng ký: báo lỗi tại ô, email trùng báo ngay, xong thì vào hồ sơ", async () => {
+  let reply = () =>
+    fail(409, "EMAIL_TAKEN", "Email này đã có tài khoản", [
+      { path: "email", message: "Email này đã có tài khoản" },
+    ]);
+  const router = await open("/dang-ky", { "POST /auth/register": () => reply() });
   await screen.findByLabelText("Tên hiển thị");
   press("Tạo tài khoản");
   expect(await screen.findByText("Mật khẩu cần ít nhất 8 ký tự")).toBeDefined();
@@ -69,8 +73,14 @@ test("đăng ký: báo lỗi tại ô, không gửi khi sai, gửi xong nhắc m
   type("Mật khẩu", "mat-khau-thu-1");
   fireEvent.click(screen.getByRole("radio", { name: "THCS" }));
   press("Tạo tài khoản");
-  expect(await screen.findByRole("heading", { name: "Mở hộp thư để xác minh" })).toBeDefined();
-  expect(sent("POST /auth/register")[0]?.body).toEqual({
+  expect(await screen.findByText("Email này đã có tài khoản")).toBeDefined();
+  expect(document.activeElement).toBe(screen.getByLabelText("Email"));
+
+  reply = () => signedIn();
+  press("Tạo tài khoản");
+  expect(await screen.findByRole("heading", { name: "Hồ sơ" })).toBeDefined();
+  expect(router.state.location.pathname).toBe("/ho-so");
+  expect(sent("POST /auth/register")[1]?.body).toEqual({
     displayName: "An",
     email: "an@example.test",
     password: "mat-khau-thu-1",
@@ -88,33 +98,15 @@ test("khách mở hồ sơ thì đăng nhập xong quay lại đúng trang", asy
   expect(router.state.location.pathname).toBe("/ho-so");
 });
 
-test("đăng nhập sai giữ lại email; email chưa xác minh thì gửi lại được thư", async () => {
-  let reply = () => fail(401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu chưa đúng");
+test("đăng nhập sai thì giữ lại email", async () => {
   await open("/dang-nhap", {
-    "POST /auth/login": () => reply(),
-    "POST /auth/resend-verification": () => ok({ status: "VERIFICATION_SENT" }),
+    "POST /auth/login": () => fail(401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu chưa đúng"),
   });
   type("Email", "an@example.test");
   type("Mật khẩu", "sai");
   press("Đăng nhập");
   expect(await screen.findByText("Email hoặc mật khẩu chưa đúng")).toBeDefined();
   expect(screen.getByLabelText<HTMLInputElement>("Email").value).toBe("an@example.test");
-
-  reply = () => fail(403, "EMAIL_NOT_VERIFIED");
-  press("Đăng nhập");
-  fireEvent.click(await screen.findByRole("button", { name: "Gửi lại thư" }));
-  expect(await screen.findByRole("button", { name: "Đã gửi lại" })).toBeDefined();
-  expect(sent("POST /auth/resend-verification")[0]?.body).toEqual({ email: "an@example.test" });
-});
-
-test("xác minh email chỉ chạy khi người dùng bấm", async () => {
-  await open("/xac-minh-email#token=abcdefghijklmnopqrstuvwxyz", {
-    "POST /auth/verify-email": () => ok({ status: "VERIFIED" }),
-  });
-  expect(sent("POST /auth/verify-email")).toHaveLength(0);
-  press("Xác minh email");
-  expect(await screen.findByRole("link", { name: "Đăng nhập để bắt đầu" })).toBeDefined();
-  expect(sent("POST /auth/verify-email")[0]?.body).toEqual({ token: "abcdefghijklmnopqrstuvwxyz" });
 });
 
 test("liên kết thiếu token hoặc đã dùng thì chỉ cách lấy liên kết mới", async () => {

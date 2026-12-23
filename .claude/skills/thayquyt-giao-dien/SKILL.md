@@ -15,6 +15,8 @@ Giao diện trông "AI" khi mọi quyết định đều là mặc định và c
 2. **Lũ bọ (bug).** Mỗi kiểu lỗi khi chấm bài là một con bọ có tính cách riêng. Kẻ gây rối là con bọ, không phải học sinh. Nhờ vậy ta được phép hài hước ngay lúc các em làm sai mà không chê các em.
 3. **Ô lò cò.** Lộ trình bài học là dãy ô nhảy lò cò, viên sỏi nằm ở bài đang học.
 
+4. **Chiếc máy chấm.** Điểm nhấn công nghệ của ThayQuyt: vùng tối `.tq-dem` có code tô màu, dòng đang chạy tô vàng, ô nhớ đổi giá trị, dãy đèn test, phiếu kết quả bằng giấy chạy ra từ khe máy.
+
 Mỗi màn hình có **một** điểm nghịch chính, phần còn lại phải yên. Nhiều trò cùng lúc thì không trò nào vui, mà lại che mất việc học.
 
 ## Mức độ nghịch theo người dùng
@@ -35,7 +37,7 @@ Mỗi màn hình có **một** điểm nghịch chính, phần còn lại phải
 1. Xác định người dùng, cấp học và **một việc chính** của màn hình. Nếu là cả màn hình, đọc thêm skill `thayquyt-man-hinh`.
 2. Dùng token trong [assets/tokens.css](assets/tokens.css). Dự án chưa có thì chép vào `packages/ui` (hoặc chỗ tương đương) và nối Tailwind theo [references/thanh-phan.md](references/thanh-phan.md).
 3. Mở [assets/mau.html](assets/mau.html) trong trình duyệt để thấy phong cách thật. Đây là mẫu tham chiếu về chất, không phải bố cục để sao chép.
-4. Chốt trước khi dựng: điểm nghịch duy nhất của màn này là gì, và nó lấy từ đâu trong ba ý tưởng gốc. Không trả lời được thì bỏ nó đi.
+4. Chốt trước khi dựng: điểm nghịch duy nhất của màn này là gì, và nó lấy từ đâu trong bốn ý tưởng gốc. Không trả lời được thì bỏ nó đi.
 5. Dựng bằng nội dung thật (tên bài, đề, code tiếng Việt). Lorem ipsum che mất lỗi dấu và lỗi tràn chữ.
 6. Câu chữ theo [references/giong-van.md](references/giong-van.md).
 7. Soi lại bằng skill `thayquyt-soi-giao-dien`.
@@ -43,6 +45,8 @@ Mỗi màn hình có **một** điểm nghịch chính, phần còn lại phải
 ## Quy tắc hình ảnh
 
 **Màu.** Nền trắng giấy, chữ mực xanh đen. Cam quýt chỉ dành cho hành động chính và vị trí hiện tại, mỗi vùng nhìn một nút cam. Chữ trên nền cam là mực, không phải trắng (trắng trên cam không đủ tương phản). Bút đỏ chỉ dành cho lỗi và lời phê. Màu này là đề xuất tạm: `docs/07_UI_UX_GUIDELINES.md` ghi màu thương hiệu chưa chốt, nên luôn gọi qua token để đổi một chỗ.
+
+**Vùng máy (nền tối).** Dùng `.tq-dem` cho đầu trang, chân trang, máy chấm và bảng code; nội dung đọc vẫn trên giấy trắng. Lớp này đổi token nên component bên trong tự hợp nền. Tờ giấy nằm trong vùng tối thì thêm `.tq-giay`. Công nghệ phải là thứ chạy thật (code, bộ nhớ, test, thuật toán), không phải trang trí: không gradient, quầng sáng neon, lưới 3D, mưa ký tự, hình mạch điện.
 
 **Chữ.** Be Vietnam Pro cho nội dung vì vẽ riêng cho dấu tiếng Việt. Grandstander cho tiêu đề. Mali (chữ viết tay) **chỉ** cho lời phê của người thật là giáo viên; dùng chỗ khác thì mất ý nghĩa. JetBrains Mono cho code. Tiêu đề cần `line-height` từ 1.2 để dấu như "Ễ", "Ộ" không chạm dòng trên. Không viết hoa toàn bộ và không giãn chữ, dấu tiếng Việt sẽ rất khó đọc.
 
