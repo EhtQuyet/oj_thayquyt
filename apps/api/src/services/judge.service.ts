@@ -10,10 +10,12 @@ import {
   submitInputSchema,
 } from "@thayquyt/contracts";
 import { schema } from "@thayquyt/db";
-import { and, eq, type SQL } from "drizzle-orm";
+import { and, eq, isNull, type SQL } from "drizzle-orm";
 import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
+import { openProblemItem } from "../classes/assignments.ts";
+import { assertNotInExam, openExamAttempt } from "../classes/attempts.ts";
 import { AppError } from "../errors.ts";
 import { monitorSubmissions, resetBroken } from "../judge/monitor.ts";
 import { listSubmissions, loadSubmission, openProblem } from "../judge/store.ts";
@@ -69,6 +71,10 @@ export function judgeService(deps: Dependencies): ServiceSchema {
         input: submitInputSchema,
         async handler({ input, user, meta }) {
           const { problemId, languageCode, sourceCode, clientRequestId } = input;
+          const { assignmentItemId, examAttemptId } = input;
+          if (assignmentItemId && examAttemptId) {
+            throw new AppError(422, "VALIDATION_ERROR", "Chỉ nộp cho một nơi mỗi lần");
+          }
           const sameRequest = and(
             eq(submissions.userId, user.id),
             eq(submissions.clientRequestId, clientRequestId),
@@ -78,18 +84,25 @@ export function judgeService(deps: Dependencies): ServiceSchema {
           if (!submission) {
             await enforceLimit(limiter, `submit:${user.id}`, SUBMISSIONS_PER_MINUTE, 60);
             const version = await openProblem(db, problemId, languageCode);
-            [submission] = await db
-              .insert(submissions)
-              .values({
-                problemId,
-                problemVersionId: version.id,
-                userId: user.id,
-                clientRequestId,
-                languageCode,
-                sourceCode,
-              })
-              .onConflictDoNothing()
-              .returning({ id: submissions.id });
+            [submission] = await db.transaction(async (tx) => {
+              if (assignmentItemId) await openProblemItem(tx, assignmentItemId, user.id, problemId);
+              if (examAttemptId) await openExamAttempt(tx, examAttemptId, user.id, problemId);
+              else await assertNotInExam(tx, user.id, problemId);
+              return tx
+                .insert(submissions)
+                .values({
+                  problemId,
+                  problemVersionId: version.id,
+                  userId: user.id,
+                  clientRequestId,
+                  assignmentItemId,
+                  examAttemptId,
+                  languageCode,
+                  sourceCode,
+                })
+                .onConflictDoNothing()
+                .returning({ id: submissions.id });
+            });
             if (submission) {
               await enqueue(submission.id);
             } else {
@@ -115,7 +128,11 @@ export function judgeService(deps: Dependencies): ServiceSchema {
         access: "user",
         input: submissionListQuerySchema,
         async handler({ input: { problem, page }, user }) {
-          const filters: SQL[] = [eq(submissions.userId, user.id)];
+          // Bài thi xem ở trang kỳ thi, nơi biết đã tới lúc công bố kết quả chưa.
+          const filters: SQL[] = [
+            eq(submissions.userId, user.id),
+            isNull(submissions.examAttemptId),
+          ];
           if (problem !== undefined) {
             const [found] = await db
               .select({ id: problems.id })

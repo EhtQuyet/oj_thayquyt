@@ -1,0 +1,162 @@
+import {
+  createExamInputSchema,
+  createQuizInputSchema,
+  examTransitionInputSchema,
+  idInputSchema,
+  saveAnswersInputSchema,
+  saveExamInputSchema,
+  saveQuizInputSchema,
+} from "@thayquyt/contracts";
+import type { ServiceSchema } from "moleculer";
+import { actionFactory } from "../action.ts";
+import type { Dependencies } from "../app.ts";
+import type { AuthUser } from "../auth/sessions.ts";
+import { loadAttempt, loadTeacherAttempt, saveAnswers } from "../classes/attempts.ts";
+import {
+  createExam,
+  loadLobby,
+  loadTeacherExam,
+  moveExam,
+  saveExam,
+  startExam,
+} from "../classes/exams.ts";
+import { createQuiz, listQuizzes, loadQuiz, removeQuiz, saveQuiz } from "../classes/quizzes.ts";
+import { CLASS_ROLES } from "../classes/shared.ts";
+import { enforceLimit } from "../rate-limit.ts";
+
+const SAVES_PER_MINUTE = 120;
+
+/** Trắc nghiệm, kỳ thi và lượt làm bài. Mọi mốc giờ đều là giờ máy chủ. */
+export function assessmentService(deps: Dependencies): ServiceSchema {
+  const { db, limiter } = deps;
+  const defineAction = actionFactory(deps);
+  const showExam = async (id: string, user: AuthUser) => ({
+    data: await loadTeacherExam(db, id, user),
+  });
+  return {
+    name: "assessment",
+    actions: {
+      attempt: defineAction({
+        access: "user",
+        input: idInputSchema,
+        handler: async ({ input, user }) => ({ data: await loadAttempt(db, input.id, user.id) }),
+      }),
+
+      saveAnswers: defineAction({
+        access: "user",
+        input: saveAnswersInputSchema,
+        async handler({ input: { id, answers }, user }) {
+          await enforceLimit(limiter, `autosave:${user.id}`, SAVES_PER_MINUTE, 60);
+          const savedAt = await saveAnswers(db, id, user.id, answers, false);
+          return { data: { savedAt: savedAt.toISOString() } };
+        },
+      }),
+
+      submitAttempt: defineAction({
+        access: "user",
+        input: saveAnswersInputSchema,
+        async handler({ input: { id, answers }, user }) {
+          await saveAnswers(db, id, user.id, answers, true);
+          return { data: await loadAttempt(db, id, user.id) };
+        },
+      }),
+
+      teacherAttempt: defineAction({
+        access: CLASS_ROLES,
+        input: idInputSchema,
+        handler: async ({ input, user }) => ({
+          data: await loadTeacherAttempt(db, input.id, user),
+        }),
+      }),
+
+      listQuizzes: defineAction({
+        access: CLASS_ROLES,
+        handler: async ({ user }) => ({ data: await listQuizzes(db, user) }),
+      }),
+
+      createQuiz: defineAction({
+        access: CLASS_ROLES,
+        input: createQuizInputSchema,
+        async handler({ input, user, meta }) {
+          const id = await createQuiz(db, input.title, user);
+          meta.$statusCode = 201;
+          return { data: await loadQuiz(db, id, user) };
+        },
+      }),
+
+      getQuiz: defineAction({
+        access: CLASS_ROLES,
+        input: idInputSchema,
+        handler: async ({ input, user }) => ({ data: await loadQuiz(db, input.id, user) }),
+      }),
+
+      saveQuiz: defineAction({
+        access: CLASS_ROLES,
+        input: saveQuizInputSchema,
+        async handler({ input: { id, ...content }, user }) {
+          await saveQuiz(db, id, user, content);
+          return { data: await loadQuiz(db, id, user) };
+        },
+      }),
+
+      removeQuiz: defineAction({
+        access: CLASS_ROLES,
+        input: idInputSchema,
+        async handler({ input, user }) {
+          await removeQuiz(db, input.id, user);
+          return { data: await listQuizzes(db, user) };
+        },
+      }),
+
+      lobby: defineAction({
+        access: "user",
+        input: idInputSchema,
+        handler: async ({ input, user }) => ({ data: await loadLobby(db, input.id, user.id) }),
+      }),
+
+      startExam: defineAction({
+        access: "user",
+        input: idInputSchema,
+        async handler({ input, user, meta }) {
+          const id = await startExam(db, input.id, user.id);
+          meta.$statusCode = 201;
+          return { data: { id } };
+        },
+      }),
+
+      createExam: defineAction({
+        access: CLASS_ROLES,
+        input: createExamInputSchema,
+        async handler({ input, user, meta }) {
+          const id = await createExam(db, input.id, user, input.title);
+          meta.$statusCode = 201;
+          return showExam(id, user);
+        },
+      }),
+
+      getExam: defineAction({
+        access: CLASS_ROLES,
+        input: idInputSchema,
+        handler: ({ input, user }) => showExam(input.id, user),
+      }),
+
+      saveExam: defineAction({
+        access: CLASS_ROLES,
+        input: saveExamInputSchema,
+        async handler({ input: { id, ...content }, user }) {
+          await saveExam(db, id, user, content);
+          return showExam(id, user);
+        },
+      }),
+
+      moveExam: defineAction({
+        access: CLASS_ROLES,
+        input: examTransitionInputSchema,
+        async handler({ input: { id, action }, user }) {
+          await moveExam(db, id, user, action);
+          return showExam(id, user);
+        },
+      }),
+    },
+  };
+}

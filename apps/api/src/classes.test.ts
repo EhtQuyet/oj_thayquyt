@@ -1,0 +1,830 @@
+import {
+  type Answers,
+  assignmentListResponseSchema,
+  assignmentResponseSchema,
+  attemptResponseSchema,
+  classroomResponseSchema,
+  examLobbyResponseSchema,
+  myClassroomsResponseSchema,
+  notificationsResponseSchema,
+  type Question,
+  quizResponseSchema,
+  type RoleCode,
+  type SaveAssignmentBody,
+  type SaveExamBody,
+  studentWorkResponseSchema,
+  submissionResponseSchema,
+  teacherAssignmentResponseSchema,
+  teacherAttemptResponseSchema,
+  teacherClassroomResponseSchema,
+  teacherExamResponseSchema,
+} from "@thayquyt/contracts";
+import { schema } from "@thayquyt/db";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import { byName } from "./classes/shared.ts";
+import { startTestApi, type TestApi } from "./testing.ts";
+
+interface Person {
+  id: string;
+  token: string;
+  email: string;
+}
+let api: TestApi;
+let teacher: Person;
+let other: Person;
+let editor: Person;
+let khoi: Person;
+let lan: Person;
+let stranger: Person;
+let problemId: string;
+let activityId: string;
+let n = 0;
+
+async function signUp(displayName: string, role?: RoleCode): Promise<Person> {
+  const email = `lop${++n}@example.test`;
+  const reply = await api.call("POST /auth/register", {
+    body: { email, password: "mat-khau-thu-1", displayName, educationLevel: "thcs" },
+  });
+  const { accessToken: token, user } = reply.body.data;
+  if (role) {
+    const [row] = await api.db.select().from(schema.roles).where(eq(schema.roles.code, role));
+    if (!row) throw new Error(`Thiếu vai trò ${role}`);
+    await api.db.insert(schema.userRoles).values({ userId: user.id, roleId: row.id });
+  }
+  return { id: user.id, token, email };
+}
+const send = (who: Person, route: string, body?: unknown) =>
+  api.call(route, { token: who.token, body });
+/** Gọi và đòi thành công, trả về data. */
+async function done(who: Person, route: string, body?: unknown) {
+  const reply = await send(who, route, body);
+  expect([route, reply.status, reply.body.error]).toEqual([
+    route,
+    expect.toSatisfy((s: number) => s < 300),
+    undefined,
+  ]);
+  return reply.body;
+}
+async function refused(who: Person, route: string, body?: unknown) {
+  const reply = await send(who, route, body);
+  return [reply.status, reply.body.error?.code];
+}
+
+async function newProblem(slug: string) {
+  const content = {
+    title: `Bài ${slug}`,
+    difficulty: "basic",
+    languages: ["cpp17", "python3"],
+    timeLimitMs: 1000,
+    memoryLimitMb: 256,
+    allowCustomRun: true,
+    statementJson: { story: "a", input: "a", output: "a", constraints: "", samples: [], hint: "" },
+    testGroupsJson: [{ name: "Nhóm 1", points: 100, tests: [{ input: "1", output: "TEST-AN" }] }],
+  };
+  const { problems, problemVersions } = schema;
+  const [row] = await api.db
+    .insert(problems)
+    .values({ ...content, slug, createdBy: editor.id })
+    .returning();
+  const [version] = await api.db
+    .insert(problemVersions)
+    .values({
+      ...content,
+      problemId: row?.id ?? "",
+      version: 1,
+      searchText: slug,
+      publishedBy: editor.id,
+    })
+    .returning();
+  await api.db
+    .update(problems)
+    .set({ publishedVersionId: version?.id })
+    .where(eq(problems.id, row?.id ?? ""));
+  return row?.id ?? "";
+}
+
+beforeAll(async () => {
+  api = await startTestApi();
+  teacher = await signUp("Cô An", "teacher");
+  other = await signUp("Thầy Bình", "teacher");
+  editor = await signUp("Biên tập", "content_editor");
+  khoi = await signUp("Khôi");
+  lan = await signUp("Lan");
+  stranger = await signUp("Người lạ");
+  problemId = await newProblem("tong");
+  const { scratchActivities, scratchActivityVersions } = schema;
+  const content = {
+    title: "Mèo hứng táo",
+    difficulty: "basic",
+    contentJson: {
+      goal: "Hứng táo",
+      steps: ["Thêm mèo"],
+      starterUrl: null,
+      resources: [],
+      criteria: [{ text: "Mèo đi được", points: 100 }],
+    },
+  };
+  const [activity] = await api.db
+    .insert(scratchActivities)
+    .values({ ...content, slug: "meo", createdBy: other.id })
+    .returning();
+  activityId = activity?.id ?? "";
+  const [version] = await api.db
+    .insert(scratchActivityVersions)
+    .values({ ...content, activityId, version: 1, searchText: "meo", publishedBy: editor.id })
+    .returning();
+  await api.db
+    .update(scratchActivities)
+    .set({ publishedVersionId: version?.id })
+    .where(eq(scratchActivities.id, activityId));
+});
+afterAll(() => api.stop());
+beforeEach(() => {
+  api.counts.clear();
+  api.judge.queued = [];
+});
+
+async function newClass(...students: Person[]) {
+  const reply = await done(teacher, "POST /teacher/classrooms", { name: "Tin 8A" });
+  const { id, joinCode } = teacherClassroomResponseSchema.parse(reply).data;
+  for (const s of students) await done(s, "POST /classrooms/join", { joinCode });
+  return { id, joinCode };
+}
+const HOUR = 3_600_000;
+const inHours = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString();
+
+const mine = async (who: Person, id: string) =>
+  assignmentResponseSchema.parse(await done(who, `GET /assignments/${id}`)).data;
+const track = async (id: string) =>
+  teacherAssignmentResponseSchema.parse(await done(teacher, `GET /teacher/assignments/${id}`)).data;
+const notices = async (who: Person) =>
+  notificationsResponseSchema.parse(await done(who, "GET /me/notifications"));
+
+async function assign(
+  classId: string,
+  items: SaveAssignmentBody["items"],
+  change: Partial<SaveAssignmentBody> = {},
+) {
+  const created = await done(teacher, `POST /teacher/classrooms/${classId}/assignments`, {
+    title: "Tuần 1",
+  });
+  const { id } = teacherAssignmentResponseSchema.parse(created).data;
+  await done(teacher, `PUT /teacher/assignments/${id}`, {
+    title: "Tuần 1",
+    instructions: "Làm cẩn thận.",
+    opensAt: null,
+    dueAt: inHours(24),
+    latePolicy: "accept",
+    maxAttempts: null,
+    scoringPolicy: "best",
+    items,
+    ...change,
+  } satisfies SaveAssignmentBody);
+  await done(teacher, `POST /teacher/assignments/${id}/transition`, { action: "publish" });
+  const { items: saved } = await track(id);
+  return { id, items: saved.map((i) => i.id) };
+}
+const codeItem = () => ({ type: "problem" as const, refId: problemId, prompt: "", points: 10 });
+const textItem = { type: "text" as const, refId: null, prompt: "Giải thích vòng lặp", points: 5 };
+const setDue = (id: string, dueAt: Date) =>
+  api.db.update(schema.assignments).set({ dueAt }).where(eq(schema.assignments.id, id));
+
+const code = (context: object = {}) => ({
+  languageCode: "cpp17",
+  sourceCode: "int main(){}",
+  clientRequestId: crypto.randomUUID(),
+  ...context,
+});
+/** Thay máy chấm: ghi thẳng kết quả vào bài nộp. */
+const judge = (id: string, score: number, verdict = score === 100 ? "ACCEPTED" : "WRONG_ANSWER") =>
+  api.db
+    .update(schema.submissions)
+    .set({ status: "FINAL", score, verdict, judgedAt: new Date() })
+    .where(eq(schema.submissions.id, id));
+async function solve(who: Person, score: number, context: object) {
+  const reply = await done(who, `POST /problems/${problemId}/submissions`, code(context));
+  const { id } = submissionResponseSchema.parse(reply).data;
+  await judge(id, score);
+  return id;
+}
+
+// ---- Lớp học ----
+
+test("vào lớp bằng mã: gõ thường và có dấu cách vẫn nhận, mã sai thì báo, vào lại không nhân đôi", async () => {
+  const { id, joinCode } = await newClass();
+  const typed = `${joinCode.slice(0, 4)} ${joinCode.slice(4)}`.toLowerCase();
+  expect((await done(khoi, "POST /classrooms/join", { joinCode: typed })).data.id).toBe(id);
+  await done(khoi, "POST /classrooms/join", { joinCode });
+  const seen = teacherClassroomResponseSchema.parse(
+    await done(teacher, `GET /teacher/classrooms/${id}`),
+  ).data;
+  expect(seen.members).toEqual([{ id: khoi.id, displayName: "Khôi" }]);
+  expect(JSON.stringify(seen)).not.toContain("@example.test");
+
+  expect(await refused(lan, "POST /classrooms/join", { joinCode: "AAAAAAAA" })).toEqual([
+    404,
+    "CODE_NOT_FOUND",
+  ]);
+  expect(await refused(teacher, "POST /classrooms/join", { joinCode })).toEqual([409, "OWN_CLASS"]);
+});
+
+test("dò mã lớp bị chặn sau 10 lần", async () => {
+  for (let i = 0; i < 10; i++) {
+    await send(stranger, "POST /classrooms/join", { joinCode: "AAAAAAAA" });
+  }
+  const { joinCode } = await newClass();
+  expect(await refused(stranger, "POST /classrooms/join", { joinCode })).toEqual([
+    429,
+    "RATE_LIMITED",
+  ]);
+});
+
+test("đổi mã thì mã cũ hết dùng, học sinh bị đưa ra không tự vào lại được", async () => {
+  const { id, joinCode } = await newClass(khoi);
+  const changed = (await done(teacher, `POST /teacher/classrooms/${id}/join-code`)).data;
+  expect(changed.joinCode).not.toBe(joinCode);
+  expect(await refused(lan, "POST /classrooms/join", { joinCode })).toEqual([
+    404,
+    "CODE_NOT_FOUND",
+  ]);
+
+  await done(teacher, `DELETE /teacher/classrooms/${id}/members/${khoi.id}`);
+  expect(await refused(khoi, `GET /classrooms/${id}`)).toEqual([404, "NOT_FOUND"]);
+  const again = { joinCode: changed.joinCode };
+  expect(await refused(khoi, "POST /classrooms/join", again)).toEqual([403, "REMOVED_FROM_CLASS"]);
+
+  await done(teacher, `POST /teacher/classrooms/${id}/members`, { email: khoi.email });
+  expect((await send(khoi, `GET /classrooms/${id}`)).status).toBe(200);
+  expect((await notices(khoi)).data[0]?.link).toBe(`/lop/${id}`);
+  expect(
+    await refused(teacher, `POST /teacher/classrooms/${id}/members`, { email: "ai@example.test" }),
+  ).toEqual([422, "VALIDATION_ERROR"]);
+});
+
+test("link học chỉ hiện cho thành viên; người ngoài, giáo viên khác và người duyệt đều nhận 404", async () => {
+  const { id } = await newClass(khoi);
+  const meetingUrl = "https://meet.google.com/abc-defg-hij";
+  const body = { title: "Buổi 1", startsAt: inHours(1), endsAt: inHours(2), meetingUrl };
+  const added = await done(teacher, `POST /teacher/classrooms/${id}/schedules`, body);
+  expect(added.data.schedules[0]).toMatchObject({ meetingProvider: "meet", meetingUrl });
+
+  const room = classroomResponseSchema.parse(await done(khoi, `GET /classrooms/${id}`)).data;
+  expect(room.schedules[0]?.meetingUrl).toBe(meetingUrl);
+  const list = myClassroomsResponseSchema.parse(await done(khoi, "GET /me/classrooms")).data;
+  expect(list.find((c) => c.id === id)?.nextSession?.title).toBe("Buổi 1");
+  expect((await notices(khoi)).data[0]?.title).toBe("Buổi học mới: Buổi 1");
+
+  for (const who of [stranger, other, editor]) {
+    expect(await refused(who, `GET /classrooms/${id}`)).toEqual([404, "NOT_FOUND"]);
+    const reply = await send(who, "GET /me/classrooms");
+    expect(JSON.stringify(reply.body)).not.toContain("meet.google.com");
+  }
+  expect(await refused(other, `GET /teacher/classrooms/${id}`)).toEqual([404, "NOT_FOUND"]);
+  expect(await refused(editor, `GET /teacher/classrooms/${id}`)).toEqual([403, "FORBIDDEN"]);
+
+  const scheduleId = added.data.schedules[0].id as string;
+  for (const who of [other]) {
+    expect(await refused(who, `PUT /teacher/schedules/${scheduleId}`, body)).toEqual([
+      404,
+      "NOT_FOUND",
+    ]);
+    expect(await refused(who, `DELETE /teacher/schedules/${scheduleId}`)).toEqual([
+      404,
+      "NOT_FOUND",
+    ]);
+  }
+  await done(teacher, `DELETE /teacher/schedules/${scheduleId}`);
+  expect((await notices(khoi)).data[0]?.title).toBe("Nghỉ buổi: Buổi 1");
+});
+
+test("lịch học: giờ kết thúc trước giờ bắt đầu hoặc link không an toàn thì bị từ chối", async () => {
+  const { id } = await newClass();
+  const route = `POST /teacher/classrooms/${id}/schedules`;
+  const base = { title: "Buổi 1", startsAt: inHours(2), endsAt: inHours(3), meetingUrl: "" };
+  expect((await send(teacher, route, { ...base, endsAt: inHours(1) })).status).toBe(422);
+  for (const meetingUrl of ["http://zoom.us/j/1", "javascript:alert(1)"]) {
+    expect((await send(teacher, route, { ...base, meetingUrl })).status).toBe(422);
+  }
+  const saved = await done(teacher, route, { ...base, meetingUrl: "https://us02.zoom.us/j/1" });
+  expect(saved.data.schedules[0].meetingProvider).toBe("zoom");
+});
+
+// ---- Bài giao ----
+
+test("giao bài: bản nháp chưa ai thấy, giao rồi thì cả lớp nhận thông báo và người ngoài không mở được", async () => {
+  const { id: classId } = await newClass(khoi);
+  const created = await done(teacher, `POST /teacher/classrooms/${classId}/assignments`, {
+    title: "Nháp",
+  });
+  const draft = created.data.id as string;
+  expect(await refused(khoi, `GET /assignments/${draft}`)).toEqual([404, "NOT_FOUND"]);
+  expect(
+    await refused(teacher, `POST /teacher/assignments/${draft}/transition`, { action: "publish" }),
+  ).toEqual([409, "NOT_READY"]);
+
+  const { id } = await assign(classId, [codeItem(), textItem]);
+  expect((await notices(khoi)).data[0]).toMatchObject({
+    title: "Bài mới: Tuần 1",
+    link: `/bai-giao/${id}`,
+    read: false,
+  });
+  const seen = await mine(khoi, id);
+  expect(seen.items.map((i) => [i.type, i.title, i.slug, i.work.state])).toEqual([
+    ["problem", "Bài tong", "tong", "none"],
+    ["text", "Giải thích vòng lặp", null, "none"],
+  ]);
+  const all = assignmentListResponseSchema.parse(await done(khoi, "GET /me/assignments")).data;
+  expect(all.find((a) => a.id === id)).toMatchObject({ doneCount: 0, itemCount: 2, points: 15 });
+  expect(await refused(stranger, `GET /assignments/${id}`)).toEqual([404, "NOT_FOUND"]);
+  expect(await refused(other, `GET /teacher/assignments/${id}`)).toEqual([404, "NOT_FOUND"]);
+});
+
+test("bài code: điểm quy về điểm của mục, lấy lần cao nhất hoặc lần cuối theo cấu hình", async () => {
+  const { id: classId } = await newClass(khoi);
+  for (const [scoringPolicy, expected] of [
+    ["best", 8],
+    ["last", 5],
+  ] as const) {
+    const { id, items } = await assign(classId, [codeItem()], { scoringPolicy });
+    const context = { assignmentItemId: items[0] };
+    await solve(khoi, 80, context);
+    await solve(khoi, 50, context);
+    // Máy chấm trục trặc không phải lỗi của học sinh nên không tính là một lần nộp.
+    const broken = await solve(khoi, 0, context);
+    await judge(broken, 0, "SYSTEM_ERROR");
+    const cell = (await track(id)).cells[0];
+    expect(cell).toMatchObject({ state: "done", score: expected, attempts: 2, late: false });
+    expect((await mine(khoi, id)).score).toBe(expected);
+  }
+});
+
+test("bài luyện tập tự do không lọt vào bảng theo dõi của giáo viên", async () => {
+  const { id: classId } = await newClass(khoi);
+  const { id } = await assign(classId, [codeItem()]);
+  await solve(khoi, 100, {});
+  expect((await track(id)).cells[0]).toMatchObject({ state: "none", attempts: 0 });
+});
+
+test("hạn nộp và số lần nộp do máy chủ xét", async () => {
+  const { id: classId } = await newClass(khoi);
+  const late = await assign(classId, [textItem]);
+  await setDue(late.id, new Date(Date.now() - HOUR));
+  const answer = (item = "", content = "for lặp có đếm") =>
+    [`POST /assignment-items/${item}/submissions`, { content }] as const;
+  await done(khoi, ...answer(late.items[0]));
+  expect((await track(late.id)).cells[0]).toMatchObject({ state: "waiting", late: true });
+
+  const strict = await assign(classId, [textItem, codeItem()], { latePolicy: "block" });
+  await setDue(strict.id, new Date(Date.now() - HOUR));
+  expect(await refused(khoi, ...answer(strict.items[0]))).toEqual([409, "ASSIGNMENT_CLOSED"]);
+  const context = { assignmentItemId: strict.items[1] };
+  expect(await refused(khoi, `POST /problems/${problemId}/submissions`, code(context))).toEqual([
+    409,
+    "ASSIGNMENT_CLOSED",
+  ]);
+  expect((await mine(khoi, strict.id)).open).toBe(false);
+
+  const once = await assign(classId, [textItem, codeItem()], { maxAttempts: 1 });
+  await done(khoi, ...answer(once.items[0]));
+  expect(await refused(khoi, ...answer(once.items[0]))).toEqual([409, "NO_ATTEMPTS_LEFT"]);
+  const only = { assignmentItemId: once.items[1] };
+  const replies = await Promise.all(
+    [1, 2, 3].map(() => send(khoi, `POST /problems/${problemId}/submissions`, code(only))),
+  );
+  expect(replies.map((r) => r.status).sort()).toEqual([202, 409, 409]);
+
+  const soon = await assign(classId, [textItem], { opensAt: inHours(1) });
+  expect((await mine(khoi, soon.id)).items).toEqual([]);
+  expect(await refused(khoi, ...answer(soon.items[0]))).toEqual([404, "NOT_FOUND"]);
+  expect(await refused(stranger, ...answer(late.items[0]))).toEqual([404, "NOT_FOUND"]);
+});
+
+test("mục nộp liên kết chỉ nhận https", async () => {
+  const { id: classId } = await newClass(khoi);
+  const { items } = await assign(classId, [{ ...textItem, type: "url" }]);
+  const route = `POST /assignment-items/${items[0]}/submissions`;
+  expect((await send(khoi, route, { content: "javascript:alert(1)" })).status).toBe(422);
+  await done(khoi, route, { content: "https://example.test/bai" });
+});
+
+test("giáo viên chấm tay: điểm và lời phê tới học sinh, có nhật ký; nộp lại thì chờ chấm tiếp", async () => {
+  const { id: classId } = await newClass(khoi, lan);
+  const { id, items } = await assign(classId, [textItem, codeItem()]);
+  const [textId = "", codeId = ""] = items;
+  await done(khoi, `POST /assignment-items/${textId}/submissions`, { content: "Bài viết 1" });
+  const work = studentWorkResponseSchema.parse(
+    await done(teacher, `GET /teacher/assignment-items/${textId}/work/${khoi.id}`),
+  ).data;
+  expect(work.entries[0]?.content).toBe("Bài viết 1");
+
+  const route = `PUT /teacher/assignment-items/${textId}/grades/${khoi.id}`;
+  const grade = { score: 4.5, feedback: "Rõ ràng." };
+  expect(await refused(other, route, grade)).toEqual([404, "NOT_FOUND"]);
+  expect((await send(teacher, route, { ...grade, score: 6 })).status).toBe(422);
+  expect((await send(teacher, route, { ...grade, score: null })).status).toBe(422);
+  await done(teacher, route, grade);
+  const seen = (await mine(khoi, id)).items[0];
+  expect(seen).toMatchObject({
+    work: { state: "done", score: 4.5 },
+    feedback: "Rõ ràng.",
+    grader: "Cô An",
+  });
+  expect((await notices(khoi)).data[0]?.link).toBe(`/bai-giao/${id}`);
+  const logs = await api.db
+    .select()
+    .from(schema.auditLogs)
+    .where(eq(schema.auditLogs.resourceId, textId));
+  expect(logs).toHaveLength(1);
+
+  await done(khoi, `POST /assignment-items/${textId}/submissions`, { content: "Bài viết 2" });
+  expect((await mine(khoi, id)).items[0]?.work).toMatchObject({ state: "waiting", score: 4.5 });
+
+  // Điểm sửa tay thay điểm máy chấm, bỏ đi thì quay về điểm máy.
+  await solve(khoi, 60, { assignmentItemId: codeId });
+  const onCode = `PUT /teacher/assignment-items/${codeId}/grades/${khoi.id}`;
+  await done(teacher, onCode, { score: 9, feedback: "" });
+  expect((await mine(khoi, id)).items[1]?.work.score).toBe(9);
+  await done(teacher, onCode, { score: null, feedback: "Dùng điểm máy." });
+  expect((await mine(khoi, id)).items[1]?.work.score).toBe(6);
+
+  const room = teacherClassroomResponseSchema.parse(
+    await done(teacher, `GET /teacher/classrooms/${classId}`),
+  ).data;
+  expect(room.cells).toEqual([
+    { assignmentId: id, userId: khoi.id, done: 2, waiting: 1, score: 10.5, late: false },
+    { assignmentId: id, userId: lan.id, done: 0, waiting: 0, score: null, late: false },
+  ]);
+});
+
+test("mục đã có học sinh làm thì không bỏ được, mục chưa ai làm thì bỏ được", async () => {
+  const { id: classId } = await newClass(khoi);
+  const { id, items } = await assign(classId, [textItem, codeItem()]);
+  await done(khoi, `POST /assignment-items/${items[0]}/submissions`, { content: "Xong" });
+  const now = await track(id);
+  const save = (keep: string[]) =>
+    send(teacher, `PUT /teacher/assignments/${id}`, {
+      ...now,
+      items: now.items.filter((i) => keep.includes(i.id)),
+    });
+  expect((await save([items[1] ?? ""])).body.error.code).toBe("ITEM_IN_USE");
+  expect((await save([items[0] ?? ""])).body.data.items).toHaveLength(1);
+});
+
+test("dự án Scratch trong bài giao do giáo viên của lớp chấm, không phải người ra đề", async () => {
+  const { id: classId } = await newClass(khoi);
+  const { id, items } = await assign(classId, [
+    { type: "scratch", refId: activityId, prompt: "", points: 20 },
+  ]);
+  const route = `POST /scratch/activities/${activityId}/submissions`;
+  const project = { projectUrl: "https://scratch.mit.edu/projects/123", note: "" };
+  const free = (await done(khoi, route, project)).data;
+  const sent = (await done(khoi, route, { ...project, assignmentItemId: items[0] })).data;
+  expect(sent.id).not.toBe(free.id);
+  const again = (await done(khoi, route, { ...project, assignmentItemId: items[0] })).data;
+  expect(again.id).toBe(sent.id);
+
+  const open = (who: Person, submission: string) =>
+    send(who, `GET /teacher/scratch/submissions/${submission}`).then((r) => r.status);
+  expect(await Promise.all([teacher, other, editor].map((w) => open(w, sent.id)))).toEqual([
+    200, 404, 404,
+  ]);
+  expect(await Promise.all([teacher, other, editor].map((w) => open(w, free.id)))).toEqual([
+    404, 200, 200,
+  ]);
+  expect((await track(id)).cells[0]?.state).toBe("waiting");
+  await done(teacher, `POST /teacher/scratch/submissions/${sent.id}/review`, {
+    submittedAt: again.submittedAt,
+    points: [70],
+    feedback: "",
+  });
+  expect((await track(id)).cells[0]).toMatchObject({ state: "done", score: 14 });
+  expect((await notices(khoi)).data[0]?.link).toBe(`/bai-giao/${id}`);
+});
+
+// ---- Trắc nghiệm ----
+
+const Q = [1, 2, 3].map(() => crypto.randomUUID()) as [string, string, string];
+const option = (id: string, correct: boolean) => ({ id, text: `Đáp án ${id}`, correct });
+const questions: Question[] = [
+  {
+    id: Q[0],
+    type: "single",
+    prompt: "Vòng lặp nào có đếm?",
+    code: "",
+    options: [option("a", true), option("b", false)],
+    accepted: [],
+    points: 2,
+    explanation: "LOI-GIAI",
+  },
+  {
+    id: Q[1],
+    type: "multiple",
+    prompt: "Kiểu số nguyên?",
+    code: "",
+    options: [option("a", true), option("b", true), option("c", false)],
+    accepted: [],
+    points: 3,
+    explanation: "",
+  },
+  {
+    id: Q[2],
+    type: "short",
+    prompt: "In ra gì?",
+    code: 'cout << "Xin chào";',
+    options: [],
+    accepted: ["DAP-AN Đúng"],
+    points: 5,
+    explanation: "",
+  },
+];
+const right: Answers = { [Q[0]]: ["a"], [Q[1]]: ["b", "a"], [Q[2]]: ["  dap-an   đúng "] };
+
+async function newQuiz(change: object = {}) {
+  const { data } = await done(teacher, "POST /teacher/quizzes", { title: "Vòng lặp" });
+  await done(teacher, `PUT /teacher/quizzes/${data.id}`, {
+    title: "Vòng lặp",
+    durationMinutes: null,
+    reveal: "submit",
+    questions,
+    ...change,
+  });
+  return data.id as string;
+}
+const quizItem = (refId: string) => ({ type: "quiz" as const, refId, prompt: "", points: 10 });
+const begin = async (who: Person, item = "") =>
+  (await done(who, `POST /assignment-items/${item}/attempts`)).data.id as string;
+const attempt = async (who: Person, id: string) =>
+  attemptResponseSchema.parse(await done(who, `GET /attempts/${id}`)).data;
+
+test("trắc nghiệm: không lộ đáp án khi đang làm, lưu từng phần, nộp thì chấm đúng", async () => {
+  const { id: classId } = await newClass(khoi);
+  const { id, items } = await assign(classId, [quizItem(await newQuiz())]);
+  const attemptId = await begin(khoi, items[0]);
+  expect(await begin(khoi, items[0])).toBe(attemptId);
+
+  const doing = await send(khoi, `GET /attempts/${attemptId}`);
+  expect(JSON.stringify(doing.body)).not.toMatch(/correct|accepted|LOI-GIAI|DAP-AN/);
+  expect(await refused(lan, `GET /attempts/${attemptId}`)).toEqual([404, "NOT_FOUND"]);
+  expect(await refused(lan, `PUT /attempts/${attemptId}/answers`, { answers: {} })).toEqual([
+    404,
+    "NOT_FOUND",
+  ]);
+
+  const save = (answers: Answers) =>
+    send(khoi, `PUT /attempts/${attemptId}/answers`, { answers }).then((r) => r.status);
+  expect(await save({ [Q[0]]: ["b"] })).toBe(200);
+  expect(await save({ [Q[1]]: ["a"] })).toBe(200);
+  expect(await save({ [Q[0]]: ["khong-co"] })).toBe(422);
+  expect(await save({ [Q[0]]: ["a", "b"] })).toBe(422);
+  expect(await save({ [crypto.randomUUID()]: ["a"] })).toBe(422);
+  // Tải lại trang vẫn còn cả hai câu đã lưu riêng.
+  expect((await attempt(khoi, attemptId)).answers).toEqual({ [Q[0]]: ["b"], [Q[1]]: ["a"] });
+
+  // Câu 1 sai, câu 2 thiếu một đáp án nên không được điểm, câu 3 đúng dù khác hoa thường.
+  const submit = `POST /attempts/${attemptId}/submit`;
+  const first = await done(khoi, submit, { answers: { [Q[2]]: right[Q[2]] } });
+  expect(attemptResponseSchema.parse(first).data.result).toMatchObject({ score: 5, total: 10 });
+  expect((await done(khoi, submit, { answers: right })).data.result.score).toBe(5);
+  expect(await save(right)).toBe(409);
+
+  const second = await begin(khoi, items[0]);
+  await done(khoi, `POST /attempts/${second}/submit`, { answers: right });
+  expect((await mine(khoi, id)).items[0]).toMatchObject({
+    work: { state: "done", score: 10, attempts: 2 },
+    attemptId: second,
+  });
+});
+
+test("công bố sau hạn: trước hạn học sinh không thấy điểm ở bất kỳ đâu, giáo viên thì thấy", async () => {
+  const { id: classId } = await newClass(khoi);
+  const { id, items } = await assign(classId, [quizItem(await newQuiz({ reveal: "closed" }))]);
+  const attemptId = await begin(khoi, items[0]);
+  const reply = await done(khoi, `POST /attempts/${attemptId}/submit`, { answers: right });
+  expect(reply.data.result).toBeNull();
+  expect((await mine(khoi, id)).items[0]?.work).toMatchObject({ state: "done", score: null });
+  const list = assignmentListResponseSchema.parse(await done(khoi, "GET /me/assignments")).data;
+  expect(list.find((a) => a.id === id)?.score).toBeNull();
+  expect((await track(id)).cells[0]?.score).toBe(10);
+  const seen = await done(teacher, `GET /teacher/attempts/${attemptId}`);
+  expect(teacherAttemptResponseSchema.parse(seen).data.result?.score).toBe(10);
+  expect(await refused(other, `GET /teacher/attempts/${attemptId}`)).toEqual([404, "NOT_FOUND"]);
+
+  await setDue(id, new Date(Date.now() - HOUR));
+  expect((await attempt(khoi, attemptId)).result?.score).toBe(10);
+  expect((await mine(khoi, id)).items[0]?.work.score).toBe(10);
+});
+
+test("bộ câu hỏi: chỉ người soạn mở được, sửa đề không đụng lượt đang làm, đang giao thì không xoá được", async () => {
+  const { id: classId } = await newClass(khoi);
+  const quizId = await newQuiz();
+  expect(await refused(other, `GET /teacher/quizzes/${quizId}`)).toEqual([404, "NOT_FOUND"]);
+  const { items } = await assign(classId, [quizItem(quizId)]);
+  const attemptId = await begin(khoi, items[0]);
+  const quiz = quizResponseSchema.parse(await done(teacher, `GET /teacher/quizzes/${quizId}`)).data;
+  expect(quiz.usedCount).toBe(1);
+  await done(teacher, `PUT /teacher/quizzes/${quizId}`, { ...quiz, questions: [questions[0]] });
+  expect((await attempt(khoi, attemptId)).questions).toHaveLength(3);
+  expect(await refused(teacher, `DELETE /teacher/quizzes/${quizId}`)).toEqual([409, "QUIZ_IN_USE"]);
+  const wrong = { ...questions[0], options: [option("a", true), option("b", true)] };
+  const body = { ...quiz, questions: [wrong] };
+  expect((await send(teacher, `PUT /teacher/quizzes/${quizId}`, body)).status).toBe(422);
+  // Giáo viên khác không giao được bộ câu hỏi này.
+  const theirs = await done(other, "POST /teacher/classrooms", { name: "Lớp khác" });
+  const draft = await done(other, `POST /teacher/classrooms/${theirs.data.id}/assignments`, {
+    title: "Mượn đề",
+  });
+  const stolen = { ...draft.data, items: [quizItem(quizId)] };
+  expect(
+    (await send(other, `PUT /teacher/assignments/${draft.data.id}`, stolen)).body.error.code,
+  ).toBe("VALIDATION_ERROR");
+});
+
+// ---- Kỳ thi ----
+
+async function newExam(classId: string, change: Partial<SaveExamBody> = {}) {
+  const created = await done(teacher, `POST /teacher/classrooms/${classId}/exams`, {
+    title: "Giữa kỳ",
+  });
+  const id = created.data.id as string;
+  await done(teacher, `PUT /teacher/exams/${id}`, {
+    title: "Giữa kỳ",
+    instructions: "Không trao đổi.",
+    startsAt: inHours(-1),
+    endsAt: inHours(2),
+    durationMinutes: 45,
+    reveal: "closed",
+    questions,
+    problems: [{ id: problemId, points: 20 }],
+    ...change,
+  } satisfies SaveExamBody);
+  await done(teacher, `POST /teacher/exams/${id}/transition`, { action: "publish" });
+  return id;
+}
+const enter = async (who: Person, id: string) =>
+  (await done(who, `POST /exams/${id}/attempts`)).data.id as string;
+const setDeadline = (id: string, deadlineAt: Date) =>
+  api.db.update(schema.attempts).set({ deadlineAt }).where(eq(schema.attempts.id, id));
+const { exams } = schema;
+
+test("vào thi: giờ do máy chủ tính, vào lại không được thêm giờ, ngoài cửa sổ thì không vào được", async () => {
+  const { id: classId } = await newClass(khoi, lan);
+  const id = await newExam(classId);
+  const lobby = await send(khoi, `GET /exams/${id}`);
+  expect(examLobbyResponseSchema.parse(lobby.body).data).toMatchObject({
+    questionCount: 3,
+    problemCount: 1,
+    points: 30,
+    attempt: null,
+  });
+  expect(JSON.stringify(lobby.body)).not.toContain("Vòng lặp nào có đếm?");
+  expect(await refused(stranger, `GET /exams/${id}`)).toEqual([404, "NOT_FOUND"]);
+  expect(await refused(stranger, `POST /exams/${id}/attempts`)).toEqual([404, "NOT_FOUND"]);
+
+  const [first, second] = await Promise.all([enter(khoi, id), enter(khoi, id)]);
+  expect(second).toBe(first);
+  const { startedAt, deadlineAt } = await attempt(khoi, first);
+  expect(Date.parse(deadlineAt ?? "") - Date.parse(startedAt)).toBe(45 * 60_000);
+  expect(await enter(khoi, id)).toBe(first);
+  expect((await attempt(khoi, first)).deadlineAt).toBe(deadlineAt);
+
+  // Vào muộn thì chỉ còn tới giờ đóng.
+  const short = new Date(Date.now() + 10 * 60_000);
+  await api.db.update(exams).set({ endsAt: short }).where(eq(exams.id, id));
+  expect((await attempt(lan, await enter(lan, id))).deadlineAt).toBe(short.toISOString());
+
+  const future = await newExam(classId, { startsAt: inHours(1) });
+  expect(await refused(khoi, `POST /exams/${future}/attempts`)).toEqual([409, "EXAM_NOT_OPEN"]);
+  await api.db
+    .update(exams)
+    .set({ startsAt: new Date(Date.now() - 2 * HOUR), endsAt: new Date(Date.now() - HOUR) })
+    .where(eq(exams.id, future));
+  expect(await refused(khoi, `POST /exams/${future}/attempts`)).toEqual([409, "EXAM_CLOSED"]);
+});
+
+test("hết giờ: trong thời gian bù thì còn nhận, quá thì từ chối và chốt bằng phần đã lưu", async () => {
+  const { id: classId } = await newClass(khoi, lan);
+  const id = await newExam(classId, { reveal: "submit" });
+  const attemptId = await enter(khoi, id);
+  const save = (answers: Answers) =>
+    send(khoi, `PUT /attempts/${attemptId}/answers`, { answers }).then((r) => [
+      r.status,
+      r.body.error?.code,
+    ]);
+  await setDeadline(attemptId, new Date(Date.now() - 5000));
+  expect(await save({ [Q[0]]: right[Q[0]] ?? [] })).toEqual([200, undefined]);
+
+  const deadline = new Date(Date.now() - 60_000);
+  await setDeadline(attemptId, deadline);
+  expect(await save(right)).toEqual([409, "TIME_UP"]);
+  const sent = code({ examAttemptId: attemptId });
+  expect(await refused(khoi, `POST /problems/${problemId}/submissions`, sent)).toEqual([
+    409,
+    "TIME_UP",
+  ]);
+  const closed = await attempt(khoi, attemptId);
+  expect(closed).toMatchObject({
+    status: "SUBMITTED",
+    submittedAt: deadline.toISOString(),
+    result: { score: 2, total: 30 },
+  });
+
+  // Em kia bỏ dở: giáo viên mở bảng điểm là bài được chốt, không cần em vào lại.
+  const left = await enter(lan, id);
+  await setDeadline(left, deadline);
+  const { rows } = teacherExamResponseSchema.parse(
+    await done(teacher, `GET /teacher/exams/${id}`),
+  ).data;
+  expect(rows.map((r) => [r.student, r.status, r.score])).toEqual([
+    ["Khôi", "SUBMITTED", 2],
+    ["Lan", "SUBMITTED", 0],
+  ]);
+});
+
+test("bài code trong kỳ thi: giấu kết quả tới lúc công bố, không dò được qua luyện tập", async () => {
+  const { id: classId } = await newClass(khoi);
+  const id = await newExam(classId);
+  const attemptId = await enter(khoi, id);
+  const practice = `POST /problems/${problemId}/submissions`;
+  expect(await refused(khoi, practice, code())).toEqual([409, "IN_EXAM"]);
+  expect(await refused(lan, practice, code({ examAttemptId: attemptId }))).toEqual([
+    404,
+    "NOT_FOUND",
+  ]);
+  const submissionId = await solve(khoi, 50, { examAttemptId: attemptId });
+  const read = async () =>
+    submissionResponseSchema.parse(await done(khoi, `GET /submissions/${submissionId}`)).data;
+  expect(await read()).toMatchObject({ hidden: true, verdict: null, score: null, groups: [] });
+  const history = await done(khoi, "GET /me/submissions");
+  expect(history.data.some((s: { id: string }) => s.id === submissionId)).toBe(false);
+
+  await done(khoi, `POST /attempts/${attemptId}/submit`, { answers: right });
+  expect((await read()).hidden).toBe(true);
+  expect((await attempt(khoi, attemptId)).result).toBeNull();
+  expect(await refused(khoi, practice, code({ examAttemptId: attemptId }))).toEqual([
+    409,
+    "ATTEMPT_CLOSED",
+  ]);
+  const seen = teacherAttemptResponseSchema.parse(
+    await done(teacher, `GET /teacher/attempts/${attemptId}`),
+  ).data;
+  expect(seen.result).toMatchObject({ score: 20, total: 30, judging: false });
+  expect(seen.submissions[0]?.content).toBe("int main(){}");
+  expect(await refused(other, `GET /teacher/attempts/${attemptId}`)).toEqual([404, "NOT_FOUND"]);
+
+  await api.db
+    .update(exams)
+    .set({ endsAt: new Date(Date.now() - 60_000) })
+    .where(eq(exams.id, id));
+  expect(await read()).toMatchObject({ hidden: false, verdict: "WRONG_ANSWER", score: 50 });
+  expect((await attempt(khoi, attemptId)).result?.score).toBe(20);
+});
+
+test("đề đang mở thì không sửa được; rút về được khi chưa ai vào thi", async () => {
+  const { id: classId } = await newClass(khoi);
+  const id = await newExam(classId);
+  const exam = (await done(teacher, `GET /teacher/exams/${id}`)).data;
+  expect(await refused(teacher, `PUT /teacher/exams/${id}`, exam)).toEqual([409, "EXAM_LOCKED"]);
+  const move = (action: string) => [`POST /teacher/exams/${id}/transition`, { action }] as const;
+  expect(await refused(other, ...move("withdraw"))).toEqual([404, "NOT_FOUND"]);
+  await done(teacher, ...move("withdraw"));
+  expect(await refused(khoi, `GET /exams/${id}`)).toEqual([404, "NOT_FOUND"]);
+  const empty = { ...exam, questions: [], problems: [] };
+  await done(teacher, `PUT /teacher/exams/${id}`, empty);
+  expect(await refused(teacher, ...move("publish"))).toEqual([409, "NOT_READY"]);
+  await done(teacher, `PUT /teacher/exams/${id}`, exam);
+  await done(teacher, ...move("publish"));
+  await enter(khoi, id);
+  expect(await refused(teacher, ...move("withdraw"))).toEqual([409, "EXAM_IN_USE"]);
+});
+
+// ---- Thông báo ----
+
+test("thông báo: đọc từng cái hoặc đọc hết, không đụng được của người khác", async () => {
+  const { id } = await newClass(khoi, lan);
+  for (const title of ["Buổi A", "Buổi B"]) {
+    const body = { title, startsAt: inHours(1), endsAt: inHours(2), meetingUrl: "" };
+    await done(teacher, `POST /teacher/classrooms/${id}/schedules`, body);
+  }
+  const before = await notices(khoi);
+  const [latest] = before.data;
+  await done(lan, `POST /me/notifications/${latest?.id}/read`);
+  expect((await notices(khoi)).meta.unread).toBe(before.meta.unread);
+  await done(khoi, `POST /me/notifications/${latest?.id}/read`);
+  expect((await notices(khoi)).meta.unread).toBe(before.meta.unread - 1);
+  await done(khoi, "POST /me/notifications/read");
+  expect((await notices(khoi)).meta.unread).toBe(0);
+  expect((await notices(lan)).meta.unread).toBeGreaterThan(0);
+});
+
+test("học sinh xếp theo tên gọi, đúng thứ tự chữ cái tiếng Việt", () => {
+  const names = ["Vũ An", "Đặng Lan", "Trần Đức", "Lê Dung", "Bùi Lan", "Ngô Ân"];
+  expect(names.sort(byName)).toEqual([
+    "Vũ An",
+    "Ngô Ân",
+    "Lê Dung",
+    "Trần Đức",
+    "Bùi Lan",
+    "Đặng Lan",
+  ]);
+});

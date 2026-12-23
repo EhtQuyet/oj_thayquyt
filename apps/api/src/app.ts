@@ -3,13 +3,17 @@ import { ServiceBroker } from "moleculer";
 import type { Config } from "./config.ts";
 import type { JudgeGateway } from "./judge/gateway.ts";
 import type { RateLimiter } from "./rate-limit.ts";
+import { assessmentService } from "./services/assessment.service.ts";
+import { assignmentService } from "./services/assignment.service.ts";
 import { authService } from "./services/auth.service.ts";
 import { catalogService } from "./services/catalog.service.ts";
+import { classroomService } from "./services/classroom.service.ts";
 import { gatewayService } from "./services/gateway.service.ts";
 import { healthService } from "./services/health.service.ts";
 import { judgeService } from "./services/judge.service.ts";
 import { learningService } from "./services/learning.service.ts";
 import { meService } from "./services/me.service.ts";
+import { notificationService } from "./services/notification.service.ts";
 import { problemsService } from "./services/problems.service.ts";
 import { scratchService } from "./services/scratch.service.ts";
 import { teachingService } from "./services/teaching.service.ts";
@@ -47,6 +51,10 @@ export function createApp(deps: Dependencies): ServiceBroker {
     problemsService,
     judgeService,
     scratchService,
+    classroomService,
+    assignmentService,
+    assessmentService,
+    notificationService,
     gatewayService,
   ]) {
     broker.createService(service(deps));

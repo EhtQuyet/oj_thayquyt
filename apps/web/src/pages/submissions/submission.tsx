@@ -8,7 +8,7 @@ import { FILE_NAMES, LANGUAGE_CODES } from "../../lib/problems.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { SubmissionResult } from "../practice/results.tsx";
-import { submittedAt } from "./time.ts";
+import { submittedAt } from "../../lib/time.ts";
 
 export function SubmissionPage() {
   const { id = "" } = useParams();

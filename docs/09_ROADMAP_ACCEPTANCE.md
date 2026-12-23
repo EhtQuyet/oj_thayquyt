@@ -76,6 +76,8 @@ Deliverables:
 - Basic exam with server-side timing.
 - Notifications.
 
+Tiến độ (23/12/2026): xong lớp học (mã vào lớp, thêm và đưa ra, cất lớp), lịch học kèm link Meet/Zoom chỉ thành viên thấy, bài giao gồm bài code, Scratch, trắc nghiệm, câu trả lời và link, bảng theo dõi và chấm tay kèm lời phê, bộ trắc nghiệm, kỳ thi của lớp theo giờ máy chủ, thông báo trong trang. Còn lại: nộp tệp (cần object storage), giao bài theo khoá học, thông báo qua email, lịch lặp và điểm danh. Bài code trong kỳ thi phải là bài đã xuất bản, xem giới hạn ở tài liệu 08 mục 5.
+
 Exit criteria:
 - Giáo viên giao bài và theo dõi được.
 - Học sinh tham gia quiz/exam và kết quả được lưu đúng.
@@ -107,8 +109,8 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 - [x] Tiến độ được lưu.
 - [ ] C++/Python submission trả verdict.
 - [x] Scratch project submission hoạt động (bằng link; tệp `.sb3` làm sau).
-- [ ] Giáo viên quản lý lớp và giao bài.
-- [ ] Meet/Zoom link được bảo vệ.
+- [x] Giáo viên quản lý lớp và giao bài.
+- [x] Meet/Zoom link được bảo vệ.
 - [ ] Admin quản lý nội dung và người dùng.
 - [ ] Ranking công khai dùng nickname và có tùy chọn riêng tư.
 

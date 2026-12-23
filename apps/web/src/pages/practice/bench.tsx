@@ -11,6 +11,8 @@ interface Props {
   online: boolean | null;
   /** Ô dữ liệu vào của chạy thử có đang mở không. */
   trying: boolean;
+  /** Không phải đang thi: được xem lại các lần đã nộp. */
+  practising: boolean;
   stdin: string;
   onStdin: (value: string) => void;
   onRun: () => void;
@@ -19,7 +21,8 @@ interface Props {
 
 /** Phần kết quả: nằm dưới ô code ở màn rộng, là tab riêng ở màn hẹp. */
 export function Bench(props: Props) {
-  const { problem, outcome, pending, online, trying, stdin, onStdin, onRun, onClose } = props;
+  const { problem, outcome, pending, online, trying, practising } = props;
+  const { stdin, onStdin, onRun, onClose } = props;
   const submission = outcome?.kind === "submission" ? outcome : null;
   const run = outcome?.kind === "run" ? outcome : null;
   return (
@@ -79,9 +82,11 @@ export function Bench(props: Props) {
                 </p>
               )
             )}
-            <p className="mt-4">
-              <Link to={`/bai-nop?problem=${problem.slug}`}>Các lần đã nộp bài này</Link>
-            </p>
+            {practising && (
+              <p className="mt-4">
+                <Link to={`/bai-nop?problem=${problem.slug}`}>Các lần đã nộp bài này</Link>
+              </p>
+            )}
           </div>
         )}
       </div>

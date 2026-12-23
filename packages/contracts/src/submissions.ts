@@ -23,7 +23,12 @@ const programSchema = z.object({
   clientRequestId: id,
 });
 
-export const submitBodySchema = programSchema;
+export const submitBodySchema = programSchema.extend({
+  /** Nộp cho một mục của bài giao. */
+  assignmentItemId: id.optional(),
+  /** Nộp trong một lượt thi. */
+  examAttemptId: id.optional(),
+});
 export type SubmitBody = z.infer<typeof submitBodySchema>;
 export const submitInputSchema = submitBodySchema.extend({ problemId: id });
 
@@ -62,6 +67,8 @@ export const submissionSchema = submissionSummarySchema.extend({
   sourceCode: z.string(),
   compileOutput: z.string().nullable(),
   groups: z.array(groupResultSchema),
+  /** Bài thi chưa tới lúc công bố: đã nhận, còn kết quả thì để trống. */
+  hidden: z.boolean(),
 });
 export type Submission = z.infer<typeof submissionSchema>;
 export const submissionResponseSchema = z.object({ data: submissionSchema });

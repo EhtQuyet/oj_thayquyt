@@ -30,6 +30,7 @@ export async function open(path: string, handlers: Record<string, Handler>) {
     "POST /auth/refresh": () => fail(401, "UNAUTHENTICATED"),
     "GET /catalog/education-levels": () => ok([{ id: uid(11), ...level }]),
     "GET /judge/status": () => ok({ online: true }),
+    "GET /me/notifications": () => ok([], { meta: { unread: 0 } }),
     ...handlers,
   };
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {

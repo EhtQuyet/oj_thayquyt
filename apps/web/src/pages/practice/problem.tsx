@@ -20,10 +20,12 @@ import {
   starter,
 } from "../../lib/code-draft.ts";
 import { type Outcome, type Program, useBench, useJudgeOnline } from "../../lib/judging.ts";
+import { originBody, originUrl, useOrigin } from "../../lib/origin.ts";
 import { FILE_NAMES, practice, seconds } from "../../lib/problems.ts";
 import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
+import { OriginNote } from "../../origin-note.tsx";
 import { Bench } from "./bench.tsx";
 import { CodeArea } from "./code-area/index.tsx";
 import { DifficultyMark } from "./difficulty.tsx";
@@ -61,7 +63,8 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
   const [left, setLeft] = useState(42);
   const session = useSession();
   const online = useJudgeOnline();
-  const { outcome, sending, pending, send } = useBench(problem.id);
+  const origin = useOrigin();
+  const { outcome, sending, pending, send } = useBench(problem.id, originBody(origin));
   /** Phần kết quả đang nói về việc gì, và ở màn rộng có đang mở không. */
   const [bench, setBench] = useState<{ kind: Outcome["kind"]; open: boolean }>({
     kind: "submission",
@@ -86,14 +89,29 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
       <title>{`${problem.title} - Luyện tập`}</title>
       <Band className="py-3">
         <div className="tq-rong flex flex-wrap items-center gap-x-6 gap-y-1">
-          <Link to="/luyen-tap" className="inline-flex min-h-11 items-center">
-            Luyện tập
+          <Link
+            to={origin ? originUrl(origin) : "/luyen-tap"}
+            className="inline-flex min-h-11 items-center"
+          >
+            {!origin ? "Luyện tập" : origin.kind === "exam" ? "Về bài thi" : "Về bài giao"}
           </Link>
           <h1 className="min-w-0 text-2xl wrap-anywhere sm:text-3xl">{problem.title}</h1>
+          {/* Màn rộng thì nằm cùng hàng với tên bài, để không đẩy ô code xuống. */}
+          {origin && userId && (
+            <div className="min-w-0 max-lg:order-last max-lg:w-full lg:-my-1 lg:w-0 lg:flex-1">
+              <OriginNote
+                origin={origin}
+                round={outcome?.kind === "submission" ? (outcome.value?.id ?? "") : ""}
+              />
+            </div>
+          )}
           <ul className="flex flex-wrap gap-x-6 text-muc-nhat lg:ml-auto">
-            <li>
-              <DifficultyMark difficulty={problem.difficulty} />
-            </li>
+            {/* Phòng thi không có bọ, và độ khó là gợi ý không cần thiết lúc đó. */}
+            {origin?.kind !== "exam" && (
+              <li>
+                <DifficultyMark difficulty={problem.difficulty} />
+              </li>
+            )}
             <li>{seconds(problem.timeLimitMs)}</li>
             <li>{problem.memoryLimitMb} MB</li>
           </ul>
@@ -145,6 +163,7 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
                 pending={pending}
                 online={online}
                 trying={bench.kind === "run"}
+                practising={origin?.kind !== "exam"}
                 stdin={stdin}
                 onStdin={setStdin}
                 onRun={() => start("run")}
@@ -207,7 +226,7 @@ interface CodePaneProps {
 }
 
 function CodePane({ ref, userId, problem, sending, pending, online, onStart }: CodePaneProps) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const [language, setLanguage] = useState<LanguageCode>(() => {
     if (userId) adoptDrafts(userId, problem.id);
     return draftLanguage({ userId, problemId: problem.id }, problem.languages);
@@ -276,7 +295,7 @@ function CodePane({ ref, userId, problem, sending, pending, online, onStart }: C
             </p>
             <Link
               to="/dang-nhap"
-              state={{ from: pathname }}
+              state={{ from: pathname + search }}
               className="tq-nut"
               data-kieu="primary"
               onClick={() => carryDrafts(problem.id)}

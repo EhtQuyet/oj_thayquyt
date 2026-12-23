@@ -89,10 +89,12 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 ### FR-07 Quiz and assignments
 - FR-07.1 Hỗ trợ câu hỏi single choice, multiple choice, true/false và short answer cơ bản.
 - FR-07.2 Quiz có thời lượng, số lần làm và đáp án giải thích tùy cấu hình.
-- FR-07.3 Assignment gắn với lớp/khóa học, deadline và hướng dẫn.
-- FR-07.4 Hỗ trợ bài nộp code, URL, file hoặc câu trả lời.
+- FR-07.3 Assignment gắn với lớp, có deadline và hướng dẫn. Giao theo khoá học làm sau.
+- FR-07.4 Hỗ trợ bài nộp code, dự án Scratch, trắc nghiệm, URL hoặc câu trả lời. Nộp file làm sau, khi có object storage.
 - FR-07.5 Giáo viên chấm thủ công và nhận xét khi cần.
 - FR-07.6 Assignment có thời hạn, số lần nộp, chính sách nộp trễ và cách lấy điểm (lần tốt nhất hoặc lần cuối).
+- FR-07.7 Người soạn chọn lúc học sinh xem được điểm và đáp án: nộp xong, sau hạn, hoặc không bao giờ.
+- FR-07.8 Sửa bộ câu hỏi không làm đổi lượt đang làm hoặc đã nộp.
 
 ### FR-08 Classroom and live meeting
 - FR-08.1 Giáo viên tạo lớp, mời học sinh bằng mã/link hoặc thêm trực tiếp.
@@ -100,13 +102,14 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-08.3 Lưu meeting provider, URL, thời gian bắt đầu/kết thúc.
 - FR-08.4 Link cuộc họp chỉ hiển thị cho thành viên hợp lệ.
 - FR-08.5 MVP cho phép nhập link Meet/Zoom thủ công; API tạo meeting là bước tích hợp tiếp theo.
+- FR-08.6 Học sinh bị đưa ra khỏi lớp không tự vào lại bằng mã; bài đã nộp vẫn được giữ.
 
 ### FR-09 Exam and contest
-- FR-09.1 Admin/Exam Manager tạo kỳ thi, thời gian, đối tượng và cấu trúc.
+- FR-09.1 Giáo viên tạo kỳ thi cho lớp mình phụ trách: thời gian, câu hỏi và bài code. Kỳ thi nhiều lớp hoặc toàn hệ thống: TBD.
 - FR-09.2 Học sinh chỉ tham gia trong cửa sổ thời gian hoặc theo chính sách late join.
 - FR-09.3 Server lưu thời gian bắt đầu, autosave và submit.
 - FR-09.4 Hỗ trợ quiz và coding problem.
-- FR-09.5 Công bố kết quả theo cấu hình.
+- FR-09.5 Công bố kết quả theo cấu hình. Trong lúc thi, học sinh không biết bài code đúng hay sai.
 - FR-09.6 Ranking contest dùng quy tắc tính điểm/phạt được khai báo rõ.
 - FR-09.1 đến FR-09.5 là P0 (kỳ thi cơ bản); FR-09.6 và scoreboard là P1 (contest).
 

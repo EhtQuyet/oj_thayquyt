@@ -5,7 +5,7 @@ import {
   TOTAL_POINTS,
 } from "@thayquyt/contracts";
 import { VerdictPanel } from "@thayquyt/ui";
-import { submittedAt } from "../submissions/time.ts";
+import { submittedAt } from "../../lib/time.ts";
 
 /** Các bước cắm vào nhau thành một chồng khối, như kịch bản trong Scratch. */
 export function StepStack({ steps }: { steps: string[] }) {

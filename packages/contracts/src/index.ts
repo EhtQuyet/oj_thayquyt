@@ -1,10 +1,16 @@
+export * from "./assignments.ts";
 export * from "./auth.ts";
 export * from "./catalog.ts";
+export * from "./classrooms.ts";
 export * from "./courses.ts";
 export * from "./errors.ts";
+export * from "./exams.ts";
+export { fromLocalTime, TIME_ZONE, toLocalTime } from "./fields.ts";
 export * from "./judge.ts";
 export * from "./learning.ts";
 export * from "./monitoring.ts";
+export * from "./notifications.ts";
 export * from "./problems.ts";
+export * from "./quizzes.ts";
 export * from "./scratch.ts";
 export * from "./submissions.ts";

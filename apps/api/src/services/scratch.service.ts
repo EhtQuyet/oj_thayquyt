@@ -11,7 +11,7 @@ import {
   transitionInputSchema,
 } from "@thayquyt/contracts";
 import { schema } from "@thayquyt/db";
-import { and, asc, count, desc, eq, like, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull, like, type SQL } from "drizzle-orm";
 import type { ServiceSchema } from "moleculer";
 import { z } from "zod";
 import { actionFactory } from "../action.ts";
@@ -92,7 +92,7 @@ export function scratchService(deps: Dependencies): ServiceSchema {
       history: defineAction({
         access: "user",
         input: projectListQuerySchema,
-        async handler({ input: { activity, page }, user }) {
+        async handler({ input: { activity, item, page }, user }) {
           const filters: SQL[] = [eq(scratchSubmissions.userId, user.id)];
           if (activity !== undefined) {
             const [found] = await db
@@ -100,7 +100,12 @@ export function scratchService(deps: Dependencies): ServiceSchema {
               .from(scratchActivities)
               .where(eq(scratchActivities.slug, activity));
             if (!found) return { data: [], meta: { page, pageSize: PAGE_SIZE, total: 0 } };
-            filters.push(eq(scratchSubmissions.activityId, found.id));
+            filters.push(
+              eq(scratchSubmissions.activityId, found.id),
+              item
+                ? eq(scratchSubmissions.assignmentItemId, item)
+                : isNull(scratchSubmissions.assignmentItemId),
+            );
           }
           const where = and(...filters) as SQL;
           return {

@@ -58,6 +58,13 @@ Con bọ, tên tiếng Việt, mã viết tắt, một câu gợi ý bước ti�
 | `HealthBar` | Tiến độ dạng thanh máu. Luôn có chữ "Xong 3 trên 8 bài" đi kèm. |
 | `.tq-doc` | Đoạn đọc dài. |
 | `Chips` | Chọn một trong 2 tới 5 mục. Nhiều hơn thì `SelectField`. |
+| `.tq-dap-an`, `.tq-dau` | Dòng đáp án bấm được cả dòng. Dấu thoi là chọn một, dấu vuông (`data-nhieu`) là chọn nhiều. Ô nhập thật để `sr-only`, không dùng ô mặc định của trình duyệt. |
+| `.tq-so-cau` | Lưới số câu: đã làm thì đặc, đang đánh dấu thì khuyết góc. |
+| `.tq-bang`, `.tq-o-bam` | Bảng theo dõi học sinh: tiêu đề và cột tên đứng yên khi cuộn, bấm được cả ô. |
+| `.tq-dong-chon` | Dòng danh sách bấm được; dòng đang mở đảo màu. |
+| `Lamp` | Đèn `.tq-led` kèm chữ, dùng trong danh sách và bảng. |
+| `Clock` | Đồng hồ đếm lùi theo giờ máy chủ. Còn 5 phút thì đảo màu, không nhấp nháy. |
+| `NotHere` | Trang không có hoặc không được xem: nói lý do và lối quay về. |
 | `useConfirm` | Hỏi lại trước việc khó quay lui. Không dùng `window.confirm`. |
 | `CodeEditor` | Ô gõ code ngắn có tô màu. |
 | `withMotion` | Đổi thứ tự có trượt; phần tử cần `viewTransitionName` riêng. |

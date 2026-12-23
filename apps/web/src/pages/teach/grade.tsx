@@ -11,7 +11,7 @@ import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
 import { ProjectResult } from "../scratch/parts.tsx";
-import { submittedAt } from "../submissions/time.ts";
+import { submittedAt } from "../../lib/time.ts";
 import type { Errors } from "./use-editor.tsx";
 
 export function GradePage() {

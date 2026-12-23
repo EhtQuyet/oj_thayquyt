@@ -32,7 +32,7 @@ stateDiagram-v2
 
 ## 4. Luồng xử lý
 
-1. Client gửi `problemId`, `languageCode`, `sourceCode`, `clientRequestId` và ngữ cảnh nếu có (`assignmentItemId`, hoặc `examAttemptId` + `examItemId`).
+1. Client gửi `problemId`, `languageCode`, `sourceCode`, `clientRequestId` và ngữ cảnh nếu có (`assignmentItemId` hoặc `examAttemptId`).
 2. API kiểm tra user, enrollment/contest permission, problem Published, language allowlist, source length và rate limit.
 3. API kiểm tra ngữ cảnh thuộc về user và còn hạn, rồi tạo `submission` ở trạng thái QUEUED. Nếu `clientRequestId` đã tồn tại thì trả submission cũ.
 4. API lưu bài vào PostgreSQL rồi mới xếp hàng, job chỉ mang mã bài nộp. Xếp hàng lỗi thì bài vẫn được nhận: worker định kỳ tìm bài chưa FINAL đứng yên quá 30 giây và xếp hàng lại.
@@ -46,8 +46,8 @@ stateDiagram-v2
 
 Chạy thử giúp học sinh xem chương trình in ra gì với input tự nhập. Luồng này tách khỏi luồng nộp bài:
 
-1. Client gửi `languageCode`, `sourceCode`, `stdin`, `clientRequestId`, kèm ngữ cảnh kỳ thi nếu đang thi.
-2. API kiểm tra quyền truy cập bài, `allow_custom_run`, language allowlist, kích thước code và input, rate limit. Trong kỳ thi, `exams.settings_json` phải bật `allowCustomRun` và attempt còn hạn.
+1. Client gửi `languageCode`, `sourceCode`, `stdin`, `clientRequestId`.
+2. API kiểm tra quyền truy cập bài, `allow_custom_run`, language allowlist, kích thước code và input, rate limit. Trong kỳ thi vẫn chạy thử được, vì kết quả không cho biết đúng sai.
 3. API ghi lượt chạy vào Redis (kèm chủ sở hữu, TTL 15 phút), đưa vào queue riêng và trả `runId`.
 4. Worker chạy đúng một lần trên Judge0 với giới hạn thời gian và bộ nhớ của bài. Không gửi expected output, không đọc test ẩn.
 5. Worker ghi stdout, stderr, thông báo biên dịch, thời gian và bộ nhớ vào Redis, rồi phát `run.status_changed`.

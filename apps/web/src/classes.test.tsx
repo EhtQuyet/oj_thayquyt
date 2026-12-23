@@ -1,0 +1,532 @@
+import type { Assignment, Attempt, Question, TeacherAssignment } from "@thayquyt/contracts";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { calls, fail, ok, open, press, session, type, uid } from "./testing.tsx";
+
+const student = () => session("student");
+const teacher = () => session("teacher");
+const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
+const sent = (route: string) => calls.filter((c) => c.route === route).map((c) => c.body);
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  window.scrollTo = vi.fn() as typeof window.scrollTo;
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const classroom = { id: uid(71), name: "Tin 8A" };
+const work = { state: "none", score: null, late: false, attempts: 0 } as const;
+const item = {
+  id: uid(21),
+  type: "problem",
+  title: "Tổng hai số",
+  prompt: "",
+  points: 10,
+  slug: "tong-hai-so",
+  work,
+  attemptId: null,
+  answer: null,
+  feedback: null,
+  grader: null,
+} as const;
+const textItem = {
+  ...item,
+  id: uid(22),
+  type: "text",
+  slug: null,
+  prompt: "Vòng lặp là gì?",
+} as const;
+const assignment: Assignment = {
+  id: uid(72),
+  title: "Tuần 1",
+  classroom,
+  opensAt: null,
+  dueAt: inHours(24),
+  open: true,
+  itemCount: 2,
+  doneCount: 0,
+  score: null,
+  points: 20,
+  instructions: "",
+  latePolicy: "accept",
+  maxAttempts: null,
+  scoringPolicy: "best",
+  items: [item, textItem],
+};
+
+test("vào lớp bằng link có mã: mã điền sẵn, vào xong tới trang lớp", async () => {
+  const router = await open("/lop?ma=AB23CD45", {
+    "POST /auth/refresh": student,
+    "GET /me/classrooms": () => ok([]),
+    "POST /classrooms/join": () => ok({ id: uid(71) }),
+    [`GET /classrooms/${uid(71)}`]: () =>
+      ok({
+        ...classroom,
+        description: "",
+        teacher: "Cô An",
+        schedules: [],
+        assignments: [],
+        exams: [],
+      }),
+  });
+  expect(await screen.findByLabelText(/Mã lớp/)).toHaveProperty("value", "AB23CD45");
+  press("Vào lớp");
+  expect(await screen.findByRole("heading", { name: "Tin 8A" })).toBeTruthy();
+  expect(router.state.location.pathname).toBe(`/lop/${uid(71)}`);
+  expect(sent("POST /classrooms/join")).toEqual([{ joinCode: "AB23CD45" }]);
+});
+
+test("khách mở link vào lớp thì đăng nhập xong vẫn còn mã", async () => {
+  const router = await open("/lop?ma=AB23CD45", {});
+  await screen.findByRole("heading", { name: "Đăng nhập" });
+  expect(router.state.location.state).toEqual({ from: "/lop?ma=AB23CD45" });
+});
+
+test("trang lớp: đang trong giờ học thì có nút vào phòng học", async () => {
+  const now = {
+    id: uid(73),
+    title: "Buổi 1",
+    startsAt: inHours(-0.5),
+    endsAt: inHours(1),
+    meetingProvider: "meet",
+    meetingUrl: "https://meet.google.com/abc-defg-hij",
+    cancelled: false,
+  };
+  await open(`/lop/${uid(71)}`, {
+    "POST /auth/refresh": student,
+    [`GET /classrooms/${uid(71)}`]: () =>
+      ok({
+        ...classroom,
+        description: "",
+        teacher: "Cô An",
+        schedules: [now, { ...now, id: uid(74), title: "Buổi 2", cancelled: true }],
+        assignments: [assignment],
+        exams: [],
+      }),
+  });
+  const [link] = await screen.findAllByRole("link", { name: "Vào Google Meet" });
+  expect(link?.getAttribute("href")).toBe(now.meetingUrl);
+  expect(link?.getAttribute("data-kieu")).toBe("primary");
+  expect(screen.getByText("Nghỉ")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Tuần 1" })).toBeTruthy();
+});
+
+test("bài giao: mở bài code kèm đúng mục, trả lời tại chỗ, thấy điểm và lời phê", async () => {
+  const graded: Assignment = {
+    ...assignment,
+    items: [
+      {
+        ...item,
+        work: { state: "done", score: 8, late: true, attempts: 2 },
+        feedback: "Khá lắm.",
+        grader: "Cô An",
+      },
+      {
+        ...textItem,
+        work: { state: "waiting", score: null, late: false, attempts: 1 },
+        answer: { id: uid(75), content: "Là làm đi làm lại", submittedAt: inHours(0) },
+      },
+    ],
+  };
+  await open(`/bai-giao/${uid(72)}`, {
+    "POST /auth/refresh": student,
+    [`GET /assignments/${uid(72)}`]: () => ok(assignment),
+    [`POST /assignment-items/${uid(22)}/submissions`]: () => ok(graded),
+  });
+  const door = await screen.findByRole("link", { name: "Làm bài" });
+  expect(door.getAttribute("href")).toBe(`/luyen-tap/tong-hai-so?giao=${uid(72)}&muc=${uid(21)}`);
+  type("Câu trả lời của em", "Là làm đi làm lại");
+  press("Nộp");
+  expect(await screen.findByText("Chờ thầy cô chấm")).toBeTruthy();
+  expect(screen.getByText("Là làm đi làm lại")).toBeTruthy();
+  expect(screen.getByText("Cô An nhắn")).toBeTruthy();
+  expect(screen.getByText(/8 trên 10 điểm/)).toBeTruthy();
+  expect(screen.getByText(/nộp trễ/)).toBeTruthy();
+});
+
+// ---- Phòng làm bài ----
+
+const Q = [uid(31), uid(32)] as const;
+const full: Question[] = [
+  {
+    id: Q[0],
+    type: "single",
+    prompt: "Vòng lặp nào có đếm?",
+    code: "",
+    options: [
+      { id: "a", text: "for", correct: true },
+      { id: "b", text: "while", correct: false },
+    ],
+    accepted: [],
+    points: 2,
+    explanation: "Vì có biến đếm.",
+  },
+  {
+    id: Q[1],
+    type: "short",
+    prompt: "In ra gì?",
+    code: "",
+    options: [],
+    accepted: ["5"],
+    points: 3,
+    explanation: "",
+  },
+];
+const ATTEMPT = uid(76);
+const attempt = (change: Partial<Attempt> = {}): Attempt => ({
+  id: ATTEMPT,
+  kind: "exam",
+  title: "Giữa kỳ",
+  student: "Khôi",
+  parentId: uid(77),
+  status: "IN_PROGRESS",
+  startedAt: inHours(-0.1),
+  deadlineAt: inHours(0.5),
+  submittedAt: null,
+  serverNow: inHours(0),
+  savedAt: null,
+  questions: full.map(({ id, type, prompt, code, options, points }) => ({
+    id,
+    type,
+    prompt,
+    code,
+    options: options.map(({ id, text }) => ({ id, text })),
+    points,
+  })),
+  answers: {},
+  problems: [
+    { slug: "tong-hai-so", title: "Tổng hai số", points: 10, submissionCount: 0, earned: null },
+  ],
+  reveal: "submit",
+  result: null,
+  ...change,
+});
+const submitted = (change: Partial<Attempt> = {}) =>
+  attempt({ status: "SUBMITTED", submittedAt: inHours(0), ...change });
+const SAVE = `PUT /attempts/${ATTEMPT}/answers`;
+
+test("làm bài: tự lưu câu vừa sửa, nhắc câu trống trước khi nộp, nộp xong hiện lời giải", async () => {
+  await open(`/lam-bai/${ATTEMPT}`, {
+    "POST /auth/refresh": student,
+    [`GET /attempts/${ATTEMPT}`]: () => ok(attempt()),
+    [SAVE]: () => ok({ savedAt: "2026-12-23T02:41:07.000Z" }),
+    [`POST /attempts/${ATTEMPT}/submit`]: () =>
+      ok(
+        submitted({
+          answers: { [Q[0]]: ["b"] },
+          result: { score: 0, total: 15, judging: false, questions: full },
+        }),
+      ),
+  });
+  fireEvent.click(await screen.findByRole("radio", { name: "while" }));
+  expect(await screen.findByText("Đã lưu 09:41:07", {}, { timeout: 3000 })).toBeTruthy();
+  expect(sent(SAVE)).toEqual([{ answers: { [Q[0]]: ["b"] } }]);
+  expect(screen.getByRole("link", { name: "Câu 1, đã làm" })).toBeTruthy();
+
+  press("Nộp bài");
+  const dialog = await screen.findByRole("dialog", { hidden: true });
+  expect(dialog.textContent).toContain("Còn trống câu 2.");
+  expect(dialog.textContent).toContain("Chưa nộp code bài Tổng hai số.");
+  fireEvent.click(within(dialog).getByText("Nộp bài"));
+  expect(await screen.findByText("0 trên 15 điểm")).toBeTruthy();
+  expect(screen.getByText("Vì có biến đếm.")).toBeTruthy();
+  expect(screen.getByText("Em chọn")).toBeTruthy();
+  expect(screen.getByText("Đáp án đúng")).toBeTruthy();
+});
+
+test("dấu xem lại sau còn nguyên khi rời phòng thi rồi quay lại", async () => {
+  const handlers = {
+    "POST /auth/refresh": student,
+    [`GET /attempts/${ATTEMPT}`]: () => ok(attempt()),
+  };
+  await open(`/lam-bai/${ATTEMPT}`, handlers);
+  fireEvent.click((await screen.findAllByLabelText("Xem lại sau"))[1] as HTMLElement);
+  expect(screen.getByRole("link", { name: "Câu 2, chưa làm, đang đánh dấu" })).toBeTruthy();
+  cleanup();
+  await open(`/lam-bai/${ATTEMPT}`, handlers);
+  expect(await screen.findByRole("link", { name: "Câu 2, chưa làm, đang đánh dấu" })).toBeTruthy();
+});
+
+test("mất mạng lúc làm bài: báo rõ, giữ trên máy, tải lại trang thì gửi lại", async () => {
+  const handlers = {
+    "POST /auth/refresh": student,
+    [`GET /attempts/${ATTEMPT}`]: () => ok(attempt()),
+  };
+  await open(`/lam-bai/${ATTEMPT}`, {
+    ...handlers,
+    [SAVE]: () => {
+      throw new TypeError("Failed to fetch");
+    },
+  });
+  fireEvent.change(await screen.findByLabelText("Câu trả lời"), { target: { value: "5" } });
+  expect(
+    await screen.findByText("Mất mạng, bài đang giữ trên máy này", {}, { timeout: 3000 }),
+  ).toBeTruthy();
+  cleanup();
+
+  await open(`/lam-bai/${ATTEMPT}`, {
+    ...handlers,
+    [SAVE]: () => ok({ savedAt: inHours(0) }),
+  });
+  expect(await screen.findByLabelText("Câu trả lời")).toHaveProperty("value", "5");
+  await waitFor(() => expect(sent(SAVE)).toEqual([{ answers: { [Q[1]]: ["5"] } }]));
+  await waitFor(() => expect(localStorage.getItem(`bai-lam:${ATTEMPT}`)).toBeNull());
+});
+
+test("hết giờ thì tự nộp; đồng hồ theo giờ máy chủ chứ không theo giờ máy", async () => {
+  // Máy học sinh chạy chậm một giờ: theo giờ máy thì còn lâu, theo máy chủ thì vừa hết.
+  await open(`/lam-bai/${ATTEMPT}`, {
+    "POST /auth/refresh": student,
+    [`GET /attempts/${ATTEMPT}`]: () =>
+      ok(attempt({ serverNow: inHours(1), deadlineAt: inHours(1) })),
+    [`POST /attempts/${ATTEMPT}/submit`]: () => ok(submitted({ reveal: "closed" })),
+  });
+  expect(await screen.findByText(/Đã nhận bài lúc/, {}, { timeout: 3000 })).toBeTruthy();
+  expect(screen.getByText(/sau khi kỳ thi đóng/)).toBeTruthy();
+});
+
+test("bài đã bị chốt ở máy chủ thì chuyển sang bản đã nộp thay vì cho gõ tiếp", async () => {
+  let closed = false;
+  await open(`/lam-bai/${ATTEMPT}`, {
+    "POST /auth/refresh": student,
+    [`GET /attempts/${ATTEMPT}`]: () => ok(closed ? submitted({ reveal: "never" }) : attempt()),
+    [SAVE]: () => {
+      closed = true;
+      return fail(409, "TIME_UP");
+    },
+  });
+  fireEvent.click(await screen.findByRole("radio", { name: "for" }));
+  expect(await screen.findByText(/Thầy cô sẽ báo riêng/, {}, { timeout: 3000 })).toBeTruthy();
+});
+
+test("trang vào thi: chưa tới giờ thì chưa có nút, đang mở thì vào được", async () => {
+  const lobby = {
+    id: uid(77),
+    title: "Giữa kỳ",
+    startsAt: inHours(1),
+    endsAt: inHours(2),
+    durationMinutes: 45,
+    attempt: null,
+    classroom,
+    instructions: "",
+    questionCount: 2,
+    problemCount: 1,
+    points: 15,
+    reveal: "closed",
+    serverNow: inHours(0),
+  };
+  await open(`/thi/${uid(77)}`, {
+    "POST /auth/refresh": student,
+    [`GET /exams/${uid(77)}`]: () => ok(lobby),
+  });
+  expect(await screen.findByText(/nút vào thi hiện ở đây/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Vào thi/ })).toBeNull();
+  cleanup();
+
+  const router = await open(`/thi/${uid(77)}`, {
+    "POST /auth/refresh": student,
+    [`GET /exams/${uid(77)}`]: () => ok({ ...lobby, startsAt: inHours(-1) }),
+    [`POST /exams/${uid(77)}/attempts`]: () => ok({ id: ATTEMPT }),
+    [`GET /attempts/${ATTEMPT}`]: () => ok(attempt()),
+  });
+  fireEvent.click(await screen.findByRole("button", { name: /Vào thi/ }));
+  await waitFor(() => expect(router.state.location.pathname).toBe(`/lam-bai/${ATTEMPT}`));
+});
+
+test("thông báo: số chưa đọc trên đầu trang, đánh dấu đọc hết", async () => {
+  const notice = {
+    id: uid(78),
+    title: "Bài mới: Tuần 1",
+    body: "Lớp Tin 8A.",
+    link: `/bai-giao/${uid(72)}`,
+    read: false,
+    createdAt: inHours(0),
+  };
+  await open("/thong-bao", {
+    "POST /auth/refresh": student,
+    "GET /me/notifications": () => ok([notice], { meta: { unread: 1 } }),
+    "POST /me/notifications/read": () => ok([{ ...notice, read: true }], { meta: { unread: 0 } }),
+  });
+  expect(await screen.findByRole("link", { name: "Thông báo (1)" })).toBeTruthy();
+  press("Đánh dấu đã đọc hết");
+  expect(await screen.findByRole("link", { name: "Thông báo" })).toBeTruthy();
+  expect(screen.getByText("Đã đọc")).toBeTruthy();
+});
+
+// ---- Giáo viên ----
+
+const members = [
+  { id: uid(41), displayName: "Khôi" },
+  { id: uid(42), displayName: "Lan" },
+];
+const teacherItem = {
+  id: uid(22),
+  type: "text",
+  refId: null,
+  title: "Vòng lặp là gì?",
+  prompt: "Vòng lặp là gì?",
+  points: 5,
+  used: true,
+} as const;
+const given: TeacherAssignment = {
+  id: uid(72),
+  title: "Tuần 1",
+  status: "published",
+  opensAt: null,
+  dueAt: inHours(-1),
+  itemCount: 1,
+  points: 5,
+  classroom,
+  instructions: "",
+  latePolicy: "accept",
+  maxAttempts: null,
+  scoringPolicy: "best",
+  items: [teacherItem],
+  members,
+  cells: [
+    { itemId: uid(22), userId: uid(41), state: "waiting", score: null, late: true, attempts: 1 },
+    { itemId: uid(22), userId: uid(42), ...work },
+  ],
+};
+
+test("lớp của giáo viên: phần cần chú ý nêu bài chờ chấm và em chưa nộp", async () => {
+  await open(`/soan/lop/${uid(71)}`, {
+    "POST /auth/refresh": teacher,
+    [`GET /teacher/classrooms/${uid(71)}`]: () =>
+      ok({
+        ...classroom,
+        description: "",
+        teacher: "Cô An",
+        status: "active",
+        memberCount: 2,
+        joinCode: "AB23CD45",
+        members,
+        schedules: [],
+        assignments: [given],
+        exams: [],
+        cells: [
+          { assignmentId: uid(72), userId: uid(41), done: 1, waiting: 1, score: null, late: true },
+          { assignmentId: uid(72), userId: uid(42), done: 0, waiting: 0, score: null, late: false },
+        ],
+      }),
+  });
+  expect(await screen.findByText("1 bài chờ chấm. Quá hạn mà chưa nộp đủ: Lan.")).toBeTruthy();
+  expect(within(screen.getByRole("table")).getByText("Chưa nộp")).toBeTruthy();
+});
+
+test("chấm tay: mở ô của em, điểm quá mức bị chặn, lưu xong bảng cập nhật", async () => {
+  const detail = {
+    itemId: uid(22),
+    type: "text",
+    title: "Vòng lặp là gì?",
+    prompt: "Vòng lặp là gì?",
+    points: 5,
+    student: members[0],
+    work: { state: "waiting", score: null, late: true, attempts: 1 },
+    manualScore: null,
+    feedback: "",
+    entries: [
+      {
+        id: uid(75),
+        submittedAt: inHours(0),
+        late: true,
+        score: null,
+        total: 5,
+        verdict: null,
+        languageCode: null,
+        content: "Là làm đi làm lại",
+      },
+    ],
+  };
+  let done = false;
+  const graded = { state: "done", score: 4.5, late: true, attempts: 1 } as const;
+  const path = `/teacher/assignment-items/${uid(22)}`;
+  await open(`/soan/bai-giao/${uid(72)}`, {
+    "POST /auth/refresh": teacher,
+    [`GET /teacher/assignments/${uid(72)}`]: () =>
+      ok(done ? { ...given, cells: [{ ...given.cells[0], ...graded }, given.cells[1]] } : given),
+    [`GET ${path}/work/${uid(41)}`]: () => ok(detail),
+    [`PUT ${path}/grades/${uid(41)}`]: () => {
+      done = true;
+      return ok({ ...detail, work: graded, manualScore: 4.5, feedback: "Rõ ràng." });
+    },
+  });
+  press((await screen.findByRole("button", { name: /^Khôi/ })).getAttribute("aria-label") ?? "");
+  expect(await screen.findByText("Là làm đi làm lại")).toBeTruthy();
+  type("Điểm (trên 5)", "6");
+  press("Lưu điểm");
+  expect(screen.getByText("Từ 0 tới 5 điểm")).toBeTruthy();
+  type("Điểm (trên 5)", "4,5");
+  type("Lời phê", "Rõ ràng.");
+  press("Lưu điểm");
+  expect(await screen.findByText("Đã lưu")).toBeTruthy();
+  expect(sent(`PUT ${path}/grades/${uid(41)}`)).toEqual([{ score: 4.5, feedback: "Rõ ràng." }]);
+  expect(await screen.findByText("4,5/5, trễ")).toBeTruthy();
+});
+
+test("soạn bài giao: thêm mục từ kho và mục viết, lưu đúng dữ liệu", async () => {
+  const draft = { ...given, status: "draft", dueAt: null, items: [], itemCount: 0, cells: [] };
+  const path = `/teacher/assignments/${uid(72)}`;
+  await open(`/soan/bai-giao/${uid(72)}`, {
+    "POST /auth/refresh": teacher,
+    [`GET ${path}`]: () => ok(draft),
+    "GET /teacher/library?type=problem&q=": () => ok([{ id: uid(79), title: "Tổng hai số" }]),
+    [`PUT ${path}`]: () => ok({ ...draft, items: [teacherItem], itemCount: 1 }),
+  });
+  await screen.findByRole("heading", { name: "Tuần 1" });
+  expect(screen.getByRole("button", { name: "Giao cho lớp" })).toHaveProperty("disabled", true);
+  press("Bài code");
+  fireEvent.click(await screen.findByRole("button", { name: "Thêm Tổng hai số" }));
+  press("Viết câu trả lời");
+  // 23:59 giờ Việt Nam, dù máy chạy test ở múi giờ nào.
+  type("Hạn nộp", "2027-01-05T23:59");
+  press("Lưu bài");
+  expect(screen.getByText("Ghi việc học sinh cần làm")).toBeTruthy();
+  type("Học sinh cần làm gì", "Vòng lặp là gì?");
+  press("Lưu bài");
+  await screen.findByText("Đã lưu");
+  expect(sent(`PUT ${path}`)).toEqual([
+    expect.objectContaining({
+      dueAt: "2027-01-05T16:59:00.000Z",
+      items: [
+        { type: "problem", refId: uid(79), prompt: "", points: 10 },
+        { type: "text", refId: null, prompt: "Vòng lặp là gì?", points: 10 },
+      ],
+    }),
+  ]);
+});
+
+test("soạn trắc nghiệm: câu thiếu đáp án tự mở ra với lỗi; đổi sang trả lời ngắn vẫn giữ đáp án", async () => {
+  const quiz = {
+    id: uid(79),
+    title: "Vòng lặp",
+    durationMinutes: null,
+    reveal: "submit",
+    usedCount: 0,
+    questions: [],
+  };
+  const path = `/teacher/quizzes/${uid(79)}`;
+  await open(`/soan/trac-nghiem/${uid(79)}`, {
+    "POST /auth/refresh": teacher,
+    [`GET ${path}`]: () => ok(quiz),
+    [`PUT ${path}`]: () => ok({ ...quiz, questions: full }),
+  });
+  press(((await screen.findByRole("button", { name: "Thêm câu hỏi" })).textContent ?? "").trim());
+  type("Câu hỏi", "Vòng lặp nào có đếm?");
+  type("Đáp án 1", "for");
+  press("Lưu bài");
+  expect(screen.getByText("Nhập đáp án")).toBeTruthy();
+  type("Kiểu câu", "short");
+  expect(screen.getByLabelText("Các cách viết được tính là đúng")).toHaveProperty("value", "for");
+  press("Lưu bài");
+  await screen.findByText("Đã lưu");
+  expect(sent(`PUT ${path}`)).toEqual([
+    expect.objectContaining({
+      questions: [expect.objectContaining({ type: "short", accepted: ["for"], options: [] })],
+    }),
+  ]);
+});

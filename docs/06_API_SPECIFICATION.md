@@ -109,7 +109,9 @@ POST submission body:
 }
 ```
 
-Bài giao và kỳ thi chưa làm. Khi có: nộp cho bài được giao thì gửi thêm `assignmentItemId`. nộp trong kỳ thi thì gửi thêm `examAttemptId` và `examItemId`, và server kiểm tra quyền sở hữu, thời hạn và `problemId` có khớp ngữ cảnh. Gửi lại cùng `clientRequestId` trả về submission đã có.
+Nộp cho bài giao thì gửi thêm `assignmentItemId`; nộp trong kỳ thi thì gửi thêm `examAttemptId`. Server kiểm tra lượt làm có phải của người gửi, còn hạn, và bài có thuộc ngữ cảnh đó không. Gửi lại cùng `clientRequestId` trả về submission đã có.
+
+Bài nộp trong kỳ thi có `hidden: true` cho tới lúc công bố: không trả verdict, điểm hay nhóm test, và không nằm trong `/me/submissions`. Đang thi mà nộp tự do một bài có trong đề thì nhận 409 `IN_EXAM`, để không dò được kết quả qua trang luyện tập.
 
 Trả `202 Accepted` với bài nộp, cùng khuôn với `GET /submissions/:submissionId`:
 
@@ -144,7 +146,7 @@ Không nhận `judge0LanguageId`, test input ẩn, expected output hoặc điể
 
 ### Chạy thử
 
-`POST /problems/:problemId/runs` (thêm `examAttemptId` và `examItemId` khi đang thi):
+`POST /problems/:problemId/runs`, dùng được cả khi đang thi vì không cho biết đúng sai:
 
 ```json
 {
@@ -191,7 +193,7 @@ Trả `202 Accepted`:
 - `status`: QUEUED, RUNNING, FINAL. `result` là null cho tới khi FINAL; các giá trị của `outcome` nằm ở tài liệu 05 mục 4.1.
 - Client polling: bắt đầu 500ms, giãn dần tới 2 giây, sau một phút thì 10 giây. Event `run.status_changed` làm khi có WebSocket.
 - Gửi lại cùng `clientRequestId` khi lượt chạy còn hạn trả về lượt cũ.
-- Lỗi: `403 RUN_NOT_ALLOWED` (bài hoặc kỳ thi không cho chạy thử), `422 VALIDATION_ERROR` (code hoặc input quá 64 KB, sai ngôn ngữ), `409 RUN_IN_PROGRESS` (lượt trước chưa xong), `503 JUDGE_OFFLINE` (máy chấm đang nghỉ), `429 RATE_LIMITED` (kèm `Retry-After`), `404 RUN_NOT_FOUND` (hết hạn hoặc không phải của mình).
+- Lỗi: `403 RUN_NOT_ALLOWED` (bài không cho chạy thử), `422 VALIDATION_ERROR` (code hoặc input quá 64 KB, sai ngôn ngữ), `409 RUN_IN_PROGRESS` (lượt trước chưa xong), `503 JUDGE_OFFLINE` (máy chấm đang nghỉ), `429 RATE_LIMITED` (kèm `Retry-After`), `404 RUN_NOT_FOUND` (hết hạn hoặc không phải của mình).
 
 ## 6. Scratch
 
@@ -206,44 +208,77 @@ Hai endpoint đọc bài không cần đăng nhập. Bài nháp hoặc đã cấ
 
 `projectUrl` phải là `scratch.mit.edu/projects/<số>`, có thể kèm phần đuôi như `/editor`; server lưu về một dạng. Đang chờ chấm mà nộp lại thì thay bản cũ và giữ nguyên `id`. Giới hạn 6 lần nộp mỗi phút mỗi user.
 
-## 7. Quiz and exams
+Nộp cho bài giao thì gửi thêm `assignmentItemId`.
+
+## 7. Quiz, exams and assignments
+
+Trắc nghiệm được giao và kỳ thi dùng chung một loại lượt làm (`attempt`).
+
+### Lượt làm bài
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/quizzes/:id` | Xem quiz |
-| POST | `/quizzes/:id/attempts` | Bắt đầu |
-| PUT | `/quiz-attempts/:id/answers` | Lưu đáp án |
-| POST | `/quiz-attempts/:id/submit` | Nộp |
-| GET | `/exams` | Kỳ thi khả dụng |
-| POST | `/exams/:id/attempts` | Tham gia |
-| PUT | `/exam-attempts/:id/answers` | Autosave |
-| POST | `/exam-attempts/:id/submit` | Nộp bài |
-| GET | `/exam-attempts/:id/result` | Kết quả theo quyền |
+| POST | `/assignment-items/:id/attempts` | Bắt đầu, hoặc quay lại lượt trắc nghiệm đang mở |
+| GET | `/exams/:id` | Thông tin trước khi vào thi: giờ, số câu, tổng điểm; không có câu hỏi |
+| POST | `/exams/:id/attempts` | Vào thi, bắt đầu tính giờ; gọi lại trả về lượt cũ |
+| GET | `/attempts/:id` | Đề, câu trả lời đã lưu, `deadlineAt`, `serverNow`; có `result` khi đã công bố |
+| PUT | `/attempts/:id/answers` | Tự lưu: `answers` theo mã câu hỏi, chỉ cần gửi câu vừa đổi |
+| POST | `/attempts/:id/submit` | Nộp, kèm các câu chưa kịp lưu; gọi lặp vẫn trả thành công |
 
-Bài code trong kỳ thi nộp qua `POST /problems/:problemId/submissions` kèm ngữ cảnh kỳ thi.
+- Giờ do server quyết định. Bài gửi tới trong 15 giây sau khi hết giờ vẫn được nhận, để bù cho mạng chậm. Sau đó trả 409 `TIME_UP`, và phần đã lưu trước đó được tính.
+- Đáp án đúng và lời giải chỉ có trong `result`. `result` là null khi đang làm hoặc chưa tới lúc công bố.
+- Câu nhiều đáp án phải chọn đúng hết mới có điểm. Câu trả lời ngắn không phân biệt hoa thường và khoảng trắng thừa.
+- Tối đa 120 lần lưu mỗi phút mỗi user.
 
-### Assignments
+### Bài giao
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/me/assignments` | Bài được giao, lọc theo trạng thái/hạn |
-| GET | `/assignments/:id` | Chi tiết và các mục cần làm |
-| POST | `/assignment-items/:id/submissions` | Nộp file, URL hoặc câu trả lời |
-| POST | `/teacher/assignments` | Tạo và giao bài |
-| PATCH | `/teacher/assignments/:id` | Sửa bài giao |
-| GET | `/teacher/assignments/:id/submissions` | Bài nộp của lớp |
-| PUT | `/teacher/assignment-items/:itemId/grades/:userId` | Chấm và nhận xét |
+| GET | `/me/assignments` | Bài được giao ở mọi lớp |
+| GET | `/assignments/:id` | Chi tiết, các mục, điểm và lời phê của mình |
+| POST | `/assignment-items/:id/submissions` | Nộp câu trả lời hoặc link: `content` |
+
+Bài code và Scratch nộp qua endpoint của chúng kèm `assignmentItemId`. Bài đã giao mà chưa tới giờ mở thì học sinh thấy tên và giờ mở, còn `items` rỗng và nộp trả 404. Bài nháp trả 404.
+
+### Phần của giáo viên
+
+Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được trên mọi lớp. `content_editor` không xem được lớp học. Của người khác thì trả 404.
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/teacher/library` | Tìm bài để giao: `type` (problem, scratch, quiz), `q` |
+| POST | `/teacher/classrooms/:id/assignments` | Tạo bài giao nháp: `title` |
+| GET, PUT | `/teacher/assignments/:id` | Xem kèm bảng theo dõi, lưu cả bài |
+| POST | `/teacher/assignments/:id/transition` | `action`: publish, archive |
+| GET | `/teacher/assignment-items/:itemId/work/:userId` | Mọi lần nộp của một em cho một mục |
+| PUT | `/teacher/assignment-items/:itemId/grades/:userId` | Chấm: `score` (null là dùng điểm tự chấm), `feedback` |
+| GET, POST | `/teacher/quizzes` | Bộ trắc nghiệm của mình, tạo mới |
+| GET, PUT, DELETE | `/teacher/quizzes/:id` | Xem, lưu, xoá bộ chưa giao |
+| POST | `/teacher/classrooms/:id/exams` | Tạo kỳ thi nháp: `title` |
+| GET, PUT | `/teacher/exams/:id` | Xem kèm tình hình từng em, lưu đề |
+| POST | `/teacher/exams/:id/transition` | `action`: publish, withdraw |
+| GET | `/teacher/attempts/:id` | Bài làm của một em kèm đáp án và code đã nộp |
+
+Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_OPEN`, `EXAM_CLOSED`, `ASSIGNMENT_CLOSED`, `NO_ATTEMPTS_LEFT`, `QUIZ_EMPTY`, `NOT_READY`, `ASSIGNMENT_LOCKED`, `EXAM_LOCKED`, `ITEM_IN_USE`, `QUIZ_IN_USE`, `EXAM_IN_USE`, `CLASS_ARCHIVED`.
 
 ## 8. Classroom
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/teacher/classrooms` | Lớp của giáo viên |
-| POST | `/teacher/classrooms` | Tạo lớp |
-| POST | `/classrooms/join` | Tham gia bằng mã; body `{ "joinCode": "..." }`, có rate limit |
-| GET | `/classrooms/:id/members` | Danh sách thành viên |
-| POST | `/classrooms/:id/schedules` | Tạo lịch |
-| GET | `/classrooms/:id/schedules` | Lịch lớp |
+| GET | `/me/classrooms` | Lớp đang học kèm buổi gần nhất |
+| POST | `/classrooms/join` | Vào lớp bằng mã: `joinCode`; 10 lần mỗi 10 phút |
+| GET | `/classrooms/:id` | Lịch học kèm link họp, bài giao, kỳ thi. Chỉ thành viên |
+| GET, POST | `/teacher/classrooms` | Lớp mình dạy, tạo lớp |
+| GET, PATCH | `/teacher/classrooms/:id` | Lớp kèm thành viên và bảng tiến độ; sửa tên, mô tả, `status` |
+| POST | `/teacher/classrooms/:id/join-code` | Đổi mã, mã cũ hết dùng được |
+| POST | `/teacher/classrooms/:id/members` | Thêm học sinh đã có tài khoản: `email` |
+| DELETE | `/teacher/classrooms/:id/members/:userId` | Đưa học sinh ra khỏi lớp |
+| POST | `/teacher/classrooms/:id/schedules` | Thêm buổi học: `title`, `startsAt`, `endsAt`, `meetingUrl` (https) |
+| PUT, DELETE | `/teacher/schedules/:id` | Sửa, huỷ buổi học |
+
+Người ngoài lớp nhận 404. `joinCode` và danh sách thành viên chỉ trả cho giáo viên; danh sách có tên, không có email.
+
+Lỗi riêng: `CODE_NOT_FOUND` (404), `OWN_CLASS`, `REMOVED_FROM_CLASS`, `CLASS_FULL`, `SCHEDULE_CANCELLED` (409).
 
 ## 9. Gamification
 
@@ -262,19 +297,17 @@ Không có endpoint cho client tự cộng XP.
 |---|---|---|
 | POST | `/uploads` | Tải file lên theo mục đích (`purpose`), trả `assetId` sau khi kiểm tra |
 | GET | `/assets/:id/download-url` | Lấy signed URL theo quyền |
-| GET | `/me/notifications` | Danh sách thông báo |
+| GET | `/me/notifications` | 50 thông báo mới nhất, `meta.unread` là số chưa đọc |
+| POST | `/me/notifications/read` | Đánh dấu đã đọc hết |
 | POST | `/me/notifications/:id/read` | Đánh dấu đã đọc |
 
 ## 10. Teacher and admin
 
 Các nhóm endpoint:
-- `/teacher/assignments`
-- `/teacher/classrooms`
-- `/teacher/submissions`
+- `/teacher/*` cho lớp, bài giao, trắc nghiệm và kỳ thi: xem mục 7 và 8
 - `/admin/users`
 - `/admin/roles`
 - `/admin/curricula`
-- `/admin/exams`
 - `/admin/integrations`
 - `/admin/audit-logs`
 

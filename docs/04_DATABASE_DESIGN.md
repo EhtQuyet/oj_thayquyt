@@ -131,7 +131,7 @@ Checker riêng (nhiều đáp án đúng, sai số thực) chưa có. Cách so h
 - `queued_at` là lần vào hàng chờ gần nhất, khác `submitted_at` khi quản trị viên cho chấm lại. Thời gian chờ ở trang theo dõi tính từ cột này.
 - `updated_at` dùng để worker tìm bài đứng yên quá lâu và xếp hàng lại.
 - Index `(user_id, submitted_at DESC)`, `(problem_id, verdict)`, và index riêng cho các bài chưa FINAL.
-- Hiện chỉ có luyện tập tự do. Khi làm bài giao và kỳ thi sẽ thêm `assignment_item_id`, `exam_attempt_id`, `exam_item_id` nullable. CHECK khi đó: chỉ một ngữ cảnh, và cặp kỳ thi phải cùng có hoặc cùng null.
+- Ngữ cảnh: `assignment_item_id` (bài giao) hoặc `exam_attempt_id` (kỳ thi), không có cả hai (CHECK). Cả hai trống là luyện tập tự do.
 
 Cân nhắc lưu source code sang object storage khi quy mô lớn.
 
@@ -159,84 +159,74 @@ Unique `(activity_id, version)`. Bản chụp bất biến, tạo mỗi lần xu
 `id, activity_id, activity_version_id, user_id, project_url, note, status, submitted_at, points nullable, score nullable, feedback nullable, reviewer_id nullable, reviewed_at nullable`
 - `status`: SUBMITTED, REVIEWED. Năm cột kết quả chỉ có khi REVIEWED và phải có đủ (CHECK).
 - `points` là điểm từng tiêu chí, theo thứ tự trong phiên bản bài mà dự án trỏ tới.
-- Mỗi học sinh có tối đa một dự án đang chờ cho mỗi bài (unique một phần trên `(activity_id, user_id)`). Nộp lại thì thay link của dòng đó; sau khi chấm thì tạo dòng mới.
+- Mỗi học sinh có tối đa một dự án đang chờ cho mỗi bài khi luyện tập tự do, và một cho mỗi mục của bài giao (hai unique một phần). Nộp lại thì thay link của dòng đó; sau khi chấm thì tạo dòng mới.
 - `project_url` luôn lưu dạng `https://scratch.mit.edu/projects/<số>`.
-- Hiện chỉ có luyện tập tự do. `assignment_item_id` thêm khi làm bài giao, `asset_id` thêm khi nhận tệp `.sb3`.
+- `assignment_item_id` có khi nộp cho bài giao. `asset_id` thêm khi nhận tệp `.sb3`.
 
 ## 7. Assessment and exams
 
-### question_bank_items
-`id, question_type, prompt_json, explanation, difficulty, status, created_by`
+Câu hỏi nằm trong JSON của bộ trắc nghiệm hoặc kỳ thi, chưa có ngân hàng câu hỏi dùng chung. Lý do: mỗi lượt làm phải giữ nguyên đề như lúc bắt đầu, kể cả khi giáo viên sửa sau đó, nên đằng nào cũng cần bản chụp; tách bảng câu hỏi lúc này chỉ thêm bước ghép. Khi cần chọn lại câu cũ, trộn đề hay thống kê theo câu thì thêm bảng ngân hàng.
 
-### question_options
-`id, question_id, content_json, is_correct, sort_order`
-Không trả `is_correct` trước khi attempt được chấm/công bố.
+Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation`. `type`: single, multiple, true_false, short. API bỏ `correct`, `accepted` và `explanation` khi trả đề cho người đang làm.
 
 ### quizzes
-`id, title, settings_json, status`
-
-### quiz_questions
-`quiz_id, question_id, points, sort_order`
-
-### quiz_attempts
-`id, quiz_id, user_id, assignment_item_id nullable, started_at, submitted_at, score, status`
-
-### quiz_answers
-`id, attempt_id, question_id, answer_json, awarded_points nullable, saved_at`
-Unique `(attempt_id, question_id)`.
+`id, title, questions_json, duration_minutes nullable, reveal, created_by, created_at, updated_at`
+Chỉ người tạo thấy (admin thấy hết). `reveal` là lúc học sinh xem được điểm và đáp án: submit (nộp xong), closed (sau hạn), never.
 
 ### exams
-`id, title, description, starts_at, ends_at, duration_minutes, settings_json, status, created_by`
+`id, classroom_id, title, instructions, starts_at, ends_at, duration_minutes, questions_json, reveal, status, created_by, created_at, updated_at`
+- Mỗi kỳ thi thuộc một lớp, thành viên lớp là người được thi, nên không có bảng `exam_participants`. Thi nhiều lớp hoặc phải đăng ký trước: TBD.
+- `status`: draft, published. Đã mở thì không sửa được đề; rút về nháp được khi chưa em nào vào thi.
 
-### exam_items
-`id, exam_id, item_type, question_id nullable, problem_id nullable, points, sort_order`
-`item_type`: question hoặc problem. CHECK: có đúng một trong `question_id`, `problem_id`, khớp với `item_type`.
+### exam_problems
+`exam_id, problem_id, points, sort_order`
+PK `(exam_id, problem_id)`. Chỉ nhận bài đang xuất bản.
 
-### exam_participants
-`exam_id, user_id, status, registered_at`
-PK `(exam_id, user_id)`. Dùng khi kỳ thi giới hạn đối tượng hoặc cần đăng ký trước.
-
-### exam_attempts
-`id, exam_id, user_id, started_at, submitted_at, score, status, last_saved_at`
-
-### exam_answers
-`id, attempt_id, exam_item_id, answer_json nullable, awarded_points nullable, feedback nullable, saved_at`
-Unique `(attempt_id, exam_item_id)`. Với bài code, mã nguồn nằm ở `submissions`; dòng này chỉ giữ điểm được tính.
+### attempts
+`id, user_id, assignment_item_id nullable, exam_id nullable, questions_json, answers_json, status, started_at, deadline_at nullable, saved_at, submitted_at, question_score`
+- Dùng chung cho trắc nghiệm được giao và kỳ thi, vì cách tính giờ, tự lưu, nộp và công bố giống hệt nhau. CHECK: đúng một trong `assignment_item_id`, `exam_id`.
+- `questions_json` là bản chụp đề lúc bắt đầu. `answers_json` là câu trả lời theo mã câu hỏi.
+- `status`: IN_PROGRESS, SUBMITTED. `submitted_at` và `question_score` có đủ khi và chỉ khi SUBMITTED (CHECK).
+- Unique `(exam_id, user_id)`: mỗi em thi một lượt. Trắc nghiệm chỉ có một lượt đang mở cho mỗi mục.
+- `deadline_at` chốt lúc bắt đầu: giờ bắt đầu cộng thời gian làm, không quá giờ đóng.
+- Quá giờ mà chưa nộp thì lượt làm được chốt bằng phần đã lưu ở lần đọc kế tiếp, không cần tác vụ nền.
+- `question_score` chỉ là điểm phần câu hỏi. Điểm bài code tính từ `submissions.exam_attempt_id`, lấy lần cao nhất.
 
 ### assignments
-`id, classroom_id nullable, course_id nullable, title, instructions_md, opens_at, due_at, late_policy, max_attempts nullable, scoring_policy, status, created_by`
-CHECK: có ít nhất một trong `classroom_id`, `course_id`. `scoring_policy`: best hoặc last.
+`id, classroom_id, title, instructions, opens_at nullable, due_at nullable, late_policy, max_attempts nullable, scoring_policy, status, published_at, created_by, created_at, updated_at`
+- `late_policy`: block, accept. `scoring_policy`: best, last. `status`: draft, published, archived.
+- Mới giao cho lớp. Giao theo khoá học (`course_id`) làm sau: lớp cho biết ai phải làm và ai được chấm, còn khoá học công khai thì chưa có người chấm rõ ràng.
 
 ### assignment_items
-`id, assignment_id, item_type, problem_id nullable, quiz_id nullable, scratch_activity_id nullable, prompt_md nullable, points, sort_order`
-`item_type`: problem, quiz, scratch, file, url, text. CHECK: đúng khoá ngoại tương ứng với loại.
+`id, assignment_id, item_type, problem_id nullable, activity_id nullable, quiz_id nullable, prompt, points, sort_order`
+`item_type`: problem, scratch, quiz, text, url. CHECK: đúng khoá ngoại tương ứng với loại. Loại file chờ object storage.
 
-### assignment_submissions
-`id, assignment_item_id, user_id, attempt_no, answer_text nullable, url nullable, asset_id nullable, submitted_at`
-Chỉ dùng cho file, url, text. Bài code, quiz, Scratch nằm ở bảng riêng và trỏ về `assignment_item_id`. Unique `(assignment_item_id, user_id, attempt_no)`.
+### assignment_answers
+`id, assignment_item_id, user_id, content, submitted_at`
+Chỉ dùng cho text và url, mỗi lần nộp một dòng. Bài code, trắc nghiệm, Scratch nằm ở bảng riêng và trỏ về `assignment_item_id`.
 
 ### assignment_grades
-`assignment_item_id, user_id, auto_score nullable, manual_score nullable, final_score nullable, feedback nullable, status, graded_by nullable, graded_at nullable`
-PK `(assignment_item_id, user_id)`. Điểm giáo viên sửa phải ghi audit.
+`assignment_item_id, user_id, score nullable, feedback, graded_by, graded_at`
+PK `(assignment_item_id, user_id)`. Chỉ giữ phần giáo viên thêm: điểm sửa tay và lời phê. `score` null nghĩa là dùng điểm tự chấm. Điểm tự chấm luôn tính từ bài nộp, không chép ra bảng này, nên chấm lại bài code không để lại điểm cũ. Mỗi lần chấm ghi audit.
 
 ### Quyền xem bài nộp của giáo viên
-Từ bài nộp lấy `assignment_item_id`, tới `assignments`, rồi tới lớp hoặc khoá học mà giáo viên phụ trách. Bài luyện tập tự do không có ngữ cảnh nên giáo viên không xem được. Bài thi chỉ người phụ trách kỳ thi xem được.
+Từ bài nộp lấy `assignment_item_id` hoặc `exam_attempt_id`, tới bài giao hoặc kỳ thi, rồi tới lớp mà giáo viên phụ trách. Bài luyện tập tự do không có ngữ cảnh nên giáo viên không xem được. Dự án Scratch nộp cho bài giao do giáo viên của lớp chấm, không vào hàng chờ của người ra đề.
 
 Bảng cho contest (đăng ký, scoreboard) sẽ thiết kế khi bắt đầu hạng mục P1.
 
 ## 8. Classroom
 
 ### classrooms
-`id, name, description, teacher_id, join_code, status`
+`id, name, description, teacher_id, join_code UNIQUE, status, created_at, updated_at`
+`join_code` có 8 ký tự, bỏ các chữ dễ đọc nhầm (0, O, 1, I, L); giáo viên đổi được. `status`: active, archived. Một giáo viên mỗi lớp; nhiều giáo viên chung lớp: TBD.
 
 ### classroom_members
-`classroom_id, user_id, member_role, joined_at, status`
+`classroom_id, user_id, status, joined_at`
+PK `(classroom_id, user_id)`. Chỉ có học sinh, vì giáo viên nằm ở `classrooms.teacher_id`. `status`: active, removed. Ra khỏi lớp thì giữ dòng để bài đã nộp không mất chủ, và không tự vào lại bằng mã được. Tối đa 200 em mỗi lớp.
 
 ### classroom_schedules
-`id, classroom_id, title, starts_at, ends_at, timezone, meeting_provider, meeting_url, status`
-
-### attendance
-`id, schedule_id, user_id, attendance_status, checked_in_at, note`
+`id, classroom_id, title, starts_at, ends_at, timezone, meeting_provider nullable, meeting_url nullable, status, created_at, updated_at`
+`meeting_provider` (meet, zoom, other) suy ra từ tên miền của link. `status`: scheduled, cancelled. Lịch lặp hằng tuần và điểm danh (`attendance`) chưa làm.
 
 ## 9. Gamification
 
@@ -259,7 +249,8 @@ XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa
 ## 10. Notification and audit
 
 ### notifications
-`id, user_id, type, title, body, data_json, read_at, created_at`
+`id, user_id, type, title, body, link, read_at, created_at`
+`type`: classroom, schedule, assignment, exam, grade. `link` là đường dẫn trong trang web. Ghi cùng transaction với việc được báo.
 
 ### audit_logs
 `id, actor_user_id, action, resource_type, resource_id, before_json, after_json, ip_hash, created_at`

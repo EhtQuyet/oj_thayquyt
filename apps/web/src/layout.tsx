@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Link, Outlet, ScrollRestoration, useNavigate } from "react-router";
 import { logout, useSession } from "./lib/session.ts";
+import { isTeacher } from "./lib/classes.ts";
 import { isAuthor } from "./lib/teaching.ts";
+import { useUnread } from "./lib/unread.ts";
 
 export function PublicLayout() {
   return (
@@ -69,6 +71,11 @@ function MainLinks() {
           Đang học
         </Link>
       )}
+      {session.status === "user" && (
+        <Link to={isTeacher(session.user.roles) ? "/soan/lop" : "/lop"} className={LINK}>
+          Lớp
+        </Link>
+      )}
       {session.status === "user" && isAuthor(session.user.roles) && (
         <Link to="/soan" className={LINK}>
           Soạn bài
@@ -82,6 +89,7 @@ function AccountLinks() {
   const session = useSession();
   const navigate = useNavigate();
   const [failed, setFailed] = useState(false);
+  const unread = useUnread(session.status === "user" ? session.user.id : null);
 
   async function leave() {
     setFailed(false);
@@ -98,8 +106,19 @@ function AccountLinks() {
     <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 sm:gap-x-5">
       {session.status === "user" ? (
         <>
-          <Link to="/ho-so" className={`${LINK} max-w-40 min-w-0`}>
-            <span className="truncate">{session.user.displayName}</span>
+          <Link to="/thong-bao" className={LINK}>
+            Thông báo{unread > 0 && ` (${unread})`}
+          </Link>
+          <Link
+            to="/ho-so"
+            aria-label={session.user.displayName}
+            className={`${LINK} max-w-20 min-w-0 sm:max-w-40`}
+          >
+            {/* Màn hẹp chỉ đủ chỗ cho tên gọi. */}
+            <span className="truncate sm:hidden">
+              {session.user.displayName.trim().split(/\s+/).at(-1)}
+            </span>
+            <span className="truncate max-sm:hidden">{session.user.displayName}</span>
           </Link>
           <button
             type="button"

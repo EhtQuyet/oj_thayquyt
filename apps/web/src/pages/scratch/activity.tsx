@@ -7,11 +7,13 @@ import { Button, TextAreaField, TextField } from "@thayquyt/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { Band } from "../../band.tsx";
+import { type Origin, originBody, originUrl, useOrigin } from "../../lib/origin.ts";
 import { scratch } from "../../lib/scratch.ts";
 import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
 import { LoadView } from "../../load-view.tsx";
+import { OriginNote } from "../../origin-note.tsx";
 import { PrimaryLink } from "../../primary-link.tsx";
 import { FormFailure } from "../account/parts.tsx";
 import { DifficultyMark } from "../practice/difficulty.tsx";
@@ -46,6 +48,14 @@ function Missing() {
 function View({ activity }: { activity: ActivityDetail }) {
   const { id, slug, title, goal, difficulty, steps, criteria } = activity;
   const [params] = useSearchParams();
+  const origin = useOrigin();
+  const itemId = origin?.kind === "assignment" ? origin.itemId : null;
+  /** Đường tới một bước, giữ nguyên phần bài giao trên URL. */
+  const stepUrl = (step: number | typeof HAND_IN) => {
+    const next = new URLSearchParams(params);
+    next.set("buoc", String(step));
+    return `?${next}`;
+  };
   const wanted = params.get("buoc");
   // Đang ở bước nào thì nằm trên URL, để tải lại trang hay quay lại vẫn đúng chỗ.
   const at =
@@ -60,7 +70,8 @@ function View({ activity }: { activity: ActivityDetail }) {
   useEffect(() => {
     if (!signedIn) return;
     let left = false;
-    scratch.mine(new URLSearchParams({ activity: slug })).then(
+    const query = new URLSearchParams({ activity: slug, ...(itemId && { item: itemId }) });
+    scratch.mine(query).then(
       ({ data }) => {
         // Vừa nộp xong trong lúc chờ thì giữ bản mới nộp.
         if (!left) setLatest((now) => now ?? data[0] ?? null);
@@ -71,7 +82,7 @@ function View({ activity }: { activity: ActivityDetail }) {
     return () => {
       left = true;
     };
-  }, [signedIn, slug]);
+  }, [signedIn, slug, itemId]);
 
   function sent(submission: ProjectSubmission) {
     setLatest(submission);
@@ -82,14 +93,18 @@ function View({ activity }: { activity: ActivityDetail }) {
     <>
       <title>{`${title} - Scratch - ThayQuyt`}</title>
       <Band className="pt-4 pb-8">
-        <Link to="/scratch" className="inline-flex min-h-(--cham) items-center">
-          Các dự án Scratch
+        <Link
+          to={origin ? originUrl(origin) : "/scratch"}
+          className="inline-flex min-h-(--cham) items-center"
+        >
+          {origin ? "Về bài giao" : "Các dự án Scratch"}
         </Link>
         <h1 className="text-4xl wrap-anywhere sm:text-5xl">{title}</h1>
         <p className="mt-3 max-w-[60ch] whitespace-pre-line wrap-anywhere">{goal}</p>
         <p className="mt-2">
           <DifficultyMark difficulty={difficulty} />
         </p>
+        {origin && signedIn && <OriginNote origin={origin} round={latest?.submittedAt ?? ""} />}
       </Band>
       {latest && (
         <section
@@ -102,27 +117,27 @@ function View({ activity }: { activity: ActivityDetail }) {
           <ProjectResult submission={latest} />
         </section>
       )}
-      <StepMap count={steps.length} at={at} />
+      <StepMap count={steps.length} at={at} stepUrl={stepUrl} />
       <div className="mt-8 grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         {step === undefined ? (
-          <HandIn activityId={id} waiting={latest?.status === "SUBMITTED"} onSent={sent} />
+          <HandIn
+            activityId={id}
+            origin={origin}
+            waiting={latest?.status === "SUBMITTED"}
+            onSent={sent}
+          />
         ) : (
           <section aria-label={`Bước ${at + 1}`} className="min-w-0">
             <StepBlock number={at + 1} text={step} />
             <div className="mt-8 flex flex-wrap gap-4">
               <PrimaryLink
                 preventScrollReset
-                to={`?buoc=${at + 1 < steps.length ? at + 2 : HAND_IN}`}
+                to={stepUrl(at + 1 < steps.length ? at + 2 : HAND_IN)}
               >
                 {at + 1 < steps.length ? "Xong, bước tiếp" : "Xong, đi nộp"}
               </PrimaryLink>
               {at > 0 && (
-                <Link
-                  preventScrollReset
-                  to={`?buoc=${at}`}
-                  className="tq-nut"
-                  data-kieu="secondary"
-                >
+                <Link preventScrollReset to={stepUrl(at)} className="tq-nut" data-kieu="secondary">
                   Bước trước
                 </Link>
               )}
@@ -142,7 +157,15 @@ function View({ activity }: { activity: ActivityDetail }) {
 }
 
 /** Bản đồ các bước. Bấm ô nào cũng được, vì các em hay cần quay lại xem bước cũ. */
-function StepMap({ count, at }: { count: number; at: number }) {
+function StepMap({
+  count,
+  at,
+  stepUrl,
+}: {
+  count: number;
+  at: number;
+  stepUrl: (step: number | typeof HAND_IN) => string;
+}) {
   const statusOf = (i: number) => (i < at ? "done" : i === at ? "current" : "todo");
   const NAMES = { done: "đã qua", current: "đang làm", todo: "chưa tới" };
   return (
@@ -155,7 +178,7 @@ function StepMap({ count, at }: { count: number; at: number }) {
             <li key={i}>
               <Link
                 preventScrollReset
-                to={`?buoc=${last ? HAND_IN : i + 1}`}
+                to={stepUrl(last ? HAND_IN : i + 1)}
                 className={`tq-o ${last ? "w-auto px-4 font-chinh text-[1.375rem]" : ""}`}
                 data-trang-thai={status}
                 aria-label={`${last ? "Nộp dự án" : `Bước ${i + 1}`}, ${NAMES[status]}`}
@@ -174,18 +197,21 @@ function StepMap({ count, at }: { count: number; at: number }) {
 
 function HandIn({
   activityId,
+  origin,
   waiting,
   onSent,
 }: {
   activityId: string;
+  origin: Origin;
   waiting: boolean;
   onSent: (submission: ProjectSubmission) => void;
 }) {
   const session = useSession();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { errors, failure, pending, onSubmit } = useSubmit({
     schema: submitProjectBodySchema,
-    send: async (body) => onSent(await scratch.submit(activityId, body)),
+    send: async (body) =>
+      onSent(await scratch.submit(activityId, { ...body, ...originBody(origin) })),
   });
   return (
     <section aria-labelledby="nop-du-an" className="min-w-0">
@@ -229,7 +255,7 @@ function HandIn({
         </form>
       ) : (
         <div className="mt-6 flex flex-wrap items-center gap-5">
-          <PrimaryLink to="/dang-nhap" state={{ from: `${pathname}?buoc=${HAND_IN}` }}>
+          <PrimaryLink to="/dang-nhap" state={{ from: pathname + search }}>
             Đăng nhập để nộp
           </PrimaryLink>
         </div>

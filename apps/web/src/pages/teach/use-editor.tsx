@@ -100,7 +100,7 @@ export function Part({
   children: ReactNode;
 }) {
   return (
-    <section className="grid min-w-0 gap-5">
+    <section className="grid min-w-0 grid-cols-1 gap-5">
       <div>
         <h2 className="text-2xl">{title}</h2>
         {note && <p className="mt-1 text-muc-nhat">{note}</p>}

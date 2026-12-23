@@ -5,10 +5,10 @@ import { restoreSession, useSession } from "./lib/session.ts";
 /** Chỉ để dẫn đường cho người dùng; quyền thật do API kiểm tra ở mỗi request. */
 export function RequireUser() {
   const session = useSession();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   if (session.status === "user") return <Outlet />;
   if (session.status === "guest") {
-    return <Navigate to="/dang-nhap" replace state={{ from: pathname }} />;
+    return <Navigate to="/dang-nhap" replace state={{ from: pathname + search }} />;
   }
   if (session.status === "loading") {
     return (

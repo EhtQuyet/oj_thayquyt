@@ -1,0 +1,60 @@
+import { useCallback } from "react";
+import { useNavigate } from "react-router";
+import { classes } from "./lib/classes.ts";
+import { type Origin, originUrl } from "./lib/origin.ts";
+import { useLoad } from "./lib/use-load.ts";
+import { Clock } from "./pages/attempt/clock.tsx";
+import { dueText } from "./pages/classes/parts.tsx";
+
+type Of<K> = Extract<Origin, { kind: K }>;
+
+/** Dòng nhắc đang làm bài này cho việc gì. `round` đổi thì đọc lại số lần đã nộp. */
+export function OriginNote({ origin, round }: { origin: NonNullable<Origin>; round: string }) {
+  return origin.kind === "exam" ? (
+    <ExamNote origin={origin} />
+  ) : (
+    <AssignmentNote origin={origin} round={round} />
+  );
+}
+
+function ExamNote({ origin }: { origin: Of<"exam"> }) {
+  const { attemptId } = origin;
+  const navigate = useNavigate();
+  const load = useCallback(() => classes.attempt(attemptId), [attemptId]);
+  const { state } = useLoad(load);
+  if (state.status === "error") {
+    return <p className="text-but-do">Chưa tải được giờ thi. Kiểm tra mạng rồi tải lại trang.</p>;
+  }
+  const attempt = state.status === "ready" ? state.data : null;
+  if (!attempt) return null;
+  if (attempt.status === "SUBMITTED" || !attempt.deadlineAt) {
+    return <p>Bài thi đã nộp nên không nhận thêm code.</p>;
+  }
+  return (
+    <Clock
+      deadlineAt={attempt.deadlineAt}
+      skew={attempt.skew}
+      // Hết giờ thì về phòng thi để bài được chốt.
+      onEnd={() => void navigate(originUrl(origin))}
+    />
+  );
+}
+
+function AssignmentNote({ origin, round }: { origin: Of<"assignment">; round: string }) {
+  const { assignmentId, itemId } = origin;
+  const load = useCallback(() => {
+    void round;
+    return classes.assignment(assignmentId);
+  }, [assignmentId, round]);
+  const { state } = useLoad(load);
+  const assignment = state.status === "ready" ? state.data : null;
+  const item = assignment?.items.find((i) => i.id === itemId);
+  if (!assignment || !item) return null;
+  const { title, dueAt, open, maxAttempts } = assignment;
+  return (
+    <p className="min-w-0 wrap-anywhere lg:truncate" title={title}>
+      {open ? `${dueText(dueAt)}.` : "Đã hết hạn nộp."}
+      {maxAttempts !== null && ` Đã nộp ${item.work.attempts} trên ${maxAttempts} lần.`} {title}
+    </p>
+  );
+}

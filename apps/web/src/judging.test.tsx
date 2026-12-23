@@ -54,6 +54,7 @@ const queued = {
   submittedAt: "2026-12-23T01:00:00.000Z",
   sourceCode: "print(3)",
   compileOutput: null,
+  hidden: false,
   groups: [{ name: "Số nhỏ", points: 100, earned: 0, verdict: null }],
 };
 const wrong = {

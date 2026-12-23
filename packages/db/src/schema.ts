@@ -1,5 +1,6 @@
 /**
- * Identity, RBAC, danh mục gốc, khoá học, bài tập, bài nộp, Scratch, audit và outbox (docs/04 mục 2, 3, 5, 6, 10).
+ * Identity, RBAC, danh mục gốc, khoá học, bài tập, bài nộp, Scratch, lớp học, bài giao, trắc nghiệm,
+ * kỳ thi, thông báo, audit và outbox (docs/04 mục 2, 3, 5 tới 8, 10).
  * Bảng của module khác thêm bằng migration khi làm module đó. guardian_consents chờ chốt pháp lý.
  */
 import { sql } from "drizzle-orm";
@@ -11,6 +12,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgTable,
   primaryKey,
   text,
@@ -421,7 +423,7 @@ export const problemVersions = pgTable(
   (t) => [unique().on(t.problemId, t.version)],
 );
 
-/** Bài nộp luyện tập. Bài giao và kỳ thi sẽ thêm cột ngữ cảnh khi làm tới. */
+/** Bài nộp code. Không có cột ngữ cảnh nào nghĩa là luyện tập tự do. */
 export const submissions = pgTable(
   "submissions",
   {
@@ -436,6 +438,8 @@ export const submissions = pgTable(
       .notNull()
       .references(() => users.id),
     clientRequestId: uuid("client_request_id").notNull(),
+    assignmentItemId: uuid("assignment_item_id").references((): AnyPgColumn => assignmentItems.id),
+    examAttemptId: uuid("exam_attempt_id").references((): AnyPgColumn => attempts.id),
     languageCode: text("language_code").notNull(),
     sourceCode: text("source_code").notNull(),
     status: text("status").notNull().default("QUEUED"),
@@ -459,6 +463,12 @@ export const submissions = pgTable(
     index("submissions_waiting_index")
       .on(t.submittedAt)
       .where(sql`${t.status} <> 'FINAL'`),
+    index().on(t.assignmentItemId, t.userId),
+    index().on(t.examAttemptId),
+    check(
+      "submissions_context_check",
+      sql`num_nonnulls(${t.assignmentItemId}, ${t.examAttemptId}) <= 1`,
+    ),
     check("submissions_status_check", sql`${t.status} in ('QUEUED', 'RUNNING', 'FINAL')`),
     check(
       "submissions_final_check",
@@ -545,7 +555,7 @@ export const scratchActivityVersions = pgTable(
   (t) => [unique().on(t.activityId, t.version)],
 );
 
-/** Dự án Scratch đã nộp. Mỗi em có tối đa một dự án đang chờ chấm cho mỗi bài. */
+/** Dự án Scratch đã nộp. Mỗi em có tối đa một dự án đang chờ chấm cho mỗi bài, tính riêng từng bài giao. */
 export const scratchSubmissions = pgTable(
   "scratch_submissions",
   {
@@ -559,6 +569,7 @@ export const scratchSubmissions = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id),
+    assignmentItemId: uuid("assignment_item_id").references((): AnyPgColumn => assignmentItems.id),
     projectUrl: text("project_url").notNull(),
     note: text("note").notNull(),
     status: text("status").notNull().default("SUBMITTED"),
@@ -573,7 +584,10 @@ export const scratchSubmissions = pgTable(
   (t) => [
     uniqueIndex("scratch_submissions_waiting_unique")
       .on(t.activityId, t.userId)
-      .where(sql`${t.status} = 'SUBMITTED'`),
+      .where(sql`${t.status} = 'SUBMITTED' and ${t.assignmentItemId} is null`),
+    uniqueIndex("scratch_submissions_waiting_item_unique")
+      .on(t.assignmentItemId, t.userId)
+      .where(sql`${t.status} = 'SUBMITTED' and ${t.assignmentItemId} is not null`),
     index().on(t.userId, t.submittedAt.desc()),
     index().on(t.activityId, t.status, t.submittedAt),
     check("scratch_submissions_status_check", sql`${t.status} in ('SUBMITTED', 'REVIEWED')`),
@@ -581,5 +595,306 @@ export const scratchSubmissions = pgTable(
       "scratch_submissions_review_check",
       sql`(${t.status} = 'REVIEWED') = (num_nonnulls(${t.points}, ${t.score}, ${t.feedback}, ${t.reviewerId}, ${t.reviewedAt}) = 5)`,
     ),
+  ],
+);
+
+// ---- Lớp học ----
+
+export const classrooms = pgTable(
+  "classrooms",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    teacherId: uuid("teacher_id")
+      .notNull()
+      .references(() => users.id),
+    joinCode: text("join_code").notNull().unique(),
+    status: text("status").notNull().default("active"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index().on(t.teacherId),
+    check("classrooms_status_check", sql`${t.status} in ('active', 'archived')`),
+  ],
+);
+
+/** Ra khỏi lớp thì giữ dòng ở trạng thái removed, để bài đã nộp không mất chủ. */
+export const classroomMembers = pgTable(
+  "classroom_members",
+  {
+    classroomId: uuid("classroom_id")
+      .notNull()
+      .references(() => classrooms.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    status: text("status").notNull().default("active"),
+    joinedAt: at("joined_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.classroomId, t.userId] }),
+    index().on(t.userId),
+    check("classroom_members_status_check", sql`${t.status} in ('active', 'removed')`),
+  ],
+);
+
+export const classroomSchedules = pgTable(
+  "classroom_schedules",
+  {
+    id: id(),
+    classroomId: uuid("classroom_id")
+      .notNull()
+      .references(() => classrooms.id),
+    title: text("title").notNull(),
+    startsAt: at("starts_at").notNull(),
+    endsAt: at("ends_at").notNull(),
+    timezone: text("timezone").notNull().default("Asia/Ho_Chi_Minh"),
+    meetingProvider: text("meeting_provider"),
+    /** Chỉ trả cho thành viên và giáo viên của lớp. */
+    meetingUrl: text("meeting_url"),
+    status: text("status").notNull().default("scheduled"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index().on(t.classroomId, t.startsAt),
+    check("classroom_schedules_status_check", sql`${t.status} in ('scheduled', 'cancelled')`),
+    check("classroom_schedules_time_check", sql`${t.endsAt} > ${t.startsAt}`),
+    check(
+      "classroom_schedules_meeting_check",
+      sql`(${t.meetingProvider} is null) = (${t.meetingUrl} is null) and ${t.meetingProvider} in ('meet', 'zoom', 'other')`,
+    ),
+  ],
+);
+
+// ---- Trắc nghiệm và kỳ thi ----
+
+const revealCheck = (column: AnyPgColumn) => sql`${column} in ('submit', 'closed', 'never')`;
+
+/** Bộ câu hỏi của một giáo viên. Sửa thoải mái: mỗi lượt làm giữ bản chụp riêng. */
+export const quizzes = pgTable(
+  "quizzes",
+  {
+    id: id(),
+    title: text("title").notNull(),
+    questionsJson: jsonb("questions_json").notNull().default([]),
+    durationMinutes: integer("duration_minutes"),
+    reveal: text("reveal").notNull().default("submit"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.createdBy), check("quizzes_reveal_check", revealCheck(t.reveal))],
+);
+
+export const exams = pgTable(
+  "exams",
+  {
+    id: id(),
+    classroomId: uuid("classroom_id")
+      .notNull()
+      .references(() => classrooms.id),
+    title: text("title").notNull(),
+    instructions: text("instructions").notNull().default(""),
+    startsAt: at("starts_at"),
+    endsAt: at("ends_at"),
+    durationMinutes: integer("duration_minutes").notNull().default(45),
+    questionsJson: jsonb("questions_json").notNull().default([]),
+    reveal: text("reveal").notNull().default("closed"),
+    status: text("status").notNull().default("draft"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index().on(t.classroomId),
+    check("exams_status_check", sql`${t.status} in ('draft', 'published')`),
+    check("exams_reveal_check", revealCheck(t.reveal)),
+    check("exams_time_check", sql`${t.endsAt} > ${t.startsAt}`),
+    check(
+      "exams_published_check",
+      sql`${t.status} = 'draft' or num_nonnulls(${t.startsAt}, ${t.endsAt}) = 2`,
+    ),
+  ],
+);
+
+export const examProblems = pgTable(
+  "exam_problems",
+  {
+    examId: uuid("exam_id")
+      .notNull()
+      .references(() => exams.id),
+    problemId: uuid("problem_id")
+      .notNull()
+      .references(() => problems.id),
+    points: integer("points").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.examId, t.problemId] })],
+);
+
+/** Một lượt làm trắc nghiệm được giao hoặc một lượt thi. Câu hỏi là bản chụp lúc bắt đầu. */
+export const attempts = pgTable(
+  "attempts",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    assignmentItemId: uuid("assignment_item_id").references((): AnyPgColumn => assignmentItems.id),
+    examId: uuid("exam_id").references(() => exams.id),
+    questionsJson: jsonb("questions_json").notNull(),
+    answersJson: jsonb("answers_json").notNull().default({}),
+    status: text("status").notNull().default("IN_PROGRESS"),
+    startedAt: at("started_at").notNull(),
+    deadlineAt: at("deadline_at"),
+    savedAt: at("saved_at"),
+    submittedAt: at("submitted_at"),
+    /** Điểm phần câu hỏi. Điểm bài code tính từ submissions. */
+    questionScore: integer("question_score"),
+  },
+  (t) => [
+    index().on(t.assignmentItemId, t.userId),
+    // Mỗi em chỉ có một lượt đang mở cho một mục, và chỉ một lượt cho cả kỳ thi.
+    uniqueIndex("attempts_open_unique")
+      .on(t.assignmentItemId, t.userId)
+      .where(sql`${t.status} = 'IN_PROGRESS'`),
+    uniqueIndex("attempts_exam_unique").on(t.examId, t.userId),
+    check("attempts_status_check", sql`${t.status} in ('IN_PROGRESS', 'SUBMITTED')`),
+    check("attempts_context_check", sql`num_nonnulls(${t.assignmentItemId}, ${t.examId}) = 1`),
+    check(
+      "attempts_submitted_check",
+      sql`(${t.status} = 'SUBMITTED') = (num_nonnulls(${t.submittedAt}, ${t.questionScore}) = 2)`,
+    ),
+  ],
+);
+
+// ---- Bài giao ----
+
+export const assignments = pgTable(
+  "assignments",
+  {
+    id: id(),
+    classroomId: uuid("classroom_id")
+      .notNull()
+      .references(() => classrooms.id),
+    title: text("title").notNull(),
+    instructions: text("instructions").notNull().default(""),
+    opensAt: at("opens_at"),
+    dueAt: at("due_at"),
+    latePolicy: text("late_policy").notNull().default("accept"),
+    maxAttempts: integer("max_attempts"),
+    scoringPolicy: text("scoring_policy").notNull().default("best"),
+    status: text("status").notNull().default("draft"),
+    publishedAt: at("published_at"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index().on(t.classroomId),
+    check("assignments_status_check", sql`${t.status} in ('draft', 'published', 'archived')`),
+    check("assignments_late_check", sql`${t.latePolicy} in ('block', 'accept')`),
+    check("assignments_scoring_check", sql`${t.scoringPolicy} in ('best', 'last')`),
+    check("assignments_time_check", sql`${t.dueAt} > ${t.opensAt}`),
+  ],
+);
+
+export const assignmentItems = pgTable(
+  "assignment_items",
+  {
+    id: id(),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => assignments.id),
+    itemType: text("item_type").notNull(),
+    problemId: uuid("problem_id").references(() => problems.id),
+    activityId: uuid("activity_id").references(() => scratchActivities.id),
+    quizId: uuid("quiz_id").references(() => quizzes.id),
+    prompt: text("prompt").notNull(),
+    points: integer("points").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+  },
+  (t) => [
+    index().on(t.assignmentId),
+    index().on(t.quizId),
+    check(
+      "assignment_items_type_check",
+      sql`case ${t.itemType}
+        when 'problem' then ${t.problemId} is not null and num_nonnulls(${t.activityId}, ${t.quizId}) = 0
+        when 'scratch' then ${t.activityId} is not null and num_nonnulls(${t.problemId}, ${t.quizId}) = 0
+        when 'quiz' then ${t.quizId} is not null and num_nonnulls(${t.problemId}, ${t.activityId}) = 0
+        when 'text' then num_nonnulls(${t.problemId}, ${t.activityId}, ${t.quizId}) = 0
+        when 'url' then num_nonnulls(${t.problemId}, ${t.activityId}, ${t.quizId}) = 0
+        else false end`,
+    ),
+  ],
+);
+
+/** Câu trả lời viết và liên kết. Code, Scratch và trắc nghiệm nằm ở bảng riêng của chúng. */
+export const assignmentAnswers = pgTable(
+  "assignment_answers",
+  {
+    id: id(),
+    assignmentItemId: uuid("assignment_item_id")
+      .notNull()
+      .references(() => assignmentItems.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    content: text("content").notNull(),
+    submittedAt: at("submitted_at").notNull(),
+  },
+  (t) => [index().on(t.assignmentItemId, t.userId, t.submittedAt)],
+);
+
+/** Phần giáo viên thêm vào: điểm sửa tay và lời phê. Điểm tự chấm luôn tính từ bài nộp, không chép ra đây. */
+export const assignmentGrades = pgTable(
+  "assignment_grades",
+  {
+    assignmentItemId: uuid("assignment_item_id")
+      .notNull()
+      .references(() => assignmentItems.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    /** null: dùng điểm tự chấm. */
+    score: numeric("score", { precision: 6, scale: 2, mode: "number" }),
+    feedback: text("feedback").notNull(),
+    gradedBy: uuid("graded_by")
+      .notNull()
+      .references(() => users.id),
+    gradedAt: at("graded_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.assignmentItemId, t.userId] })],
+);
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    type: text("type").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    link: text("link").notNull(),
+    readAt: at("read_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index().on(t.userId, t.createdAt.desc()),
+    index("notifications_unread_index")
+      .on(t.userId)
+      .where(sql`${t.readAt} is null`),
   ],
 );

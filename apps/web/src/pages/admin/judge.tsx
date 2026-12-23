@@ -9,7 +9,7 @@ import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
-import { submittedAt } from "../submissions/time.ts";
+import { submittedAt } from "../../lib/time.ts";
 import { WorkshopNav } from "../teach/workshop-nav.tsx";
 
 const REFRESH_MS = 10_000;

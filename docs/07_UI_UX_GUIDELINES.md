@@ -103,14 +103,18 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Thành viên.
 - Lịch học.
 - Bài tập.
-- Bảng tiến độ.
+- Bảng tiến độ học sinh × bài giao, xếp theo tên gọi như sổ điểm. Màn hẹp thì cuộn ngang, cột tên đứng yên.
+- Bấm một ô để mở bài nộp và chấm ngay bên cạnh.
+- Không hiện email học sinh.
 - Báo cáo học sinh cần hỗ trợ.
 
 ### Exam page
 - Đồng hồ theo server, luôn hiển thị, không nhấp nháy.
 - Trạng thái lưu: đã lưu lúc nào, hoặc mất mạng và bài đang giữ ở đâu.
 - Lưới câu hỏi phân biệt đã làm, chưa làm, đánh dấu.
-- Liệt kê câu còn trống trước khi nộp.
+- Liệt kê câu còn trống và bài code chưa nộp trước khi nộp.
+- Làm bài code trong kỳ thi thì đồng hồ vẫn hiện; nộp xong chỉ báo đã nhận, không báo đúng sai.
+- Còn 5 phút thì đồng hồ đảo màu và báo một lần cho trình đọc màn hình.
 - Không minh hoạ vui, không câu đùa.
 
 ### Contest page

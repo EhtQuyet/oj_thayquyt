@@ -135,7 +135,12 @@ export const activityDetailSchema = activitySummarySchema.extend({
 export type ActivityDetail = z.output<typeof activityDetailSchema>;
 export const activityDetailResponseSchema = z.object({ data: activityDetailSchema });
 
-export const submitProjectBodySchema = z.object({ projectUrl, note: text(1000) });
+export const submitProjectBodySchema = z.object({
+  projectUrl,
+  note: text(1000),
+  /** Nộp cho một mục của bài giao. */
+  assignmentItemId: id.optional(),
+});
 export type SubmitProjectBody = z.input<typeof submitProjectBodySchema>;
 export const submitProjectInputSchema = submitProjectBodySchema.extend({ activityId: id });
 
@@ -169,6 +174,8 @@ export const projectSubmissionResponseSchema = z.object({ data: projectSubmissio
 export const projectListQuerySchema = z.object({
   /** Đường dẫn của hoạt động, để xem riêng các lần nộp một bài. */
   activity: z.string().max(100).optional(),
+  /** Mục của bài giao. Không có thì chỉ lấy lần nộp tự do khi đang lọc theo hoạt động. */
+  item: id.optional(),
   page,
 });
 export const projectListResponseSchema = z.object({

@@ -71,6 +71,13 @@
       "when": 1798011341906,
       "tag": "0009_dazzling_mole_man",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798012012494,
+      "tag": "0010_strange_jackpot",
+      "breakpoints": true
     }
   ]
 }

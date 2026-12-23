@@ -371,10 +371,12 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 ### FR-07 Quiz and assignments
 - FR-07.1 Hỗ trợ câu hỏi single choice, multiple choice, true/false và short answer cơ bản.
 - FR-07.2 Quiz có thời lượng, số lần làm và đáp án giải thích tùy cấu hình.
-- FR-07.3 Assignment gắn với lớp/khóa học, deadline và hướng dẫn.
-- FR-07.4 Hỗ trợ bài nộp code, URL, file hoặc câu trả lời.
+- FR-07.3 Assignment gắn với lớp, có deadline và hướng dẫn. Giao theo khoá học làm sau.
+- FR-07.4 Hỗ trợ bài nộp code, dự án Scratch, trắc nghiệm, URL hoặc câu trả lời. Nộp file làm sau, khi có object storage.
 - FR-07.5 Giáo viên chấm thủ công và nhận xét khi cần.
 - FR-07.6 Assignment có thời hạn, số lần nộp, chính sách nộp trễ và cách lấy điểm (lần tốt nhất hoặc lần cuối).
+- FR-07.7 Người soạn chọn lúc học sinh xem được điểm và đáp án: nộp xong, sau hạn, hoặc không bao giờ.
+- FR-07.8 Sửa bộ câu hỏi không làm đổi lượt đang làm hoặc đã nộp.
 
 ### FR-08 Classroom and live meeting
 - FR-08.1 Giáo viên tạo lớp, mời học sinh bằng mã/link hoặc thêm trực tiếp.
@@ -382,13 +384,14 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-08.3 Lưu meeting provider, URL, thời gian bắt đầu/kết thúc.
 - FR-08.4 Link cuộc họp chỉ hiển thị cho thành viên hợp lệ.
 - FR-08.5 MVP cho phép nhập link Meet/Zoom thủ công; API tạo meeting là bước tích hợp tiếp theo.
+- FR-08.6 Học sinh bị đưa ra khỏi lớp không tự vào lại bằng mã; bài đã nộp vẫn được giữ.
 
 ### FR-09 Exam and contest
-- FR-09.1 Admin/Exam Manager tạo kỳ thi, thời gian, đối tượng và cấu trúc.
+- FR-09.1 Giáo viên tạo kỳ thi cho lớp mình phụ trách: thời gian, câu hỏi và bài code. Kỳ thi nhiều lớp hoặc toàn hệ thống: TBD.
 - FR-09.2 Học sinh chỉ tham gia trong cửa sổ thời gian hoặc theo chính sách late join.
 - FR-09.3 Server lưu thời gian bắt đầu, autosave và submit.
 - FR-09.4 Hỗ trợ quiz và coding problem.
-- FR-09.5 Công bố kết quả theo cấu hình.
+- FR-09.5 Công bố kết quả theo cấu hình. Trong lúc thi, học sinh không biết bài code đúng hay sai.
 - FR-09.6 Ranking contest dùng quy tắc tính điểm/phạt được khai báo rõ.
 - FR-09.1 đến FR-09.5 là P0 (kỳ thi cơ bản); FR-09.6 và scoreboard là P1 (contest).
 
@@ -764,7 +767,7 @@ Checker riêng (nhiều đáp án đúng, sai số thực) chưa có. Cách so h
 - `queued_at` là lần vào hàng chờ gần nhất, khác `submitted_at` khi quản trị viên cho chấm lại. Thời gian chờ ở trang theo dõi tính từ cột này.
 - `updated_at` dùng để worker tìm bài đứng yên quá lâu và xếp hàng lại.
 - Index `(user_id, submitted_at DESC)`, `(problem_id, verdict)`, và index riêng cho các bài chưa FINAL.
-- Hiện chỉ có luyện tập tự do. Khi làm bài giao và kỳ thi sẽ thêm `assignment_item_id`, `exam_attempt_id`, `exam_item_id` nullable. CHECK khi đó: chỉ một ngữ cảnh, và cặp kỳ thi phải cùng có hoặc cùng null.
+- Ngữ cảnh: `assignment_item_id` (bài giao) hoặc `exam_attempt_id` (kỳ thi), không có cả hai (CHECK). Cả hai trống là luyện tập tự do.
 
 Cân nhắc lưu source code sang object storage khi quy mô lớn.
 
@@ -792,84 +795,74 @@ Unique `(activity_id, version)`. Bản chụp bất biến, tạo mỗi lần xu
 `id, activity_id, activity_version_id, user_id, project_url, note, status, submitted_at, points nullable, score nullable, feedback nullable, reviewer_id nullable, reviewed_at nullable`
 - `status`: SUBMITTED, REVIEWED. Năm cột kết quả chỉ có khi REVIEWED và phải có đủ (CHECK).
 - `points` là điểm từng tiêu chí, theo thứ tự trong phiên bản bài mà dự án trỏ tới.
-- Mỗi học sinh có tối đa một dự án đang chờ cho mỗi bài (unique một phần trên `(activity_id, user_id)`). Nộp lại thì thay link của dòng đó; sau khi chấm thì tạo dòng mới.
+- Mỗi học sinh có tối đa một dự án đang chờ cho mỗi bài khi luyện tập tự do, và một cho mỗi mục của bài giao (hai unique một phần). Nộp lại thì thay link của dòng đó; sau khi chấm thì tạo dòng mới.
 - `project_url` luôn lưu dạng `https://scratch.mit.edu/projects/<số>`.
-- Hiện chỉ có luyện tập tự do. `assignment_item_id` thêm khi làm bài giao, `asset_id` thêm khi nhận tệp `.sb3`.
+- `assignment_item_id` có khi nộp cho bài giao. `asset_id` thêm khi nhận tệp `.sb3`.
 
 ## 7. Assessment and exams
 
-### question_bank_items
-`id, question_type, prompt_json, explanation, difficulty, status, created_by`
+Câu hỏi nằm trong JSON của bộ trắc nghiệm hoặc kỳ thi, chưa có ngân hàng câu hỏi dùng chung. Lý do: mỗi lượt làm phải giữ nguyên đề như lúc bắt đầu, kể cả khi giáo viên sửa sau đó, nên đằng nào cũng cần bản chụp; tách bảng câu hỏi lúc này chỉ thêm bước ghép. Khi cần chọn lại câu cũ, trộn đề hay thống kê theo câu thì thêm bảng ngân hàng.
 
-### question_options
-`id, question_id, content_json, is_correct, sort_order`
-Không trả `is_correct` trước khi attempt được chấm/công bố.
+Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation`. `type`: single, multiple, true_false, short. API bỏ `correct`, `accepted` và `explanation` khi trả đề cho người đang làm.
 
 ### quizzes
-`id, title, settings_json, status`
-
-### quiz_questions
-`quiz_id, question_id, points, sort_order`
-
-### quiz_attempts
-`id, quiz_id, user_id, assignment_item_id nullable, started_at, submitted_at, score, status`
-
-### quiz_answers
-`id, attempt_id, question_id, answer_json, awarded_points nullable, saved_at`
-Unique `(attempt_id, question_id)`.
+`id, title, questions_json, duration_minutes nullable, reveal, created_by, created_at, updated_at`
+Chỉ người tạo thấy (admin thấy hết). `reveal` là lúc học sinh xem được điểm và đáp án: submit (nộp xong), closed (sau hạn), never.
 
 ### exams
-`id, title, description, starts_at, ends_at, duration_minutes, settings_json, status, created_by`
+`id, classroom_id, title, instructions, starts_at, ends_at, duration_minutes, questions_json, reveal, status, created_by, created_at, updated_at`
+- Mỗi kỳ thi thuộc một lớp, thành viên lớp là người được thi, nên không có bảng `exam_participants`. Thi nhiều lớp hoặc phải đăng ký trước: TBD.
+- `status`: draft, published. Đã mở thì không sửa được đề; rút về nháp được khi chưa em nào vào thi.
 
-### exam_items
-`id, exam_id, item_type, question_id nullable, problem_id nullable, points, sort_order`
-`item_type`: question hoặc problem. CHECK: có đúng một trong `question_id`, `problem_id`, khớp với `item_type`.
+### exam_problems
+`exam_id, problem_id, points, sort_order`
+PK `(exam_id, problem_id)`. Chỉ nhận bài đang xuất bản.
 
-### exam_participants
-`exam_id, user_id, status, registered_at`
-PK `(exam_id, user_id)`. Dùng khi kỳ thi giới hạn đối tượng hoặc cần đăng ký trước.
-
-### exam_attempts
-`id, exam_id, user_id, started_at, submitted_at, score, status, last_saved_at`
-
-### exam_answers
-`id, attempt_id, exam_item_id, answer_json nullable, awarded_points nullable, feedback nullable, saved_at`
-Unique `(attempt_id, exam_item_id)`. Với bài code, mã nguồn nằm ở `submissions`; dòng này chỉ giữ điểm được tính.
+### attempts
+`id, user_id, assignment_item_id nullable, exam_id nullable, questions_json, answers_json, status, started_at, deadline_at nullable, saved_at, submitted_at, question_score`
+- Dùng chung cho trắc nghiệm được giao và kỳ thi, vì cách tính giờ, tự lưu, nộp và công bố giống hệt nhau. CHECK: đúng một trong `assignment_item_id`, `exam_id`.
+- `questions_json` là bản chụp đề lúc bắt đầu. `answers_json` là câu trả lời theo mã câu hỏi.
+- `status`: IN_PROGRESS, SUBMITTED. `submitted_at` và `question_score` có đủ khi và chỉ khi SUBMITTED (CHECK).
+- Unique `(exam_id, user_id)`: mỗi em thi một lượt. Trắc nghiệm chỉ có một lượt đang mở cho mỗi mục.
+- `deadline_at` chốt lúc bắt đầu: giờ bắt đầu cộng thời gian làm, không quá giờ đóng.
+- Quá giờ mà chưa nộp thì lượt làm được chốt bằng phần đã lưu ở lần đọc kế tiếp, không cần tác vụ nền.
+- `question_score` chỉ là điểm phần câu hỏi. Điểm bài code tính từ `submissions.exam_attempt_id`, lấy lần cao nhất.
 
 ### assignments
-`id, classroom_id nullable, course_id nullable, title, instructions_md, opens_at, due_at, late_policy, max_attempts nullable, scoring_policy, status, created_by`
-CHECK: có ít nhất một trong `classroom_id`, `course_id`. `scoring_policy`: best hoặc last.
+`id, classroom_id, title, instructions, opens_at nullable, due_at nullable, late_policy, max_attempts nullable, scoring_policy, status, published_at, created_by, created_at, updated_at`
+- `late_policy`: block, accept. `scoring_policy`: best, last. `status`: draft, published, archived.
+- Mới giao cho lớp. Giao theo khoá học (`course_id`) làm sau: lớp cho biết ai phải làm và ai được chấm, còn khoá học công khai thì chưa có người chấm rõ ràng.
 
 ### assignment_items
-`id, assignment_id, item_type, problem_id nullable, quiz_id nullable, scratch_activity_id nullable, prompt_md nullable, points, sort_order`
-`item_type`: problem, quiz, scratch, file, url, text. CHECK: đúng khoá ngoại tương ứng với loại.
+`id, assignment_id, item_type, problem_id nullable, activity_id nullable, quiz_id nullable, prompt, points, sort_order`
+`item_type`: problem, scratch, quiz, text, url. CHECK: đúng khoá ngoại tương ứng với loại. Loại file chờ object storage.
 
-### assignment_submissions
-`id, assignment_item_id, user_id, attempt_no, answer_text nullable, url nullable, asset_id nullable, submitted_at`
-Chỉ dùng cho file, url, text. Bài code, quiz, Scratch nằm ở bảng riêng và trỏ về `assignment_item_id`. Unique `(assignment_item_id, user_id, attempt_no)`.
+### assignment_answers
+`id, assignment_item_id, user_id, content, submitted_at`
+Chỉ dùng cho text và url, mỗi lần nộp một dòng. Bài code, trắc nghiệm, Scratch nằm ở bảng riêng và trỏ về `assignment_item_id`.
 
 ### assignment_grades
-`assignment_item_id, user_id, auto_score nullable, manual_score nullable, final_score nullable, feedback nullable, status, graded_by nullable, graded_at nullable`
-PK `(assignment_item_id, user_id)`. Điểm giáo viên sửa phải ghi audit.
+`assignment_item_id, user_id, score nullable, feedback, graded_by, graded_at`
+PK `(assignment_item_id, user_id)`. Chỉ giữ phần giáo viên thêm: điểm sửa tay và lời phê. `score` null nghĩa là dùng điểm tự chấm. Điểm tự chấm luôn tính từ bài nộp, không chép ra bảng này, nên chấm lại bài code không để lại điểm cũ. Mỗi lần chấm ghi audit.
 
 ### Quyền xem bài nộp của giáo viên
-Từ bài nộp lấy `assignment_item_id`, tới `assignments`, rồi tới lớp hoặc khoá học mà giáo viên phụ trách. Bài luyện tập tự do không có ngữ cảnh nên giáo viên không xem được. Bài thi chỉ người phụ trách kỳ thi xem được.
+Từ bài nộp lấy `assignment_item_id` hoặc `exam_attempt_id`, tới bài giao hoặc kỳ thi, rồi tới lớp mà giáo viên phụ trách. Bài luyện tập tự do không có ngữ cảnh nên giáo viên không xem được. Dự án Scratch nộp cho bài giao do giáo viên của lớp chấm, không vào hàng chờ của người ra đề.
 
 Bảng cho contest (đăng ký, scoreboard) sẽ thiết kế khi bắt đầu hạng mục P1.
 
 ## 8. Classroom
 
 ### classrooms
-`id, name, description, teacher_id, join_code, status`
+`id, name, description, teacher_id, join_code UNIQUE, status, created_at, updated_at`
+`join_code` có 8 ký tự, bỏ các chữ dễ đọc nhầm (0, O, 1, I, L); giáo viên đổi được. `status`: active, archived. Một giáo viên mỗi lớp; nhiều giáo viên chung lớp: TBD.
 
 ### classroom_members
-`classroom_id, user_id, member_role, joined_at, status`
+`classroom_id, user_id, status, joined_at`
+PK `(classroom_id, user_id)`. Chỉ có học sinh, vì giáo viên nằm ở `classrooms.teacher_id`. `status`: active, removed. Ra khỏi lớp thì giữ dòng để bài đã nộp không mất chủ, và không tự vào lại bằng mã được. Tối đa 200 em mỗi lớp.
 
 ### classroom_schedules
-`id, classroom_id, title, starts_at, ends_at, timezone, meeting_provider, meeting_url, status`
-
-### attendance
-`id, schedule_id, user_id, attendance_status, checked_in_at, note`
+`id, classroom_id, title, starts_at, ends_at, timezone, meeting_provider nullable, meeting_url nullable, status, created_at, updated_at`
+`meeting_provider` (meet, zoom, other) suy ra từ tên miền của link. `status`: scheduled, cancelled. Lịch lặp hằng tuần và điểm danh (`attendance`) chưa làm.
 
 ## 9. Gamification
 
@@ -892,7 +885,8 @@ XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa
 ## 10. Notification and audit
 
 ### notifications
-`id, user_id, type, title, body, data_json, read_at, created_at`
+`id, user_id, type, title, body, link, read_at, created_at`
+`type`: classroom, schedule, assignment, exam, grade. `link` là đường dẫn trong trang web. Ghi cùng transaction với việc được báo.
 
 ### audit_logs
 `id, actor_user_id, action, resource_type, resource_id, before_json, after_json, ip_hash, created_at`
@@ -954,7 +948,7 @@ stateDiagram-v2
 
 ## 4. Luồng xử lý
 
-1. Client gửi `problemId`, `languageCode`, `sourceCode`, `clientRequestId` và ngữ cảnh nếu có (`assignmentItemId`, hoặc `examAttemptId` + `examItemId`).
+1. Client gửi `problemId`, `languageCode`, `sourceCode`, `clientRequestId` và ngữ cảnh nếu có (`assignmentItemId` hoặc `examAttemptId`).
 2. API kiểm tra user, enrollment/contest permission, problem Published, language allowlist, source length và rate limit.
 3. API kiểm tra ngữ cảnh thuộc về user và còn hạn, rồi tạo `submission` ở trạng thái QUEUED. Nếu `clientRequestId` đã tồn tại thì trả submission cũ.
 4. API lưu bài vào PostgreSQL rồi mới xếp hàng, job chỉ mang mã bài nộp. Xếp hàng lỗi thì bài vẫn được nhận: worker định kỳ tìm bài chưa FINAL đứng yên quá 30 giây và xếp hàng lại.
@@ -968,8 +962,8 @@ stateDiagram-v2
 
 Chạy thử giúp học sinh xem chương trình in ra gì với input tự nhập. Luồng này tách khỏi luồng nộp bài:
 
-1. Client gửi `languageCode`, `sourceCode`, `stdin`, `clientRequestId`, kèm ngữ cảnh kỳ thi nếu đang thi.
-2. API kiểm tra quyền truy cập bài, `allow_custom_run`, language allowlist, kích thước code và input, rate limit. Trong kỳ thi, `exams.settings_json` phải bật `allowCustomRun` và attempt còn hạn.
+1. Client gửi `languageCode`, `sourceCode`, `stdin`, `clientRequestId`.
+2. API kiểm tra quyền truy cập bài, `allow_custom_run`, language allowlist, kích thước code và input, rate limit. Trong kỳ thi vẫn chạy thử được, vì kết quả không cho biết đúng sai.
 3. API ghi lượt chạy vào Redis (kèm chủ sở hữu, TTL 15 phút), đưa vào queue riêng và trả `runId`.
 4. Worker chạy đúng một lần trên Judge0 với giới hạn thời gian và bộ nhớ của bài. Không gửi expected output, không đọc test ẩn.
 5. Worker ghi stdout, stderr, thông báo biên dịch, thời gian và bộ nhớ vào Redis, rồi phát `run.status_changed`.
@@ -1222,7 +1216,9 @@ POST submission body:
 }
 ```
 
-Bài giao và kỳ thi chưa làm. Khi có: nộp cho bài được giao thì gửi thêm `assignmentItemId`. nộp trong kỳ thi thì gửi thêm `examAttemptId` và `examItemId`, và server kiểm tra quyền sở hữu, thời hạn và `problemId` có khớp ngữ cảnh. Gửi lại cùng `clientRequestId` trả về submission đã có.
+Nộp cho bài giao thì gửi thêm `assignmentItemId`; nộp trong kỳ thi thì gửi thêm `examAttemptId`. Server kiểm tra lượt làm có phải của người gửi, còn hạn, và bài có thuộc ngữ cảnh đó không. Gửi lại cùng `clientRequestId` trả về submission đã có.
+
+Bài nộp trong kỳ thi có `hidden: true` cho tới lúc công bố: không trả verdict, điểm hay nhóm test, và không nằm trong `/me/submissions`. Đang thi mà nộp tự do một bài có trong đề thì nhận 409 `IN_EXAM`, để không dò được kết quả qua trang luyện tập.
 
 Trả `202 Accepted` với bài nộp, cùng khuôn với `GET /submissions/:submissionId`:
 
@@ -1257,7 +1253,7 @@ Không nhận `judge0LanguageId`, test input ẩn, expected output hoặc điể
 
 ### Chạy thử
 
-`POST /problems/:problemId/runs` (thêm `examAttemptId` và `examItemId` khi đang thi):
+`POST /problems/:problemId/runs`, dùng được cả khi đang thi vì không cho biết đúng sai:
 
 ```json
 {
@@ -1304,7 +1300,7 @@ Trả `202 Accepted`:
 - `status`: QUEUED, RUNNING, FINAL. `result` là null cho tới khi FINAL; các giá trị của `outcome` nằm ở tài liệu 05 mục 4.1.
 - Client polling: bắt đầu 500ms, giãn dần tới 2 giây, sau một phút thì 10 giây. Event `run.status_changed` làm khi có WebSocket.
 - Gửi lại cùng `clientRequestId` khi lượt chạy còn hạn trả về lượt cũ.
-- Lỗi: `403 RUN_NOT_ALLOWED` (bài hoặc kỳ thi không cho chạy thử), `422 VALIDATION_ERROR` (code hoặc input quá 64 KB, sai ngôn ngữ), `409 RUN_IN_PROGRESS` (lượt trước chưa xong), `503 JUDGE_OFFLINE` (máy chấm đang nghỉ), `429 RATE_LIMITED` (kèm `Retry-After`), `404 RUN_NOT_FOUND` (hết hạn hoặc không phải của mình).
+- Lỗi: `403 RUN_NOT_ALLOWED` (bài không cho chạy thử), `422 VALIDATION_ERROR` (code hoặc input quá 64 KB, sai ngôn ngữ), `409 RUN_IN_PROGRESS` (lượt trước chưa xong), `503 JUDGE_OFFLINE` (máy chấm đang nghỉ), `429 RATE_LIMITED` (kèm `Retry-After`), `404 RUN_NOT_FOUND` (hết hạn hoặc không phải của mình).
 
 ## 6. Scratch
 
@@ -1319,44 +1315,77 @@ Hai endpoint đọc bài không cần đăng nhập. Bài nháp hoặc đã cấ
 
 `projectUrl` phải là `scratch.mit.edu/projects/<số>`, có thể kèm phần đuôi như `/editor`; server lưu về một dạng. Đang chờ chấm mà nộp lại thì thay bản cũ và giữ nguyên `id`. Giới hạn 6 lần nộp mỗi phút mỗi user.
 
-## 7. Quiz and exams
+Nộp cho bài giao thì gửi thêm `assignmentItemId`.
+
+## 7. Quiz, exams and assignments
+
+Trắc nghiệm được giao và kỳ thi dùng chung một loại lượt làm (`attempt`).
+
+### Lượt làm bài
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/quizzes/:id` | Xem quiz |
-| POST | `/quizzes/:id/attempts` | Bắt đầu |
-| PUT | `/quiz-attempts/:id/answers` | Lưu đáp án |
-| POST | `/quiz-attempts/:id/submit` | Nộp |
-| GET | `/exams` | Kỳ thi khả dụng |
-| POST | `/exams/:id/attempts` | Tham gia |
-| PUT | `/exam-attempts/:id/answers` | Autosave |
-| POST | `/exam-attempts/:id/submit` | Nộp bài |
-| GET | `/exam-attempts/:id/result` | Kết quả theo quyền |
+| POST | `/assignment-items/:id/attempts` | Bắt đầu, hoặc quay lại lượt trắc nghiệm đang mở |
+| GET | `/exams/:id` | Thông tin trước khi vào thi: giờ, số câu, tổng điểm; không có câu hỏi |
+| POST | `/exams/:id/attempts` | Vào thi, bắt đầu tính giờ; gọi lại trả về lượt cũ |
+| GET | `/attempts/:id` | Đề, câu trả lời đã lưu, `deadlineAt`, `serverNow`; có `result` khi đã công bố |
+| PUT | `/attempts/:id/answers` | Tự lưu: `answers` theo mã câu hỏi, chỉ cần gửi câu vừa đổi |
+| POST | `/attempts/:id/submit` | Nộp, kèm các câu chưa kịp lưu; gọi lặp vẫn trả thành công |
 
-Bài code trong kỳ thi nộp qua `POST /problems/:problemId/submissions` kèm ngữ cảnh kỳ thi.
+- Giờ do server quyết định. Bài gửi tới trong 15 giây sau khi hết giờ vẫn được nhận, để bù cho mạng chậm. Sau đó trả 409 `TIME_UP`, và phần đã lưu trước đó được tính.
+- Đáp án đúng và lời giải chỉ có trong `result`. `result` là null khi đang làm hoặc chưa tới lúc công bố.
+- Câu nhiều đáp án phải chọn đúng hết mới có điểm. Câu trả lời ngắn không phân biệt hoa thường và khoảng trắng thừa.
+- Tối đa 120 lần lưu mỗi phút mỗi user.
 
-### Assignments
+### Bài giao
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/me/assignments` | Bài được giao, lọc theo trạng thái/hạn |
-| GET | `/assignments/:id` | Chi tiết và các mục cần làm |
-| POST | `/assignment-items/:id/submissions` | Nộp file, URL hoặc câu trả lời |
-| POST | `/teacher/assignments` | Tạo và giao bài |
-| PATCH | `/teacher/assignments/:id` | Sửa bài giao |
-| GET | `/teacher/assignments/:id/submissions` | Bài nộp của lớp |
-| PUT | `/teacher/assignment-items/:itemId/grades/:userId` | Chấm và nhận xét |
+| GET | `/me/assignments` | Bài được giao ở mọi lớp |
+| GET | `/assignments/:id` | Chi tiết, các mục, điểm và lời phê của mình |
+| POST | `/assignment-items/:id/submissions` | Nộp câu trả lời hoặc link: `content` |
+
+Bài code và Scratch nộp qua endpoint của chúng kèm `assignmentItemId`. Bài đã giao mà chưa tới giờ mở thì học sinh thấy tên và giờ mở, còn `items` rỗng và nộp trả 404. Bài nháp trả 404.
+
+### Phần của giáo viên
+
+Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được trên mọi lớp. `content_editor` không xem được lớp học. Của người khác thì trả 404.
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/teacher/library` | Tìm bài để giao: `type` (problem, scratch, quiz), `q` |
+| POST | `/teacher/classrooms/:id/assignments` | Tạo bài giao nháp: `title` |
+| GET, PUT | `/teacher/assignments/:id` | Xem kèm bảng theo dõi, lưu cả bài |
+| POST | `/teacher/assignments/:id/transition` | `action`: publish, archive |
+| GET | `/teacher/assignment-items/:itemId/work/:userId` | Mọi lần nộp của một em cho một mục |
+| PUT | `/teacher/assignment-items/:itemId/grades/:userId` | Chấm: `score` (null là dùng điểm tự chấm), `feedback` |
+| GET, POST | `/teacher/quizzes` | Bộ trắc nghiệm của mình, tạo mới |
+| GET, PUT, DELETE | `/teacher/quizzes/:id` | Xem, lưu, xoá bộ chưa giao |
+| POST | `/teacher/classrooms/:id/exams` | Tạo kỳ thi nháp: `title` |
+| GET, PUT | `/teacher/exams/:id` | Xem kèm tình hình từng em, lưu đề |
+| POST | `/teacher/exams/:id/transition` | `action`: publish, withdraw |
+| GET | `/teacher/attempts/:id` | Bài làm của một em kèm đáp án và code đã nộp |
+
+Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_OPEN`, `EXAM_CLOSED`, `ASSIGNMENT_CLOSED`, `NO_ATTEMPTS_LEFT`, `QUIZ_EMPTY`, `NOT_READY`, `ASSIGNMENT_LOCKED`, `EXAM_LOCKED`, `ITEM_IN_USE`, `QUIZ_IN_USE`, `EXAM_IN_USE`, `CLASS_ARCHIVED`.
 
 ## 8. Classroom
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/teacher/classrooms` | Lớp của giáo viên |
-| POST | `/teacher/classrooms` | Tạo lớp |
-| POST | `/classrooms/join` | Tham gia bằng mã; body `{ "joinCode": "..." }`, có rate limit |
-| GET | `/classrooms/:id/members` | Danh sách thành viên |
-| POST | `/classrooms/:id/schedules` | Tạo lịch |
-| GET | `/classrooms/:id/schedules` | Lịch lớp |
+| GET | `/me/classrooms` | Lớp đang học kèm buổi gần nhất |
+| POST | `/classrooms/join` | Vào lớp bằng mã: `joinCode`; 10 lần mỗi 10 phút |
+| GET | `/classrooms/:id` | Lịch học kèm link họp, bài giao, kỳ thi. Chỉ thành viên |
+| GET, POST | `/teacher/classrooms` | Lớp mình dạy, tạo lớp |
+| GET, PATCH | `/teacher/classrooms/:id` | Lớp kèm thành viên và bảng tiến độ; sửa tên, mô tả, `status` |
+| POST | `/teacher/classrooms/:id/join-code` | Đổi mã, mã cũ hết dùng được |
+| POST | `/teacher/classrooms/:id/members` | Thêm học sinh đã có tài khoản: `email` |
+| DELETE | `/teacher/classrooms/:id/members/:userId` | Đưa học sinh ra khỏi lớp |
+| POST | `/teacher/classrooms/:id/schedules` | Thêm buổi học: `title`, `startsAt`, `endsAt`, `meetingUrl` (https) |
+| PUT, DELETE | `/teacher/schedules/:id` | Sửa, huỷ buổi học |
+
+Người ngoài lớp nhận 404. `joinCode` và danh sách thành viên chỉ trả cho giáo viên; danh sách có tên, không có email.
+
+Lỗi riêng: `CODE_NOT_FOUND` (404), `OWN_CLASS`, `REMOVED_FROM_CLASS`, `CLASS_FULL`, `SCHEDULE_CANCELLED` (409).
 
 ## 9. Gamification
 
@@ -1375,19 +1404,17 @@ Không có endpoint cho client tự cộng XP.
 |---|---|---|
 | POST | `/uploads` | Tải file lên theo mục đích (`purpose`), trả `assetId` sau khi kiểm tra |
 | GET | `/assets/:id/download-url` | Lấy signed URL theo quyền |
-| GET | `/me/notifications` | Danh sách thông báo |
+| GET | `/me/notifications` | 50 thông báo mới nhất, `meta.unread` là số chưa đọc |
+| POST | `/me/notifications/read` | Đánh dấu đã đọc hết |
 | POST | `/me/notifications/:id/read` | Đánh dấu đã đọc |
 
 ## 10. Teacher and admin
 
 Các nhóm endpoint:
-- `/teacher/assignments`
-- `/teacher/classrooms`
-- `/teacher/submissions`
+- `/teacher/*` cho lớp, bài giao, trắc nghiệm và kỳ thi: xem mục 7 và 8
 - `/admin/users`
 - `/admin/roles`
 - `/admin/curricula`
-- `/admin/exams`
 - `/admin/integrations`
 - `/admin/audit-logs`
 
@@ -1588,14 +1615,18 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Thành viên.
 - Lịch học.
 - Bài tập.
-- Bảng tiến độ.
+- Bảng tiến độ học sinh × bài giao, xếp theo tên gọi như sổ điểm. Màn hẹp thì cuộn ngang, cột tên đứng yên.
+- Bấm một ô để mở bài nộp và chấm ngay bên cạnh.
+- Không hiện email học sinh.
 - Báo cáo học sinh cần hỗ trợ.
 
 ### Exam page
 - Đồng hồ theo server, luôn hiển thị, không nhấp nháy.
 - Trạng thái lưu: đã lưu lúc nào, hoặc mất mạng và bài đang giữ ở đâu.
 - Lưới câu hỏi phân biệt đã làm, chưa làm, đánh dấu.
-- Liệt kê câu còn trống trước khi nộp.
+- Liệt kê câu còn trống và bài code chưa nộp trước khi nộp.
+- Làm bài code trong kỳ thi thì đồng hồ vẫn hiện; nộp xong chỉ báo đã nhận, không báo đúng sai.
+- Còn 5 phút thì đồng hồ đảo màu và báo một lần cho trình đọc màn hình.
 - Không minh hoạ vui, không câu đùa.
 
 ### Contest page
@@ -1706,6 +1737,8 @@ Yêu cầu thiết kế:
 - Có quy trình tiếp nhận yêu cầu truy cập, chỉnh sửa, xóa dữ liệu.
 - Không dùng dữ liệu học sinh để quảng cáo hành vi hoặc chia sẻ trái phép.
 - Không mặc định ghi hình lớp học; nếu ghi hình cần thông báo, căn cứ và quyền truy cập rõ.
+- Giáo viên thấy tên học sinh trong lớp mình, không thấy email. Học sinh không thấy danh sách bạn cùng lớp.
+- Giáo viên thêm học sinh bằng email thì biết được email đó đã có tài khoản hay chưa, và học sinh vào lớp ngay mà không cần đồng ý. Chấp nhận ở MVP vì chỉ vai trò `teacher` làm được, có giới hạn tần suất, audit và thông báo cho học sinh. Xem lại trước khi mở đăng ký giáo viên.
 - Kiểm soát tương tác cộng đồng, báo cáo/chặn nội dung và kiểm duyệt.
 
 Căn cứ cần rà soát trước tiên: Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15, có hiệu lực từ 01/01/2026, và Nghị định 356/2025/NĐ-CP hướng dẫn luật này. Các điểm phải có kết luận trước public beta:
@@ -1719,13 +1752,16 @@ Cần luật sư/đơn vị tư vấn rà soát quy định Việt Nam hiện h�
 ## 5. Exam integrity
 
 - Thời gian server-authoritative.
-- Autosave và audit.
+- Autosave: mỗi lần lưu ghi giờ server, giữ bản mới nhất. Quá giờ 15 giây thì từ chối.
+- Audit việc mở, rút kỳ thi và chấm điểm. Chưa giữ lịch sử từng lần đổi đáp án.
 - Randomization có seed được lưu nếu cần tái hiện.
 - Giới hạn attempt.
 - Quy tắc xử lý mất mạng công bố trước.
 - Không tuyên bố browser tab detection là chống gian lận tuyệt đối.
 - Khiếu nại và phúc khảo có quy trình.
 - Đề/đáp án được phân quyền và audit.
+- Đáp án đúng không rời server trước lúc công bố. Trong lúc thi, bài code chỉ báo đã nhận và không nộp được bài đó ở trang luyện tập.
+- Giới hạn đã biết: bài code trong kỳ thi phải là bài đã xuất bản, nên học sinh có thể đã làm trước ở trang luyện tập, và vẫn đọc được bài nộp cũ của mình trong lúc thi. Với kỳ thi cần bảo mật đề thì cần loại bài "chỉ dùng cho thi": TBD.
 
 ## 6. Operational security
 
@@ -1821,6 +1857,8 @@ Deliverables:
 - Basic exam with server-side timing.
 - Notifications.
 
+Tiến độ (23/12/2026): xong lớp học (mã vào lớp, thêm và đưa ra, cất lớp), lịch học kèm link Meet/Zoom chỉ thành viên thấy, bài giao gồm bài code, Scratch, trắc nghiệm, câu trả lời và link, bảng theo dõi và chấm tay kèm lời phê, bộ trắc nghiệm, kỳ thi của lớp theo giờ máy chủ, thông báo trong trang. Còn lại: nộp tệp (cần object storage), giao bài theo khoá học, thông báo qua email, lịch lặp và điểm danh. Bài code trong kỳ thi phải là bài đã xuất bản, xem giới hạn ở tài liệu 08 mục 5.
+
 Exit criteria:
 - Giáo viên giao bài và theo dõi được.
 - Học sinh tham gia quiz/exam và kết quả được lưu đúng.
@@ -1852,8 +1890,8 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 - [x] Tiến độ được lưu.
 - [ ] C++/Python submission trả verdict.
 - [x] Scratch project submission hoạt động (bằng link; tệp `.sb3` làm sau).
-- [ ] Giáo viên quản lý lớp và giao bài.
-- [ ] Meet/Zoom link được bảo vệ.
+- [x] Giáo viên quản lý lớp và giao bài.
+- [x] Meet/Zoom link được bảo vệ.
 - [ ] Admin quản lý nội dung và người dùng.
 - [ ] Ranking công khai dùng nickname và có tùy chọn riêng tư.
 

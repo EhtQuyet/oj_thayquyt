@@ -8,9 +8,10 @@ import {
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import { and, desc, eq } from "drizzle-orm";
+import { isRevealed } from "../classes/attempts.ts";
 import { AppError } from "../errors.ts";
 
-const { problems, problemVersions, submissions } = schema;
+const { attempts, exams, problems, problemVersions, submissions } = schema;
 
 /** Bản đang mở của bài tập, chỉ gồm phần cần để nhận bài. Không đọc test ẩn. */
 export async function openProblem(db: Database, problemId: string, languageCode: LanguageCode) {
@@ -78,15 +79,35 @@ export async function loadSubmission(
       compileOutput: submissions.compileOutput,
       groupResults: submissions.groupResultsJson,
       testGroups: problemVersions.testGroupsJson,
+      exam: { reveal: exams.reveal, endsAt: exams.endsAt },
+      attemptStatus: attempts.status,
     })
     .from(submissions)
     .innerJoin(problems, eq(problems.id, submissions.problemId))
     .innerJoin(problemVersions, eq(problemVersions.id, submissions.problemVersionId))
+    .leftJoin(attempts, eq(attempts.id, submissions.examAttemptId))
+    .leftJoin(exams, eq(exams.id, attempts.examId))
     .where(and(eq(submissions.id, id), eq(submissions.userId, userId)));
   if (!row) throw new AppError(404, "NOT_FOUND", "Không tìm thấy bài nộp này");
-  const { groupResults, testGroups, ...rest } = row;
+  const { groupResults, testGroups, exam, attemptStatus, ...rest } = row;
+  if (exam && !(attemptStatus === "SUBMITTED" && isRevealed(exam.reveal, exam.endsAt))) {
+    // Đã nhận là xong phần của học sinh; không để lộ cả việc đã chấm hay chưa.
+    return submissionSchema.parse({
+      ...rest,
+      submittedAt: row.submittedAt.toISOString(),
+      status: "FINAL",
+      verdict: null,
+      score: null,
+      executionTimeMs: null,
+      memoryKb: null,
+      compileOutput: null,
+      groups: [],
+      hidden: true,
+    });
+  }
   return submissionSchema.parse({
     ...rest,
+    hidden: false,
     submittedAt: row.submittedAt.toISOString(),
     groups: groupResults
       ? groupResultSchema.array().parse(groupResults)

@@ -6,7 +6,7 @@ import { grading } from "../../lib/scratch.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { Pages } from "../../search-parts.tsx";
-import { submittedAt } from "../submissions/time.ts";
+import { submittedAt } from "../../lib/time.ts";
 import { WorkshopNav } from "./workshop-nav.tsx";
 
 const DONE = "da-cham";

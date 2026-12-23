@@ -1,5 +1,6 @@
 import type { GroupResult, Run, Submission, Verdict } from "@thayquyt/contracts";
 import { VerdictPanel, VERDICTS } from "@thayquyt/ui";
+import { clockAt } from "../../lib/time.ts";
 
 const HINTS: Record<Verdict, string> = {
   ACCEPTED: "Bắt được bọ rồi. Thử tìm cách viết khác gọn hơn xem.",
@@ -26,6 +27,15 @@ export function SubmissionResult({
   online: boolean | null;
 }) {
   const { status, verdict, score, groups, compileOutput, executionTimeMs, memoryKb } = submission;
+  // Bài thi chưa tới lúc công bố: chỉ báo đã nhận, không nói gì về đúng sai.
+  if (submission.hidden) {
+    return (
+      <p>
+        Đã nhận bài lúc {clockAt(submission.submittedAt)}. Kết quả hiện sau khi điểm được công bố.
+        Em nộp lại được, máy lấy lần cao điểm nhất.
+      </p>
+    );
+  }
   if (status !== "FINAL" || verdict === null) {
     return (
       <VerdictPanel state="PENDING" label={status === "RUNNING" ? "Đang chấm" : undefined}>

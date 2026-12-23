@@ -1,0 +1,145 @@
+import {
+  type AssignmentAction,
+  assignmentListResponseSchema,
+  assignmentResponseSchema,
+  type Attempt,
+  attemptResponseSchema,
+  type Answers,
+  classroomResponseSchema,
+  type CreateClassroomInput,
+  type ExamAction,
+  examLobbyResponseSchema,
+  type GradeBody,
+  joinedResponseSchema,
+  libraryResponseSchema,
+  type LibraryType,
+  myClassroomsResponseSchema,
+  notificationsResponseSchema,
+  quizListResponseSchema,
+  quizResponseSchema,
+  type RoleCode,
+  type SaveAssignmentBody,
+  savedResponseSchema,
+  type SaveExamBody,
+  type SaveQuizBody,
+  type ScheduleBody,
+  startedResponseSchema,
+  studentWorkResponseSchema,
+  teacherAssignmentResponseSchema,
+  teacherAttemptResponseSchema,
+  teacherClassroomResponseSchema,
+  teacherClassroomsResponseSchema,
+  teacherExamResponseSchema,
+  type UpdateClassroomBody,
+} from "@thayquyt/contracts";
+import type { z } from "zod";
+import { type Method, orNull } from "./api.ts";
+import { authorized } from "./session.ts";
+
+/** Chỉ để quyết định có hiện đường vào phần lớp học hay không; API tự kiểm tra quyền. */
+export const isTeacher = (roles: RoleCode[]) =>
+  roles.includes("teacher") || roles.includes("admin");
+
+/** Gọi API rồi lấy phần data. */
+async function call<T>(
+  method: Method,
+  path: string,
+  schema: z.ZodType<{ data: T }>,
+  body?: unknown,
+): Promise<T> {
+  return (await authorized(path, schema, { method, body })).data;
+}
+/** null khi không có, hoặc người xem không thuộc lớp. */
+const find = <T>(path: string, schema: z.ZodType<{ data: T }>) => orNull(call("GET", path, schema));
+const at = encodeURIComponent;
+
+/** Lượt làm bài kèm độ lệch giữa giờ máy chủ và giờ máy này. */
+export type LiveAttempt = Attempt & { skew: number };
+const live = (attempt: Attempt): LiveAttempt => ({
+  ...attempt,
+  skew: Date.parse(attempt.serverNow) - Date.now(),
+});
+
+export const classes = {
+  mine: () => call("GET", "/me/classrooms", myClassroomsResponseSchema),
+  get: (id: string) => find(`/classrooms/${at(id)}`, classroomResponseSchema),
+  join: (joinCode: string) => call("POST", "/classrooms/join", joinedResponseSchema, { joinCode }),
+  assignments: () => call("GET", "/me/assignments", assignmentListResponseSchema),
+  assignment: (id: string) => find(`/assignments/${at(id)}`, assignmentResponseSchema),
+  answer: (itemId: string, content: string) =>
+    call("POST", `/assignment-items/${itemId}/submissions`, assignmentResponseSchema, { content }),
+  startQuiz: (itemId: string) =>
+    call("POST", `/assignment-items/${itemId}/attempts`, startedResponseSchema),
+  lobby: (id: string) => find(`/exams/${at(id)}`, examLobbyResponseSchema),
+  startExam: (id: string) => call("POST", `/exams/${id}/attempts`, startedResponseSchema),
+  attempt: async (id: string) => {
+    const attempt = await find(`/attempts/${at(id)}`, attemptResponseSchema);
+    return attempt && live(attempt);
+  },
+  saveAnswers: (id: string, answers: Answers) =>
+    call("PUT", `/attempts/${id}/answers`, savedResponseSchema, { answers }),
+  submitAttempt: async (id: string, answers: Answers) =>
+    live(await call("POST", `/attempts/${id}/submit`, attemptResponseSchema, { answers })),
+};
+
+export const notices = {
+  list: () => authorized("/me/notifications", notificationsResponseSchema, { method: "GET" }),
+  read: (id?: string) =>
+    authorized(`/me/notifications/${id ? `${id}/` : ""}read`, notificationsResponseSchema, {
+      method: "POST",
+    }),
+};
+
+const room = (method: Method, path: string, body?: unknown) =>
+  call(method, `/teacher${path}`, teacherClassroomResponseSchema, body);
+const quiz = (method: Method, path: string, body?: unknown) =>
+  call(method, `/teacher/quizzes${path}`, quizResponseSchema, body);
+const exam = (method: Method, path: string, body?: unknown) =>
+  call(method, `/teacher${path}`, teacherExamResponseSchema, body);
+const assignment = (method: Method, path: string, body?: unknown) =>
+  call(method, `/teacher${path}`, teacherAssignmentResponseSchema, body);
+const workPath = (itemId: string, userId: string, last: string) =>
+  `/teacher/assignment-items/${at(itemId)}/${last}/${at(userId)}`;
+
+export const classDesk = {
+  list: () => call("GET", "/teacher/classrooms", teacherClassroomsResponseSchema),
+  create: (body: CreateClassroomInput) => room("POST", "/classrooms", body),
+  get: (id: string) => find(`/teacher/classrooms/${at(id)}`, teacherClassroomResponseSchema),
+  update: (id: string, body: UpdateClassroomBody) => room("PATCH", `/classrooms/${id}`, body),
+  changeCode: (id: string) => room("POST", `/classrooms/${id}/join-code`),
+  addMember: (id: string, email: string) => room("POST", `/classrooms/${id}/members`, { email }),
+  removeMember: (id: string, userId: string) =>
+    room("DELETE", `/classrooms/${id}/members/${userId}`),
+  addSchedule: (id: string, body: ScheduleBody) =>
+    room("POST", `/classrooms/${id}/schedules`, body),
+  saveSchedule: (id: string, body: ScheduleBody) => room("PUT", `/schedules/${id}`, body),
+  cancelSchedule: (id: string) => room("DELETE", `/schedules/${id}`),
+
+  library: (type: LibraryType, q: string) =>
+    call("GET", `/teacher/library?${new URLSearchParams({ type, q })}`, libraryResponseSchema),
+  createAssignment: (classId: string, title: string) =>
+    assignment("POST", `/classrooms/${classId}/assignments`, { title }),
+  assignment: (id: string) =>
+    find(`/teacher/assignments/${at(id)}`, teacherAssignmentResponseSchema),
+  saveAssignment: (id: string, body: SaveAssignmentBody) =>
+    assignment("PUT", `/assignments/${id}`, body),
+  moveAssignment: (id: string, action: AssignmentAction) =>
+    assignment("POST", `/assignments/${id}/transition`, { action }),
+  work: (itemId: string, userId: string) =>
+    find(workPath(itemId, userId, "work"), studentWorkResponseSchema),
+  grade: (itemId: string, userId: string, body: GradeBody) =>
+    call("PUT", workPath(itemId, userId, "grades"), studentWorkResponseSchema, body),
+
+  quizzes: () => call("GET", "/teacher/quizzes", quizListResponseSchema),
+  createQuiz: (title: string) => quiz("POST", "", { title }),
+  quiz: (id: string) => find(`/teacher/quizzes/${at(id)}`, quizResponseSchema),
+  saveQuiz: (id: string, body: SaveQuizBody) => quiz("PUT", `/${id}`, body),
+  removeQuiz: (id: string) => call("DELETE", `/teacher/quizzes/${id}`, quizListResponseSchema),
+
+  createExam: (classId: string, title: string) =>
+    exam("POST", `/classrooms/${classId}/exams`, { title }),
+  exam: (id: string) => find(`/teacher/exams/${at(id)}`, teacherExamResponseSchema),
+  saveExam: (id: string, body: SaveExamBody) => exam("PUT", `/exams/${id}`, body),
+  moveExam: (id: string, action: ExamAction) => exam("POST", `/exams/${id}/transition`, { action }),
+  attempt: (id: string) => find(`/teacher/attempts/${at(id)}`, teacherAttemptResponseSchema),
+};

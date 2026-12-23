@@ -1,0 +1,709 @@
+import {
+  addMemberBodySchema,
+  type AssignmentStatus,
+  type ProgressCell,
+  type Schedule,
+  type ScheduleBody,
+  scheduleBodySchema,
+  type TeacherAssignmentSummary,
+  type TeacherClassroom,
+} from "@thayquyt/contracts";
+import { Button, TextAreaField, TextField, useConfirm } from "@thayquyt/ui";
+import { type FormEvent, type ReactNode, useCallback, useState } from "react";
+import { Link, useParams } from "react-router";
+import { Band } from "../../../band.tsx";
+import { Lamp } from "../../../lamp.tsx";
+import { fieldErrors } from "../../../lib/api.ts";
+import { num } from "../../../lib/class-labels.ts";
+import { classDesk } from "../../../lib/classes.ts";
+import { moment, period } from "../../../lib/time.ts";
+import { useLoad } from "../../../lib/use-load.ts";
+import { useSubmit } from "../../../lib/use-submit.ts";
+import { LoadView } from "../../../load-view.tsx";
+import { NotHere } from "../../../not-here.tsx";
+import { TaskFailure, useTask } from "../../../task.tsx";
+import { FormFailure } from "../../account/parts.tsx";
+import { dueText, examPhase, MeetingLink, sessionTime } from "../../classes/parts.tsx";
+import { MomentField, NewForm, useSection } from "./parts.tsx";
+
+export function TeachClassroomPage() {
+  const { id = "" } = useParams();
+  const load = useCallback(() => classDesk.get(id), [id]);
+  const { state, retry } = useLoad(load);
+  return (
+    <LoadView page state={state} retry={retry} what="lớp">
+      {(room) =>
+        room ? (
+          <View key={room.id} initial={room} />
+        ) : (
+          <NotHere title="Không có lớp này">
+            Có thể đây là lớp của giáo viên khác. <Link to="/soan/lop">Về danh sách lớp</Link>
+          </NotHere>
+        )
+      }
+    </LoadView>
+  );
+}
+
+const SECTIONS = { "bai-giao": "Bài giao", "ky-thi": "Kỳ thi", lich: "Lịch học", lop: "Học sinh" };
+
+interface PaneProps {
+  room: TeacherClassroom;
+  onChange: (room: TeacherClassroom) => void;
+}
+
+function View({ initial }: { initial: TeacherClassroom }) {
+  const [room, setRoom] = useState(initial);
+  // Lớp chưa có ai thì việc đầu tiên là đưa mã cho học sinh.
+  const { here, tabs } = useSection(SECTIONS, room.members.length > 0 ? "bai-giao" : "lop");
+  const pane = { room, onChange: setRoom };
+  return (
+    <>
+      <title>{`${room.name} - ThayQuyt`}</title>
+      <Band className="pt-4 pb-6">
+        <Link to="/soan/lop" className="inline-flex min-h-11 items-center">
+          Lớp
+        </Link>
+        <h1 className="text-4xl wrap-anywhere sm:text-5xl">{room.name}</h1>
+        <p className="mt-2 text-lg">
+          {room.memberCount} học sinh. Mã lớp{" "}
+          <span className="font-pixel text-base">{room.joinCode}</span>
+        </p>
+        {room.status === "archived" && (
+          <p className="mt-2 text-but-do">Lớp đã cất. Học sinh không mở được.</p>
+        )}
+      </Band>
+      {tabs}
+      <div className="pt-8">
+        {here === "bai-giao" && <Homework {...pane} />}
+        {here === "ky-thi" && <Exams {...pane} />}
+        {here === "lich" && <Sessions {...pane} />}
+        {here === "lop" && <Members {...pane} />}
+      </div>
+    </>
+  );
+}
+
+/** Tiêu đề của một phần kèm nút tạo mới; bấm thì mở ô đặt tên. */
+function Head({
+  title,
+  action,
+  form,
+  start = false,
+}: {
+  title: string;
+  action: string;
+  form: (close: () => void) => ReactNode;
+  start?: boolean;
+}) {
+  const [open, setOpen] = useState(start);
+  return (
+    <div className="mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-3xl">{title}</h2>
+        <Button
+          variant={open ? "secondary" : "primary"}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? "Để sau" : action}
+        </Button>
+      </div>
+      {open && form(() => setOpen(false))}
+    </div>
+  );
+}
+
+// ---- Bài giao ----
+
+const ASSIGNMENT_STATUS: Record<AssignmentStatus, string> = {
+  draft: "Đang soạn, học sinh chưa thấy",
+  published: "Đang giao",
+  archived: "Đã cất",
+};
+
+function Homework({ room }: PaneProps) {
+  const [now] = useState(() => Date.now());
+  const given = room.assignments.filter((a) => a.status === "published");
+  const others = room.assignments.filter((a) => a.status !== "published");
+  const notes = attention(room, given, now);
+  return (
+    <>
+      <Head
+        title={notes.length > 0 ? "Cần chú ý" : "Bài giao"}
+        action="Giao bài mới"
+        form={() => (
+          <NewForm
+            label="Tên bài giao"
+            placeholder="Tuần 3: vòng lặp for"
+            action="Tạo và soạn"
+            create={async (title) =>
+              `/soan/bai-giao/${(await classDesk.createAssignment(room.id, title)).id}`
+            }
+          />
+        )}
+      />
+      {notes.length > 0 && (
+        <ul className="mb-10 border-t-3 border-ke">
+          {notes.map(({ key, link, title, text }) => (
+            <li key={key} className="border-b-3 border-ke py-2">
+              <Link to={link} className="inline-flex min-h-11 items-center wrap-anywhere">
+                {title}
+              </Link>
+              <p className="wrap-anywhere">{text}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {given.length === 0 && others.length === 0 && (
+        <p>Chưa giao bài nào. Bài giao gồm bài code, Scratch, trắc nghiệm hoặc câu hỏi viết.</p>
+      )}
+      {given.length > 0 && <Matrix room={room} given={given} />}
+      {others.length > 0 && (
+        <section aria-labelledby="bai-khac" className="mt-10">
+          <h2 id="bai-khac" className="mb-3 text-2xl">
+            Bài chưa giao và đã cất
+          </h2>
+          <ul className="border-t-3 border-ke">
+            {others.map((a) => (
+              <li
+                key={a.id}
+                className="grid items-center gap-x-6 border-b-3 border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem]"
+              >
+                <Link
+                  to={`/soan/bai-giao/${a.id}`}
+                  className="inline-flex min-h-11 items-center justify-self-start wrap-anywhere"
+                >
+                  {a.title}
+                </Link>
+                <span className="text-muc-nhat">{ASSIGNMENT_STATUS[a.status]}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+const NAMES_SHOWN = 6;
+const nameList = (names: string[]) =>
+  names.length <= NAMES_SHOWN
+    ? names.join(", ")
+    : `${names.slice(0, NAMES_SHOWN).join(", ")} và ${names.length - NAMES_SHOWN} em nữa`;
+/** Dưới chừng này em có điểm thì chưa kết luận được là bài khó. */
+const ENOUGH = 3;
+
+/** Việc giáo viên nên xem trước: bài chờ chấm, em chưa nộp khi đã quá hạn, bài nhiều em thấp điểm. */
+function attention(room: TeacherClassroom, given: TeacherAssignmentSummary[], now: number) {
+  return given.flatMap((a) => {
+    const link = `/soan/bai-giao/${a.id}`;
+    const cells = room.cells.filter((c) => c.assignmentId === a.id);
+    const waiting = cells.reduce((sum, c) => sum + c.waiting, 0);
+    const missing = cells.filter((c) => c.done < a.itemCount).map((c) => c.userId);
+    const graded = cells.filter((c) => c.score !== null && c.done === a.itemCount && !c.waiting);
+    const low = graded.filter((c) => (c.score ?? 0) < a.points / 2);
+    const notes: string[] = [];
+    if (waiting > 0) notes.push(`${waiting} bài chờ chấm.`);
+    if (a.dueAt && Date.parse(a.dueAt) < now && missing.length > 0) {
+      const names = room.members.filter((m) => missing.includes(m.id)).map((m) => m.displayName);
+      notes.push(`Quá hạn mà chưa nộp đủ: ${nameList(names)}.`);
+    }
+    if (graded.length >= ENOUGH && low.length * 2 >= graded.length) {
+      notes.push(`${low.length} trên ${graded.length} em dưới nửa số điểm.`);
+    }
+    return notes.length > 0 ? [{ key: a.id, link, title: a.title, text: notes.join(" ") }] : [];
+  });
+}
+
+function Matrix({ room, given }: { room: TeacherClassroom; given: TeacherAssignmentSummary[] }) {
+  const cellOf = (userId: string, assignmentId: string) =>
+    room.cells.find((c) => c.userId === userId && c.assignmentId === assignmentId);
+  return (
+    <section aria-labelledby="theo-doi">
+      <h2 id="theo-doi" className="mb-3 text-2xl">
+        Theo dõi
+      </h2>
+      <div className="tq-bang" tabIndex={0} role="region" aria-labelledby="theo-doi">
+        <table className="min-w-full">
+          <thead>
+            <tr>
+              <th scope="col">Học sinh</th>
+              {given.map((a) => (
+                <th key={a.id} scope="col" className="min-w-44 max-w-64">
+                  <Link
+                    to={`/soan/bai-giao/${a.id}`}
+                    title={a.title}
+                    className="inline-flex min-h-11 items-end"
+                  >
+                    <span className="line-clamp-3 wrap-anywhere">{a.title}</span>
+                  </Link>
+                  <span className="block text-sm text-muc-nhat">{dueText(a.dueAt)}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {room.members.map((m) => (
+              <tr key={m.id}>
+                <th scope="row" className="max-w-40 min-w-32 wrap-anywhere sm:max-w-56 sm:min-w-44">
+                  {m.displayName}
+                </th>
+                {given.map((a) => (
+                  <td key={a.id}>
+                    <Progress cell={cellOf(m.id, a.id)} assignment={a} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {room.members.length === 0 && <p className="mt-3">Lớp chưa có học sinh nào.</p>}
+    </section>
+  );
+}
+
+function Progress({
+  cell,
+  assignment: { itemCount, points },
+}: {
+  cell: ProgressCell | undefined;
+  assignment: TeacherAssignmentSummary;
+}) {
+  if (!cell || (cell.done === 0 && cell.score === null)) {
+    return <span className="text-muc-nhat">Chưa nộp</span>;
+  }
+  const full = cell.done >= itemCount;
+  return (
+    <Lamp den={cell.waiting > 0 || !full ? "vang" : "xanh"}>
+      {cell.score === null ? `${cell.done} trên ${itemCount} mục` : `${num(cell.score)}/${points}`}
+      {cell.waiting > 0 && ", chờ chấm"}
+      {cell.score !== null && !full && ", nộp thiếu"}
+      {cell.late && <span className="text-but-do">, trễ</span>}
+    </Lamp>
+  );
+}
+
+// ---- Kỳ thi ----
+
+const LAMPS = { unset: undefined, soon: undefined, open: "vang", over: "xanh" } as const;
+const PHASES = { unset: "Chưa đặt giờ", soon: "Chờ tới giờ", open: "Đang mở", over: "Đã đóng" };
+
+function Exams({ room }: PaneProps) {
+  const [now] = useState(() => Date.now());
+  return (
+    <>
+      <Head
+        title="Kỳ thi"
+        action="Kỳ thi mới"
+        form={() => (
+          <NewForm
+            label="Tên kỳ thi"
+            placeholder="Kiểm tra giữa kỳ"
+            action="Tạo và soạn"
+            create={async (title) =>
+              `/soan/ky-thi/${(await classDesk.createExam(room.id, title)).id}`
+            }
+          />
+        )}
+      />
+      {room.exams.length === 0 ? (
+        <p>Chưa có kỳ thi nào. Kỳ thi có giờ mở, giờ đóng và đồng hồ riêng cho từng em.</p>
+      ) : (
+        <ul className="border-t-3 border-ke">
+          {room.exams.map((exam) => {
+            const phase = examPhase(exam, now);
+            const live = exam.status === "published";
+            return (
+              <li
+                key={exam.id}
+                className="grid items-center gap-x-6 border-b-3 border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem_12rem]"
+              >
+                <Link
+                  to={`/soan/ky-thi/${exam.id}`}
+                  className="inline-flex min-h-11 items-center justify-self-start wrap-anywhere"
+                >
+                  {exam.title}
+                </Link>
+                <span className="text-muc-nhat">
+                  {exam.startsAt && exam.endsAt ? period(exam.startsAt, exam.endsAt) : PHASES.unset}
+                </span>
+                <Lamp den={!live ? undefined : LAMPS[phase]}>
+                  {live ? PHASES[phase] : "Đang soạn"}
+                </Lamp>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+}
+
+// ---- Lịch học ----
+
+function Sessions({ room, onChange }: PaneProps) {
+  const [now] = useState(() => Date.now());
+  const [editing, setEditing] = useState<string | null>(null);
+  const { busy, failure, run } = useTask();
+  const [ask, dialog] = useConfirm();
+  const ahead = room.schedules.filter((s) => Date.parse(s.endsAt) > now);
+  const past = room.schedules.filter((s) => Date.parse(s.endsAt) <= now).toReversed();
+
+  async function cancel(s: Schedule) {
+    const yes = await ask({
+      title: `Báo nghỉ buổi "${s.title}"?`,
+      text: `Cả lớp nhận thông báo nghỉ buổi ${moment(s.startsAt)}.`,
+      action: "Báo nghỉ",
+    });
+    if (yes) await run(async () => onChange(await classDesk.cancelSchedule(s.id)));
+  }
+  return (
+    <>
+      {dialog}
+      <Head
+        title="Lịch học"
+        action="Thêm buổi học"
+        form={(close) => (
+          <SessionForm
+            action="Thêm và báo cho lớp"
+            send={async (body) => {
+              onChange(await classDesk.addSchedule(room.id, body));
+              close();
+            }}
+          />
+        )}
+      />
+      <TaskFailure failure={failure} />
+      {ahead.length === 0 && <p>Chưa có buổi nào sắp tới.</p>}
+      <ul className={ahead.length > 0 ? "border-t-3 border-ke" : ""}>
+        {ahead.map((s) => (
+          <li key={s.id} className="border-b-3 border-ke py-2">
+            <div className="grid items-center gap-x-6 md:grid-cols-[minmax(0,1fr)_19rem_25rem]">
+              <span className="py-1 wrap-anywhere">{s.title}</span>
+              <span className="text-muc-nhat">{sessionTime(s)}</span>
+              {s.cancelled ? (
+                <span className="text-but-do">Đã báo nghỉ</span>
+              ) : (
+                <span className="flex flex-wrap items-center gap-x-5 gap-y-2 md:justify-end">
+                  <MeetingLink schedule={s} />
+                  <Button
+                    variant="secondary"
+                    aria-expanded={editing === s.id}
+                    onClick={() => setEditing(editing === s.id ? null : s.id)}
+                  >
+                    {editing === s.id ? "Thôi" : "Sửa"}
+                  </Button>
+                  <Button variant="danger" disabled={busy} onClick={() => void cancel(s)}>
+                    Báo nghỉ
+                  </Button>
+                </span>
+              )}
+            </div>
+            {editing === s.id && (
+              <SessionForm
+                initial={s}
+                action="Lưu và báo cho lớp"
+                send={async (body) => {
+                  onChange(await classDesk.saveSchedule(s.id, body));
+                  setEditing(null);
+                }}
+              />
+            )}
+          </li>
+        ))}
+      </ul>
+      {past.length > 0 && (
+        <details className="mt-8">
+          <summary className="min-h-11 cursor-pointer text-xl">{past.length} buổi đã qua</summary>
+          <ul className="mt-2 border-t-3 border-ke">
+            {past.map((s) => (
+              <li
+                key={s.id}
+                className="grid gap-x-6 border-b-3 border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem]"
+              >
+                <span className="wrap-anywhere">
+                  {s.title}
+                  {s.cancelled && " (nghỉ)"}
+                </span>
+                <span className="text-muc-nhat">{sessionTime(s)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
+  );
+}
+
+function SessionForm({
+  initial,
+  action,
+  send,
+}: {
+  initial?: Schedule;
+  action: string;
+  send: (body: ScheduleBody) => Promise<void>;
+}) {
+  const [draft, setDraft] = useState({
+    title: initial?.title ?? "",
+    startsAt: initial?.startsAt ?? null,
+    endsAt: initial?.endsAt ?? null,
+    meetingUrl: initial?.meetingUrl ?? "",
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const { busy, failure, run } = useTask();
+  const edit = (change: Partial<typeof draft>) => setDraft({ ...draft, ...change });
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    const body = { ...draft, startsAt: draft.startsAt ?? "", endsAt: draft.endsAt ?? "" };
+    const parsed = scheduleBodySchema.safeParse(body);
+    setErrors(
+      parsed.success
+        ? {}
+        : fieldErrors(
+            parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
+          ),
+    );
+    if (parsed.success) await run(() => send(body));
+  }
+  return (
+    <form
+      noValidate
+      aria-label="Buổi học"
+      className="tq-khung mt-6 grid max-w-3xl gap-5 p-5 sm:grid-cols-2"
+      onSubmit={(e) => void save(e)}
+    >
+      <div className="sm:col-span-2">
+        <TextField
+          name="title"
+          label="Buổi học về gì"
+          placeholder="Buổi 5: mảng một chiều"
+          maxLength={120}
+          value={draft.title}
+          onChange={(e) => edit({ title: e.target.value })}
+          error={errors.title}
+        />
+      </div>
+      <MomentField
+        name="startsAt"
+        label="Bắt đầu"
+        value={draft.startsAt}
+        onChange={(startsAt) => edit({ startsAt })}
+        error={errors.startsAt}
+      />
+      <MomentField
+        name="endsAt"
+        label="Kết thúc"
+        value={draft.endsAt}
+        onChange={(endsAt) => edit({ endsAt })}
+        error={errors.endsAt}
+      />
+      <div className="sm:col-span-2">
+        <TextField
+          name="meetingUrl"
+          label="Link Google Meet hoặc Zoom"
+          hint="Chỉ học sinh trong lớp thấy link này. Học tại lớp thì bỏ trống."
+          type="url"
+          autoComplete="off"
+          placeholder="https://meet.google.com/..."
+          value={draft.meetingUrl}
+          onChange={(e) => edit({ meetingUrl: e.target.value })}
+          error={errors.meetingUrl}
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-5 sm:col-span-2">
+        <Button type="submit" disabled={busy}>
+          {busy ? "Đang lưu" : action}
+        </Button>
+        <TaskFailure failure={failure} />
+      </div>
+    </form>
+  );
+}
+
+// ---- Học sinh và thông tin lớp ----
+
+function Members({ room, onChange }: PaneProps) {
+  const { busy, failure, run } = useTask();
+  const [ask, dialog] = useConfirm();
+  const [copied, setCopied] = useState(false);
+  const link = `${location.origin}/lop?ma=${room.joinCode}`;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+  async function change() {
+    const yes = await ask({
+      title: "Đổi mã lớp?",
+      text: "Mã và link cũ hết dùng ngay. Học sinh đã vào lớp thì vẫn ở lại.",
+      action: "Đổi mã",
+    });
+    if (!yes) return;
+    setCopied(false);
+    await run(async () => onChange(await classDesk.changeCode(room.id)));
+  }
+  async function remove(id: string, name: string) {
+    const yes = await ask({
+      title: `Đưa ${name} ra khỏi lớp?`,
+      text: "Em này không xem được bài và link học nữa, cũng không tự vào lại bằng mã được. Bài đã nộp vẫn còn.",
+      action: "Đưa ra khỏi lớp",
+    });
+    if (yes) await run(async () => onChange(await classDesk.removeMember(room.id, id)));
+  }
+  return (
+    <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      {dialog}
+      <div className="min-w-0">
+        <section aria-labelledby="ma-lop" className="tq-khung mb-8 p-5">
+          <h2 id="ma-lop">Mã lớp</h2>
+          <p className="font-pixel my-3 text-2xl sm:text-3xl">{room.joinCode}</p>
+          <p>Học sinh mở mục Lớp rồi gõ mã này, hoặc bấm thẳng vào link:</p>
+          <p className="wrap-anywhere">{link}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Button
+              variant={room.members.length === 0 ? "primary" : "secondary"}
+              onClick={() => void copy()}
+            >
+              Chép link
+            </Button>
+            <Button variant="secondary" disabled={busy} onClick={() => void change()}>
+              Đổi mã
+            </Button>
+            <span role="status">{copied && "Đã chép"}</span>
+          </div>
+        </section>
+        <h2 className="text-2xl">Học sinh ({room.members.length})</h2>
+        <TaskFailure failure={failure} />
+        <ul className="mt-3 border-t-3 border-ke">
+          {room.members.map((m) => (
+            <li
+              key={m.id}
+              className="flex items-center justify-between gap-6 border-b-3 border-ke py-2"
+            >
+              <span className="min-w-0 wrap-anywhere">{m.displayName}</span>
+              <Button
+                variant="secondary"
+                className="shrink-0 whitespace-nowrap"
+                disabled={busy}
+                aria-label={`Đưa ${m.displayName} ra khỏi lớp`}
+                onClick={() => void remove(m.id, m.displayName)}
+              >
+                Đưa ra
+              </Button>
+            </li>
+          ))}
+        </ul>
+        {room.members.length === 0 && <p className="mt-3">Chưa có ai vào lớp.</p>}
+        <AddMember room={room} onChange={onChange} />
+      </div>
+      <ClassForm room={room} onChange={onChange} />
+    </div>
+  );
+}
+
+function AddMember({ room, onChange }: PaneProps) {
+  const [round, setRound] = useState(0);
+  const { errors, failure, pending, onSubmit } = useSubmit({
+    schema: addMemberBodySchema,
+    async send({ email }) {
+      onChange(await classDesk.addMember(room.id, email));
+      setRound((n) => n + 1);
+    },
+  });
+  return (
+    <form
+      key={round}
+      noValidate
+      aria-label="Thêm học sinh"
+      className="mt-6 grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"
+      onSubmit={(e) => void onSubmit(e)}
+    >
+      <TextField
+        name="email"
+        type="email"
+        label="Thêm bằng email"
+        hint="Học sinh phải có tài khoản ThayQuyt trước."
+        autoComplete="off"
+        error={errors.email}
+      />
+      <Button type="submit" variant="secondary" disabled={pending} className="sm:mb-8">
+        {pending ? "Đang thêm" : "Thêm"}
+      </Button>
+      {failure && <FormFailure>{failure.message}</FormFailure>}
+    </form>
+  );
+}
+
+function ClassForm({ room, onChange }: PaneProps) {
+  const [name, setName] = useState(room.name);
+  const [description, setDescription] = useState(room.description);
+  const { busy, failure, run } = useTask();
+  const [ask, dialog] = useConfirm();
+  const same = name === room.name && description === room.description;
+  const away = room.status === "archived";
+
+  async function archive() {
+    const yes =
+      away ||
+      (await ask({
+        title: `Cất lớp "${room.name}"?`,
+        text: "Học sinh không mở được lớp, bài giao và kỳ thi nữa. Bài đã nộp vẫn còn, thầy cô mở lại lúc nào cũng được.",
+        action: "Cất lớp",
+      }));
+    if (!yes) return;
+    const status = away ? "active" : "archived";
+    await run(async () => onChange(await classDesk.update(room.id, { status })));
+  }
+  return (
+    <form
+      noValidate
+      aria-label="Thông tin lớp"
+      className="grid min-w-0 gap-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void run(async () => onChange(await classDesk.update(room.id, { name, description })));
+      }}
+    >
+      {dialog}
+      <h2 className="text-2xl">Thông tin lớp</h2>
+      <TextField
+        name="name"
+        label="Tên lớp"
+        maxLength={80}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <TextAreaField
+        name="description"
+        label="Lời nhắn cho cả lớp"
+        hint="Hiện ngay dưới tên lớp. Có thể bỏ trống."
+        rows={3}
+        maxLength={500}
+        className="tq-tu-gian"
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" variant="secondary" disabled={busy || same}>
+          Lưu
+        </Button>
+        <Button
+          variant={away ? "secondary" : "danger"}
+          disabled={busy}
+          onClick={() => void archive()}
+        >
+          {away ? "Mở lại lớp" : "Cất lớp"}
+        </Button>
+      </div>
+      <TaskFailure failure={failure} />
+    </form>
+  );
+}

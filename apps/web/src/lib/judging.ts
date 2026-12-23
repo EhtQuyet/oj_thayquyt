@@ -106,8 +106,10 @@ const messageOf = (error: unknown) =>
     ? (error.issues[0]?.message ?? error.message)
     : "Chưa gửi được. Kiểm tra mạng rồi bấm lại.";
 
+type SubmitContext = Pick<SubmitBody, "assignmentItemId" | "examAttemptId">;
+
 /** Lần nộp hoặc chạy thử gần nhất trên trang này. */
-export function useBench(problemId: string) {
+export function useBench(problemId: string, context: SubmitContext = {}) {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [sending, setSending] = useState(false);
   /** Mã của lần gửi chưa biết kết quả, để bấm lại không tạo bài thứ hai. */
@@ -136,7 +138,12 @@ export function useBench(problemId: string) {
         setOutcome({ kind, value: data, failure: null });
       } else {
         const { languageCode, sourceCode } = body;
-        const submission: SubmitBody = { languageCode, sourceCode, clientRequestId };
+        const submission: SubmitBody = {
+          ...context,
+          languageCode,
+          sourceCode,
+          clientRequestId,
+        };
         const options = { method: "POST", body: submission } as const;
         const { data } = await authorized(`${path}/submissions`, submissionResponseSchema, options);
         setOutcome({ kind, value: data, failure: null });

@@ -5,22 +5,48 @@ import {
   type reviewInputSchema,
   scratchContentSchema,
   type SubmitProjectBody,
+  TOTAL_POINTS,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
-import { and, asc, desc, eq, ne, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
 import type { AuthUser } from "../auth/sessions.ts";
+import { openActivityItem } from "../classes/assignments.ts";
+import { managed, notify } from "../classes/shared.ts";
 import { isPublisher } from "../courses/workflow.ts";
 import { AppError } from "../errors.ts";
 import { notFound } from "./store.ts";
 
-const { auditLogs, scratchActivities, scratchActivityVersions, scratchSubmissions, users } = schema;
+const {
+  assignmentItems,
+  assignments,
+  auditLogs,
+  classrooms,
+  scratchActivities,
+  scratchActivityVersions,
+  scratchSubmissions,
+  users,
+} = schema;
 const reviewers = alias(users, "reviewers");
 
-/** Người chấm là người ra đề. Người duyệt chấm được mọi bài. */
-export const gradable = (user: AuthUser): SQL | undefined =>
-  isPublisher(user) ? undefined : eq(scratchActivities.createdBy, user.id);
+/**
+ * Dự án nộp tự do do người ra đề chấm, người duyệt chấm được hết. Dự án nộp cho bài giao thì chỉ
+ * giáo viên của lớp đó chấm.
+ */
+export function gradable(user: AuthUser): SQL | undefined {
+  const own = managed(user);
+  if (!own) return undefined;
+  const inClass = sql`exists (select 1 from ${assignmentItems}
+    join ${assignments} on ${assignments.id} = ${assignmentItems.assignmentId}
+    join ${classrooms} on ${classrooms.id} = ${assignments.classroomId}
+    where ${assignmentItems.id} = ${scratchSubmissions.assignmentItemId} and ${own})`;
+  const free = isNull(scratchSubmissions.assignmentItemId);
+  return or(
+    isPublisher(user) ? free : and(free, eq(scratchActivities.createdBy, user.id)),
+    inClass,
+  );
+}
 
 const rows = (db: Database) =>
   db
@@ -73,12 +99,20 @@ export async function listProjects(db: Database, where: SQL, limit: number, offs
 }
 
 /** Nộp dự án. Khi lần trước chưa được chấm thì lần này thay chỗ nó, nên bấm hai lần vẫn là một bài. */
-export async function submitProject(
+export const submitProject = (
   db: Database,
   activityId: string,
   userId: string,
-  { projectUrl, note }: SubmitProjectBody,
+  body: SubmitProjectBody,
+) => db.transaction((tx) => saveProject(tx, activityId, userId, body));
+
+async function saveProject(
+  db: Database,
+  activityId: string,
+  userId: string,
+  { projectUrl, note, assignmentItemId }: SubmitProjectBody,
 ): Promise<ProjectSubmission> {
+  if (assignmentItemId) await openActivityItem(db, assignmentItemId, userId, activityId);
   const [activity] = await db
     .select({ versionId: scratchActivities.publishedVersionId })
     .from(scratchActivities)
@@ -89,10 +123,17 @@ export async function submitProject(
   const submittedAt = new Date();
   const [saved] = await db
     .insert(scratchSubmissions)
-    .values({ ...values, submittedAt, activityId, userId })
+    .values({ ...values, submittedAt, activityId, userId, assignmentItemId })
     .onConflictDoUpdate({
-      target: [scratchSubmissions.activityId, scratchSubmissions.userId],
-      targetWhere: sql`status = 'SUBMITTED'`,
+      ...(assignmentItemId
+        ? {
+            target: [scratchSubmissions.assignmentItemId, scratchSubmissions.userId],
+            targetWhere: sql`status = 'SUBMITTED' and assignment_item_id is not null`,
+          }
+        : {
+            target: [scratchSubmissions.activityId, scratchSubmissions.userId],
+            targetWhere: sql`status = 'SUBMITTED' and assignment_item_id is null`,
+          }),
       set: { ...values, submittedAt },
     })
     .returning({ id: scratchSubmissions.id });
@@ -171,13 +212,19 @@ export function reviewProject(
 ) {
   return db.transaction(async (tx) => {
     const [row] = await tx
-      .select({ submission: scratchSubmissions, content: scratchActivityVersions.contentJson })
+      .select({
+        submission: scratchSubmissions,
+        title: scratchActivityVersions.title,
+        content: scratchActivityVersions.contentJson,
+        assignmentId: assignmentItems.assignmentId,
+      })
       .from(scratchSubmissions)
       .innerJoin(scratchActivities, eq(scratchActivities.id, scratchSubmissions.activityId))
       .innerJoin(
         scratchActivityVersions,
         eq(scratchActivityVersions.id, scratchSubmissions.activityVersionId),
       )
+      .leftJoin(assignmentItems, eq(assignmentItems.id, scratchSubmissions.assignmentItemId))
       .where(and(eq(scratchSubmissions.id, id), gradable(user)))
       .for("update", { of: scratchSubmissions });
     if (!row) throw notFound();
@@ -220,6 +267,12 @@ export function reviewProject(
       resourceId: id,
       beforeJson: { status: submission.status, score: submission.score },
       afterJson: { status: "REVIEWED", score },
+    });
+    await notify(tx, [submission.userId], {
+      type: "grade",
+      title: `Dự án đã có điểm: ${row.title}`,
+      body: `Em được ${score} trên ${TOTAL_POINTS} điểm.`,
+      link: row.assignmentId ? `/bai-giao/${row.assignmentId}` : "/du-an",
     });
   });
 }

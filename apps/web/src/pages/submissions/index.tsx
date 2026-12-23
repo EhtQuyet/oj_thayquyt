@@ -9,7 +9,7 @@ import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { Pages } from "../../search-parts.tsx";
 import { VerdictLamp } from "../practice/results.tsx";
-import { submittedAt } from "./time.ts";
+import { submittedAt } from "../../lib/time.ts";
 
 export function SubmissionsPage() {
   const [params] = useSearchParams();

@@ -10,6 +10,12 @@ import { DesignPage } from "./pages/design.tsx";
 import { HomePage } from "./pages/home/index.tsx";
 import { DashboardPage } from "./pages/learn/dashboard.tsx";
 import { LearnPage } from "./pages/learn/lesson.tsx";
+import { AttemptPage } from "./pages/attempt/index.tsx";
+import { ExamLobbyPage } from "./pages/attempt/lobby.tsx";
+import { AssignmentPage } from "./pages/classes/assignment.tsx";
+import { ClassroomPage } from "./pages/classes/classroom.tsx";
+import { ClassesPage } from "./pages/classes/index.tsx";
+import { NoticesPage } from "./pages/classes/notices.tsx";
 import { NotFoundPage } from "./pages/not-found.tsx";
 import { PracticePage } from "./pages/practice/index.tsx";
 import { ProblemPage } from "./pages/practice/problem.tsx";
@@ -27,6 +33,13 @@ import { TeachCoursesPage } from "./pages/teach/courses.tsx";
 import { TeachLessonPage } from "./pages/teach/lesson.tsx";
 import { TeachProblemPage } from "./pages/teach/problem.tsx";
 import { TeachProblemsPage } from "./pages/teach/problems.tsx";
+import { TeachAssignmentPage } from "./pages/teach/classes/assignment.tsx";
+import { TeachAttemptPage } from "./pages/teach/classes/attempt.tsx";
+import { TeachClassroomPage } from "./pages/teach/classes/classroom.tsx";
+import { TeachExamPage } from "./pages/teach/classes/exam.tsx";
+import { TeachClassesPage } from "./pages/teach/classes/index.tsx";
+import { TeachQuizPage } from "./pages/teach/classes/quiz.tsx";
+import { TeachQuizzesPage } from "./pages/teach/classes/quizzes.tsx";
 import { TeachShell } from "./pages/teach/shell.tsx";
 import { RequireUser } from "./require-user.tsx";
 
@@ -52,6 +65,12 @@ export const routes: RouteObject[] = [
           { path: "bai-nop/:id", element: <SubmissionPage /> },
           { path: "du-an", element: <MyProjectsPage /> },
           { path: "ho-so", element: <ProfilePage /> },
+          { path: "lop", element: <ClassesPage /> },
+          { path: "lop/:id", element: <ClassroomPage /> },
+          { path: "bai-giao/:id", element: <AssignmentPage /> },
+          { path: "thi/:id", element: <ExamLobbyPage /> },
+          { path: "lam-bai/:attemptId", element: <AttemptPage /> },
+          { path: "thong-bao", element: <NoticesPage /> },
           { path: "hoc", element: <DashboardPage /> },
           { path: "hoc/:courseId/:lessonId", element: <LearnPage /> },
           {
@@ -65,6 +84,13 @@ export const routes: RouteObject[] = [
               { path: "bai/:id", element: <TeachLessonPage /> },
               { path: "scratch", element: <TeachScratchListPage /> },
               { path: "scratch/:id", element: <TeachScratchPage /> },
+              { path: "lop", element: <TeachClassesPage /> },
+              { path: "lop/:id", element: <TeachClassroomPage /> },
+              { path: "bai-giao/:id", element: <TeachAssignmentPage /> },
+              { path: "trac-nghiem", element: <TeachQuizzesPage /> },
+              { path: "trac-nghiem/:id", element: <TeachQuizPage /> },
+              { path: "ky-thi/:id", element: <TeachExamPage /> },
+              { path: "luot/:id", element: <TeachAttemptPage /> },
               { path: "cham", element: <GradingListPage /> },
               { path: "cham/:id", element: <GradePage /> },
             ],

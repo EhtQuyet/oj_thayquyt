@@ -1,0 +1,116 @@
+import type { Classroom, Schedule } from "@thayquyt/contracts";
+import { useCallback, useState } from "react";
+import { Link, useParams } from "react-router";
+import { Band } from "../../band.tsx";
+import { classes } from "../../lib/classes.ts";
+import { useLoad } from "../../lib/use-load.ts";
+import { LoadView } from "../../load-view.tsx";
+import { NotHere } from "../../not-here.tsx";
+import { AssignmentList, ExamList, isOn, isTodo, MeetingLink, sessionTime } from "./parts.tsx";
+
+export function ClassroomPage() {
+  const { id = "" } = useParams();
+  const load = useCallback(() => classes.get(id), [id]);
+  const { state, retry } = useLoad(load);
+  return (
+    <LoadView page state={state} retry={retry} what="lớp">
+      {(room) =>
+        room ? (
+          <View room={room} />
+        ) : (
+          <NotHere title="Em không ở trong lớp này">
+            Có thể lớp đã đóng hoặc đường dẫn bị gõ sai. <Link to="/lop">Xem các lớp của em</Link>
+          </NotHere>
+        )
+      }
+    </LoadView>
+  );
+}
+
+function View({ room }: { room: Classroom }) {
+  const [now] = useState(() => Date.now());
+  const { name, teacher, description, schedules, assignments, exams } = room;
+  const ahead = schedules.filter((s) => Date.parse(s.endsAt) > now);
+  const next = ahead.find((s) => !s.cancelled);
+  const todo = assignments.filter(isTodo);
+  const others = assignments.filter((a) => !isTodo(a));
+  return (
+    <>
+      <title>{`${name} - ThayQuyt`}</title>
+      <Band className="pt-4 pb-8">
+        <Link to="/lop" className="inline-flex min-h-11 items-center">
+          Lớp của em
+        </Link>
+        <h1 className="text-4xl wrap-anywhere sm:text-5xl">{name}</h1>
+        <p className="mt-2 text-lg">{teacher} dạy.</p>
+        {description && (
+          <p className="tq-doc mt-3 max-w-prose whitespace-pre-line wrap-anywhere">{description}</p>
+        )}
+        {next && <Next session={next} on={isOn(next, now)} />}
+      </Band>
+      <div className="grid gap-12 pt-8">
+        <section aria-labelledby="bai-giao">
+          <h2 id="bai-giao" className="mb-3 text-2xl">
+            Bài cần nộp
+          </h2>
+          {todo.length > 0 ? (
+            <AssignmentList items={todo} now={now} />
+          ) : (
+            <p>{assignments.length === 0 ? "Thầy cô chưa giao bài nào." : "Không còn bài nào."}</p>
+          )}
+          {others.length > 0 && (
+            <>
+              <h3 className="mt-8 mb-3 text-xl">Bài khác</h3>
+              <AssignmentList items={others} now={now} />
+            </>
+          )}
+        </section>
+        {exams.length > 0 && (
+          <section aria-labelledby="ky-thi">
+            <h2 id="ky-thi" className="mb-3 text-2xl">
+              Kỳ thi
+            </h2>
+            <ExamList items={exams} now={now} />
+          </section>
+        )}
+        <section aria-labelledby="lich-hoc">
+          <h2 id="lich-hoc" className="mb-3 text-2xl">
+            Lịch học
+          </h2>
+          {ahead.length > 0 ? <Sessions items={ahead} /> : <p>Chưa có buổi nào sắp tới.</p>}
+        </section>
+      </div>
+    </>
+  );
+}
+
+function Next({ session, on }: { session: Schedule; on: boolean }) {
+  return (
+    <div className="tq-khung mt-6 flex max-w-3xl flex-wrap items-center justify-between gap-x-8 gap-y-3 p-4">
+      <p className="min-w-0 wrap-anywhere">
+        {on ? "Đang học: " : "Buổi tới: "}
+        {session.title}
+        <span className="block text-muc-nhat">{sessionTime(session)}</span>
+      </p>
+      <MeetingLink schedule={session} main={on} />
+      {!session.meetingUrl && <p className="text-muc-nhat">Buổi này chưa có link.</p>}
+    </div>
+  );
+}
+
+function Sessions({ items }: { items: Schedule[] }) {
+  return (
+    <ul className="border-t-3 border-ke">
+      {items.map((s) => (
+        <li
+          key={s.id}
+          className="grid items-center gap-x-6 border-b-3 border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem_10rem]"
+        >
+          <span className="py-1 wrap-anywhere">{s.title}</span>
+          <span className="text-muc-nhat">{sessionTime(s)}</span>
+          {s.cancelled ? <span className="text-but-do">Nghỉ</span> : <MeetingLink schedule={s} />}
+        </li>
+      ))}
+    </ul>
+  );
+}

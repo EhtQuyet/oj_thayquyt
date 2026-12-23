@@ -1,0 +1,198 @@
+import { z } from "zod";
+import { id, text, whole } from "./fields.ts";
+
+export const MAX_QUESTIONS = 60;
+export const MAX_OPTIONS = 8;
+export const MAX_ACCEPTED = 10;
+export const MAX_ANSWER_LENGTH = 200;
+
+export const questionTypeSchema = z.enum(["single", "multiple", "true_false", "short"]);
+export type QuestionType = z.infer<typeof questionTypeSchema>;
+
+const key = z.string().min(1).max(40);
+const optionSchema = z.object({
+  id: key,
+  text: text(500).min(1, "Nhập đáp án"),
+  correct: z.boolean(),
+});
+export type QuestionOption = z.infer<typeof optionSchema>;
+
+/** Câu hỏi đầy đủ, có đáp án đúng. Chỉ trả cho người soạn, hoặc khi đã tới lúc công bố. */
+export const questionSchema = z
+  .object({
+    id,
+    type: questionTypeSchema,
+    prompt: text(3000).min(1, "Nhập câu hỏi"),
+    /** Đoạn code đi kèm câu hỏi. Không trim vì khoảng trắng đầu dòng là một phần của code. */
+    code: z
+      .string()
+      .max(4000, "Dài tối đa 4000 ký tự")
+      .regex(/^[^\0]*$/, "Có ký tự lạ"),
+    options: z.array(optionSchema).max(MAX_OPTIONS, `Tối đa ${MAX_OPTIONS} đáp án`),
+    /** Các cách viết được tính là đúng của câu trả lời ngắn. */
+    accepted: z
+      .array(text(MAX_ANSWER_LENGTH).min(1, "Nhập đáp án"))
+      .max(MAX_ACCEPTED, `Tối đa ${MAX_ACCEPTED} cách viết`),
+    points: whole(1, 100, "điểm"),
+    explanation: text(2000),
+  })
+  .superRefine(({ type, options, accepted }, ctx) => {
+    const issue = (path: string, message: string) =>
+      ctx.addIssue({ code: "custom", path: [path], message });
+    if (type === "short") {
+      if (accepted.length === 0) issue("accepted", "Ghi ít nhất một đáp án đúng");
+      return;
+    }
+    const correct = options.filter((o) => o.correct).length;
+    if (options.length < 2) issue("options", "Cần ít nhất hai đáp án");
+    else if (new Set(options.map((o) => o.id)).size < options.length) {
+      issue("options", "Hai đáp án trùng mã");
+    } else if (correct === 0) issue("options", "Đánh dấu đáp án đúng");
+    else if (type !== "multiple" && correct > 1) issue("options", "Chỉ một đáp án đúng");
+  });
+export type Question = z.output<typeof questionSchema>;
+
+export const questionsSchema = z
+  .array(questionSchema)
+  .max(MAX_QUESTIONS, `Tối đa ${MAX_QUESTIONS} câu`)
+  .refine((list) => new Set(list.map((q) => q.id)).size === list.length, "Hai câu trùng mã");
+
+export const publicQuestionSchema = z.object({
+  id,
+  type: questionTypeSchema,
+  prompt: z.string(),
+  code: z.string(),
+  options: z.array(z.object({ id: key, text: z.string() })),
+  points: z.number().int(),
+});
+export type PublicQuestion = z.infer<typeof publicQuestionSchema>;
+/** Bỏ đáp án đúng và lời giải. Cách duy nhất để đưa câu hỏi cho người đang làm bài. */
+export const publicQuestion = (q: Question): PublicQuestion => publicQuestionSchema.parse(q);
+
+/** Câu trả lời theo mã câu hỏi: mã các đáp án đã chọn, hoặc một chuỗi với câu trả lời ngắn. */
+export const answersSchema = z.record(
+  id,
+  z
+    .array(
+      z
+        .string()
+        .max(MAX_ANSWER_LENGTH)
+        .regex(/^[^\0]*$/),
+    )
+    .max(MAX_OPTIONS),
+);
+export type Answers = z.infer<typeof answersSchema>;
+
+const tidy = (value: string) =>
+  value.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase("vi");
+
+export const isAnswered = (answer: string[] | undefined) =>
+  answer !== undefined && answer.some((v) => v.trim() !== "");
+
+/** Đúng hết mới được điểm, kể cả câu chọn nhiều đáp án. */
+export function isCorrect(question: Question, answer: string[] | undefined): boolean {
+  if (!isAnswered(answer)) return false;
+  if (question.type === "short") {
+    const given = tidy(answer?.[0] ?? "");
+    return question.accepted.some((a) => tidy(a) === given);
+  }
+  const chosen = new Set(answer);
+  return question.options.every((o) => o.correct === chosen.has(o.id));
+}
+
+export const totalPoints = (items: { points: number }[]) =>
+  items.reduce((sum, { points }) => sum + points, 0);
+export const earnedPoints = (questions: Question[], answers: Answers) =>
+  totalPoints(questions.filter((q) => isCorrect(q, answers[q.id])));
+
+/** Khi nào học sinh xem được điểm và đáp án. "closed": sau hạn nộp, hoặc sau giờ kết thúc kỳ thi. */
+export const revealSchema = z.enum(["submit", "closed", "never"]);
+export type Reveal = z.infer<typeof revealSchema>;
+
+export const durationSchema = whole(1, 300, "phút");
+
+const title = text(120).min(1, "Nhập tên");
+export const createQuizInputSchema = z.object({ title });
+export const saveQuizBodySchema = z.object({
+  title,
+  /** null: không giới hạn thời gian. */
+  durationMinutes: durationSchema.nullable(),
+  reveal: revealSchema,
+  questions: questionsSchema,
+});
+export type SaveQuizBody = z.input<typeof saveQuizBodySchema>;
+export const saveQuizInputSchema = saveQuizBodySchema.extend({ id });
+
+export const quizSummarySchema = z.object({
+  id,
+  title: z.string(),
+  questionCount: z.number().int(),
+  points: z.number().int(),
+  durationMinutes: z.number().int().nullable(),
+  /** Số bài giao đang dùng bộ câu hỏi này. */
+  usedCount: z.number().int(),
+});
+export type QuizSummary = z.infer<typeof quizSummarySchema>;
+export const quizListResponseSchema = z.object({ data: z.array(quizSummarySchema) });
+export const quizSchema = z.object({
+  id,
+  usedCount: z.number().int(),
+  ...saveQuizBodySchema.shape,
+});
+export type Quiz = z.output<typeof quizSchema>;
+export const quizResponseSchema = z.object({ data: quizSchema });
+
+// ---- Lượt làm bài, dùng chung cho trắc nghiệm được giao và kỳ thi ----
+
+/** Bù cho mạng chậm: bài gửi đúng lúc hết giờ vẫn được nhận. */
+export const GRACE_SECONDS = 15;
+
+export const saveAnswersBodySchema = z.object({ answers: answersSchema });
+export type SaveAnswersBody = z.infer<typeof saveAnswersBodySchema>;
+export const saveAnswersInputSchema = saveAnswersBodySchema.extend({ id });
+export const savedResponseSchema = z.object({ data: z.object({ savedAt: z.string() }) });
+
+const attemptProblemSchema = z.object({
+  slug: z.string(),
+  title: z.string(),
+  points: z.number().int(),
+  /** Số lần đã nộp bài này trong lượt thi. */
+  submissionCount: z.number().int(),
+  /** Điểm đạt được; null khi chưa công bố hoặc chưa chấm xong. */
+  earned: z.number().nullable(),
+});
+export type AttemptProblem = z.infer<typeof attemptProblemSchema>;
+
+export const attemptSchema = z.object({
+  id,
+  kind: z.enum(["quiz", "exam"]),
+  title: z.string(),
+  student: z.string(),
+  /** Bài giao hoặc kỳ thi chứa lượt làm này, để quay về. */
+  parentId: id,
+  status: z.enum(["IN_PROGRESS", "SUBMITTED"]),
+  startedAt: z.string(),
+  /** null: không giới hạn thời gian. */
+  deadlineAt: z.string().nullable(),
+  submittedAt: z.string().nullable(),
+  /** Giờ máy chủ lúc trả lời, để đồng hồ không phụ thuộc giờ máy học sinh. */
+  serverNow: z.string(),
+  savedAt: z.string().nullable(),
+  questions: z.array(publicQuestionSchema),
+  answers: answersSchema,
+  problems: z.array(attemptProblemSchema),
+  reveal: revealSchema,
+  /** null khi đang làm hoặc chưa tới lúc công bố. */
+  result: z
+    .object({
+      score: z.number(),
+      total: z.number(),
+      /** Còn bài code đang chờ máy chấm nên điểm có thể tăng. */
+      judging: z.boolean(),
+      questions: z.array(questionSchema),
+    })
+    .nullable(),
+});
+export type Attempt = z.output<typeof attemptSchema>;
+export const attemptResponseSchema = z.object({ data: attemptSchema });
+export const startedResponseSchema = z.object({ data: z.object({ id }) });

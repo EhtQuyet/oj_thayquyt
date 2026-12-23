@@ -59,6 +59,8 @@ Yêu cầu thiết kế:
 - Có quy trình tiếp nhận yêu cầu truy cập, chỉnh sửa, xóa dữ liệu.
 - Không dùng dữ liệu học sinh để quảng cáo hành vi hoặc chia sẻ trái phép.
 - Không mặc định ghi hình lớp học; nếu ghi hình cần thông báo, căn cứ và quyền truy cập rõ.
+- Giáo viên thấy tên học sinh trong lớp mình, không thấy email. Học sinh không thấy danh sách bạn cùng lớp.
+- Giáo viên thêm học sinh bằng email thì biết được email đó đã có tài khoản hay chưa, và học sinh vào lớp ngay mà không cần đồng ý. Chấp nhận ở MVP vì chỉ vai trò `teacher` làm được, có giới hạn tần suất, audit và thông báo cho học sinh. Xem lại trước khi mở đăng ký giáo viên.
 - Kiểm soát tương tác cộng đồng, báo cáo/chặn nội dung và kiểm duyệt.
 
 Căn cứ cần rà soát trước tiên: Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15, có hiệu lực từ 01/01/2026, và Nghị định 356/2025/NĐ-CP hướng dẫn luật này. Các điểm phải có kết luận trước public beta:
@@ -72,13 +74,16 @@ Cần luật sư/đơn vị tư vấn rà soát quy định Việt Nam hiện h�
 ## 5. Exam integrity
 
 - Thời gian server-authoritative.
-- Autosave và audit.
+- Autosave: mỗi lần lưu ghi giờ server, giữ bản mới nhất. Quá giờ 15 giây thì từ chối.
+- Audit việc mở, rút kỳ thi và chấm điểm. Chưa giữ lịch sử từng lần đổi đáp án.
 - Randomization có seed được lưu nếu cần tái hiện.
 - Giới hạn attempt.
 - Quy tắc xử lý mất mạng công bố trước.
 - Không tuyên bố browser tab detection là chống gian lận tuyệt đối.
 - Khiếu nại và phúc khảo có quy trình.
 - Đề/đáp án được phân quyền và audit.
+- Đáp án đúng không rời server trước lúc công bố. Trong lúc thi, bài code chỉ báo đã nhận và không nộp được bài đó ở trang luyện tập.
+- Giới hạn đã biết: bài code trong kỳ thi phải là bài đã xuất bản, nên học sinh có thể đã làm trước ở trang luyện tập, và vẫn đọc được bài nộp cũ của mình trong lúc thi. Với kỳ thi cần bảo mật đề thì cần loại bài "chỉ dùng cho thi": TBD.
 
 ## 6. Operational security
 

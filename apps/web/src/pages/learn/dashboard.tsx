@@ -1,11 +1,14 @@
 import type { Enrollment } from "@thayquyt/contracts";
 import { HealthBar, LessonPath } from "@thayquyt/ui";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Band } from "../../band.tsx";
+import { classes } from "../../lib/classes.ts";
 import { learning, lessonUrl, toPath } from "../../lib/learning.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { PrimaryLink } from "../../primary-link.tsx";
+import { AssignmentList, isTodo } from "../classes/parts.tsx";
 
 export function DashboardPage() {
   const { state, retry } = useLoad(learning.enrollments);
@@ -15,7 +18,31 @@ export function DashboardPage() {
       <LoadView page state={state} retry={retry} what="các khoá đang học">
         {(list) => (list.length === 0 ? <Nothing /> : <Courses list={list} />)}
       </LoadView>
+      <Homework />
     </>
+  );
+}
+
+const SHOWN = 5;
+
+/** Bài các lớp đang giao, hạn gần đứng trước. Không có thì không chiếm chỗ. */
+function Homework() {
+  const { state } = useLoad(classes.assignments);
+  const [now] = useState(() => Date.now());
+  const todo = state.status === "ready" ? state.data.filter(isTodo) : [];
+  if (todo.length === 0) return null;
+  return (
+    <section aria-labelledby="can-nop" className="pt-10">
+      <h2 id="can-nop" className="mb-3 text-2xl">
+        Bài cần nộp
+      </h2>
+      <AssignmentList showClass items={todo.slice(0, SHOWN)} now={now} />
+      {todo.length > SHOWN && (
+        <p className="mt-3">
+          Còn {todo.length - SHOWN} bài nữa. <Link to="/lop">Xem theo lớp</Link>
+        </p>
+      )}
+    </section>
   );
 }
 
