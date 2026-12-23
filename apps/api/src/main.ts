@@ -1,19 +1,50 @@
 import { connect } from "@thayquyt/db";
 import { Redis } from "ioredis";
 import { createApp } from "./app.ts";
+import { sendNextMail } from "./auth/account-mail.ts";
 import { loadConfig } from "./config.ts";
+import { toLogError } from "./errors.ts";
+import { smtpMailer } from "./mailer.ts";
+import { redisRateLimiter } from "./rate-limit.ts";
+
+const MAIL_POLL_MS = 2000;
+/** Database đang lỗi thì hỏi thưa ra để log không bị lấp. */
+const MAIL_RETRY_MS = 30_000;
 
 const config = loadConfig(process.env);
 const { db, close } = connect(config.DATABASE_URL);
 const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 1 });
-const app = createApp({ config, db, redis });
-redis.on("error", (err: Error) => app.logger.error({ err }, "Mất kết nối Redis"));
+const onError = (message: string, error: unknown) =>
+  app.logger.error({ error: toLogError(error) }, message);
+const app = createApp({ config, db, redis, limiter: redisRateLimiter(redis), onError });
+redis.on("error", (error: Error) => onError("Mất kết nối Redis", error));
 
+const mailer = smtpMailer(config.SMTP_URL, config.MAIL_FROM);
 let stopping = false;
+let mailTimer: NodeJS.Timeout | undefined;
+let mailRun = Promise.resolve();
+
+async function drainMail() {
+  let delay = MAIL_POLL_MS;
+  try {
+    const report = (error: unknown, id: string) => onError(`Chưa gửi được thư ${id}`, error);
+    while (!stopping && (await sendNextMail(db, mailer, config.WEB_ORIGIN, report)));
+  } catch (error) {
+    delay = MAIL_RETRY_MS;
+    onError("Không đọc được outbox", error);
+  }
+  if (!stopping) mailTimer = setTimeout(startDrain, delay);
+}
+function startDrain() {
+  mailRun = drainMail();
+}
+
 async function stop() {
   if (stopping) return;
   stopping = true;
+  clearTimeout(mailTimer);
   await app.stop();
+  await mailRun;
   redis.disconnect();
   await close();
 }
@@ -21,3 +52,4 @@ process.on("SIGINT", () => void stop());
 process.on("SIGTERM", () => void stop());
 
 await app.start();
+startDrain();

@@ -1,38 +1,16 @@
-import type { AddressInfo } from "node:net";
 import { apiErrorSchema, educationLevelsResponseSchema } from "@thayquyt/contracts";
-import { seed } from "@thayquyt/db/seed";
-import { createTestDatabase } from "@thayquyt/db/testing";
-import { afterAll, beforeAll, expect, test, vi } from "vitest";
-import { createApp } from "./app.ts";
+import { afterAll, beforeAll, expect, test } from "vitest";
 import { loadConfig } from "./config.ts";
 import { toLogError } from "./errors.ts";
+import { startTestApi, TEST_ENV, type TestApi } from "./testing.ts";
 
-const ping = vi.fn(async () => "PONG");
+let api: TestApi;
 let base: string;
-let stop: () => Promise<void>;
-
 beforeAll(async () => {
-  const { db, close } = await createTestDatabase();
-  await seed(db);
-  const config = loadConfig({
-    NODE_ENV: "test",
-    API_PORT: "0",
-    WEB_ORIGIN: "http://localhost:5173",
-    DATABASE_URL: "khong-dung",
-    REDIS_URL: "khong-dung",
-  });
-  const app = createApp({ config, db, redis: { ping } });
-  await app.start();
-  const gateway = app.getLocalService("gateway") as unknown as {
-    server: { address(): AddressInfo };
-  };
-  base = `http://127.0.0.1:${gateway.server.address().port}`;
-  stop = async () => {
-    await app.stop();
-    await close();
-  };
+  api = await startTestApi();
+  base = api.base;
 });
-afterAll(() => stop());
+afterAll(() => api.stop());
 
 test("trả cấp học đúng thứ tự và đúng hợp đồng", async () => {
   const res = await fetch(`${base}/api/v1/catalog/education-levels`);
@@ -54,7 +32,7 @@ test.each([
 
 test("ready báo 503 khi Redis hỏng và không lộ chi tiết", async () => {
   expect((await fetch(`${base}/api/v1/health/ready`)).status).toBe(200);
-  ping.mockRejectedValueOnce(new Error("redis://bi-mat"));
+  api.ping.mockRejectedValueOnce(new Error("redis://bi-mat"));
   const res = await fetch(`${base}/api/v1/health/ready`);
   expect(res.status).toBe(503);
   expect(await res.text()).not.toContain("bi-mat");
@@ -78,7 +56,16 @@ test("log lỗi database không chứa tham số truy vấn hay giá trị cột
 });
 
 test("cấu hình thiếu thì dừng và chỉ nêu tên biến", () => {
-  expect(() => loadConfig({ DATABASE_URL: "postgres://bi-mat", WEB_ORIGIN: "sai" })).toThrow(
-    /WEB_ORIGIN, REDIS_URL/,
+  expect(() => loadConfig({ ...TEST_ENV, WEB_ORIGIN: "sai", REDIS_URL: undefined })).toThrow(
+    /: WEB_ORIGIN, REDIS_URL\./,
+  );
+});
+
+test("production từ chối khoá ký mẫu và mặc định đóng đăng ký", () => {
+  const env = { ...TEST_ENV, REGISTRATION_ENABLED: undefined };
+  expect(loadConfig(env).REGISTRATION_ENABLED).toBe(false);
+  const sample = "chi-dung-tren-may-phat-trien-khong-dung-that";
+  expect(() => loadConfig({ ...env, NODE_ENV: "production", AUTH_TOKEN_SECRET: sample })).toThrow(
+    /AUTH_TOKEN_SECRET/,
   );
 });

@@ -12,6 +12,7 @@
     "typecheck": "tsc -p .",
     "generate": "drizzle-kit generate",
     "migrate": "node --env-file-if-exists=../../.env src/cli/migrate.ts",
+    "role": "node --env-file-if-exists=../../.env src/cli/role.ts",
     "seed": "node --env-file-if-exists=../../.env src/cli/seed.ts"
   },
   "dependencies": {

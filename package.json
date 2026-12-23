@@ -19,6 +19,7 @@
     "db:generate": "pnpm --filter @thayquyt/db generate",
     "db:migrate": "pnpm --filter @thayquyt/db migrate",
     "db:seed": "pnpm --filter @thayquyt/db seed",
+    "user:role": "pnpm --filter @thayquyt/db role",
     "judge:prototype": "pnpm --filter @thayquyt/judge-worker prototype",
     "docs:gop": "node tools/gop-spec.mjs",
     "docs:check": "node tools/gop-spec.mjs --check"

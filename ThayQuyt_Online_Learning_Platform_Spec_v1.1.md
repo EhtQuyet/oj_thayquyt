@@ -73,6 +73,9 @@ pnpm dev
 
 - Web: <http://localhost:5173>. Trang xem thành phần giao diện: <http://localhost:5173/giao-dien> (chỉ có khi chạy dev).
 - API: <http://localhost:4000/api/v1/health/ready>.
+- Thư gửi đi khi phát triển (xác minh email, đặt lại mật khẩu) nằm ở Mailpit: <http://localhost:8025>, không gửi ra ngoài.
+- Gán vai trò: `pnpm user:role ten@truong.vn +teacher`, gỡ bằng `-teacher`.
+- Kéo code mới về thì chạy lại `pnpm install`, `docker compose up -d --wait`, `pnpm db:migrate`, và so `.env` với `.env.example`.
 - Judge worker chạy riêng bằng `pnpm dev:worker` và cần máy Judge0, xem `infra/judge0/README.md`.
 
 | Thư mục | Nội dung |
@@ -668,8 +671,9 @@ Mọi môi trường phải có cấu hình và secret riêng. Không sao chép 
 RBAC nhiều-nhiều; có scope nếu giáo viên chỉ quản lý một số lớp/khóa học.
 
 ### refresh_sessions
-- id, user_id, token_hash, expires_at, revoked_at, device_label, created_at
-Không lưu refresh token plaintext.
+- id, user_id, token_hash, previous_token_hash, rotated_at, expires_at, revoked_at, device_label, created_at
+
+Không lưu refresh token plaintext. `previous_token_hash` giữ hash ngay trước lần xoay gần nhất để phát hiện token cũ bị dùng lại.
 
 ### user_action_tokens
 `id, user_id, purpose, token_hash UNIQUE, expires_at, used_at, created_at`
@@ -872,6 +876,8 @@ XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa
 
 ### outbox_events
 `id, aggregate_type, aggregate_id, event_type, payload_json, published_at, created_at`
+Thư tài khoản (xác minh, đặt lại mật khẩu) đi qua bảng này; payload không chứa token vì token chỉ được tạo lúc gửi. `attempts` và `available_at` dùng để thử lại, giãn dần, tối đa 8 lần.
+
 Dùng transactional outbox khi cần đảm bảo sự kiện không mất giữa transaction DB và queue.
 
 ## 11. Indexing and data lifecycle
@@ -1109,6 +1115,7 @@ Scratch activity dùng:
 | Method | Endpoint | Mô tả |
 |---|---|---|
 | POST | `/auth/register` | Đăng ký |
+| POST | `/auth/resend-verification` | Gửi lại thư xác minh |
 | POST | `/auth/verify-email` | Xác minh email |
 | POST | `/auth/login` | Đăng nhập |
 | POST | `/auth/refresh` | Refresh session |
@@ -1117,6 +1124,26 @@ Scratch activity dùng:
 | POST | `/auth/reset-password` | Đặt mật khẩu mới |
 | GET | `/me` | Hồ sơ hiện tại |
 | PATCH | `/me` | Cập nhật hồ sơ |
+
+Quy ước:
+
+- `login` và `refresh` trả `{ data: { accessToken, user } }`. Access token sống 15 phút, gửi qua header `Authorization: Bearer`. Refresh token sống 30 ngày, chỉ nằm trong cookie `tq_refresh` (httpOnly, SameSite=Strict, Path=/api/v1/auth, Secure ở staging và production).
+- `refresh` đổi refresh token mỗi lần gọi. Dùng lại token đã đổi sau hơn 10 giây thì cả phiên bị thu hồi; trong 10 giây được coi là hai tab cùng làm mới và chỉ nhận access token.
+- `register`, `resend-verification`, `forgot-password` trả 202 giống nhau dù email có tài khoản hay không.
+- Liên kết xác minh dùng một lần trong 24 giờ, liên kết đặt lại mật khẩu trong 30 phút. Token nằm sau dấu `#` của URL. Đặt lại mật khẩu thu hồi mọi phiên.
+- Vai trò và trạng thái tài khoản được đọc lại từ database ở mỗi request, nên khoá tài khoản có hiệu lực ngay.
+- Mỗi action phải khai báo `access`: `public`, `user` hoặc danh sách vai trò. Kiểm tra quyền chạy trước kiểm tra dữ liệu.
+
+| Mã lỗi | HTTP | Khi nào |
+|---|---|---|
+| `VALIDATION_ERROR` | 422 | `details` là danh sách `{ path, message }` theo từng ô |
+| `UNAUTHENTICATED` | 401 | Chưa đăng nhập hoặc phiên hết hiệu lực |
+| `INVALID_CREDENTIALS` | 401 | Email hoặc mật khẩu sai, không nói rõ cái nào |
+| `EMAIL_NOT_VERIFIED`, `ACCOUNT_SUSPENDED` | 403 | Chỉ trả khi mật khẩu đúng |
+| `FORBIDDEN` | 403 | Thiếu vai trò, hoặc origin lạ ở endpoint dùng cookie |
+| `REGISTRATION_CLOSED` | 403 | `REGISTRATION_ENABLED` đang tắt |
+| `TOKEN_INVALID` | 400 | Liên kết hết hạn hoặc đã dùng |
+| `RATE_LIMITED` | 429 | Quá hạn mức |
 
 Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TBD, thiết kế sau khi chốt chính sách.
 
@@ -1498,11 +1525,12 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 ## 1. Security baseline
 
 - HTTPS bắt buộc.
-- Password hash bằng Argon2id hoặc bcrypt với cost phù hợp.
+- Password hash bằng Argon2id (19 MiB, 2 lượt, 1 luồng); tham số lưu kèm hash để tăng dần về sau.
 - Access token ngắn hạn; refresh token rotation và revoke.
 - Cookie refresh: httpOnly, Secure, SameSite phù hợp; chống CSRF khi cần.
 - RBAC + resource ownership check ở server.
-- Rate limit đăng nhập, reset password, submit code, upload.
+- Rate limit đăng nhập, reset password, submit code, upload. Đăng nhập: 10 lần/15 phút theo cặp email và IP. Hạn mức chỉ theo IP để rộng (300 lần/15 phút) vì cả phòng máy của trường thường dùng chung một IP. Redis lỗi thì từ chối.
+- Đăng ký công khai mặc định đóng (`REGISTRATION_ENABLED`). Không bật ở production trước khi chốt mục 4.
 - Validate và sanitize input; output encode chống XSS.
 - ORM parameterization; không ghép SQL tùy tiện.
 - CSP, security headers, CORS allowlist.
@@ -1628,6 +1656,8 @@ Deliverables:
 - Lesson progress.
 - YouTube embed và tài liệu.
 - Teacher basic portal.
+
+Tiến độ (23/12/2026): xong Auth, profile và khung RBAC. Vai trò tạm gán bằng `pnpm user:role`, chờ trang admin. Chưa làm các mục còn lại.
 
 Exit criteria:
 - Học sinh đăng ký, xác minh email, đăng ký khóa và hoàn thành bài học.

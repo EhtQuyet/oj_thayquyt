@@ -2,10 +2,12 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import "./index.css";
+import { restoreSession } from "./lib/session.ts";
 import { routes } from "./routes.tsx";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Thiếu #root trong index.html");
+void restoreSession();
 createRoot(root).render(
   <StrictMode>
     <RouterProvider router={createBrowserRouter(routes)} />

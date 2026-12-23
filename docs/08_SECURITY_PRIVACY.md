@@ -3,11 +3,12 @@
 ## 1. Security baseline
 
 - HTTPS bắt buộc.
-- Password hash bằng Argon2id hoặc bcrypt với cost phù hợp.
+- Password hash bằng Argon2id (19 MiB, 2 lượt, 1 luồng); tham số lưu kèm hash để tăng dần về sau.
 - Access token ngắn hạn; refresh token rotation và revoke.
 - Cookie refresh: httpOnly, Secure, SameSite phù hợp; chống CSRF khi cần.
 - RBAC + resource ownership check ở server.
-- Rate limit đăng nhập, reset password, submit code, upload.
+- Rate limit đăng nhập, reset password, submit code, upload. Đăng nhập: 10 lần/15 phút theo cặp email và IP. Hạn mức chỉ theo IP để rộng (300 lần/15 phút) vì cả phòng máy của trường thường dùng chung một IP. Redis lỗi thì từ chối.
+- Đăng ký công khai mặc định đóng (`REGISTRATION_ENABLED`). Không bật ở production trước khi chốt mục 4.
 - Validate và sanitize input; output encode chống XSS.
 - ORM parameterization; không ghép SQL tùy tiện.
 - CSP, security headers, CORS allowlist.

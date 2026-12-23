@@ -1,0 +1,88 @@
+import { z } from "zod";
+
+export const roleCodeSchema = z.enum([
+  "student",
+  "teacher",
+  "content_editor",
+  "exam_manager",
+  "support",
+  "admin",
+]);
+export type RoleCode = z.infer<typeof roleCodeSchema>;
+
+const email = z.string().trim().max(254).pipe(z.email("Email chưa đúng dạng, ví dụ ten@truong.vn"));
+const password = z
+  .string()
+  .min(8, "Mật khẩu cần ít nhất 8 ký tự")
+  .max(128, "Mật khẩu dài tối đa 128 ký tự");
+const displayName = z
+  .string()
+  .trim()
+  .min(2, "Tên cần ít nhất 2 ký tự")
+  .max(50, "Tên dài tối đa 50 ký tự");
+const token = z.string().min(20).max(200);
+const levelCode = z.string().min(1, "Chọn cấp học").max(30);
+
+export const registerInputSchema = z.object({
+  email,
+  password,
+  displayName,
+  educationLevel: levelCode,
+});
+export type RegisterInput = z.infer<typeof registerInputSchema>;
+
+/** Đăng nhập không kiểm tra độ dài mật khẩu, để không tiết lộ quy tắc và không khoá tài khoản cũ. */
+export const loginInputSchema = z.object({
+  email,
+  password: z.string().min(1, "Nhập mật khẩu").max(128, "Mật khẩu dài tối đa 128 ký tự"),
+});
+export type LoginInput = z.infer<typeof loginInputSchema>;
+
+export const emailInputSchema = z.object({ email });
+export const tokenInputSchema = z.object({ token });
+export const resetPasswordInputSchema = z.object({ token, password });
+
+/** Chuỗi rỗng nghĩa là xoá giá trị. */
+const optionalText = (max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, message)
+    .transform((v) => v || null)
+    .nullable();
+
+export const updateMeInputSchema = z
+  .object({
+    displayName,
+    publicNickname: optionalText(30, "Biệt danh dài tối đa 30 ký tự"),
+    learningGoal: optionalText(300, "Mục tiêu dài tối đa 300 ký tự"),
+    educationLevel: levelCode,
+    grade: z.number().int().min(1, "Lớp từ 1 tới 12").max(12, "Lớp từ 1 tới 12").nullable(),
+  })
+  .partial();
+export type UpdateMeInput = z.input<typeof updateMeInputSchema>;
+
+export const meSchema = z.object({
+  id: z.uuid(),
+  email: z.string(),
+  displayName: z.string(),
+  roles: z.array(roleCodeSchema),
+  student: z
+    .object({
+      educationLevel: z.object({ code: z.string(), name: z.string() }),
+      grade: z.number().int().nullable(),
+      publicNickname: z.string().nullable(),
+      learningGoal: z.string().nullable(),
+    })
+    .nullable(),
+});
+export type Me = z.infer<typeof meSchema>;
+export const meResponseSchema = z.object({ data: meSchema });
+
+export const sessionResponseSchema = z.object({
+  data: z.object({ accessToken: z.string(), user: meSchema }),
+});
+export const acceptedResponseSchema = z.object({ data: z.object({ status: z.string() }) });
+
+/** Mỗi phần tử của error.details khi code là VALIDATION_ERROR. */
+export const fieldIssueSchema = z.object({ path: z.string(), message: z.string() });

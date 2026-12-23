@@ -41,8 +41,9 @@
 RBAC nhiều-nhiều; có scope nếu giáo viên chỉ quản lý một số lớp/khóa học.
 
 ### refresh_sessions
-- id, user_id, token_hash, expires_at, revoked_at, device_label, created_at
-Không lưu refresh token plaintext.
+- id, user_id, token_hash, previous_token_hash, rotated_at, expires_at, revoked_at, device_label, created_at
+
+Không lưu refresh token plaintext. `previous_token_hash` giữ hash ngay trước lần xoay gần nhất để phát hiện token cũ bị dùng lại.
 
 ### user_action_tokens
 `id, user_id, purpose, token_hash UNIQUE, expires_at, used_at, created_at`
@@ -245,6 +246,8 @@ XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa
 
 ### outbox_events
 `id, aggregate_type, aggregate_id, event_type, payload_json, published_at, created_at`
+Thư tài khoản (xác minh, đặt lại mật khẩu) đi qua bảng này; payload không chứa token vì token chỉ được tạo lúc gửi. `attempts` và `available_at` dùng để thử lại, giãn dần, tối đa 8 lần.
+
 Dùng transactional outbox khi cần đảm bảo sự kiện không mất giữa transaction DB và queue.
 
 ## 11. Indexing and data lifecycle

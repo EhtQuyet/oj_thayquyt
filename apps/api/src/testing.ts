@@ -1,0 +1,129 @@
+import type { AddressInfo } from "node:net";
+import type { Database } from "@thayquyt/db";
+import { seed } from "@thayquyt/db/seed";
+import { createTestDatabase } from "@thayquyt/db/testing";
+import type { ServiceBroker } from "moleculer";
+import { vi } from "vitest";
+import { createApp } from "./app.ts";
+import { sendNextMail } from "./auth/account-mail.ts";
+import { loadConfig } from "./config.ts";
+import type { Mail } from "./mailer.ts";
+
+export const WEB_ORIGIN = "http://localhost:5173";
+export const TEST_ENV = {
+  NODE_ENV: "test",
+  API_PORT: "0",
+  WEB_ORIGIN,
+  DATABASE_URL: "khong-dung",
+  REDIS_URL: "khong-dung",
+  AUTH_TOKEN_SECRET: "khoa-chi-dung-trong-test-0123456789",
+  REGISTRATION_ENABLED: "true",
+  SMTP_URL: "khong-dung",
+  MAIL_FROM: "khong-dung",
+};
+
+export interface Reply {
+  status: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- test đọc nhiều dạng phản hồi
+  body: any;
+  cookie: string | null;
+  setCookie: string | null;
+}
+
+export interface TestApi {
+  base: string;
+  broker: ServiceBroker;
+  db: Database;
+  ping: ReturnType<typeof vi.fn<() => Promise<string>>>;
+  counts: Map<string, number>;
+  /** Gửi hết thư đang chờ và trả về các thư đó. */
+  mails(send?: (mail: Mail) => Promise<void>): Promise<Mail[]>;
+  call(
+    route: string,
+    options?: { body?: unknown; token?: string; cookie?: string | null; origin?: string },
+  ): Promise<Reply>;
+  stop(): Promise<void>;
+}
+
+async function newDatabase() {
+  const created = await createTestDatabase();
+  await seed(created.db);
+  return created;
+}
+
+/**
+ * API thật chạy trên PostgreSQL trong bộ nhớ; chỉ Redis và SMTP là giả.
+ * Truyền `shared` để chạy thêm một API trên database có sẵn, vì khởi động database mới khá chậm.
+ */
+export async function startTestApi(
+  env: Record<string, string> = {},
+  shared?: Database,
+): Promise<TestApi> {
+  const { db, close } = shared
+    ? { db: shared, close: () => Promise.resolve() }
+    : await newDatabase();
+  const ping = vi.fn(async () => "PONG");
+  const counts = new Map<string, number>();
+  const limiter = {
+    async hit(key: string) {
+      const count = (counts.get(key) ?? 0) + 1;
+      counts.set(key, count);
+      return { count, retryAfter: 60 };
+    },
+  };
+  const broker = createApp({
+    config: loadConfig({ ...TEST_ENV, ...env }),
+    db,
+    redis: { ping },
+    limiter,
+    onError: () => undefined,
+  });
+  await broker.start();
+  const gateway = broker.getLocalService("gateway") as unknown as {
+    server: { address(): AddressInfo };
+  };
+  const base = `http://127.0.0.1:${gateway.server.address().port}`;
+
+  return {
+    base,
+    broker,
+    db,
+    ping,
+    counts,
+    async mails(send) {
+      const sent: Mail[] = [];
+      const mailer = {
+        send: async (mail: Mail) => {
+          await send?.(mail);
+          sent.push(mail);
+        },
+      };
+      while (await sendNextMail(db, mailer, WEB_ORIGIN, () => undefined));
+      return sent;
+    },
+    async call(route, { body, token, cookie, origin } = {}) {
+      const [method = "GET", path = ""] = route.split(" ");
+      const headers: Record<string, string> = {};
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+      if (token) headers.Authorization = `Bearer ${token}`;
+      if (cookie) headers.Cookie = cookie;
+      if (origin) headers.Origin = origin;
+      const res = await fetch(`${base}/api/v1${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const setCookie = res.headers.get("set-cookie");
+      return {
+        status: res.status,
+        body: await res.json(),
+        setCookie,
+        cookie: setCookie?.split(";")[0] ?? null,
+      };
+    },
+    async stop() {
+      await broker.stop();
+      await close();
+    },
+  };
+}

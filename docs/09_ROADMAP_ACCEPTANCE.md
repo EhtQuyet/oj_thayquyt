@@ -41,6 +41,8 @@ Deliverables:
 - YouTube embed và tài liệu.
 - Teacher basic portal.
 
+Tiến độ (23/12/2026): xong Auth, profile và khung RBAC. Vai trò tạm gán bằng `pnpm user:role`, chờ trang admin. Chưa làm các mục còn lại.
+
 Exit criteria:
 - Học sinh đăng ký, xác minh email, đăng ký khóa và hoàn thành bài học.
 - Giáo viên tạo và xuất bản khóa học theo quyền.

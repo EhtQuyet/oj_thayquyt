@@ -138,12 +138,15 @@ export const refreshSessions = pgTable(
       .notNull()
       .references(() => users.id),
     tokenHash: text("token_hash").notNull().unique(),
+    // Token ngay trước lần xoay gần nhất: dùng lại nó là dấu hiệu bị đánh cắp.
+    previousTokenHash: text("previous_token_hash"),
+    rotatedAt: at("rotated_at"),
     expiresAt: at("expires_at").notNull(),
     revokedAt: at("revoked_at"),
     deviceLabel: text("device_label"),
     createdAt: createdAt(),
   },
-  (t) => [index().on(t.userId)],
+  (t) => [index().on(t.userId), index().on(t.previousTokenHash)],
 );
 
 export const userActionTokens = pgTable(
@@ -195,12 +198,14 @@ export const outboxEvents = pgTable(
     aggregateId: text("aggregate_id").notNull(),
     eventType: text("event_type").notNull(),
     payloadJson: jsonb("payload_json").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    availableAt: at("available_at").notNull().defaultNow(),
     publishedAt: at("published_at"),
     createdAt: createdAt(),
   },
   (t) => [
     index("outbox_events_unpublished_idx")
-      .on(t.createdAt)
+      .on(t.availableAt)
       .where(sql`${t.publishedAt} is null`),
   ],
 );

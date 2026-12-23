@@ -1,0 +1,87 @@
+import {
+  acceptedResponseSchema,
+  type LoginInput,
+  type Me,
+  meResponseSchema,
+  sessionResponseSchema,
+  type UpdateMeInput,
+} from "@thayquyt/contracts";
+import { useSyncExternalStore } from "react";
+import type { z } from "zod";
+import { ApiRequestError, request } from "./api.ts";
+
+/** "error": chưa biết đã đăng nhập hay chưa vì không hỏi được máy chủ. */
+export type Session =
+  { status: "loading" } | { status: "guest" } | { status: "error" } | { status: "user"; user: Me };
+
+let session: Session = { status: "loading" };
+// Access token chỉ nằm trong bộ nhớ; refresh token nằm trong cookie httpOnly mà JavaScript không đọc được.
+let accessToken: string | undefined;
+let restoring: Promise<void> | null = null;
+const listeners = new Set<() => void>();
+
+function set(next: Session, token?: string) {
+  session = next;
+  accessToken = token;
+  for (const notify of listeners) notify();
+}
+
+const isUnauthenticated = (error: unknown) =>
+  error instanceof ApiRequestError && error.code === "UNAUTHENTICATED";
+
+/** Lấy lại phiên từ cookie. Nhiều nơi gọi cùng lúc vẫn chỉ gửi một request. */
+export function restoreSession(): Promise<void> {
+  restoring ??= request("/auth/refresh", sessionResponseSchema, { method: "POST" })
+    .then(
+      ({ data }) => set({ status: "user", user: data.user }, data.accessToken),
+      (error: unknown) => set({ status: isUnauthenticated(error) ? "guest" : "error" }),
+    )
+    .finally(() => {
+      restoring = null;
+    });
+  return restoring;
+}
+
+export async function login(input: LoginInput): Promise<void> {
+  // Đợi lần khôi phục đang chạy, để kết quả của nó không đè lên phiên mới.
+  await restoring;
+  const { data } = await request("/auth/login", sessionResponseSchema, {
+    method: "POST",
+    body: input,
+  });
+  set({ status: "user", user: data.user }, data.accessToken);
+}
+
+export async function logout(): Promise<void> {
+  await restoring;
+  await request("/auth/logout", acceptedResponseSchema, { method: "POST" });
+  set({ status: "guest" });
+}
+
+/** Gọi API cần đăng nhập. Access token hết hạn thì làm mới rồi thử lại một lần. */
+async function authorized<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  options: { method: "PATCH" | "POST" | "GET"; body?: unknown },
+): Promise<T> {
+  try {
+    return await request(path, schema, { ...options, token: accessToken });
+  } catch (error) {
+    if (!isUnauthenticated(error)) throw error;
+    await restoreSession();
+    if (!accessToken) throw error;
+    return request(path, schema, { ...options, token: accessToken });
+  }
+}
+
+export async function updateMe(input: UpdateMeInput): Promise<void> {
+  const { data } = await authorized("/me", meResponseSchema, { method: "PATCH", body: input });
+  set({ status: "user", user: data }, accessToken);
+}
+
+function subscribe(notify: () => void) {
+  listeners.add(notify);
+  return () => void listeners.delete(notify);
+}
+
+export const useSession = () => useSyncExternalStore(subscribe, () => session);

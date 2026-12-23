@@ -1,0 +1,128 @@
+import { type EducationLevel, type Me, updateMeInputSchema } from "@thayquyt/contracts";
+import { Button, SelectField, TextField } from "@thayquyt/ui";
+import { useState } from "react";
+import { useLoad } from "../../lib/use-load.ts";
+import { useSubmit } from "../../lib/use-submit.ts";
+import { api } from "../../lib/api.ts";
+import { updateMe, useSession } from "../../lib/session.ts";
+import { AccountPage, FormFailure, LevelField } from "./parts.tsx";
+
+const GRADES: Record<string, number[]> = {
+  "tieu-hoc": [1, 2, 3, 4, 5],
+  thcs: [6, 7, 8, 9],
+  thpt: [10, 11, 12],
+};
+
+export function ProfilePage() {
+  const session = useSession();
+  const { state, retry } = useLoad(api.educationLevels);
+  if (session.status !== "user") return null;
+  const { user } = session;
+
+  return (
+    <div data-khoi={user.student?.educationLevel.code ?? "nghe"}>
+      <AccountPage
+        title="Hồ sơ"
+        intro={
+          <>
+            Đăng nhập bằng <span className="wrap-anywhere">{user.email}</span>
+          </>
+        }
+      >
+        {state.status === "loading" && <p role="status">Đang tải</p>}
+        {state.status === "error" && (
+          <div role="alert">
+            <p className="mb-4">Chưa tải được hồ sơ. Kiểm tra mạng rồi thử lại.</p>
+            <Button variant="secondary" onClick={retry}>
+              Tải lại
+            </Button>
+          </div>
+        )}
+        {state.status === "ready" && <ProfileForm user={user} levels={state.data} />}
+      </AccountPage>
+    </div>
+  );
+}
+
+function ProfileForm({ user, levels }: { user: Me; levels: EducationLevel[] }) {
+  const { student } = user;
+  const [level, setLevel] = useState(student?.educationLevel.code ?? "");
+  const [edited, setEdited] = useState(false);
+  const { errors, failure, pending, status, onSubmit } = useSubmit({
+    schema: updateMeInputSchema,
+    read: (values) =>
+      student ? { ...values, grade: values.grade ? Number(values.grade) : null } : values,
+    async send(input) {
+      await updateMe(input);
+      setEdited(false);
+    },
+  });
+
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => void onSubmit(e)}
+      onChange={(e) => {
+        setEdited(true);
+        const picked = new FormData(e.currentTarget).get("educationLevel");
+        if (picked) setLevel(String(picked));
+      }}
+      className="grid gap-5"
+    >
+      <TextField
+        name="displayName"
+        label="Tên hiển thị"
+        autoComplete="name"
+        maxLength={50}
+        defaultValue={user.displayName}
+        error={errors.displayName}
+      />
+      {student && (
+        <>
+          <TextField
+            name="publicNickname"
+            label="Biệt danh"
+            maxLength={30}
+            defaultValue={student.publicNickname ?? ""}
+            hint="Hiện thay cho tên thật ở nơi công khai. Có thể để trống."
+            error={errors.publicNickname}
+          />
+          <LevelField
+            levels={levels}
+            defaultValue={student.educationLevel.code}
+            error={errors.educationLevel}
+          />
+          <SelectField
+            key={level}
+            name="grade"
+            label="Lớp"
+            defaultValue={student.grade ?? ""}
+            error={errors.grade}
+          >
+            <option value="">Chưa chọn</option>
+            {(GRADES[level] ?? []).map((n) => (
+              <option key={n} value={n}>
+                Lớp {n}
+              </option>
+            ))}
+          </SelectField>
+          <TextField
+            name="learningGoal"
+            label="Muốn học để làm gì?"
+            maxLength={300}
+            defaultValue={student.learningGoal ?? ""}
+            hint="Ví dụ: làm game Scratch, thi học sinh giỏi Tin."
+            error={errors.learningGoal}
+          />
+        </>
+      )}
+      {failure && <FormFailure>{failure.message}</FormFailure>}
+      <div className="flex flex-wrap items-center gap-4">
+        <Button type="submit" disabled={pending}>
+          {pending ? "Đang lưu" : "Lưu hồ sơ"}
+        </Button>
+        <p role="status">{status === "done" && !edited && "Đã lưu"}</p>
+      </div>
+    </form>
+  );
+}

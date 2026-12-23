@@ -77,6 +77,49 @@
     cursor: not-allowed;
   }
 
+  .tq-o-nhap {
+    display: block;
+    width: 100%;
+    min-height: var(--cham);
+    padding: 0 0.75rem;
+    border: 1.5px solid var(--vien);
+    border-radius: var(--bo-nut);
+    background: var(--giay);
+    color: var(--muc);
+    /* Dưới 16px thì Safari trên iPhone tự phóng to trang khi chạm vào ô. */
+    font-size: max(1rem, var(--co-chu));
+  }
+  .tq-o-nhap[aria-invalid] {
+    border-color: var(--but-do);
+  }
+
+  .tq-bia {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 5;
+    padding: 1.5rem 1.5rem 1.5rem calc(1.5rem + 14px);
+    border-radius: var(--bo-bia);
+    background: linear-gradient(90deg, var(--muc) 14px, var(--troi) 14px);
+  }
+  .tq-nhan {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.75rem;
+    width: 100%;
+    padding: 1.25rem;
+    border: 1.5px solid var(--muc);
+    background: var(--giay);
+  }
+  .tq-nhan dt {
+    color: var(--muc-nhat);
+  }
+  .tq-nhan dd {
+    min-height: 1.6em;
+    border-bottom: 1px dotted var(--vien);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
   .tq-ket-qua img {
     width: var(--co-bo);
     height: var(--co-bo);

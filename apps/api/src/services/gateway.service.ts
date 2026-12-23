@@ -1,11 +1,50 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { randomUUID } from "node:crypto";
-import type { Service, ServiceSchema, ServiceSettingSchema } from "moleculer";
+import type { Context, Service, ServiceSchema, ServiceSettingSchema } from "moleculer";
 import ApiGateway from "moleculer-web";
+import type { ClientInfo, Meta } from "../action.ts";
 import type { Dependencies } from "../app.ts";
+import { REFRESH_COOKIE } from "./auth.service.ts";
 import { toApiError, toLogError } from "../errors.ts";
 
+/** Mỗi proxy tin cậy nối thêm một địa chỉ vào cuối, nên đếm từ phải sang; phần bên trái client tự đặt được. */
+export function clientIp(req: IncomingMessage, trustedHops: number): string {
+  const socket = req.socket.remoteAddress ?? "khong-ro";
+  if (trustedHops === 0) return socket;
+  const forwarded = String(req.headers["x-forwarded-for"] ?? "").split(",");
+  return forwarded.at(-trustedHops)?.trim() || socket;
+}
+
+function readClient(req: IncomingMessage, trustedHops: number): ClientInfo {
+  const cookie = (req.headers.cookie ?? "")
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${REFRESH_COOKIE}=`));
+  return {
+    ip: clientIp(req, trustedHops),
+    origin: req.headers.origin ?? null,
+    accessToken: /^Bearer (\S+)$/.exec(req.headers.authorization ?? "")?.[1] ?? null,
+    refreshToken: cookie?.slice(REFRESH_COOKIE.length + 1) || null,
+  };
+}
+
 type GatewayRequest = IncomingMessage & { $ctx?: { requestID?: string | null } };
+
+export const ALIASES = {
+  "GET health/live": "health.live",
+  "GET health/ready": "health.ready",
+  "GET catalog/education-levels": "catalog.educationLevels",
+  "POST auth/register": "auth.register",
+  "POST auth/resend-verification": "auth.resendVerification",
+  "POST auth/verify-email": "auth.verifyEmail",
+  "POST auth/login": "auth.login",
+  "POST auth/refresh": "auth.refresh",
+  "POST auth/logout": "auth.logout",
+  "POST auth/forgot-password": "auth.forgotPassword",
+  "POST auth/reset-password": "auth.resetPassword",
+  "GET me": "me.get",
+  "PATCH me": "me.update",
+};
 
 export function gatewayService({ config }: Dependencies): ServiceSchema {
   return {
@@ -21,18 +60,22 @@ export function gatewayService({ config }: Dependencies): ServiceSchema {
       },
       // Lỗi được ghi ở onError kèm requestId.
       log4XXResponses: false,
+      // Mặc định thư viện ghi tham số ở mức debug, tức là ghi cả mật khẩu.
+      logRequestParams: null,
       routes: [
         {
           path: "/api/v1",
           // Chỉ những alias khai báo ở đây mới gọi được từ ngoài.
           mappingPolicy: "restrict",
-          aliases: {
-            "GET health/live": "health.live",
-            "GET health/ready": "health.ready",
-            "GET catalog/education-levels": "catalog.educationLevels",
-          },
+          aliases: ALIASES,
           bodyParsers: { json: { strict: true, limit: "256kb" } },
-          onBeforeCall(_ctx: unknown, _route: unknown, _req: unknown, res: ServerResponse) {
+          onBeforeCall(
+            ctx: Context<unknown, Meta>,
+            _route: unknown,
+            req: IncomingMessage,
+            res: ServerResponse,
+          ) {
+            ctx.meta.client = readClient(req, config.TRUST_PROXY_HOPS);
             res.setHeader("X-Content-Type-Options", "nosniff");
             res.setHeader("Cache-Control", "no-store");
           },

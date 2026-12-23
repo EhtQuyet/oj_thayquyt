@@ -1,14 +1,20 @@
 import type { Database } from "@thayquyt/db";
 import { ServiceBroker } from "moleculer";
 import type { Config } from "./config.ts";
+import type { RateLimiter } from "./rate-limit.ts";
+import { authService } from "./services/auth.service.ts";
 import { catalogService } from "./services/catalog.service.ts";
 import { gatewayService } from "./services/gateway.service.ts";
 import { healthService } from "./services/health.service.ts";
+import { meService } from "./services/me.service.ts";
 
 export interface Dependencies {
   config: Config;
   db: Database;
   redis: { ping(): Promise<string> };
+  limiter: RateLimiter;
+  /** Ghi lỗi đã lọc dữ liệu cá nhân. */
+  onError(message: string, error: unknown): void;
 }
 
 /** Modular monolith: mọi service chạy trong một broker, không có transporter (ADR-006). */
@@ -24,7 +30,7 @@ export function createApp(deps: Dependencies): ServiceBroker {
     // main.ts tự xử lý tín hiệu để đóng cả database và Redis.
     skipProcessEventRegistration: true,
   });
-  for (const service of [healthService, catalogService, gatewayService]) {
+  for (const service of [healthService, catalogService, authService, meService, gatewayService]) {
     broker.createService(service(deps));
   }
   return broker;
