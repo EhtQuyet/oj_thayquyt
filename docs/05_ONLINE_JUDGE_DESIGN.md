@@ -1,0 +1,163 @@
+# 05. Online Judge Integration – Judge0
+
+## 1. Mục tiêu
+
+Tích hợp Judge0 để biên dịch/chạy C++ và Python an toàn trong môi trường thực thi cô lập. ThayQuyt quản lý bài toán, test, quyền truy cập, submission, điểm và trải nghiệm học tập; Judge0 đảm nhiệm execution.
+
+Scratch là luồng hoạt động dự án riêng, không chạy qua Judge0.
+
+## 2. Thành phần
+
+- Problem Management: đề bài, giới hạn, ngôn ngữ hỗ trợ.
+- Test Data Store: input/expected output và checker.
+- Submission API: xác thực, lưu code, tạo job.
+- Judge Queue: điều phối và retry.
+- Judge Worker: gọi Judge0, poll kết quả.
+- Verdict Normalizer: chuyển trạng thái Judge0 sang trạng thái nội bộ.
+- Result API: cung cấp kết quả cho UI.
+- Audit/Monitoring: theo dõi lỗi, tải và hành vi bất thường.
+
+## 3. Submission lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> QUEUED
+  QUEUED --> DISPATCHED
+  DISPATCHED --> RUNNING
+  RUNNING --> ACCEPTED
+  RUNNING --> WRONG_ANSWER
+  RUNNING --> TIME_LIMIT
+  RUNNING --> MEMORY_LIMIT
+  RUNNING --> RUNTIME_ERROR
+  DISPATCHED --> COMPILATION_ERROR
+  QUEUED --> SYSTEM_ERROR
+  DISPATCHED --> SYSTEM_ERROR
+  RUNNING --> SYSTEM_ERROR
+  SYSTEM_ERROR --> QUEUED: retry policy
+  ACCEPTED --> [*]
+  WRONG_ANSWER --> [*]
+  TIME_LIMIT --> [*]
+  MEMORY_LIMIT --> [*]
+  RUNTIME_ERROR --> [*]
+  COMPILATION_ERROR --> [*]
+```
+
+Trạng thái nội bộ cần phân biệt trạng thái trung gian (queued, dispatched, running) và verdict cuối.
+
+## 4. Luồng xử lý
+
+1. Client gửi `problemId`, `languageCode`, `sourceCode`, `clientRequestId` và ngữ cảnh nếu có (`assignmentItemId`, hoặc `examAttemptId` + `examItemId`).
+2. API kiểm tra user, enrollment/contest permission, problem Published, language allowlist, source length và rate limit.
+3. API kiểm tra ngữ cảnh thuộc về user và còn hạn, rồi tạo `submission` ở trạng thái QUEUED. Nếu `clientRequestId` đã tồn tại thì trả submission cũ.
+4. API ghi outbox event hoặc enqueue theo cơ chế đảm bảo không mất job.
+5. Worker lấy job, lấy test group phù hợp, gọi Judge0 và lưu token từng test vào `submission_test_results`.
+6. Worker poll token hoặc nhận callback nếu triển khai được callback an toàn.
+7. Chuẩn hóa kết quả, tổng hợp điểm theo test group.
+8. Cập nhật submission trong transaction.
+9. Phát event cập nhật UI, progress và ranking nếu hợp lệ.
+
+## 5. Judge0 integration
+
+- API key chỉ nằm ở server-side secret.
+- Worker gọi Judge0; browser không gọi trực tiếp.
+- Cấu hình `base_url`, `api_key`, timeout, concurrency và language mapping qua environment/secret store.
+- Ưu tiên chế độ batch nếu cấu hình Judge0 và nhu cầu phù hợp.
+- Dùng `wait=false` và poll token để tránh giữ request lâu.
+- Poll có backoff, giới hạn tổng thời gian và xử lý token hết hạn.
+- Không retry lỗi compile/runtime/wrong answer.
+- Chỉ retry lỗi hạ tầng có thể phục hồi; retry phải idempotent.
+- Không gửi test data ẩn về client.
+- Cấu hình `cpu_time_limit`, `wall_time_limit`, `memory_limit`, `stack_limit`, `max_processes`, `max_file_size` theo năng lực hạ tầng và runtime.
+
+## 6. Chấm nhiều test
+
+Hai phương án:
+- Gửi từng test case tới Judge0: dễ kiểm soát điểm từng test nhưng nhiều request.
+- Dùng custom test harness: một lần chạy xử lý nhiều test; cần kiểm soát output và không để lộ test.
+
+Khuyến nghị MVP: gửi từng test hoặc theo nhóm test nhỏ, giới hạn số test và concurrency. Tối ưu batch sau khi đo tải. Với checker đặc biệt, triển khai checker service riêng trong môi trường tin cậy; không chạy checker do người dùng tùy ý cung cấp.
+
+## 7. Verdict mapping
+
+| Internal verdict | Judge0 mapping (tùy version/runtime) |
+|---|---|
+| ACCEPTED | Accepted |
+| WRONG_ANSWER | Wrong Answer |
+| TIME_LIMIT | Time Limit Exceeded |
+| MEMORY_LIMIT | Không có status riêng; suy ra theo mục 7.1 |
+| RUNTIME_ERROR | Runtime Error / signal |
+| COMPILATION_ERROR | Compilation Error |
+| SYSTEM_ERROR | Internal/Unknown/Infrastructure failure |
+| QUEUED/RUNNING | In Queue / Processing |
+
+Mapping phải dựa trên status ID và response schema của phiên bản Judge0 được triển khai; không hardcode status ID chưa xác minh.
+
+### 7.1 Suy ra MEMORY_LIMIT
+
+Mã nguồn Judge0 (kiểm tra ngày 23/12/2026) có 14 status, trong đó không có "Memory Limit Exceeded". Chương trình vượt bộ nhớ thường được trả về dưới dạng một loại Runtime Error. Worker cần tự phân loại:
+
+1. Status là Runtime Error **và** bộ nhớ đo được đạt gần giới hạn của bài thì ghi MEMORY_LIMIT.
+2. Các Runtime Error còn lại ghi RUNTIME_ERROR.
+3. Ngưỡng "gần giới hạn" và các loại signal áp dụng phải đo bằng prototype ở Phase 0, cho cả C++ và Python, gồm: cấp phát mảng quá lớn, cấp phát dần đến hết, đệ quy sâu.
+4. Lưu status gốc của Judge0 trong `judge_events` để phân loại lại khi chỉnh ngưỡng.
+
+"Exec Format Error" và "Internal Error" ghi SYSTEM_ERROR.
+
+## 8. Language configuration
+
+Bảng `problem_languages` liên kết mã nội bộ với Judge0 language ID. Cần kiểm tra language list khi deploy và khóa version runtime đã kiểm thử.
+
+Ví dụ mã nội bộ:
+- `cpp17` hoặc `cpp20` (chọn chuẩn chính thức sau khi xác nhận).
+- `python3`.
+
+Không cho client gửi tùy ý Judge0 language ID. Client chỉ gửi mã ngôn ngữ nội bộ đã whitelist.
+
+## 9. Security controls
+
+- Judge0 đặt trong network segment riêng.
+- Không chạy code trong process của API.
+- Disable network outbound từ sandbox nếu hạ tầng hỗ trợ.
+- CPU, wall-time, memory, process, file-size limit.
+- Rate limit theo user, IP và bài.
+- Giới hạn source code và output.
+- Xóa workspace/container sau mỗi lần chạy.
+- Không mount Docker socket vào container chạy code.
+- Không chạy Judge0 privileged trên máy dùng chung với bất kỳ dịch vụ nào khác. Cấu hình Docker Compose chính thức của Judge0 đặt `privileged: true` cho cả server và worker, nên phải chọn một phương án và ghi vào ADR-012 trước khi hết Phase 0:
+  1. Máy ảo riêng chỉ chạy Judge0 (đề xuất cho MVP). Privileged chỉ được chấp nhận ở đây, với điều kiện: chặn egress, không có secret hay credential của hệ thống khác, chỉ Judge Worker gọi vào được, dựng lại được từ image sạch.
+  2. Cấu hình không privileged, nếu prototype chứng minh giới hạn CPU, bộ nhớ và process vẫn hoạt động đúng.
+  3. Dịch vụ Judge0 được quản lý bên ngoài, sau khi rà soát việc gửi mã nguồn học sinh cho bên thứ ba.
+- Cập nhật image và host OS; scan image.
+- Không đưa secret hoặc test ẩn vào compiler environment.
+- Có quota theo user và circuit breaker.
+- Kiểm thử các mẫu code độc hại trong môi trường staging được phép.
+
+## 10. Scratch submission
+
+Scratch activity dùng:
+- Project URL (ví dụ trang chia sẻ dự án) hoặc file `.sb3`.
+- Kiểm tra URL allowlist và kích thước file.
+- Quét file upload.
+- Rubric: yêu cầu chức năng, sáng tạo, cấu trúc khối lệnh, trình bày.
+- Giáo viên đánh giá thủ công hoặc checklist.
+- Không thực thi file `.sb3` trên server MVP.
+
+## 11. Operational metrics
+
+- Queue depth và oldest job age.
+- Submission throughput.
+- Judge0 latency p50/p95.
+- Verdict distribution.
+- System error rate.
+- Retry count.
+- Worker utilization.
+- Per-user submit rate.
+- Judge0 availability.
+
+## 12. Failure handling
+
+- Judge0 timeout: giữ submission ở trạng thái retryable/system error; không gán WA.
+- Worker crash: job được reclaim theo visibility timeout.
+- Duplicate event: xử lý idempotent theo submission ID.
+- Judge0 trả trạng thái không nhận diện: lưu raw response đã lọc secret, đánh dấu SYSTEM_ERROR và cảnh báo.
+- DB update lỗi sau khi Judge0 hoàn tất: worker retry bước persist mà không chạy lại code nếu đã lưu kết quả an toàn.

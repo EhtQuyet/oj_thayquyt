@@ -1,0 +1,182 @@
+# 02. Product Requirements Document (PRD)
+
+## 1. Product vision
+
+ThayQuyt là nền tảng học Tin học trực tuyến giúp học sinh học theo lộ trình, thực hành lập trình, tham gia đánh giá và nhìn thấy sự tiến bộ của bản thân.
+
+## 2. MVP scope và mức ưu tiên
+
+Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực; P2 = sau MVP.
+
+| Module | Yêu cầu | Priority |
+|---|---|---|
+| Public website | Trang chủ, giới thiệu, danh mục khóa học, trang chi tiết | P0 |
+| Identity | Đăng ký, xác minh email, đăng nhập, reset password | P0 |
+| Student | Hồ sơ, dashboard, đăng ký khóa học | P0 |
+| LMS | Curriculum, course, module, lesson, progress | P0 |
+| Content | Text, image, file, YouTube embed | P0 |
+| Judge | C++/Python submit, verdict, history | P0 |
+| Scratch | Bài hướng dẫn, link/file dự án, rubric | P0 |
+| Quiz | Trắc nghiệm cơ bản | P0 |
+| Teacher | Lớp, học viên, bài tập, lịch học | P0 |
+| Live class | Lưu link Meet/Zoom, lịch, quyền truy cập | P0 |
+| Admin | CRUD nội dung, user, problem, role | P0 |
+| Ranking | XP, badge cơ bản, leaderboard theo tuần/toàn hệ thống | P1 |
+| Exam | Kỳ thi cơ bản: quiz và bài code, giờ theo server, autosave | P0 |
+| Contest | Contest lập trình có thời gian, scoreboard | P1 |
+| Notification | In-app, email sự kiện quan trọng | P1 |
+| Analytics | Báo cáo tiến độ cơ bản | P1 |
+| Parent portal | Tài khoản phụ huynh độc lập | P2 |
+| Payment | Checkout/subscription | P2 |
+| AI | Tutor/code review | P2 |
+
+## 3. Functional requirements
+
+### FR-01 Identity and access
+- FR-01.1 Người dùng đăng ký bằng email và mật khẩu.
+- FR-01.2 Email phải được xác minh trước khi thực hiện hành động nhạy cảm.
+- FR-01.3 Người dùng có thể yêu cầu reset mật khẩu bằng token hết hạn.
+- FR-01.4 Backend áp dụng RBAC và kiểm tra ownership.
+- FR-01.5 Admin có thể khóa/mở khóa tài khoản và xem audit.
+- FR-01.6 Session sử dụng access token ngắn hạn và refresh token bảo vệ bằng cookie httpOnly, Secure, SameSite phù hợp.
+- FR-01.7 Hệ thống ghi nhận nhóm tuổi và, khi chính sách yêu cầu, trạng thái đồng ý của người giám hộ kèm phiên bản chính sách, thời điểm cấp và thu hồi. Ngưỡng tuổi và cách xác minh: TBD.
+
+### FR-02 Public catalog
+- FR-02.1 Khách xem danh mục chương trình, môn, cấp học và khóa học công khai.
+- FR-02.2 Trang khóa học hiển thị mô tả, đối tượng, mục tiêu, nội dung, giáo viên và trạng thái miễn phí.
+- FR-02.3 Có tìm kiếm, lọc theo cấp học, ngôn ngữ và độ khó.
+- FR-02.4 Nội dung Draft/Archived không hiển thị công khai.
+
+### FR-03 Student learning
+- FR-03.1 Học sinh có dashboard với khóa học đang học và bài học tiếp theo.
+- FR-03.2 Học sinh đăng ký khóa học miễn phí.
+- FR-03.3 Học sinh xem nội dung bài học và tài liệu.
+- FR-03.4 Hệ thống ghi nhận trạng thái Not Started, In Progress, Completed.
+- FR-03.5 Học sinh xem lịch sử học và kết quả quiz.
+- FR-03.6 Học sinh có thể đánh dấu bài học hoàn thành nếu điều kiện cho phép; không dựa hoàn toàn vào thời gian mở trang.
+
+### FR-04 Content authoring
+- FR-04.1 Giáo viên/biên tập viên tạo khóa học, module, lesson.
+- FR-04.2 Hỗ trợ block nội dung: heading, paragraph, image, file, code snippet, video embed, quiz, problem reference.
+- FR-04.3 Có Draft/Review/Published/Archived.
+- FR-04.4 Có preview trước khi xuất bản.
+- FR-04.5 Lưu phiên bản hoặc lịch sử chỉnh sửa tối thiểu cho nội dung quan trọng.
+
+### FR-05 Online Judge
+- FR-05.1 Học sinh xem đề và giới hạn.
+- FR-05.2 Học sinh chọn ngôn ngữ được bài hỗ trợ.
+- FR-05.3 Hệ thống hỗ trợ C++ và Python trong MVP.
+- FR-05.4 Hệ thống cho phép custom input khi bài bật tính năng.
+- FR-05.5 Submit tạo submission record và trả submission ID.
+- FR-05.6 Giao diện theo dõi trạng thái Pending/Running/Final.
+- FR-05.7 Lưu source code, ngôn ngữ, thời điểm, verdict, điểm và thời gian chạy.
+- FR-05.8 Người học chỉ xem được submission của mình; giáo viên chỉ xem submission thuộc lớp/bài được phân quyền.
+- FR-05.9 Test ẩn và dữ liệu chấm không được lộ ra client.
+- FR-05.10 Rate limit theo user/IP và giới hạn concurrency.
+- FR-05.11 Submission ghi rõ ngữ cảnh: luyện tập tự do, bài được giao hoặc kỳ thi. Quyền xem của giáo viên suy ra từ ngữ cảnh này.
+- FR-05.12 Nộp lại cùng `clientRequestId` trả về submission cũ, không tạo bản mới.
+
+### FR-06 Scratch activities
+- FR-06.1 Bài Scratch có hướng dẫn, mục tiêu, tài nguyên và tiêu chí đánh giá.
+- FR-06.2 Học sinh nộp URL dự án Scratch hoặc tệp `.sb3` theo cấu hình.
+- FR-06.3 Giáo viên xem dự án và chấm theo rubric.
+- FR-06.4 Có thể nhúng Scratch project khi chính sách và khả năng kỹ thuật cho phép.
+- FR-06.5 Scratch không được gửi tới Judge0 như code C++/Python.
+
+### FR-07 Quiz and assignments
+- FR-07.1 Hỗ trợ câu hỏi single choice, multiple choice, true/false và short answer cơ bản.
+- FR-07.2 Quiz có thời lượng, số lần làm và đáp án giải thích tùy cấu hình.
+- FR-07.3 Assignment gắn với lớp/khóa học, deadline và hướng dẫn.
+- FR-07.4 Hỗ trợ bài nộp code, URL, file hoặc câu trả lời.
+- FR-07.5 Giáo viên chấm thủ công và nhận xét khi cần.
+- FR-07.6 Assignment có thời hạn, số lần nộp, chính sách nộp trễ và cách lấy điểm (lần tốt nhất hoặc lần cuối).
+
+### FR-08 Classroom and live meeting
+- FR-08.1 Giáo viên tạo lớp, mời học sinh bằng mã/link hoặc thêm trực tiếp.
+- FR-08.2 Tạo lịch học với timezone Asia/Ho_Chi_Minh.
+- FR-08.3 Lưu meeting provider, URL, thời gian bắt đầu/kết thúc.
+- FR-08.4 Link cuộc họp chỉ hiển thị cho thành viên hợp lệ.
+- FR-08.5 MVP cho phép nhập link Meet/Zoom thủ công; API tạo meeting là bước tích hợp tiếp theo.
+
+### FR-09 Exam and contest
+- FR-09.1 Admin/Exam Manager tạo kỳ thi, thời gian, đối tượng và cấu trúc.
+- FR-09.2 Học sinh chỉ tham gia trong cửa sổ thời gian hoặc theo chính sách late join.
+- FR-09.3 Server lưu thời gian bắt đầu, autosave và submit.
+- FR-09.4 Hỗ trợ quiz và coding problem.
+- FR-09.5 Công bố kết quả theo cấu hình.
+- FR-09.6 Ranking contest dùng quy tắc tính điểm/phạt được khai báo rõ.
+- FR-09.1 đến FR-09.5 là P0 (kỳ thi cơ bản); FR-09.6 và scoreboard là P1 (contest).
+
+### FR-10 Gamification
+- FR-10.1 XP được cấp từ event hợp lệ do backend xác nhận.
+- FR-10.2 Có badge với điều kiện đạt rõ ràng.
+- FR-10.3 Leaderboard theo tuần/tháng/toàn thời gian.
+- FR-10.4 Có cơ chế chống farm XP và xử lý thu hồi điểm khi phát hiện lỗi.
+- FR-10.5 Người dùng có thể chọn nickname/avatar công khai.
+
+### FR-11 Administration
+- FR-11.1 Quản lý user, role, permission.
+- FR-11.2 Quản lý chương trình, khóa học, bài học, bài tập.
+- FR-11.3 Quản lý Judge0 configuration và trạng thái tích hợp; không hiển thị secret.
+- FR-11.4 Quản lý kỳ thi và nội dung báo cáo.
+- FR-11.5 Audit các thao tác quản trị và xuất bản.
+
+## 4. User stories và acceptance criteria
+
+### US-01 Đăng ký học
+Là học sinh, tôi muốn tạo tài khoản để tham gia học.
+- Given email chưa tồn tại, when gửi form hợp lệ, then tạo tài khoản trạng thái cần xác minh.
+- Email xác minh có hạn sử dụng và chỉ dùng một lần.
+- Không tiết lộ email đã tồn tại qua thông báo dễ bị khai thác.
+
+### US-02 Đăng ký khóa học
+Là học sinh đã đăng nhập, tôi muốn đăng ký khóa miễn phí.
+- Khi chọn “Học miễn phí”, enrollment được tạo idempotent.
+- Dashboard hiển thị khóa học.
+- Không phát sinh payment/order trong MVP.
+
+### US-03 Nộp bài C++
+Là học sinh, tôi muốn nộp code và nhận kết quả.
+- Backend kiểm tra bài đang Published và ngôn ngữ được hỗ trợ.
+- API trả submission ID nhanh, không chờ chạy hết test.
+- UI cập nhật trạng thái qua polling hoặc WebSocket.
+- Kết quả cuối có verdict, score, time và memory nếu được Judge0 cung cấp.
+- Không trả test input ẩn hoặc expected output.
+
+### US-04 Nộp dự án Scratch
+- Học sinh nhập URL hoặc upload `.sb3` theo cấu hình.
+- Hệ thống kiểm tra loại file, dung lượng và URL allowlist.
+- Giáo viên xem được bài nộp và rubric.
+
+### US-05 Giáo viên tạo lớp online
+- Giáo viên tạo lớp với tên, mô tả và học viên.
+- Thêm lịch có timezone rõ ràng.
+- Link Meet/Zoom không truy cập được bởi người ngoài lớp.
+
+### US-06 Thi có giới hạn thời gian
+- Thời gian do server quyết định.
+- Autosave không làm mất đáp án khi refresh trong điều kiện mạng bình thường.
+- Sau thời gian kết thúc, hệ thống từ chối thay đổi đáp án ngoài grace period.
+- Mọi thao tác quan trọng có timestamp server.
+
+## 5. Non-functional requirements (baseline)
+
+- Responsive từ mobile 360px tới desktop.
+- API p95 mục tiêu dưới 500ms cho request CRUD thông thường ở tải mục tiêu TBD, không tính tác vụ Judge.
+- Judge submit API p95 dưới 1 giây để tạo job (không phải thời gian chấm).
+- Không mất submission đã được xác nhận nhận bởi API.
+- Có backup tự động và kiểm thử restore.
+- Có log tập trung, metrics, alert.
+- Hỗ trợ accessibility cơ bản: keyboard navigation, contrast, label.
+- Tách biệt dữ liệu test ẩn và secret.
+- Có giới hạn upload, rate limit và chống abuse.
+
+## 6. Definition of Done
+- Code được review, lint, typecheck và test.
+- Migration có thể chạy trên môi trường sạch.
+- API có validation và authorization.
+- Có log/metric cho luồng nghiệp vụ quan trọng.
+- Có test tích hợp cho quyền truy cập và trạng thái.
+- Tài liệu API/schema được cập nhật.
+- Không có secret trong source control.
+- Có hướng dẫn deploy, rollback và backup/restore.

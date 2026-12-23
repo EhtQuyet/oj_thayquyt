@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mẫu phong cách ThayQuyt</title>
+<!-- soi-bo-qua: chỉ để xem mẫu; ứng dụng thật tự lưu font --><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Grandstander:wght@700;800&family=JetBrains+Mono&family=Mali:wght@500&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:var(--giay);color:var(--muc);font:400 var(--co-chu)/1.6 var(--font-chu)}
+a{color:var(--troi)}
+h1,h2{font-family:var(--font-dang-dung);font-weight:var(--dam-tieu-de);line-height:1.25;text-wrap:balance}
+h1{font-size:clamp(1.75rem,4vw,2.5rem)}h2{font-size:1.3rem}
+.nhat{color:var(--muc-nhat)}
+.thu{background:var(--muc);color:var(--giay);padding:8px clamp(16px,4vw,48px);display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;font-size:.875rem}
+.thu label{display:flex;gap:6px;align-items:center;min-height:32px;cursor:pointer}
+.dau{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;padding:12px clamp(16px,4vw,48px);border-bottom:1px solid var(--ke)}
+.dau b{font:800 1.35rem var(--font-tieu-de);margin-right:8px}
+.dau a{color:var(--muc);text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.dau a[aria-current]{font-weight:700;box-shadow:inset 0 -3px var(--quyt)}
+main{max-width:1240px;margin:auto;padding:0 clamp(16px,4vw,48px) 64px}
+.tren{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:32px 48px;padding:32px 0 40px}
+.hoc{min-width:0}
+.hoc p{max-width:46ch}
+.loco{list-style:none;padding:24px;margin:20px 0;border:1px solid var(--ke);display:flex;flex-wrap:wrap;gap:12px 0;align-items:center}
+.loco li{display:grid;margin-right:-2px}
+.loco a{width:calc(var(--cham) + 8px);height:calc(var(--cham) + 8px);display:grid;place-items:center;background:var(--giay);border:2px solid var(--muc);color:var(--muc);font:700 1.15rem var(--font-dang-dung);text-decoration:none;position:relative}
+.loco a+a{margin-top:-2px}
+.loco .xong{background:var(--la);color:var(--giay)}
+.loco .nay{background:var(--quyt);z-index:1}
+.loco .khoa{border-style:dashed;color:var(--muc-nhat);border-color:var(--vien)}
+.soi{position:absolute;right:-7px;top:-9px;width:22px;height:18px;background:var(--muc-nhat);border:2px solid var(--muc);border-radius:55% 45% 50% 50%/60% 55% 45% 40%}
+.nut{display:inline-flex;align-items:center;justify-content:center;min-height:var(--cham);padding:0 20px;border:1.5px solid transparent;border-radius:var(--bo-nut);font:600 1em var(--font-chu);background:var(--quyt);color:var(--muc);text-decoration:none;cursor:pointer}
+.nut:active{transform:translateY(1px)}.phu{background:var(--giay);border-color:var(--vien)}
+.ds{list-style:none;padding:0}.ds li{padding:12px 0;border-bottom:1px solid var(--ke)}
+.ds a{font-weight:600;color:var(--muc)}.gap{color:var(--but-do);font-weight:600}
+.kq{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;padding:28px 0;border-top:2px solid var(--muc)}
+.kq img{width:var(--co-bo);height:var(--co-bo);animation:lo var(--nhip)}
+@keyframes lo{from{transform:translateY(24px) rotate(-8deg);opacity:0}}
+.kq h2{color:var(--kq-wrong-answer);font-size:1.5rem}.ma{font:400 .875rem var(--font-code);color:var(--muc-nhat)}
+.hang{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.phe{font:500 1.15rem/1.6 var(--font-loi-phe);color:var(--but-do);margin-top:16px;max-width:52ch}
+.phe span{font:400 .875rem var(--font-chu);color:var(--muc-nhat);display:block}
+.bo{list-style:none;padding:0;margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 32px}
+.bo li{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--ke)}
+.bo img{width:64px;height:64px;flex:none}.bo b{display:block}
+[data-khoi=nghe] img{display:none}[data-khoi=nghe] .kq{grid-template-columns:1fr}
+@media(max-width:800px){.tren{grid-template-columns:minmax(0,1fr)}.loco{padding:16px}.kq{gap:16px;align-items:start}}
+@media(max-width:480px){.kq{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-khoi="thcs">
+<form class="thu" aria-label="Thử mức độ nghịch"><span>Trang mẫu, dữ liệu minh hoạ. Mức nghịch:</span>
+<label><input type="radio" name="k" value="tieu-hoc"> Tiểu học</label><label><input type="radio" name="k" value="thcs" checked> THCS</label><label><input type="radio" name="k" value="thpt"> THPT</label><label><input type="radio" name="k" value="nghe"> Giáo viên</label></form>
+<nav class="dau" aria-label="Chính"><b>ThayQuyt</b><a href="#" aria-current="page">Tổng quan</a><a href="#">Khoá học</a><a href="#">Luyện tập</a><a href="#">Lớp học</a></nav>
+<main>
+<div class="tren">
+<section class="hoc">
+<h1>Vòng lặp while</h1>
+<p>Bài 5 của C++ nhập môn. Em đang dừng ở phần đếm số chữ số.</p>
+<ol class="loco o-ly">
+<li><a class="xong" href="#" aria-label="Bài 1, Biến và kiểu số, đã xong">1</a></li>
+<li><a class="xong" href="#" aria-label="Bài 2, Nhập xuất, đã xong">2</a><a class="xong" href="#" aria-label="Bài 3, Phép chia dư, đã xong">3</a></li>
+<li><a class="xong" href="#" aria-label="Bài 4, Câu lệnh if, đã xong">4</a></li>
+<li><a class="nay" href="#" aria-current="step" aria-label="Bài 5, Vòng lặp while, đang học">5<i class="soi"></i></a></li>
+<li><a href="#" aria-label="Bài 6, Đếm chữ số, chưa học">6</a><a href="#" aria-label="Bài 7, Đảo ngược số, chưa học">7</a></li>
+<li><a href="#" aria-label="Bài 8, Vòng lặp for, chưa học">8</a></li>
+<li><a class="khoa" href="#" aria-label="Bài 9, Kiểm tra cuối chương, mở khi xong bài 8">9</a></li>
+</ol>
+<a class="nut" href="#">Học tiếp bài 5</a>
+</section>
+<section><h2>Cần nộp</h2>
+<ul class="ds"><li><a href="#">Tổng các chữ số</a><br><span class="gap">Hôm nay, 20:00</span></li><li><a href="#">Số đảo ngược</a><br><span class="nhat">Thứ Sáu, 25/12</span></li><li><a href="#">Bội chung nhỏ nhất của hai số</a><br><span class="nhat">Thứ Hai, 28/12</span></li></ul></section>
+</div>
+<section class="kq" aria-live="polite"><img src="bo/bo-lac.svg" alt="">
+<div><h2>Chưa khớp đáp án</h2><p class="ma">WA · Tổng các chữ số · C++17 · 6/10 test</p>
+<p>Con bọ này hay trốn ở trường hợp đặc biệt. Thử chạy với số 0 và số âm xem.</p>
+<p class="phe">Ý tưởng đúng rồi, em xem lại điều kiện dừng của while nhé.<span>Lời phê của giáo viên</span></p>
+<div class="hang"><a class="nut" href="#">Mở lại code</a><a class="nut phu" href="#">Xem bài đã nộp</a></div></div></section>
+<section><h2>Sổ tay bọ</h2>
+<ul class="bo">
+<li><img src="bo/bat-duoc.svg" alt=""><span><b>Đúng hết rồi</b><span class="ma">AC</span></span></li>
+<li><img src="bo/bo-lac.svg" alt=""><span><b>Chưa khớp đáp án</b><span class="ma">WA</span></span></li>
+<li><img src="bo/oc-sen.svg" alt=""><span><b>Chạy quá lâu</b><span class="ma">TLE</span></span></li>
+<li><img src="bo/bo-beo.svg" alt=""><span><b>Tốn bộ nhớ quá</b><span class="ma">MLE</span></span></li>
+<li><img src="bo/bo-te.svg" alt=""><span><b>Đang chạy thì ngã</b><span class="ma">RE</span></span></li>
+<li><img src="bo/bo-gam.svg" alt=""><span><b>Chưa dịch được</b><span class="ma">CE</span></span></li>
+<li><img src="bo/bo-cho.svg" alt=""><span><b>Đang chờ chấm</b><span class="nhat">Chưa có kết quả</span></span></li>
+<li><img src="bo/rut-dien.svg" alt=""><span><b>Máy chấm trục trặc</b><span class="nhat">Bài vẫn được giữ</span></span></li>
+</ul></section>
+</main>
+<script>
+const dat=k=>{document.body.dataset.khoi=k;const o=document.querySelector(`input[value="${k}"]`);if(o)o.checked=true};
+document.querySelector('.thu').addEventListener('change',e=>dat(e.target.value));
+if(location.hash.length>1)dat(location.hash.slice(1));
+document.querySelector('main').addEventListener('click',e=>{if(e.target.closest('a'))e.preventDefault()});
+</script>
+</body></html>

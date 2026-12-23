@@ -1,0 +1,84 @@
+# 08. Security, Privacy and Child Safety
+
+## 1. Security baseline
+
+- HTTPS bắt buộc.
+- Password hash bằng Argon2id hoặc bcrypt với cost phù hợp.
+- Access token ngắn hạn; refresh token rotation và revoke.
+- Cookie refresh: httpOnly, Secure, SameSite phù hợp; chống CSRF khi cần.
+- RBAC + resource ownership check ở server.
+- Rate limit đăng nhập, reset password, submit code, upload.
+- Validate và sanitize input; output encode chống XSS.
+- ORM parameterization; không ghép SQL tùy tiện.
+- CSP, security headers, CORS allowlist.
+- Secrets chỉ qua secret manager/environment; không commit.
+- Dependency scanning, container image scanning.
+- Audit log cho admin, thay đổi role, xuất bản nội dung, thay đổi đề/test.
+
+## 2. Judge isolation
+
+- Tách Judge0 khỏi API và database network.
+- Không cho sandbox truy cập DB, Redis hoặc object storage credentials.
+- Network egress deny-by-default nếu khả thi.
+- Giới hạn CPU, RAM, wall time, process, output và file size.
+- Không mount host root hoặc Docker socket.
+- Judge0 chỉ được chạy privileged trên máy ảo riêng theo điều kiện ở tài liệu 05 mục 9 (ADR-012).
+- Worker chỉ có quyền gọi Judge0 và ghi kết quả tối thiểu.
+- Kiểm tra cấu hình runtime trước khi public.
+- Có quota, rate limit và abuse detection.
+
+## 3. Upload security
+
+- Allowlist MIME/extension theo use case.
+- Kiểm tra magic bytes, không tin Content-Type.
+- Giới hạn dung lượng và số lượng.
+- Random object key, không dùng tên file làm path.
+- Quét malware khi phù hợp.
+- Lưu ngoài web root; download qua signed URL.
+- Không thực thi file upload.
+- Với `.sb3`, xem là file ZIP: giới hạn kích thước và số entry, kiểm tra zip bomb.
+
+## 4. Privacy and minors
+
+Nền tảng mở đăng ký toàn quốc và có người dùng tiểu học/THCS/THPT, vì vậy dữ liệu trẻ em là nhóm dữ liệu cần được bảo vệ đặc biệt.
+
+Yêu cầu thiết kế:
+- Thu thập dữ liệu tối thiểu cần cho việc học.
+- Không yêu cầu địa chỉ nhà, số điện thoại học sinh nếu không cần thiết.
+- Không hiển thị email, ngày sinh đầy đủ, trường/lớp chi tiết trên profile công khai.
+- Dùng nickname và avatar; cho phép tắt profile/ranking công khai.
+- Có quy trình xác minh và lấy sự đồng ý của cha mẹ/người giám hộ khi pháp luật yêu cầu.
+- Công bố chính sách quyền riêng tư dễ hiểu, phù hợp độ tuổi.
+- Quy định mục đích, thời hạn lưu trữ và quyền truy cập dữ liệu.
+- Có quy trình tiếp nhận yêu cầu truy cập, chỉnh sửa, xóa dữ liệu.
+- Không dùng dữ liệu học sinh để quảng cáo hành vi hoặc chia sẻ trái phép.
+- Không mặc định ghi hình lớp học; nếu ghi hình cần thông báo, căn cứ và quyền truy cập rõ.
+- Kiểm soát tương tác cộng đồng, báo cáo/chặn nội dung và kiểm duyệt.
+
+Căn cứ cần rà soát trước tiên: Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15, có hiệu lực từ 01/01/2026, và Nghị định 356/2025/NĐ-CP hướng dẫn luật này. Các điểm phải có kết luận trước public beta:
+- Độ tuổi nào cần người giám hộ đồng ý, độ tuổi nào cần thêm sự đồng ý của chính trẻ.
+- Cách xác minh người giám hộ và bằng chứng phải lưu.
+- Tài khoản được làm gì khi chưa có hoặc đã thu hồi đồng ý.
+- Đánh giá tác động xử lý dữ liệu và việc chuyển dữ liệu ra nước ngoài (email, lưu trữ, Judge0 nếu thuê ngoài).
+
+Cần luật sư/đơn vị tư vấn rà soát quy định Việt Nam hiện hành về bảo vệ dữ liệu cá nhân, trẻ em, an ninh mạng, lưu trữ và cung cấp dịch vụ trước khi phát hành. Tài liệu kỹ thuật này không thay thế tư vấn pháp lý.
+
+## 5. Exam integrity
+
+- Thời gian server-authoritative.
+- Autosave và audit.
+- Randomization có seed được lưu nếu cần tái hiện.
+- Giới hạn attempt.
+- Quy tắc xử lý mất mạng công bố trước.
+- Không tuyên bố browser tab detection là chống gian lận tuyệt đối.
+- Khiếu nại và phúc khảo có quy trình.
+- Đề/đáp án được phân quyền và audit.
+
+## 6. Operational security
+
+- Backup mã hóa.
+- Restore drill định kỳ.
+- Alert bất thường.
+- Log không chứa mật khẩu, token, source code nhạy cảm hoặc thông tin trẻ em không cần thiết.
+- Incident response: phát hiện, cô lập, đánh giá ảnh hưởng, thông báo theo nghĩa vụ, khắc phục và hậu kiểm.
+- Phân quyền production theo nguyên tắc least privilege.

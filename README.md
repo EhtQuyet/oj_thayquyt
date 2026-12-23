@@ -1,1 +1,57 @@
-"# oj_thayquyt" 
+# ThayQuyt – Nền tảng học Tin học trực tuyến
+
+**Bộ tài liệu phân tích nghiệp vụ, đặc tả sản phẩm, kiến trúc và kế hoạch triển khai**  
+Phiên bản: 1.1 | Ngày: 23/12/2026 | Trạng thái: Baseline để phát triển MVP
+
+## 1. Định hướng đã chốt
+
+| Hạng mục | Quyết định |
+|---|---|
+| Mô hình vận hành | ThayQuyt tự vận hành trước, kiến trúc sẵn sàng mở rộng |
+| Phạm vi người dùng | Mở đăng ký công khai toàn quốc |
+| Online Judge | Tích hợp Judge0 |
+| Ngôn ngữ | Scratch, C++, Python |
+| Lớp học trực tuyến | Tích hợp Google Meet hoặc Zoom |
+| Thanh toán | Miễn phí trong MVP; thiết kế điểm mở rộng thương mại |
+| Thiết bị | Responsive Web trước; Mobile App ở giai đoạn sau |
+
+## 2. Danh mục tài liệu
+
+- `docs/01_BUSINESS_ANALYSIS.md`: Bối cảnh, mục tiêu, phạm vi, tác nhân và quy trình nghiệp vụ.
+- `docs/02_PRODUCT_REQUIREMENTS.md`: Đặc tả chức năng, user stories và tiêu chí nghiệm thu.
+- `docs/03_SYSTEM_ARCHITECTURE.md`: Kiến trúc ứng dụng, thành phần, triển khai và tích hợp.
+- `docs/04_DATABASE_DESIGN.md`: Mô hình dữ liệu và nguyên tắc thiết kế database.
+- `docs/05_ONLINE_JUDGE_DESIGN.md`: Thiết kế tích hợp Judge0, submission lifecycle và bảo mật sandbox.
+- `docs/06_API_SPECIFICATION.md`: Quy ước API và danh mục endpoint dự kiến.
+- `docs/07_UI_UX_GUIDELINES.md`: Cấu trúc màn hình, điều hướng và nguyên tắc UX.
+- `docs/08_SECURITY_PRIVACY.md`: Bảo mật, quyền riêng tư và bảo vệ người học chưa thành niên.
+- `docs/09_ROADMAP_ACCEPTANCE.md`: Phân kỳ triển khai, milestone, nghiệm thu và rủi ro.
+- `docs/10_AI_CODING_RULES.md`: Quy tắc dành cho AI coding agent / vibe coding.
+
+## 3. Nguyên tắc đọc tài liệu
+
+Tài liệu mô tả **baseline sản phẩm** để đội phát triển thống nhất cách hiểu. Những nội dung đánh dấu `TBD` cần được xác nhận trong quá trình discovery, đặc biệt là chính sách tài khoản trẻ em, lưu trữ video, quy mô tải, SLA, quy chế thi và phương thức xác thực phụ huynh.
+
+Không coi mọi module trong định hướng dài hạn là yêu cầu MVP. Phạm vi MVP được xác định rõ trong `docs/02_PRODUCT_REQUIREMENTS.md` và `docs/09_ROADMAP_ACCEPTANCE.md`.
+
+Thư mục `docs/` là nguồn chuẩn. File `ThayQuyt_Online_Learning_Platform_Spec_v1.1.md` chỉ là bản gộp để gửi và đọc liền mạch: không sửa trực tiếp, tạo lại từ README và `docs/` mỗi khi tài liệu thay đổi.
+
+## 4. Quyết định kiến trúc cốt lõi
+
+1. PostgreSQL là nguồn dữ liệu giao dịch chính.
+2. Backend Node.js + TypeScript, ưu tiên Moleculer theo stack đội ngũ đã quen thuộc.
+3. Frontend React + TypeScript, responsive.
+4. Modular monolith cho nghiệp vụ LMS ở MVP; Judge worker là tiến trình độc lập.
+5. Redis + BullMQ cho tác vụ nền; Judge0 xử lý thực thi code.
+6. Không chạy code học sinh trong API/backend của ThayQuyt.
+7. Không lưu trực tiếp video YouTube; chỉ lưu metadata, URL/ID và tiến độ xem.
+8. Tất cả điểm, XP, kết quả thi và trạng thái hoàn thành phải có lịch sử/audit phù hợp.
+
+## 5. Thay đổi ở phiên bản 1.1
+
+- Đổi tên thương hiệu thành ThayQuyt.
+- Bổ sung mô hình dữ liệu cho bài tập được giao, câu hỏi/bài code trong kỳ thi, đáp án quiz, kết quả từng test, token email và sự đồng ý của người giám hộ.
+- Làm rõ cách suy ra MEMORY_LIMIT và điều kiện chạy Judge0 ở chế độ privileged.
+- Thêm ADR-011 (editor cho màn cảm ứng) và ADR-012 (cách ly Judge0).
+- Xếp kỳ thi cơ bản vào P0; bổ sung API bài tập, upload, thông báo; sửa API vào lớp bằng mã.
+- Bổ sung định hướng hình ảnh cho giao diện; sửa tổng thời gian dự kiến thành 12–15 tuần.

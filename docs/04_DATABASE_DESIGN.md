@@ -1,0 +1,254 @@
+# 04. Database Design – PostgreSQL
+
+## 1. Quy ước
+
+- Primary key: UUID.
+- Timestamp: `timestamptz`, lưu UTC; hiển thị theo `Asia/Ho_Chi_Minh`.
+- Tên bảng/cột: `snake_case`.
+- Soft delete chỉ áp dụng khi nghiệp vụ cần; không thay thế chính sách xóa dữ liệu.
+- Mọi bảng nghiệp vụ quan trọng có `created_at`, `updated_at`; bảng nhạy cảm có audit.
+- Dùng migration có version; không sửa schema production thủ công.
+- Dùng enum hoặc lookup table có cân nhắc; tránh enum khó thay đổi nếu trạng thái thường xuyên mở rộng.
+
+## 2. Identity
+
+### users
+- id UUID PK
+- email CITEXT UNIQUE
+- password_hash
+- display_name
+- avatar_url nullable
+- status: pending_verification, active, suspended, deleted
+- email_verified_at nullable
+- last_login_at nullable
+- created_at, updated_at
+
+### student_profiles
+- user_id UUID PK/FK users
+- education_level_id FK
+- grade nullable
+- public_nickname nullable
+- age_group nullable (mã nhóm tuổi; ngưỡng TBD)
+- birth_year nullable (chỉ thu thập nếu chính sách bắt buộc)
+- profile_visibility
+- learning_goal nullable
+
+### teacher_profiles
+- user_id UUID PK/FK users
+- bio, expertise, approval_status
+
+### roles / permissions / user_roles / role_permissions
+RBAC nhiều-nhiều; có scope nếu giáo viên chỉ quản lý một số lớp/khóa học.
+
+### refresh_sessions
+- id, user_id, token_hash, expires_at, revoked_at, device_label, created_at
+Không lưu refresh token plaintext.
+
+### user_action_tokens
+`id, user_id, purpose, token_hash UNIQUE, expires_at, used_at, created_at`
+`purpose`: verify_email, reset_password. Dùng một lần; không lưu token plaintext.
+
+### guardian_consents (bản nháp, chờ rà soát pháp lý)
+`id, student_user_id, guardian_email, relationship, policy_version, status, token_hash, requested_at, granted_at, revoked_at`
+`status`: pending, granted, declined, revoked, expired. Giữ lịch sử, không ghi đè bản ghi cũ. Email người giám hộ chỉ dùng cho việc xin đồng ý. Ngưỡng tuổi, trường dữ liệu và cách xác minh: TBD.
+
+## 3. Curriculum and LMS
+
+### education_levels
+`id, code, name, sort_order`
+
+### subjects
+`id, code, name, description`
+
+### curricula
+`id, name, education_level_id, subject_id, version, status, effective_from, effective_to`
+
+### learning_paths
+`id, title, description, education_level_id, visibility, status`
+
+### learning_path_items
+`id, learning_path_id, course_id, sort_order, is_required`
+
+### courses
+`id, slug UNIQUE, title, summary, description, education_level_id, subject_id, difficulty, status, cover_asset_id, created_by`
+
+### course_modules
+`id, course_id, title, description, sort_order`
+
+### lessons
+`id, module_id, slug, title, lesson_type, content_json, duration_minutes, sort_order, status`
+`content_json` là cấu trúc block đã validate theo schema; không cho phép HTML/script tùy ý.
+
+### enrollments
+`id, user_id, course_id, status, enrolled_at, completed_at`
+Unique `(user_id, course_id)`.
+
+### lesson_progress
+`id, user_id, lesson_id, status, progress_percent, started_at, completed_at, last_position_seconds`
+Unique `(user_id, lesson_id)`.
+
+## 4. Media and assets
+
+### media_assets
+`id, owner_id, storage_provider, object_key, original_name, mime_type, size_bytes, checksum, visibility, created_at`
+
+### lesson_media
+`id, lesson_id, provider, external_id, url, title, sort_order`
+Không tải video YouTube về storage.
+
+## 5. Problem and Judge
+
+### problems
+`id, slug UNIQUE, title, statement_md, input_format, output_format, constraints_md, difficulty, time_limit_ms, memory_limit_mb, status, created_by`
+
+### problem_languages
+`problem_id, language_code, judge0_language_id, is_enabled`
+Mapping language ID phải được quản trị cấu hình, không hardcode theo môi trường.
+
+### test_groups
+`id, problem_id, name, points, visibility, sort_order`
+
+### test_cases
+`id, test_group_id, input_object_key, expected_output_object_key, checker_type, sort_order`
+Test data không public qua API. Có thể lưu object storage mã hóa.
+
+### submissions
+`id, problem_id, user_id, client_request_id, assignment_item_id nullable, exam_attempt_id nullable, exam_item_id nullable, language_code, source_code, status, verdict nullable, score, compile_output nullable, execution_time_ms, memory_kb, submitted_at, judged_at`
+- Unique `(user_id, client_request_id)` để chống nộp trùng.
+- Ngữ cảnh: tất cả null là luyện tập tự do; `assignment_item_id` là bài được giao; cặp `exam_attempt_id` + `exam_item_id` là kỳ thi. CHECK: chỉ một ngữ cảnh, và cặp kỳ thi phải cùng có hoặc cùng null.
+- `status` là tiến trình (queued, dispatched, running, final, system_error); `verdict` chỉ có giá trị khi đã có kết quả cuối.
+- `execution_time_ms` và `memory_kb` là giá trị lớn nhất trong các test.
+- Index `(user_id, submitted_at DESC)`, `(problem_id, verdict)`, `(assignment_item_id, user_id)`, `(exam_attempt_id, exam_item_id)`.
+
+Cân nhắc lưu source code sang object storage khi quy mô lớn.
+
+### submission_test_results
+`id, submission_id, test_case_id, judge0_token nullable, status, verdict nullable, execution_time_ms, memory_kb, judged_at`
+Unique `(submission_id, test_case_id)`. Mỗi test có một token Judge0 riêng; khi retry lỗi hạ tầng thì cập nhật token trên cùng dòng, lịch sử nằm ở `judge_events`. API không trả `test_case_id` hay chi tiết của test ẩn.
+
+### judge_events
+`id, submission_id, event_type, payload_json, created_at`
+Không ghi secret hoặc dữ liệu test ẩn vào payload log.
+
+## 6. Scratch
+
+### scratch_activities
+`id, lesson_id nullable, title, instructions_md, rubric_json, submission_mode`
+
+### scratch_submissions
+`id, activity_id, user_id, assignment_item_id nullable, project_url nullable, asset_id nullable, notes, status, score nullable, teacher_feedback nullable, submitted_at, reviewed_at`
+
+## 7. Assessment and exams
+
+### question_bank_items
+`id, question_type, prompt_json, explanation, difficulty, status, created_by`
+
+### question_options
+`id, question_id, content_json, is_correct, sort_order`
+Không trả `is_correct` trước khi attempt được chấm/công bố.
+
+### quizzes
+`id, title, settings_json, status`
+
+### quiz_questions
+`quiz_id, question_id, points, sort_order`
+
+### quiz_attempts
+`id, quiz_id, user_id, assignment_item_id nullable, started_at, submitted_at, score, status`
+
+### quiz_answers
+`id, attempt_id, question_id, answer_json, awarded_points nullable, saved_at`
+Unique `(attempt_id, question_id)`.
+
+### exams
+`id, title, description, starts_at, ends_at, duration_minutes, settings_json, status, created_by`
+
+### exam_items
+`id, exam_id, item_type, question_id nullable, problem_id nullable, points, sort_order`
+`item_type`: question hoặc problem. CHECK: có đúng một trong `question_id`, `problem_id`, khớp với `item_type`.
+
+### exam_participants
+`exam_id, user_id, status, registered_at`
+PK `(exam_id, user_id)`. Dùng khi kỳ thi giới hạn đối tượng hoặc cần đăng ký trước.
+
+### exam_attempts
+`id, exam_id, user_id, started_at, submitted_at, score, status, last_saved_at`
+
+### exam_answers
+`id, attempt_id, exam_item_id, answer_json nullable, awarded_points nullable, feedback nullable, saved_at`
+Unique `(attempt_id, exam_item_id)`. Với bài code, mã nguồn nằm ở `submissions`; dòng này chỉ giữ điểm được tính.
+
+### assignments
+`id, classroom_id nullable, course_id nullable, title, instructions_md, opens_at, due_at, late_policy, max_attempts nullable, scoring_policy, status, created_by`
+CHECK: có ít nhất một trong `classroom_id`, `course_id`. `scoring_policy`: best hoặc last.
+
+### assignment_items
+`id, assignment_id, item_type, problem_id nullable, quiz_id nullable, scratch_activity_id nullable, prompt_md nullable, points, sort_order`
+`item_type`: problem, quiz, scratch, file, url, text. CHECK: đúng khoá ngoại tương ứng với loại.
+
+### assignment_submissions
+`id, assignment_item_id, user_id, attempt_no, answer_text nullable, url nullable, asset_id nullable, submitted_at`
+Chỉ dùng cho file, url, text. Bài code, quiz, Scratch nằm ở bảng riêng và trỏ về `assignment_item_id`. Unique `(assignment_item_id, user_id, attempt_no)`.
+
+### assignment_grades
+`assignment_item_id, user_id, auto_score nullable, manual_score nullable, final_score nullable, feedback nullable, status, graded_by nullable, graded_at nullable`
+PK `(assignment_item_id, user_id)`. Điểm giáo viên sửa phải ghi audit.
+
+### Quyền xem bài nộp của giáo viên
+Từ bài nộp lấy `assignment_item_id`, tới `assignments`, rồi tới lớp hoặc khoá học mà giáo viên phụ trách. Bài luyện tập tự do không có ngữ cảnh nên giáo viên không xem được. Bài thi chỉ người phụ trách kỳ thi xem được.
+
+Bảng cho contest (đăng ký, scoreboard) sẽ thiết kế khi bắt đầu hạng mục P1.
+
+## 8. Classroom
+
+### classrooms
+`id, name, description, teacher_id, join_code, status`
+
+### classroom_members
+`classroom_id, user_id, member_role, joined_at, status`
+
+### classroom_schedules
+`id, classroom_id, title, starts_at, ends_at, timezone, meeting_provider, meeting_url, status`
+
+### attendance
+`id, schedule_id, user_id, attendance_status, checked_in_at, note`
+
+## 9. Gamification
+
+### xp_transactions
+`id, user_id, source_type, source_id, points, reason, idempotency_key UNIQUE, created_at`
+XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa lịch sử tùy tiện.
+
+### badges
+`id, code UNIQUE, title, description, icon_url, criteria_json`
+
+### user_badges
+`user_id, badge_id, awarded_at, source_json`
+
+### leaderboard_seasons
+`id, name, starts_at, ends_at, status`
+
+### leaderboard_snapshots
+`id, season_id, user_id, xp_total, rank, calculated_at`
+
+## 10. Notification and audit
+
+### notifications
+`id, user_id, type, title, body, data_json, read_at, created_at`
+
+### audit_logs
+`id, actor_user_id, action, resource_type, resource_id, before_json, after_json, ip_hash, created_at`
+
+### outbox_events
+`id, aggregate_type, aggregate_id, event_type, payload_json, published_at, created_at`
+Dùng transactional outbox khi cần đảm bảo sự kiện không mất giữa transaction DB và queue.
+
+## 11. Indexing and data lifecycle
+
+- Index foreign keys và cột lọc/sắp xếp phổ biến.
+- Dùng partial index cho trạng thái active nếu phù hợp.
+- Submission và audit có thể partition theo thời gian khi đạt quy mô lớn.
+- Định nghĩa retention cho logs, source code, file upload và dữ liệu thi.
+- Không xóa cascade dữ liệu thành tích/điểm một cách vô tình.
+- Có quy trình export/delete account theo chính sách.
+- Kiểm thử migration và restore trên staging.

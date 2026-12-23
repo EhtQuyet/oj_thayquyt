@@ -1,0 +1,1760 @@
+# ThayQuyt Online Learning Platform – Bộ tài liệu tổng hợp
+
+
+---
+
+
+<!-- SOURCE: README.md -->
+
+
+# ThayQuyt – Nền tảng học Tin học trực tuyến
+
+**Bộ tài liệu phân tích nghiệp vụ, đặc tả sản phẩm, kiến trúc và kế hoạch triển khai**  
+Phiên bản: 1.1 | Ngày: 23/12/2026 | Trạng thái: Baseline để phát triển MVP
+
+## 1. Định hướng đã chốt
+
+| Hạng mục | Quyết định |
+|---|---|
+| Mô hình vận hành | ThayQuyt tự vận hành trước, kiến trúc sẵn sàng mở rộng |
+| Phạm vi người dùng | Mở đăng ký công khai toàn quốc |
+| Online Judge | Tích hợp Judge0 |
+| Ngôn ngữ | Scratch, C++, Python |
+| Lớp học trực tuyến | Tích hợp Google Meet hoặc Zoom |
+| Thanh toán | Miễn phí trong MVP; thiết kế điểm mở rộng thương mại |
+| Thiết bị | Responsive Web trước; Mobile App ở giai đoạn sau |
+
+## 2. Danh mục tài liệu
+
+- `docs/01_BUSINESS_ANALYSIS.md`: Bối cảnh, mục tiêu, phạm vi, tác nhân và quy trình nghiệp vụ.
+- `docs/02_PRODUCT_REQUIREMENTS.md`: Đặc tả chức năng, user stories và tiêu chí nghiệm thu.
+- `docs/03_SYSTEM_ARCHITECTURE.md`: Kiến trúc ứng dụng, thành phần, triển khai và tích hợp.
+- `docs/04_DATABASE_DESIGN.md`: Mô hình dữ liệu và nguyên tắc thiết kế database.
+- `docs/05_ONLINE_JUDGE_DESIGN.md`: Thiết kế tích hợp Judge0, submission lifecycle và bảo mật sandbox.
+- `docs/06_API_SPECIFICATION.md`: Quy ước API và danh mục endpoint dự kiến.
+- `docs/07_UI_UX_GUIDELINES.md`: Cấu trúc màn hình, điều hướng và nguyên tắc UX.
+- `docs/08_SECURITY_PRIVACY.md`: Bảo mật, quyền riêng tư và bảo vệ người học chưa thành niên.
+- `docs/09_ROADMAP_ACCEPTANCE.md`: Phân kỳ triển khai, milestone, nghiệm thu và rủi ro.
+- `docs/10_AI_CODING_RULES.md`: Quy tắc dành cho AI coding agent / vibe coding.
+
+## 3. Nguyên tắc đọc tài liệu
+
+Tài liệu mô tả **baseline sản phẩm** để đội phát triển thống nhất cách hiểu. Những nội dung đánh dấu `TBD` cần được xác nhận trong quá trình discovery, đặc biệt là chính sách tài khoản trẻ em, lưu trữ video, quy mô tải, SLA, quy chế thi và phương thức xác thực phụ huynh.
+
+Không coi mọi module trong định hướng dài hạn là yêu cầu MVP. Phạm vi MVP được xác định rõ trong `docs/02_PRODUCT_REQUIREMENTS.md` và `docs/09_ROADMAP_ACCEPTANCE.md`.
+
+Thư mục `docs/` là nguồn chuẩn. File `ThayQuyt_Online_Learning_Platform_Spec_v1.1.md` chỉ là bản gộp để gửi và đọc liền mạch: không sửa trực tiếp, tạo lại từ README và `docs/` mỗi khi tài liệu thay đổi.
+
+## 4. Quyết định kiến trúc cốt lõi
+
+1. PostgreSQL là nguồn dữ liệu giao dịch chính.
+2. Backend Node.js + TypeScript, ưu tiên Moleculer theo stack đội ngũ đã quen thuộc.
+3. Frontend React + TypeScript, responsive.
+4. Modular monolith cho nghiệp vụ LMS ở MVP; Judge worker là tiến trình độc lập.
+5. Redis + BullMQ cho tác vụ nền; Judge0 xử lý thực thi code.
+6. Không chạy code học sinh trong API/backend của ThayQuyt.
+7. Không lưu trực tiếp video YouTube; chỉ lưu metadata, URL/ID và tiến độ xem.
+8. Tất cả điểm, XP, kết quả thi và trạng thái hoàn thành phải có lịch sử/audit phù hợp.
+
+## 5. Thay đổi ở phiên bản 1.1
+
+- Đổi tên thương hiệu thành ThayQuyt.
+- Bổ sung mô hình dữ liệu cho bài tập được giao, câu hỏi/bài code trong kỳ thi, đáp án quiz, kết quả từng test, token email và sự đồng ý của người giám hộ.
+- Làm rõ cách suy ra MEMORY_LIMIT và điều kiện chạy Judge0 ở chế độ privileged.
+- Thêm ADR-011 (editor cho màn cảm ứng) và ADR-012 (cách ly Judge0).
+- Xếp kỳ thi cơ bản vào P0; bổ sung API bài tập, upload, thông báo; sửa API vào lớp bằng mã.
+- Bổ sung định hướng hình ảnh cho giao diện; sửa tổng thời gian dự kiến thành 12–15 tuần.
+
+
+---
+
+
+<!-- SOURCE: docs/01_BUSINESS_ANALYSIS.md -->
+
+
+# 01. Phân tích nghiệp vụ – ThayQuyt Online Learning Platform
+
+## 1. Tổng quan
+
+ThayQuyt xây dựng nền tảng học Tin học trực tuyến dành cho học sinh toàn quốc, bao phủ ba nhóm:
+- Tiểu học: tư duy máy tính, Scratch, dự án sáng tạo.
+- THCS: C++, Python, thuật toán, luyện tập, HSG và Chuyên Tin.
+- THPT: Tin học theo chương trình giáo dục phổ thông/sách giáo khoa, thực hành lập trình và ôn tập thi tốt nghiệp theo phạm vi chương trình hiện hành.
+
+Sản phẩm kết hợp LMS, Online Judge, thi trực tuyến, nội dung video, lớp học trực tuyến và hồ sơ thành tích.
+
+## 2. Mục tiêu kinh doanh và sản phẩm
+
+### 2.1 Mục tiêu
+- Cho phép học sinh tự đăng ký và học trực tuyến từ mọi tỉnh/thành.
+- Cung cấp lộ trình học có cấu trúc theo cấp học, môn học và năng lực.
+- Giúp giáo viên giao bài, theo dõi tiến độ và đánh giá học sinh.
+- Cung cấp môi trường thực hành Scratch/C++/Python.
+- Tổ chức kỳ thi, cuộc thi lập trình và thi thử.
+- Tạo dữ liệu học tập có thể phân tích để cải thiện chất lượng dạy và học.
+- Chuẩn bị nền tảng kỹ thuật cho khóa học trả phí, trung tâm/đối tác và ứng dụng di động ở giai đoạn sau.
+
+### 2.2 Chỉ số đo lường
+- Activation: tỷ lệ tài khoản mới hoàn thành hồ sơ và bắt đầu bài học đầu tiên.
+- Learning engagement: số ngày học, số bài học hoàn thành, số bài thực hành.
+- Course completion: tỷ lệ hoàn thành khóa học.
+- Judge success: tỷ lệ submission có verdict hợp lệ; thời gian chấm trung vị/p95.
+- Assessment: tỷ lệ tham gia và hoàn thành bài kiểm tra.
+- Retention: tỷ lệ học viên quay lại theo tuần/tháng.
+- Teacher adoption: số lớp/khóa học có hoạt động.
+- Reliability: uptime, lỗi API, queue lag, tỷ lệ job lỗi.
+
+Không dùng XP hoặc số lượng submission làm thước đo duy nhất cho năng lực học sinh.
+
+## 3. Phạm vi sản phẩm
+
+### 3.1 Trong MVP
+- Website công khai giới thiệu nền tảng, chương trình và khóa học.
+- Đăng ký, đăng nhập, xác minh email; khôi phục mật khẩu.
+- Hồ sơ học sinh; lựa chọn cấp học và mục tiêu học.
+- Danh mục chương trình, khóa học, chủ đề, bài học.
+- Nội dung bài học: văn bản, hình ảnh, tài liệu, video YouTube.
+- Theo dõi tiến độ bài học.
+- Bài tập lập trình C++ và Python qua Judge0.
+- Bài tập Scratch dạng hướng dẫn/dự án; nộp URL dự án hoặc tệp theo quy định. Không coi Scratch là ngôn ngữ chạy qua Judge0.
+- Quiz cơ bản.
+- Lớp học: danh sách học viên, lịch, link Google Meet/Zoom.
+- Giáo viên quản lý khóa học/lớp trong phạm vi được cấp quyền.
+- Admin quản trị người dùng, nội dung, bài tập và kỳ thi.
+- Bảng thành tích cơ bản, XP có kiểm soát.
+- Thông báo trong hệ thống/email cơ bản.
+- Báo cáo học tập cơ bản.
+- Thanh toán tắt trong MVP; dữ liệu thiết kế sẵn điểm mở rộng nhưng không xây luồng thu tiền.
+
+### 3.2 Sau MVP
+- Contest nâng cao, ranking realtime quy mô lớn.
+- Thi chống gian lận nâng cao và proctoring.
+- Parent Portal đầy đủ.
+- AI Tutor / AI Code Review.
+- Marketplace nội dung.
+- Subscription, thanh toán, coupon, hóa đơn.
+- Multi-tenant cho trung tâm/trường học.
+- Mobile native app.
+- Tích hợp sâu Google Classroom hoặc hệ thống trường học.
+- Kho video riêng nếu nhu cầu bản quyền/kiểm soát phát sinh.
+
+### 3.3 Ngoài phạm vi MVP
+- Tự xây compiler hoặc sandbox.
+- Tự xây nền tảng video conference.
+- Thu thập dữ liệu nhạy cảm không cần thiết.
+- Cam kết giám sát thi tuyệt đối hoặc chống gian lận tuyệt đối.
+- Tự động chấm tự luận bằng AI như kết quả chính thức.
+
+## 4. Vai trò người dùng
+
+| Vai trò | Quyền và trách nhiệm |
+|---|---|
+| Guest | Xem trang công khai, danh mục khóa học được phép công khai |
+| Student | Học, làm bài, nộp code, tham gia lớp/thi, xem thành tích |
+| Teacher | Tạo/quản lý nội dung được phân quyền, lớp, bài tập, chấm bài |
+| Content Editor | Biên tập chương trình, bài học, media |
+| Exam Manager | Tạo và vận hành kỳ thi/contest |
+| Support | Hỗ trợ tài khoản, tiếp nhận báo cáo; không mặc định xem dữ liệu riêng tư |
+| Admin | Quản trị hệ thống, phân quyền, cấu hình |
+| Parent (future) | Xem thông tin trẻ đã liên kết và được xác minh |
+
+RBAC phải kiểm tra ở backend. Ẩn nút trên giao diện không được xem là biện pháp phân quyền.
+
+## 5. Quy trình nghiệp vụ chính
+
+### 5.1 Đăng ký và bắt đầu học
+1. Người dùng truy cập website.
+2. Đăng ký bằng email và mật khẩu; xác minh email.
+3. Khai báo tên hiển thị, nhóm tuổi (chỉ hỏi năm sinh nếu chính sách bắt buộc), cấp học và mục tiêu. Nếu nhóm tuổi cần người giám hộ đồng ý thì chuyển sang bước xin đồng ý trước khi kích hoạt đầy đủ (luồng TBD).
+4. Hệ thống tạo hồ sơ Student.
+5. Học sinh chọn khóa học và đăng ký miễn phí.
+6. Dashboard hiển thị lộ trình, bài học tiếp theo và nhiệm vụ.
+
+### 5.2 Học bài
+1. Học sinh mở khóa học/chủ đề/bài học.
+2. Hệ thống kiểm tra quyền truy cập và điều kiện tiên quyết.
+3. Hiển thị nội dung đa phương tiện.
+4. Ghi nhận tiến độ theo sự kiện phù hợp (mở bài, hoàn thành, quiz, thời gian xem nếu có).
+5. Khi đạt điều kiện, đánh dấu hoàn thành và cập nhật tiến độ khóa học.
+
+### 5.3 Làm bài lập trình
+1. Học sinh mở đề, đọc mô tả và ví dụ.
+2. Chọn C++ hoặc Python.
+3. Viết code trên trình soạn thảo (Monaco trên máy tính, CodeMirror 6 trên màn cảm ứng nhỏ).
+4. Chạy thử bằng custom input (nếu được bật).
+5. Submit; backend xác thực quyền, giới hạn tần suất và lưu submission.
+6. Judge integration gửi tác vụ tới Judge0 qua worker.
+7. Nhận kết quả, chuẩn hóa verdict, lưu kết quả.
+8. Giao diện cập nhật trạng thái; giáo viên xem lịch sử nếu bài thuộc lớp được giao.
+
+### 5.4 Giáo viên giao bài
+1. Giáo viên tạo/chọn bài tập.
+2. Chọn lớp, thời hạn, số lần nộp và cách tính điểm.
+3. Hệ thống thông báo học sinh.
+4. Học sinh nộp bài.
+5. Giáo viên xem trạng thái nộp, kết quả tự động và nhận xét.
+6. Báo cáo tổng hợp theo lớp.
+
+### 5.5 Tổ chức lớp online
+1. Giáo viên tạo lớp và lịch học.
+2. Chọn nhà cung cấp Meet hoặc Zoom.
+3. Nhập link cuộc họp hoặc tạo qua API khi đã cấu hình OAuth/ứng dụng và quyền tương ứng.
+4. Học sinh được cấp quyền xem link theo thời gian và membership.
+5. Hệ thống ghi nhận điểm danh thủ công hoặc qua tích hợp nếu có hỗ trợ.
+
+Không lưu link họp ở nơi công khai; chỉ thành viên lớp được phép xem.
+
+### 5.6 Thi trực tuyến
+1. Exam Manager tạo kỳ thi, thời gian, cấu trúc đề và quy tắc.
+2. Học sinh đủ điều kiện đăng ký/tham gia.
+3. Server xác định thời gian bắt đầu/kết thúc; không tin đồng hồ client.
+4. Lưu đáp án và submission có timestamp server.
+5. Chấm tự động hoặc chuyển giáo viên chấm.
+6. Công bố kết quả theo cấu hình.
+7. Ghi audit cho thao tác nhạy cảm.
+
+## 6. Quy tắc nghiệp vụ
+
+- Nội dung khóa học có trạng thái Draft, Review, Published, Archived.
+- Chỉ nội dung Published mới hiển thị cho học sinh, trừ preview được cấp quyền.
+- Một khóa học có thể gắn nhiều lộ trình; không nhân bản nội dung nếu chỉ khác cách sắp xếp.
+- Tiến độ bài học phải idempotent khi nhận sự kiện lặp.
+- XP phải phát sinh từ giao dịch có nguồn, không cho client tự gửi số XP.
+- Chỉ tính XP một lần cho cùng một điều kiện nhận thưởng, trừ nhiệm vụ lặp được cấu hình.
+- Verdict của Judge0 phải được chuẩn hóa; trạng thái chưa hoàn tất không được tính là sai.
+- Test ẩn, đáp án và cấu hình checker không trả về frontend.
+- Kỳ thi dùng thời gian server; xử lý nộp sát giờ theo grace period cấu hình.
+- Xếp hạng phải công bố dữ liệu tối thiểu, cho phép nickname/avatar thay vì họ tên thật.
+- Xóa tài khoản cần quy trình xử lý dữ liệu và lưu trữ theo chính sách pháp lý.
+- Dữ liệu học sinh chưa thành niên cần được bảo vệ theo quy định Việt Nam hiện hành; cần rà soát pháp lý trước khi phát hành.
+
+## 7. Giả định và câu hỏi còn mở
+
+- TBD (chặn public beta, cần chốt ở Phase 0): độ tuổi tối thiểu, ngưỡng tuổi cần người giám hộ đồng ý, cách xác minh người giám hộ và phạm vi được dùng khi chưa có đồng ý.
+- TBD: xác minh email, có cho phép đăng ký bằng Google không.
+- TBD: quy mô tải ban đầu và mục tiêu concurrent users.
+- TBD: chính sách công khai profile, ranking và nickname.
+- TBD: giáo viên có được tự xuất bản khóa học hay cần duyệt.
+- TBD: Meet/Zoom chỉ lưu link hay tạo meeting qua API.
+- TBD: thời hạn lưu submission, log và dữ liệu học tập.
+- TBD: quy chế thi, khiếu nại điểm và xử lý sự cố mất kết nối.
+
+
+---
+
+
+<!-- SOURCE: docs/02_PRODUCT_REQUIREMENTS.md -->
+
+
+# 02. Product Requirements Document (PRD)
+
+## 1. Product vision
+
+ThayQuyt là nền tảng học Tin học trực tuyến giúp học sinh học theo lộ trình, thực hành lập trình, tham gia đánh giá và nhìn thấy sự tiến bộ của bản thân.
+
+## 2. MVP scope và mức ưu tiên
+
+Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực; P2 = sau MVP.
+
+| Module | Yêu cầu | Priority |
+|---|---|---|
+| Public website | Trang chủ, giới thiệu, danh mục khóa học, trang chi tiết | P0 |
+| Identity | Đăng ký, xác minh email, đăng nhập, reset password | P0 |
+| Student | Hồ sơ, dashboard, đăng ký khóa học | P0 |
+| LMS | Curriculum, course, module, lesson, progress | P0 |
+| Content | Text, image, file, YouTube embed | P0 |
+| Judge | C++/Python submit, verdict, history | P0 |
+| Scratch | Bài hướng dẫn, link/file dự án, rubric | P0 |
+| Quiz | Trắc nghiệm cơ bản | P0 |
+| Teacher | Lớp, học viên, bài tập, lịch học | P0 |
+| Live class | Lưu link Meet/Zoom, lịch, quyền truy cập | P0 |
+| Admin | CRUD nội dung, user, problem, role | P0 |
+| Ranking | XP, badge cơ bản, leaderboard theo tuần/toàn hệ thống | P1 |
+| Exam | Kỳ thi cơ bản: quiz và bài code, giờ theo server, autosave | P0 |
+| Contest | Contest lập trình có thời gian, scoreboard | P1 |
+| Notification | In-app, email sự kiện quan trọng | P1 |
+| Analytics | Báo cáo tiến độ cơ bản | P1 |
+| Parent portal | Tài khoản phụ huynh độc lập | P2 |
+| Payment | Checkout/subscription | P2 |
+| AI | Tutor/code review | P2 |
+
+## 3. Functional requirements
+
+### FR-01 Identity and access
+- FR-01.1 Người dùng đăng ký bằng email và mật khẩu.
+- FR-01.2 Email phải được xác minh trước khi thực hiện hành động nhạy cảm.
+- FR-01.3 Người dùng có thể yêu cầu reset mật khẩu bằng token hết hạn.
+- FR-01.4 Backend áp dụng RBAC và kiểm tra ownership.
+- FR-01.5 Admin có thể khóa/mở khóa tài khoản và xem audit.
+- FR-01.6 Session sử dụng access token ngắn hạn và refresh token bảo vệ bằng cookie httpOnly, Secure, SameSite phù hợp.
+- FR-01.7 Hệ thống ghi nhận nhóm tuổi và, khi chính sách yêu cầu, trạng thái đồng ý của người giám hộ kèm phiên bản chính sách, thời điểm cấp và thu hồi. Ngưỡng tuổi và cách xác minh: TBD.
+
+### FR-02 Public catalog
+- FR-02.1 Khách xem danh mục chương trình, môn, cấp học và khóa học công khai.
+- FR-02.2 Trang khóa học hiển thị mô tả, đối tượng, mục tiêu, nội dung, giáo viên và trạng thái miễn phí.
+- FR-02.3 Có tìm kiếm, lọc theo cấp học, ngôn ngữ và độ khó.
+- FR-02.4 Nội dung Draft/Archived không hiển thị công khai.
+
+### FR-03 Student learning
+- FR-03.1 Học sinh có dashboard với khóa học đang học và bài học tiếp theo.
+- FR-03.2 Học sinh đăng ký khóa học miễn phí.
+- FR-03.3 Học sinh xem nội dung bài học và tài liệu.
+- FR-03.4 Hệ thống ghi nhận trạng thái Not Started, In Progress, Completed.
+- FR-03.5 Học sinh xem lịch sử học và kết quả quiz.
+- FR-03.6 Học sinh có thể đánh dấu bài học hoàn thành nếu điều kiện cho phép; không dựa hoàn toàn vào thời gian mở trang.
+
+### FR-04 Content authoring
+- FR-04.1 Giáo viên/biên tập viên tạo khóa học, module, lesson.
+- FR-04.2 Hỗ trợ block nội dung: heading, paragraph, image, file, code snippet, video embed, quiz, problem reference.
+- FR-04.3 Có Draft/Review/Published/Archived.
+- FR-04.4 Có preview trước khi xuất bản.
+- FR-04.5 Lưu phiên bản hoặc lịch sử chỉnh sửa tối thiểu cho nội dung quan trọng.
+
+### FR-05 Online Judge
+- FR-05.1 Học sinh xem đề và giới hạn.
+- FR-05.2 Học sinh chọn ngôn ngữ được bài hỗ trợ.
+- FR-05.3 Hệ thống hỗ trợ C++ và Python trong MVP.
+- FR-05.4 Hệ thống cho phép custom input khi bài bật tính năng.
+- FR-05.5 Submit tạo submission record và trả submission ID.
+- FR-05.6 Giao diện theo dõi trạng thái Pending/Running/Final.
+- FR-05.7 Lưu source code, ngôn ngữ, thời điểm, verdict, điểm và thời gian chạy.
+- FR-05.8 Người học chỉ xem được submission của mình; giáo viên chỉ xem submission thuộc lớp/bài được phân quyền.
+- FR-05.9 Test ẩn và dữ liệu chấm không được lộ ra client.
+- FR-05.10 Rate limit theo user/IP và giới hạn concurrency.
+- FR-05.11 Submission ghi rõ ngữ cảnh: luyện tập tự do, bài được giao hoặc kỳ thi. Quyền xem của giáo viên suy ra từ ngữ cảnh này.
+- FR-05.12 Nộp lại cùng `clientRequestId` trả về submission cũ, không tạo bản mới.
+
+### FR-06 Scratch activities
+- FR-06.1 Bài Scratch có hướng dẫn, mục tiêu, tài nguyên và tiêu chí đánh giá.
+- FR-06.2 Học sinh nộp URL dự án Scratch hoặc tệp `.sb3` theo cấu hình.
+- FR-06.3 Giáo viên xem dự án và chấm theo rubric.
+- FR-06.4 Có thể nhúng Scratch project khi chính sách và khả năng kỹ thuật cho phép.
+- FR-06.5 Scratch không được gửi tới Judge0 như code C++/Python.
+
+### FR-07 Quiz and assignments
+- FR-07.1 Hỗ trợ câu hỏi single choice, multiple choice, true/false và short answer cơ bản.
+- FR-07.2 Quiz có thời lượng, số lần làm và đáp án giải thích tùy cấu hình.
+- FR-07.3 Assignment gắn với lớp/khóa học, deadline và hướng dẫn.
+- FR-07.4 Hỗ trợ bài nộp code, URL, file hoặc câu trả lời.
+- FR-07.5 Giáo viên chấm thủ công và nhận xét khi cần.
+- FR-07.6 Assignment có thời hạn, số lần nộp, chính sách nộp trễ và cách lấy điểm (lần tốt nhất hoặc lần cuối).
+
+### FR-08 Classroom and live meeting
+- FR-08.1 Giáo viên tạo lớp, mời học sinh bằng mã/link hoặc thêm trực tiếp.
+- FR-08.2 Tạo lịch học với timezone Asia/Ho_Chi_Minh.
+- FR-08.3 Lưu meeting provider, URL, thời gian bắt đầu/kết thúc.
+- FR-08.4 Link cuộc họp chỉ hiển thị cho thành viên hợp lệ.
+- FR-08.5 MVP cho phép nhập link Meet/Zoom thủ công; API tạo meeting là bước tích hợp tiếp theo.
+
+### FR-09 Exam and contest
+- FR-09.1 Admin/Exam Manager tạo kỳ thi, thời gian, đối tượng và cấu trúc.
+- FR-09.2 Học sinh chỉ tham gia trong cửa sổ thời gian hoặc theo chính sách late join.
+- FR-09.3 Server lưu thời gian bắt đầu, autosave và submit.
+- FR-09.4 Hỗ trợ quiz và coding problem.
+- FR-09.5 Công bố kết quả theo cấu hình.
+- FR-09.6 Ranking contest dùng quy tắc tính điểm/phạt được khai báo rõ.
+- FR-09.1 đến FR-09.5 là P0 (kỳ thi cơ bản); FR-09.6 và scoreboard là P1 (contest).
+
+### FR-10 Gamification
+- FR-10.1 XP được cấp từ event hợp lệ do backend xác nhận.
+- FR-10.2 Có badge với điều kiện đạt rõ ràng.
+- FR-10.3 Leaderboard theo tuần/tháng/toàn thời gian.
+- FR-10.4 Có cơ chế chống farm XP và xử lý thu hồi điểm khi phát hiện lỗi.
+- FR-10.5 Người dùng có thể chọn nickname/avatar công khai.
+
+### FR-11 Administration
+- FR-11.1 Quản lý user, role, permission.
+- FR-11.2 Quản lý chương trình, khóa học, bài học, bài tập.
+- FR-11.3 Quản lý Judge0 configuration và trạng thái tích hợp; không hiển thị secret.
+- FR-11.4 Quản lý kỳ thi và nội dung báo cáo.
+- FR-11.5 Audit các thao tác quản trị và xuất bản.
+
+## 4. User stories và acceptance criteria
+
+### US-01 Đăng ký học
+Là học sinh, tôi muốn tạo tài khoản để tham gia học.
+- Given email chưa tồn tại, when gửi form hợp lệ, then tạo tài khoản trạng thái cần xác minh.
+- Email xác minh có hạn sử dụng và chỉ dùng một lần.
+- Không tiết lộ email đã tồn tại qua thông báo dễ bị khai thác.
+
+### US-02 Đăng ký khóa học
+Là học sinh đã đăng nhập, tôi muốn đăng ký khóa miễn phí.
+- Khi chọn “Học miễn phí”, enrollment được tạo idempotent.
+- Dashboard hiển thị khóa học.
+- Không phát sinh payment/order trong MVP.
+
+### US-03 Nộp bài C++
+Là học sinh, tôi muốn nộp code và nhận kết quả.
+- Backend kiểm tra bài đang Published và ngôn ngữ được hỗ trợ.
+- API trả submission ID nhanh, không chờ chạy hết test.
+- UI cập nhật trạng thái qua polling hoặc WebSocket.
+- Kết quả cuối có verdict, score, time và memory nếu được Judge0 cung cấp.
+- Không trả test input ẩn hoặc expected output.
+
+### US-04 Nộp dự án Scratch
+- Học sinh nhập URL hoặc upload `.sb3` theo cấu hình.
+- Hệ thống kiểm tra loại file, dung lượng và URL allowlist.
+- Giáo viên xem được bài nộp và rubric.
+
+### US-05 Giáo viên tạo lớp online
+- Giáo viên tạo lớp với tên, mô tả và học viên.
+- Thêm lịch có timezone rõ ràng.
+- Link Meet/Zoom không truy cập được bởi người ngoài lớp.
+
+### US-06 Thi có giới hạn thời gian
+- Thời gian do server quyết định.
+- Autosave không làm mất đáp án khi refresh trong điều kiện mạng bình thường.
+- Sau thời gian kết thúc, hệ thống từ chối thay đổi đáp án ngoài grace period.
+- Mọi thao tác quan trọng có timestamp server.
+
+## 5. Non-functional requirements (baseline)
+
+- Responsive từ mobile 360px tới desktop.
+- API p95 mục tiêu dưới 500ms cho request CRUD thông thường ở tải mục tiêu TBD, không tính tác vụ Judge.
+- Judge submit API p95 dưới 1 giây để tạo job (không phải thời gian chấm).
+- Không mất submission đã được xác nhận nhận bởi API.
+- Có backup tự động và kiểm thử restore.
+- Có log tập trung, metrics, alert.
+- Hỗ trợ accessibility cơ bản: keyboard navigation, contrast, label.
+- Tách biệt dữ liệu test ẩn và secret.
+- Có giới hạn upload, rate limit và chống abuse.
+
+## 6. Definition of Done
+- Code được review, lint, typecheck và test.
+- Migration có thể chạy trên môi trường sạch.
+- API có validation và authorization.
+- Có log/metric cho luồng nghiệp vụ quan trọng.
+- Có test tích hợp cho quyền truy cập và trạng thái.
+- Tài liệu API/schema được cập nhật.
+- Không có secret trong source control.
+- Có hướng dẫn deploy, rollback và backup/restore.
+
+
+---
+
+
+<!-- SOURCE: docs/03_SYSTEM_ARCHITECTURE.md -->
+
+
+# 03. System Architecture
+
+## 1. Architecture decisions
+
+| ID | Quyết định | Lý do |
+|---|---|---|
+| ADR-001 | React + TypeScript responsive web | Dùng chung nền tảng cho student/teacher/admin |
+| ADR-002 | Node.js + TypeScript + Moleculer | Phù hợp năng lực đội ngũ và mô hình service |
+| ADR-003 | PostgreSQL primary DB | Quan hệ, transaction, báo cáo |
+| ADR-004 | Redis + BullMQ | Queue, cache, rate limit, background jobs |
+| ADR-005 | Judge0 external execution engine | Không tự xây compiler/sandbox ở MVP |
+| ADR-006 | Modular monolith cho LMS | Giảm chi phí vận hành ban đầu |
+| ADR-007 | Judge worker độc lập | Cô lập tải và bảo mật luồng thực thi |
+| ADR-008 | YouTube embed | Không lưu/redistribute video trái quyền |
+| ADR-009 | Meet/Zoom link-first | Giảm độ phức tạp OAuth/API ở MVP |
+| ADR-010 | Payment disabled | Không phát triển checkout trong MVP |
+| ADR-011 | Monaco trên máy tính, CodeMirror 6 trên màn cảm ứng dưới 1024px | Monaco không hỗ trợ trình duyệt di động, trong khi MVP phải dùng được từ 360px |
+| ADR-012 | Judge0 chạy trên máy ảo riêng, không chung máy với dịch vụ khác | Cấu hình Docker Compose chính thức của Judge0 dùng `privileged: true`; xem điều kiện ở tài liệu 05 mục 9 |
+
+## 2. Logical architecture
+
+```mermaid
+flowchart TB
+  Browser[Responsive Web]
+  CDN[CDN / WAF]
+  Nginx[Nginx / Reverse Proxy]
+  API[Node API Gateway]
+  Core[Core LMS Modules]
+  JudgeAPI[Judge Orchestrator]
+  Worker[Judge Worker]
+  Q[(Redis / BullMQ)]
+  Judge0[Judge0]
+  DB[(PostgreSQL)]
+  Obj[(Object Storage)]
+  Mail[Email Provider]
+  Video[YouTube]
+  Meet[Google Meet / Zoom]
+
+  Browser --> CDN --> Nginx --> API
+  API --> Core
+  API --> JudgeAPI
+  Core --> DB
+  Core --> Obj
+  Core --> Mail
+  Core --> Meet
+  Browser -. embed .-> Video
+  JudgeAPI --> Q --> Worker --> Judge0
+  Worker --> DB
+  JudgeAPI --> DB
+```
+
+## 3. Deployment topology
+
+MVP có thể triển khai trên một cụm Docker Compose hoặc máy chủ cloud có managed PostgreSQL:
+- `web`: static assets hoặc SSR host.
+- `api`: gateway và core modules.
+- `judge-orchestrator`: nhận submission và điều phối.
+- `judge-worker`: xử lý queue và gọi Judge0.
+- `postgres`: managed service ưu tiên; nếu self-host phải backup/restore.
+- `redis`: queue/cache.
+- `object-storage`: S3-compatible/MinIO.
+- `nginx`: TLS, reverse proxy, upload limits.
+- `monitoring`: metrics, logs, error tracking.
+
+Không đặt Judge0 hoặc sandbox có quyền thực thi code cùng trust boundary với API chính. Nếu tự host Judge0, triển khai trên máy/cluster riêng, network policy chặt và cập nhật bảo mật thường xuyên.
+
+## 4. Backend modules
+
+- Identity: users, sessions, email verification, password reset.
+- Authorization: roles, permissions, resource ownership.
+- Catalog: education levels, subjects, curriculum, learning paths.
+- LMS: courses, modules, lessons, enrollments, progress.
+- Content: content blocks, media metadata, attachments.
+- Assessment: quiz, questions, attempts, assignments, exams.
+- Judge integration: problems, submissions, judge jobs, verdict normalization.
+- Scratch activities: project submission and rubric.
+- Classroom: class, membership, schedule, meeting links, attendance.
+- Contest: contest, registration, scoreboard.
+- Gamification: XP ledger, badges, seasons, leaderboard.
+- Notification: in-app/email events.
+- Admin/audit: configuration and audit events.
+- Reporting: learning and teacher reports.
+
+## 5. Frontend applications
+
+Khuyến nghị một React application với layout theo role và route guards, thay vì tách ba frontend độc lập trong MVP:
+- Public site.
+- Student workspace.
+- Teacher workspace.
+- Admin workspace.
+
+Chia sẻ UI package và API client. Phân quyền vẫn bắt buộc tại backend.
+
+## 6. API and realtime
+
+- REST JSON cho CRUD và nghiệp vụ chính.
+- WebSocket hoặc Server-Sent Events cho trạng thái submission, notification và scoreboard nếu cần.
+- Polling là fallback cho Judge status.
+- OpenAPI làm hợp đồng API.
+- Version prefix `/api/v1`.
+- Idempotency key cho các thao tác có thể retry: enrollment, submission request nếu phù hợp, payment ở tương lai.
+
+## 7. Data and storage
+
+- PostgreSQL: dữ liệu nghiệp vụ có cấu trúc.
+- Redis: cache, queue, ephemeral state; không dùng làm nguồn dữ liệu duy nhất.
+- Object storage: file học sinh, tài liệu, ảnh.
+- Không lưu video YouTube; lưu provider, video ID, title/thumbnail metadata nếu hợp lệ.
+- Code submission lưu trong DB hoặc object storage tùy quy mô; MVP có thể DB với giới hạn dung lượng và retention.
+- Backup database và object storage theo chính sách.
+
+## 8. Integrations
+
+### Judge0
+- Chỉ backend gọi Judge0.
+- API token lưu trong secret manager/environment.
+- Không gửi test ẩn từ client.
+- Cấu hình runtime/version được whitelist.
+- Có timeout, retry có kiểm soát, circuit breaker và dead-letter queue.
+
+### Google Meet / Zoom
+MVP: giáo viên nhập meeting URL; hệ thống lưu provider và URL, phân quyền truy cập.
+Giai đoạn sau: OAuth, tạo meeting qua API, đồng bộ lịch, webhook và attendance nếu provider hỗ trợ. Không lưu OAuth token dạng plaintext.
+
+### YouTube
+- Dùng IFrame embed.
+- Lưu video ID và metadata cần thiết.
+- Tuân thủ chính sách YouTube API/embedding.
+- Có fallback khi video bị gỡ hoặc không cho nhúng.
+
+## 9. Scalability strategy
+
+1. Scale API stateless theo chiều ngang.
+2. Tách Judge worker và scale theo queue depth.
+3. Cache catalog/public content.
+4. Dùng pagination và index cho submission, activity, leaderboard.
+5. Tách reporting workload khỏi request path khi dữ liệu tăng.
+6. Dùng read replica khi có nhu cầu.
+7. Chỉ tách service độc lập khi có bottleneck hoặc yêu cầu ownership rõ ràng.
+
+## 10. Environment strategy
+
+- Local: Docker Compose, seed data.
+- Development: tích hợp CI, dữ liệu giả.
+- Staging: gần production, Judge0 sandbox test.
+- Production: secrets riêng, backup, monitoring, TLS, WAF/rate limit.
+
+Mọi môi trường phải có cấu hình và secret riêng. Không sao chép dữ liệu học sinh production về local tùy tiện.
+
+
+---
+
+
+<!-- SOURCE: docs/04_DATABASE_DESIGN.md -->
+
+
+# 04. Database Design – PostgreSQL
+
+## 1. Quy ước
+
+- Primary key: UUID.
+- Timestamp: `timestamptz`, lưu UTC; hiển thị theo `Asia/Ho_Chi_Minh`.
+- Tên bảng/cột: `snake_case`.
+- Soft delete chỉ áp dụng khi nghiệp vụ cần; không thay thế chính sách xóa dữ liệu.
+- Mọi bảng nghiệp vụ quan trọng có `created_at`, `updated_at`; bảng nhạy cảm có audit.
+- Dùng migration có version; không sửa schema production thủ công.
+- Dùng enum hoặc lookup table có cân nhắc; tránh enum khó thay đổi nếu trạng thái thường xuyên mở rộng.
+
+## 2. Identity
+
+### users
+- id UUID PK
+- email CITEXT UNIQUE
+- password_hash
+- display_name
+- avatar_url nullable
+- status: pending_verification, active, suspended, deleted
+- email_verified_at nullable
+- last_login_at nullable
+- created_at, updated_at
+
+### student_profiles
+- user_id UUID PK/FK users
+- education_level_id FK
+- grade nullable
+- public_nickname nullable
+- age_group nullable (mã nhóm tuổi; ngưỡng TBD)
+- birth_year nullable (chỉ thu thập nếu chính sách bắt buộc)
+- profile_visibility
+- learning_goal nullable
+
+### teacher_profiles
+- user_id UUID PK/FK users
+- bio, expertise, approval_status
+
+### roles / permissions / user_roles / role_permissions
+RBAC nhiều-nhiều; có scope nếu giáo viên chỉ quản lý một số lớp/khóa học.
+
+### refresh_sessions
+- id, user_id, token_hash, expires_at, revoked_at, device_label, created_at
+Không lưu refresh token plaintext.
+
+### user_action_tokens
+`id, user_id, purpose, token_hash UNIQUE, expires_at, used_at, created_at`
+`purpose`: verify_email, reset_password. Dùng một lần; không lưu token plaintext.
+
+### guardian_consents (bản nháp, chờ rà soát pháp lý)
+`id, student_user_id, guardian_email, relationship, policy_version, status, token_hash, requested_at, granted_at, revoked_at`
+`status`: pending, granted, declined, revoked, expired. Giữ lịch sử, không ghi đè bản ghi cũ. Email người giám hộ chỉ dùng cho việc xin đồng ý. Ngưỡng tuổi, trường dữ liệu và cách xác minh: TBD.
+
+## 3. Curriculum and LMS
+
+### education_levels
+`id, code, name, sort_order`
+
+### subjects
+`id, code, name, description`
+
+### curricula
+`id, name, education_level_id, subject_id, version, status, effective_from, effective_to`
+
+### learning_paths
+`id, title, description, education_level_id, visibility, status`
+
+### learning_path_items
+`id, learning_path_id, course_id, sort_order, is_required`
+
+### courses
+`id, slug UNIQUE, title, summary, description, education_level_id, subject_id, difficulty, status, cover_asset_id, created_by`
+
+### course_modules
+`id, course_id, title, description, sort_order`
+
+### lessons
+`id, module_id, slug, title, lesson_type, content_json, duration_minutes, sort_order, status`
+`content_json` là cấu trúc block đã validate theo schema; không cho phép HTML/script tùy ý.
+
+### enrollments
+`id, user_id, course_id, status, enrolled_at, completed_at`
+Unique `(user_id, course_id)`.
+
+### lesson_progress
+`id, user_id, lesson_id, status, progress_percent, started_at, completed_at, last_position_seconds`
+Unique `(user_id, lesson_id)`.
+
+## 4. Media and assets
+
+### media_assets
+`id, owner_id, storage_provider, object_key, original_name, mime_type, size_bytes, checksum, visibility, created_at`
+
+### lesson_media
+`id, lesson_id, provider, external_id, url, title, sort_order`
+Không tải video YouTube về storage.
+
+## 5. Problem and Judge
+
+### problems
+`id, slug UNIQUE, title, statement_md, input_format, output_format, constraints_md, difficulty, time_limit_ms, memory_limit_mb, status, created_by`
+
+### problem_languages
+`problem_id, language_code, judge0_language_id, is_enabled`
+Mapping language ID phải được quản trị cấu hình, không hardcode theo môi trường.
+
+### test_groups
+`id, problem_id, name, points, visibility, sort_order`
+
+### test_cases
+`id, test_group_id, input_object_key, expected_output_object_key, checker_type, sort_order`
+Test data không public qua API. Có thể lưu object storage mã hóa.
+
+### submissions
+`id, problem_id, user_id, client_request_id, assignment_item_id nullable, exam_attempt_id nullable, exam_item_id nullable, language_code, source_code, status, verdict nullable, score, compile_output nullable, execution_time_ms, memory_kb, submitted_at, judged_at`
+- Unique `(user_id, client_request_id)` để chống nộp trùng.
+- Ngữ cảnh: tất cả null là luyện tập tự do; `assignment_item_id` là bài được giao; cặp `exam_attempt_id` + `exam_item_id` là kỳ thi. CHECK: chỉ một ngữ cảnh, và cặp kỳ thi phải cùng có hoặc cùng null.
+- `status` là tiến trình (queued, dispatched, running, final, system_error); `verdict` chỉ có giá trị khi đã có kết quả cuối.
+- `execution_time_ms` và `memory_kb` là giá trị lớn nhất trong các test.
+- Index `(user_id, submitted_at DESC)`, `(problem_id, verdict)`, `(assignment_item_id, user_id)`, `(exam_attempt_id, exam_item_id)`.
+
+Cân nhắc lưu source code sang object storage khi quy mô lớn.
+
+### submission_test_results
+`id, submission_id, test_case_id, judge0_token nullable, status, verdict nullable, execution_time_ms, memory_kb, judged_at`
+Unique `(submission_id, test_case_id)`. Mỗi test có một token Judge0 riêng; khi retry lỗi hạ tầng thì cập nhật token trên cùng dòng, lịch sử nằm ở `judge_events`. API không trả `test_case_id` hay chi tiết của test ẩn.
+
+### judge_events
+`id, submission_id, event_type, payload_json, created_at`
+Không ghi secret hoặc dữ liệu test ẩn vào payload log.
+
+## 6. Scratch
+
+### scratch_activities
+`id, lesson_id nullable, title, instructions_md, rubric_json, submission_mode`
+
+### scratch_submissions
+`id, activity_id, user_id, assignment_item_id nullable, project_url nullable, asset_id nullable, notes, status, score nullable, teacher_feedback nullable, submitted_at, reviewed_at`
+
+## 7. Assessment and exams
+
+### question_bank_items
+`id, question_type, prompt_json, explanation, difficulty, status, created_by`
+
+### question_options
+`id, question_id, content_json, is_correct, sort_order`
+Không trả `is_correct` trước khi attempt được chấm/công bố.
+
+### quizzes
+`id, title, settings_json, status`
+
+### quiz_questions
+`quiz_id, question_id, points, sort_order`
+
+### quiz_attempts
+`id, quiz_id, user_id, assignment_item_id nullable, started_at, submitted_at, score, status`
+
+### quiz_answers
+`id, attempt_id, question_id, answer_json, awarded_points nullable, saved_at`
+Unique `(attempt_id, question_id)`.
+
+### exams
+`id, title, description, starts_at, ends_at, duration_minutes, settings_json, status, created_by`
+
+### exam_items
+`id, exam_id, item_type, question_id nullable, problem_id nullable, points, sort_order`
+`item_type`: question hoặc problem. CHECK: có đúng một trong `question_id`, `problem_id`, khớp với `item_type`.
+
+### exam_participants
+`exam_id, user_id, status, registered_at`
+PK `(exam_id, user_id)`. Dùng khi kỳ thi giới hạn đối tượng hoặc cần đăng ký trước.
+
+### exam_attempts
+`id, exam_id, user_id, started_at, submitted_at, score, status, last_saved_at`
+
+### exam_answers
+`id, attempt_id, exam_item_id, answer_json nullable, awarded_points nullable, feedback nullable, saved_at`
+Unique `(attempt_id, exam_item_id)`. Với bài code, mã nguồn nằm ở `submissions`; dòng này chỉ giữ điểm được tính.
+
+### assignments
+`id, classroom_id nullable, course_id nullable, title, instructions_md, opens_at, due_at, late_policy, max_attempts nullable, scoring_policy, status, created_by`
+CHECK: có ít nhất một trong `classroom_id`, `course_id`. `scoring_policy`: best hoặc last.
+
+### assignment_items
+`id, assignment_id, item_type, problem_id nullable, quiz_id nullable, scratch_activity_id nullable, prompt_md nullable, points, sort_order`
+`item_type`: problem, quiz, scratch, file, url, text. CHECK: đúng khoá ngoại tương ứng với loại.
+
+### assignment_submissions
+`id, assignment_item_id, user_id, attempt_no, answer_text nullable, url nullable, asset_id nullable, submitted_at`
+Chỉ dùng cho file, url, text. Bài code, quiz, Scratch nằm ở bảng riêng và trỏ về `assignment_item_id`. Unique `(assignment_item_id, user_id, attempt_no)`.
+
+### assignment_grades
+`assignment_item_id, user_id, auto_score nullable, manual_score nullable, final_score nullable, feedback nullable, status, graded_by nullable, graded_at nullable`
+PK `(assignment_item_id, user_id)`. Điểm giáo viên sửa phải ghi audit.
+
+### Quyền xem bài nộp của giáo viên
+Từ bài nộp lấy `assignment_item_id`, tới `assignments`, rồi tới lớp hoặc khoá học mà giáo viên phụ trách. Bài luyện tập tự do không có ngữ cảnh nên giáo viên không xem được. Bài thi chỉ người phụ trách kỳ thi xem được.
+
+Bảng cho contest (đăng ký, scoreboard) sẽ thiết kế khi bắt đầu hạng mục P1.
+
+## 8. Classroom
+
+### classrooms
+`id, name, description, teacher_id, join_code, status`
+
+### classroom_members
+`classroom_id, user_id, member_role, joined_at, status`
+
+### classroom_schedules
+`id, classroom_id, title, starts_at, ends_at, timezone, meeting_provider, meeting_url, status`
+
+### attendance
+`id, schedule_id, user_id, attendance_status, checked_in_at, note`
+
+## 9. Gamification
+
+### xp_transactions
+`id, user_id, source_type, source_id, points, reason, idempotency_key UNIQUE, created_at`
+XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa lịch sử tùy tiện.
+
+### badges
+`id, code UNIQUE, title, description, icon_url, criteria_json`
+
+### user_badges
+`user_id, badge_id, awarded_at, source_json`
+
+### leaderboard_seasons
+`id, name, starts_at, ends_at, status`
+
+### leaderboard_snapshots
+`id, season_id, user_id, xp_total, rank, calculated_at`
+
+## 10. Notification and audit
+
+### notifications
+`id, user_id, type, title, body, data_json, read_at, created_at`
+
+### audit_logs
+`id, actor_user_id, action, resource_type, resource_id, before_json, after_json, ip_hash, created_at`
+
+### outbox_events
+`id, aggregate_type, aggregate_id, event_type, payload_json, published_at, created_at`
+Dùng transactional outbox khi cần đảm bảo sự kiện không mất giữa transaction DB và queue.
+
+## 11. Indexing and data lifecycle
+
+- Index foreign keys và cột lọc/sắp xếp phổ biến.
+- Dùng partial index cho trạng thái active nếu phù hợp.
+- Submission và audit có thể partition theo thời gian khi đạt quy mô lớn.
+- Định nghĩa retention cho logs, source code, file upload và dữ liệu thi.
+- Không xóa cascade dữ liệu thành tích/điểm một cách vô tình.
+- Có quy trình export/delete account theo chính sách.
+- Kiểm thử migration và restore trên staging.
+
+
+---
+
+
+<!-- SOURCE: docs/05_ONLINE_JUDGE_DESIGN.md -->
+
+
+# 05. Online Judge Integration – Judge0
+
+## 1. Mục tiêu
+
+Tích hợp Judge0 để biên dịch/chạy C++ và Python an toàn trong môi trường thực thi cô lập. ThayQuyt quản lý bài toán, test, quyền truy cập, submission, điểm và trải nghiệm học tập; Judge0 đảm nhiệm execution.
+
+Scratch là luồng hoạt động dự án riêng, không chạy qua Judge0.
+
+## 2. Thành phần
+
+- Problem Management: đề bài, giới hạn, ngôn ngữ hỗ trợ.
+- Test Data Store: input/expected output và checker.
+- Submission API: xác thực, lưu code, tạo job.
+- Judge Queue: điều phối và retry.
+- Judge Worker: gọi Judge0, poll kết quả.
+- Verdict Normalizer: chuyển trạng thái Judge0 sang trạng thái nội bộ.
+- Result API: cung cấp kết quả cho UI.
+- Audit/Monitoring: theo dõi lỗi, tải và hành vi bất thường.
+
+## 3. Submission lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> QUEUED
+  QUEUED --> DISPATCHED
+  DISPATCHED --> RUNNING
+  RUNNING --> ACCEPTED
+  RUNNING --> WRONG_ANSWER
+  RUNNING --> TIME_LIMIT
+  RUNNING --> MEMORY_LIMIT
+  RUNNING --> RUNTIME_ERROR
+  DISPATCHED --> COMPILATION_ERROR
+  QUEUED --> SYSTEM_ERROR
+  DISPATCHED --> SYSTEM_ERROR
+  RUNNING --> SYSTEM_ERROR
+  SYSTEM_ERROR --> QUEUED: retry policy
+  ACCEPTED --> [*]
+  WRONG_ANSWER --> [*]
+  TIME_LIMIT --> [*]
+  MEMORY_LIMIT --> [*]
+  RUNTIME_ERROR --> [*]
+  COMPILATION_ERROR --> [*]
+```
+
+Trạng thái nội bộ cần phân biệt trạng thái trung gian (queued, dispatched, running) và verdict cuối.
+
+## 4. Luồng xử lý
+
+1. Client gửi `problemId`, `languageCode`, `sourceCode`, `clientRequestId` và ngữ cảnh nếu có (`assignmentItemId`, hoặc `examAttemptId` + `examItemId`).
+2. API kiểm tra user, enrollment/contest permission, problem Published, language allowlist, source length và rate limit.
+3. API kiểm tra ngữ cảnh thuộc về user và còn hạn, rồi tạo `submission` ở trạng thái QUEUED. Nếu `clientRequestId` đã tồn tại thì trả submission cũ.
+4. API ghi outbox event hoặc enqueue theo cơ chế đảm bảo không mất job.
+5. Worker lấy job, lấy test group phù hợp, gọi Judge0 và lưu token từng test vào `submission_test_results`.
+6. Worker poll token hoặc nhận callback nếu triển khai được callback an toàn.
+7. Chuẩn hóa kết quả, tổng hợp điểm theo test group.
+8. Cập nhật submission trong transaction.
+9. Phát event cập nhật UI, progress và ranking nếu hợp lệ.
+
+## 5. Judge0 integration
+
+- API key chỉ nằm ở server-side secret.
+- Worker gọi Judge0; browser không gọi trực tiếp.
+- Cấu hình `base_url`, `api_key`, timeout, concurrency và language mapping qua environment/secret store.
+- Ưu tiên chế độ batch nếu cấu hình Judge0 và nhu cầu phù hợp.
+- Dùng `wait=false` và poll token để tránh giữ request lâu.
+- Poll có backoff, giới hạn tổng thời gian và xử lý token hết hạn.
+- Không retry lỗi compile/runtime/wrong answer.
+- Chỉ retry lỗi hạ tầng có thể phục hồi; retry phải idempotent.
+- Không gửi test data ẩn về client.
+- Cấu hình `cpu_time_limit`, `wall_time_limit`, `memory_limit`, `stack_limit`, `max_processes`, `max_file_size` theo năng lực hạ tầng và runtime.
+
+## 6. Chấm nhiều test
+
+Hai phương án:
+- Gửi từng test case tới Judge0: dễ kiểm soát điểm từng test nhưng nhiều request.
+- Dùng custom test harness: một lần chạy xử lý nhiều test; cần kiểm soát output và không để lộ test.
+
+Khuyến nghị MVP: gửi từng test hoặc theo nhóm test nhỏ, giới hạn số test và concurrency. Tối ưu batch sau khi đo tải. Với checker đặc biệt, triển khai checker service riêng trong môi trường tin cậy; không chạy checker do người dùng tùy ý cung cấp.
+
+## 7. Verdict mapping
+
+| Internal verdict | Judge0 mapping (tùy version/runtime) |
+|---|---|
+| ACCEPTED | Accepted |
+| WRONG_ANSWER | Wrong Answer |
+| TIME_LIMIT | Time Limit Exceeded |
+| MEMORY_LIMIT | Không có status riêng; suy ra theo mục 7.1 |
+| RUNTIME_ERROR | Runtime Error / signal |
+| COMPILATION_ERROR | Compilation Error |
+| SYSTEM_ERROR | Internal/Unknown/Infrastructure failure |
+| QUEUED/RUNNING | In Queue / Processing |
+
+Mapping phải dựa trên status ID và response schema của phiên bản Judge0 được triển khai; không hardcode status ID chưa xác minh.
+
+### 7.1 Suy ra MEMORY_LIMIT
+
+Mã nguồn Judge0 (kiểm tra ngày 23/12/2026) có 14 status, trong đó không có "Memory Limit Exceeded". Chương trình vượt bộ nhớ thường được trả về dưới dạng một loại Runtime Error. Worker cần tự phân loại:
+
+1. Status là Runtime Error **và** bộ nhớ đo được đạt gần giới hạn của bài thì ghi MEMORY_LIMIT.
+2. Các Runtime Error còn lại ghi RUNTIME_ERROR.
+3. Ngưỡng "gần giới hạn" và các loại signal áp dụng phải đo bằng prototype ở Phase 0, cho cả C++ và Python, gồm: cấp phát mảng quá lớn, cấp phát dần đến hết, đệ quy sâu.
+4. Lưu status gốc của Judge0 trong `judge_events` để phân loại lại khi chỉnh ngưỡng.
+
+"Exec Format Error" và "Internal Error" ghi SYSTEM_ERROR.
+
+## 8. Language configuration
+
+Bảng `problem_languages` liên kết mã nội bộ với Judge0 language ID. Cần kiểm tra language list khi deploy và khóa version runtime đã kiểm thử.
+
+Ví dụ mã nội bộ:
+- `cpp17` hoặc `cpp20` (chọn chuẩn chính thức sau khi xác nhận).
+- `python3`.
+
+Không cho client gửi tùy ý Judge0 language ID. Client chỉ gửi mã ngôn ngữ nội bộ đã whitelist.
+
+## 9. Security controls
+
+- Judge0 đặt trong network segment riêng.
+- Không chạy code trong process của API.
+- Disable network outbound từ sandbox nếu hạ tầng hỗ trợ.
+- CPU, wall-time, memory, process, file-size limit.
+- Rate limit theo user, IP và bài.
+- Giới hạn source code và output.
+- Xóa workspace/container sau mỗi lần chạy.
+- Không mount Docker socket vào container chạy code.
+- Không chạy Judge0 privileged trên máy dùng chung với bất kỳ dịch vụ nào khác. Cấu hình Docker Compose chính thức của Judge0 đặt `privileged: true` cho cả server và worker, nên phải chọn một phương án và ghi vào ADR-012 trước khi hết Phase 0:
+  1. Máy ảo riêng chỉ chạy Judge0 (đề xuất cho MVP). Privileged chỉ được chấp nhận ở đây, với điều kiện: chặn egress, không có secret hay credential của hệ thống khác, chỉ Judge Worker gọi vào được, dựng lại được từ image sạch.
+  2. Cấu hình không privileged, nếu prototype chứng minh giới hạn CPU, bộ nhớ và process vẫn hoạt động đúng.
+  3. Dịch vụ Judge0 được quản lý bên ngoài, sau khi rà soát việc gửi mã nguồn học sinh cho bên thứ ba.
+- Cập nhật image và host OS; scan image.
+- Không đưa secret hoặc test ẩn vào compiler environment.
+- Có quota theo user và circuit breaker.
+- Kiểm thử các mẫu code độc hại trong môi trường staging được phép.
+
+## 10. Scratch submission
+
+Scratch activity dùng:
+- Project URL (ví dụ trang chia sẻ dự án) hoặc file `.sb3`.
+- Kiểm tra URL allowlist và kích thước file.
+- Quét file upload.
+- Rubric: yêu cầu chức năng, sáng tạo, cấu trúc khối lệnh, trình bày.
+- Giáo viên đánh giá thủ công hoặc checklist.
+- Không thực thi file `.sb3` trên server MVP.
+
+## 11. Operational metrics
+
+- Queue depth và oldest job age.
+- Submission throughput.
+- Judge0 latency p50/p95.
+- Verdict distribution.
+- System error rate.
+- Retry count.
+- Worker utilization.
+- Per-user submit rate.
+- Judge0 availability.
+
+## 12. Failure handling
+
+- Judge0 timeout: giữ submission ở trạng thái retryable/system error; không gán WA.
+- Worker crash: job được reclaim theo visibility timeout.
+- Duplicate event: xử lý idempotent theo submission ID.
+- Judge0 trả trạng thái không nhận diện: lưu raw response đã lọc secret, đánh dấu SYSTEM_ERROR và cảnh báo.
+- DB update lỗi sau khi Judge0 hoàn tất: worker retry bước persist mà không chạy lại code nếu đã lưu kết quả an toàn.
+
+
+---
+
+
+<!-- SOURCE: docs/06_API_SPECIFICATION.md -->
+
+
+# 06. API Specification – Baseline
+
+## 1. Conventions
+
+- Base path: `/api/v1`.
+- JSON request/response.
+- Authentication: access token; refresh token qua httpOnly cookie.
+- Time: ISO-8601 UTC.
+- Pagination: `page`, `pageSize` hoặc cursor; thống nhất theo module.
+- Error shape:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Dữ liệu không hợp lệ",
+    "details": [],
+    "requestId": "uuid"
+  }
+}
+```
+
+- Luôn validate input ở server.
+- Không trả stack trace, SQL, secret hoặc test ẩn.
+- OpenAPI là hợp đồng chuẩn; tài liệu này là danh mục endpoint ban đầu.
+
+## 2. Authentication
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| POST | `/auth/register` | Đăng ký |
+| POST | `/auth/verify-email` | Xác minh email |
+| POST | `/auth/login` | Đăng nhập |
+| POST | `/auth/refresh` | Refresh session |
+| POST | `/auth/logout` | Đăng xuất |
+| POST | `/auth/forgot-password` | Yêu cầu reset |
+| POST | `/auth/reset-password` | Đặt mật khẩu mới |
+| GET | `/me` | Hồ sơ hiện tại |
+| PATCH | `/me` | Cập nhật hồ sơ |
+
+Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TBD, thiết kế sau khi chốt chính sách.
+
+## 3. Public catalog
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/catalog/education-levels` | Cấp học |
+| GET | `/catalog/subjects` | Môn học |
+| GET | `/catalog/courses` | Danh sách khóa học |
+| GET | `/catalog/courses/:slug` | Chi tiết khóa học |
+| GET | `/catalog/learning-paths` | Lộ trình công khai |
+
+## 4. Student LMS
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| POST | `/courses/:courseId/enroll` | Đăng ký khóa học |
+| GET | `/me/enrollments` | Khóa học đã đăng ký |
+| GET | `/courses/:courseId/content` | Cấu trúc khóa học |
+| GET | `/lessons/:lessonId` | Nội dung bài học |
+| PUT | `/lessons/:lessonId/progress` | Cập nhật tiến độ |
+| GET | `/me/learning-summary` | Tổng quan học tập |
+
+## 5. Problems and submissions
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/problems` | Danh sách bài |
+| GET | `/problems/:slug` | Đề bài và sample public |
+| POST | `/problems/:problemId/run` | Chạy custom input nếu bật |
+| POST | `/problems/:problemId/submissions` | Nộp bài |
+| GET | `/submissions/:submissionId` | Trạng thái/kết quả |
+| GET | `/me/submissions` | Lịch sử nộp |
+| GET | `/problems/:problemId/statistics` | Thống kê được phép công khai |
+
+POST submission body:
+
+```json
+{
+  "languageCode": "cpp17",
+  "sourceCode": "#include <iostream>\\nint main(){...}",
+  "clientRequestId": "uuid"
+}
+```
+
+Khi nộp cho bài được giao, gửi thêm `assignmentItemId`. Khi nộp trong kỳ thi, gửi thêm `examAttemptId` và `examItemId`. Server kiểm tra quyền sở hữu, thời hạn và `problemId` có khớp ngữ cảnh. Gửi lại cùng `clientRequestId` trả về submission đã có.
+
+Response tạo job:
+
+```json
+{
+  "data": {
+    "submissionId": "uuid",
+    "status": "QUEUED",
+    "statusUrl": "/api/v1/submissions/uuid"
+  }
+}
+```
+
+Không nhận `judge0LanguageId`, test input ẩn, expected output hoặc điểm từ client.
+
+## 6. Scratch
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/scratch/activities` | Danh sách hoạt động |
+| GET | `/scratch/activities/:id` | Chi tiết |
+| POST | `/scratch/activities/:id/submissions` | Nộp URL/file |
+| GET | `/scratch/submissions/:id` | Xem bài nộp |
+| POST | `/scratch/submissions/:id/review` | Giáo viên chấm |
+
+## 7. Quiz and exams
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/quizzes/:id` | Xem quiz |
+| POST | `/quizzes/:id/attempts` | Bắt đầu |
+| PUT | `/quiz-attempts/:id/answers` | Lưu đáp án |
+| POST | `/quiz-attempts/:id/submit` | Nộp |
+| GET | `/exams` | Kỳ thi khả dụng |
+| POST | `/exams/:id/attempts` | Tham gia |
+| PUT | `/exam-attempts/:id/answers` | Autosave |
+| POST | `/exam-attempts/:id/submit` | Nộp bài |
+| GET | `/exam-attempts/:id/result` | Kết quả theo quyền |
+
+Bài code trong kỳ thi nộp qua `POST /problems/:problemId/submissions` kèm ngữ cảnh kỳ thi.
+
+### Assignments
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/me/assignments` | Bài được giao, lọc theo trạng thái/hạn |
+| GET | `/assignments/:id` | Chi tiết và các mục cần làm |
+| POST | `/assignment-items/:id/submissions` | Nộp file, URL hoặc câu trả lời |
+| POST | `/teacher/assignments` | Tạo và giao bài |
+| PATCH | `/teacher/assignments/:id` | Sửa bài giao |
+| GET | `/teacher/assignments/:id/submissions` | Bài nộp của lớp |
+| PUT | `/teacher/assignment-items/:itemId/grades/:userId` | Chấm và nhận xét |
+
+## 8. Classroom
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/teacher/classrooms` | Lớp của giáo viên |
+| POST | `/teacher/classrooms` | Tạo lớp |
+| POST | `/classrooms/join` | Tham gia bằng mã; body `{ "joinCode": "..." }`, có rate limit |
+| GET | `/classrooms/:id/members` | Danh sách thành viên |
+| POST | `/classrooms/:id/schedules` | Tạo lịch |
+| GET | `/classrooms/:id/schedules` | Lịch lớp |
+
+## 9. Gamification
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/me/achievements` | Thành tích |
+| GET | `/leaderboards` | Danh sách bảng xếp hạng |
+| GET | `/leaderboards/:seasonId` | Bảng theo mùa |
+| GET | `/users/:id/public-profile` | Hồ sơ công khai theo quyền |
+
+Không có endpoint cho client tự cộng XP.
+
+### Uploads and notifications
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| POST | `/uploads` | Tải file lên theo mục đích (`purpose`), trả `assetId` sau khi kiểm tra |
+| GET | `/assets/:id/download-url` | Lấy signed URL theo quyền |
+| GET | `/me/notifications` | Danh sách thông báo |
+| POST | `/me/notifications/:id/read` | Đánh dấu đã đọc |
+
+## 10. Teacher and admin
+
+Các nhóm endpoint:
+- `/teacher/courses`
+- `/teacher/lessons`
+- `/teacher/assignments`
+- `/teacher/classrooms`
+- `/teacher/submissions`
+- `/admin/users`
+- `/admin/roles`
+- `/admin/curricula`
+- `/admin/problems`
+- `/admin/test-cases`
+- `/admin/exams`
+- `/admin/integrations`
+- `/admin/audit-logs`
+
+Mọi endpoint cần policy authorization cụ thể, kiểm tra tenant/scope nếu bổ sung mô hình đa tổ chức.
+
+## 11. Realtime events
+
+Event names dự kiến:
+- `submission.status_changed`
+- `notification.created`
+- `exam.time_warning`
+- `contest.scoreboard_updated`
+- `lesson.progress_updated`
+
+WebSocket chỉ phát sự kiện tới user/channel đã xác thực. Không phát source code hoặc dữ liệu đề thi nhạy cảm qua broadcast chung.
+
+
+---
+
+
+<!-- SOURCE: docs/07_UI_UX_GUIDELINES.md -->
+
+
+# 07. UI/UX Guidelines
+
+## 1. Product experience
+
+Thiết kế thân thiện, hiện đại, dễ học; phù hợp học sinh tiểu học tới THPT nhưng không trẻ con hóa toàn bộ sản phẩm.
+
+- Tiểu học: trực quan, nhiều hình minh họa, thao tác đơn giản.
+- THCS: ưu tiên thực hành, code editor rõ ràng, tiến độ và thử thách.
+- THPT: giao diện tập trung, cấu trúc kiến thức, luyện đề và báo cáo.
+- Giáo viên: hiệu quả, bảng dữ liệu, bộ lọc và thao tác hàng loạt.
+- Admin: ưu tiên quản trị, audit và kiểm soát nội dung.
+
+### 1.1 Định hướng hình ảnh: "Vở ô ly và lũ bọ"
+
+- **Quyển vở**: giấy trắng kẻ ô ly, mực xanh đen, bìa vở, bút đỏ cho lời phê của giáo viên.
+- **Lũ bọ**: mỗi verdict có một con bọ riêng. Giao diện trêu con bọ, không chê học sinh.
+- **Ô lò cò**: lộ trình bài học là dãy ô nhảy lò cò.
+
+Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm dần: tiểu học, THCS, THPT, giáo viên/admin. Trong phòng thi tắt hoàn toàn. Quy tắc chi tiết, token và hình minh hoạ nằm trong `.claude/skills/thayquyt-giao-dien/`.
+
+## 2. Navigation
+
+### Public
+- Trang chủ
+- Chương trình học
+- Khóa học
+- Luyện tập
+- Cuộc thi
+- Video
+- Đăng nhập / Đăng ký
+
+### Student
+- Tổng quan
+- Khóa học của tôi
+- Lộ trình
+- Luyện tập
+- Bài tập được giao
+- Kỳ thi
+- Lớp học
+- Thành tích
+- Hồ sơ
+
+### Teacher
+- Tổng quan
+- Khóa học
+- Bài học
+- Lớp học
+- Học viên
+- Bài tập
+- Bài nộp
+- Kỳ thi
+- Báo cáo
+
+### Admin
+- Dashboard
+- Người dùng
+- Phân quyền
+- Chương trình
+- Khóa học
+- Bài tập/Judge
+- Kỳ thi
+- Media
+- Cấu hình
+- Audit
+
+## 3. Key screens
+
+### Student dashboard
+- Tiếp tục học.
+- Tiến độ khóa học.
+- Bài tập sắp đến hạn.
+- Lịch học gần nhất.
+- Kỳ thi sắp diễn ra.
+- Thành tích gần đây.
+- Gợi ý bài tiếp theo.
+
+### Lesson player
+- Sidebar mục lục.
+- Nội dung chính.
+- Video/document/quiz/problem block.
+- Nút bài trước/bài tiếp theo.
+- Lưu tiến độ.
+- Responsive: sidebar chuyển thành drawer trên màn hình nhỏ.
+
+### Coding workspace
+- Desktop: đề bài và editor chia cột; kết quả ở panel dưới.
+- Mobile: tab Đề bài / Code / Kết quả; không ép layout ba cột.
+- Editor hỗ trợ font monospace, theme, line number, resize.
+- Máy tính dùng Monaco; màn cảm ứng dưới 1024px dùng CodeMirror 6 (ADR-011). Hai editor dùng chung một interface và chung bản nháp.
+- Nút Run và Submit phân biệt rõ.
+- Hiển thị trạng thái chấm và thời gian chờ.
+- Error message dễ hiểu, không lộ test ẩn.
+
+### Teacher class page
+- Tổng quan lớp.
+- Thành viên.
+- Lịch học.
+- Bài tập.
+- Bảng tiến độ.
+- Báo cáo học sinh cần hỗ trợ.
+
+### Exam page
+- Đồng hồ theo server, luôn hiển thị, không nhấp nháy.
+- Trạng thái lưu: đã lưu lúc nào, hoặc mất mạng và bài đang giữ ở đâu.
+- Lưới câu hỏi phân biệt đã làm, chưa làm, đánh dấu.
+- Liệt kê câu còn trống trước khi nộp.
+- Không minh hoạ vui, không câu đùa.
+
+### Contest page
+- Countdown theo server.
+- Danh sách bài và trạng thái.
+- Điểm hiện tại.
+- Quy tắc xếp hạng.
+- Cảnh báo trước khi kết thúc.
+- Không công bố dữ liệu đối thủ nếu contest đang diễn ra và quy chế không cho phép.
+
+## 4. Design system
+
+- Dùng design tokens cho màu, spacing, radius, typography.
+- Màu thương hiệu ThayQuyt chưa chốt. Tạm dùng cam quýt `#ff8a1f` và mực `#1b2440`; gọi qua token để đổi ở một chỗ.
+- Font: Be Vietnam Pro (nội dung), Grandstander (tiêu đề cho tiểu học/THCS), Mali (lời phê), JetBrains Mono (code). Tự lưu font, không tải từ bên thứ ba.
+- Không dùng màu sắc làm tín hiệu duy nhất cho verdict; luôn có text/icon.
+- Component cơ bản: Button, Input, Select, Dialog, Tabs, Table, Card, Badge, Toast, Empty State, Skeleton.
+- Có trạng thái loading, empty, error, success cho mọi luồng chính.
+- Có xác nhận cho thao tác destructive.
+- Form có validation tại client và server.
+
+## 5. Responsive breakpoints
+
+Đề xuất:
+- Small: dưới 640px.
+- Medium: 640–1023px.
+- Large: 1024–1279px.
+- XL: từ 1280px.
+
+Ưu tiên mobile usable dù MVP chưa có native app.
+
+## 6. Accessibility and child-friendly UX
+
+- Font đủ lớn, tương phản tốt.
+- Vùng chạm đủ rộng.
+- Điều hướng bàn phím.
+- Alt text cho ảnh.
+- Không tự phát video/âm thanh.
+- Hạn chế gamification gây áp lực hoặc khuyến khích học quá mức.
+- Cho phép ẩn ranking công khai.
+- Nội dung và thông báo phù hợp lứa tuổi.
+
+
+---
+
+
+<!-- SOURCE: docs/08_SECURITY_PRIVACY.md -->
+
+
+# 08. Security, Privacy and Child Safety
+
+## 1. Security baseline
+
+- HTTPS bắt buộc.
+- Password hash bằng Argon2id hoặc bcrypt với cost phù hợp.
+- Access token ngắn hạn; refresh token rotation và revoke.
+- Cookie refresh: httpOnly, Secure, SameSite phù hợp; chống CSRF khi cần.
+- RBAC + resource ownership check ở server.
+- Rate limit đăng nhập, reset password, submit code, upload.
+- Validate và sanitize input; output encode chống XSS.
+- ORM parameterization; không ghép SQL tùy tiện.
+- CSP, security headers, CORS allowlist.
+- Secrets chỉ qua secret manager/environment; không commit.
+- Dependency scanning, container image scanning.
+- Audit log cho admin, thay đổi role, xuất bản nội dung, thay đổi đề/test.
+
+## 2. Judge isolation
+
+- Tách Judge0 khỏi API và database network.
+- Không cho sandbox truy cập DB, Redis hoặc object storage credentials.
+- Network egress deny-by-default nếu khả thi.
+- Giới hạn CPU, RAM, wall time, process, output và file size.
+- Không mount host root hoặc Docker socket.
+- Judge0 chỉ được chạy privileged trên máy ảo riêng theo điều kiện ở tài liệu 05 mục 9 (ADR-012).
+- Worker chỉ có quyền gọi Judge0 và ghi kết quả tối thiểu.
+- Kiểm tra cấu hình runtime trước khi public.
+- Có quota, rate limit và abuse detection.
+
+## 3. Upload security
+
+- Allowlist MIME/extension theo use case.
+- Kiểm tra magic bytes, không tin Content-Type.
+- Giới hạn dung lượng và số lượng.
+- Random object key, không dùng tên file làm path.
+- Quét malware khi phù hợp.
+- Lưu ngoài web root; download qua signed URL.
+- Không thực thi file upload.
+- Với `.sb3`, xem là file ZIP: giới hạn kích thước và số entry, kiểm tra zip bomb.
+
+## 4. Privacy and minors
+
+Nền tảng mở đăng ký toàn quốc và có người dùng tiểu học/THCS/THPT, vì vậy dữ liệu trẻ em là nhóm dữ liệu cần được bảo vệ đặc biệt.
+
+Yêu cầu thiết kế:
+- Thu thập dữ liệu tối thiểu cần cho việc học.
+- Không yêu cầu địa chỉ nhà, số điện thoại học sinh nếu không cần thiết.
+- Không hiển thị email, ngày sinh đầy đủ, trường/lớp chi tiết trên profile công khai.
+- Dùng nickname và avatar; cho phép tắt profile/ranking công khai.
+- Có quy trình xác minh và lấy sự đồng ý của cha mẹ/người giám hộ khi pháp luật yêu cầu.
+- Công bố chính sách quyền riêng tư dễ hiểu, phù hợp độ tuổi.
+- Quy định mục đích, thời hạn lưu trữ và quyền truy cập dữ liệu.
+- Có quy trình tiếp nhận yêu cầu truy cập, chỉnh sửa, xóa dữ liệu.
+- Không dùng dữ liệu học sinh để quảng cáo hành vi hoặc chia sẻ trái phép.
+- Không mặc định ghi hình lớp học; nếu ghi hình cần thông báo, căn cứ và quyền truy cập rõ.
+- Kiểm soát tương tác cộng đồng, báo cáo/chặn nội dung và kiểm duyệt.
+
+Căn cứ cần rà soát trước tiên: Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15, có hiệu lực từ 01/01/2026, và Nghị định 356/2025/NĐ-CP hướng dẫn luật này. Các điểm phải có kết luận trước public beta:
+- Độ tuổi nào cần người giám hộ đồng ý, độ tuổi nào cần thêm sự đồng ý của chính trẻ.
+- Cách xác minh người giám hộ và bằng chứng phải lưu.
+- Tài khoản được làm gì khi chưa có hoặc đã thu hồi đồng ý.
+- Đánh giá tác động xử lý dữ liệu và việc chuyển dữ liệu ra nước ngoài (email, lưu trữ, Judge0 nếu thuê ngoài).
+
+Cần luật sư/đơn vị tư vấn rà soát quy định Việt Nam hiện hành về bảo vệ dữ liệu cá nhân, trẻ em, an ninh mạng, lưu trữ và cung cấp dịch vụ trước khi phát hành. Tài liệu kỹ thuật này không thay thế tư vấn pháp lý.
+
+## 5. Exam integrity
+
+- Thời gian server-authoritative.
+- Autosave và audit.
+- Randomization có seed được lưu nếu cần tái hiện.
+- Giới hạn attempt.
+- Quy tắc xử lý mất mạng công bố trước.
+- Không tuyên bố browser tab detection là chống gian lận tuyệt đối.
+- Khiếu nại và phúc khảo có quy trình.
+- Đề/đáp án được phân quyền và audit.
+
+## 6. Operational security
+
+- Backup mã hóa.
+- Restore drill định kỳ.
+- Alert bất thường.
+- Log không chứa mật khẩu, token, source code nhạy cảm hoặc thông tin trẻ em không cần thiết.
+- Incident response: phát hiện, cô lập, đánh giá ảnh hưởng, thông báo theo nghĩa vụ, khắc phục và hậu kiểm.
+- Phân quyền production theo nguyên tắc least privilege.
+
+
+---
+
+
+<!-- SOURCE: docs/09_ROADMAP_ACCEPTANCE.md -->
+
+
+# 09. Roadmap, Milestones and Acceptance
+
+## 1. Planning assumptions
+
+Ước lượng tham khảo cho đội nhỏ có kinh nghiệm:
+- 1 Product Owner/BA bán thời gian.
+- 1 UI/UX designer.
+- 2 frontend developers.
+- 2 backend developers.
+- 1 DevOps/QA chia sẻ.
+- Nội dung học tập do ThayQuyt chuẩn bị song song.
+
+Lịch thực tế phụ thuộc nhân sự, mức độ hoàn thiện nội dung, hạ tầng Judge0 và yêu cầu pháp lý. Không tính đây là cam kết cố định.
+
+## 2. Phân kỳ
+
+### Phase 0 – Discovery and foundation (2 tuần)
+Deliverables:
+- Chốt user flows, wireframes và design tokens.
+- Chốt schema, API conventions, roles.
+- Repo, CI, environments, Docker local.
+- Threat model Judge0 và child privacy review.
+- Prototype Judge0 C++/Python.
+- Đo cách Judge0 trả kết quả khi vượt bộ nhớ và chốt ngưỡng MEMORY_LIMIT.
+- Chốt cách chạy Judge0 (ADR-012).
+- Chốt chính sách độ tuổi và đồng ý của người giám hộ cùng tư vấn pháp lý.
+
+Exit criteria:
+- Luồng đăng ký, học bài, submit code được duyệt.
+- Architecture decisions được ghi lại.
+- Staging có thể deploy tự động.
+
+### Phase 1 – LMS Core (3–4 tuần)
+Deliverables:
+- Auth, profile, RBAC.
+- Public catalog.
+- Course/module/lesson authoring.
+- Enrollment.
+- Student dashboard.
+- Lesson progress.
+- YouTube embed và tài liệu.
+- Teacher basic portal.
+
+Exit criteria:
+- Học sinh đăng ký, xác minh email, đăng ký khóa và hoàn thành bài học.
+- Giáo viên tạo và xuất bản khóa học theo quyền.
+- Unauthorized access tests pass.
+
+### Phase 2 – Coding Practice (3–4 tuần)
+Deliverables:
+- Problem management.
+- Editor: Monaco trên máy tính, CodeMirror 6 trên màn cảm ứng nhỏ.
+- Judge0 integration.
+- Submission history.
+- Verdict and score.
+- Scratch project activities.
+- Queue/worker monitoring and quotas.
+
+Exit criteria:
+- C++ và Python chạy được trên bộ test kiểm thử.
+- Test ẩn không lộ.
+- Judge outage không làm mất submission đã nhận.
+- Security test cho sandbox/network boundary đạt yêu cầu.
+
+### Phase 3 – Classroom and assessment (2–3 tuần)
+Deliverables:
+- Classroom, membership, schedules.
+- Meet/Zoom URL management.
+- Quiz, assignment.
+- Teacher grading.
+- Basic exam with server-side timing.
+- Notifications.
+
+Exit criteria:
+- Giáo viên giao bài và theo dõi được.
+- Học sinh tham gia quiz/exam và kết quả được lưu đúng.
+- Meeting link chỉ hiển thị cho thành viên.
+
+### Phase 4 – Release hardening (2 tuần)
+Deliverables:
+- Leaderboard/XP basic.
+- Reports.
+- Accessibility and responsive QA.
+- Load test, backup/restore test.
+- Security review, privacy review.
+- Production runbook and support process.
+
+Exit criteria:
+- UAT được ký xác nhận.
+- Monitoring/alerts/backup hoạt động.
+- Rollback plan và incident contacts sẵn sàng.
+
+Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạy nối tiếp, chưa gồm dự phòng), tùy song song hóa và mức độ hoàn thiện.
+
+## 3. MVP release checklist
+
+### Product
+- [ ] Guest xem được catalog.
+- [ ] Học sinh đăng ký và xác minh email.
+- [ ] Học sinh enroll khóa miễn phí.
+- [ ] Bài học hiển thị tốt trên desktop/mobile.
+- [ ] Tiến độ được lưu.
+- [ ] C++/Python submission trả verdict.
+- [ ] Scratch project submission hoạt động.
+- [ ] Giáo viên quản lý lớp và giao bài.
+- [ ] Meet/Zoom link được bảo vệ.
+- [ ] Admin quản lý nội dung và người dùng.
+- [ ] Ranking công khai dùng nickname và có tùy chọn riêng tư.
+
+### Engineering
+- [ ] CI lint/typecheck/test/build.
+- [ ] Migration và seed.
+- [ ] Error tracking và structured logs.
+- [ ] Metrics API/DB/Redis/Judge queue.
+- [ ] Rate limit.
+- [ ] Backup và restore drill.
+- [ ] Secrets không nằm trong repo.
+- [ ] Dependency/container scan.
+- [ ] Load test theo target đã chốt.
+- [ ] Runbook và rollback.
+
+### Legal and operations
+- [ ] Terms of Service.
+- [ ] Privacy Policy.
+- [ ] Child safety and community rules.
+- [ ] Cookie notice nếu cần.
+- [ ] Quy trình hỗ trợ và báo cáo vi phạm.
+- [ ] Quy trình xử lý yêu cầu dữ liệu.
+- [ ] Rà soát pháp lý trước public launch.
+
+## 4. Risks and mitigations
+
+| Rủi ro | Tác động | Giảm thiểu |
+|---|---|---|
+| Judge0 quá tải/không ổn định | Không chấm được bài | Queue, timeout, retry, quota, monitoring |
+| Code độc hại | Ảnh hưởng hạ tầng | Sandbox cô lập, egress deny, resource limits |
+| Lộ test ẩn | Mất tính công bằng | Test data server-side, access control |
+| Nội dung thiếu đồng bộ | Trải nghiệm kém | Content workflow, versioning, review |
+| Dữ liệu trẻ em bị lộ | Rủi ro pháp lý/uy tín | Data minimization, privacy review, access control |
+| Gian lận kỳ thi | Sai lệch kết quả | Quy chế rõ, audit, nhiều tín hiệu |
+| Tải tăng đột biến | Chậm hệ thống | Queue, autoscale worker, cache |
+| Phạm vi phình to | Trễ MVP | P0/P1/P2, change control |
+
+## 5. Release strategy
+
+- Internal alpha: đội ThayQuyt và giáo viên thử nghiệm.
+- Closed beta: nhóm học sinh/phụ huynh được mời, có hỗ trợ trực tiếp.
+- Public beta: mở đăng ký toàn quốc, giới hạn tải và công bố trạng thái beta.
+- General availability: sau khi hoàn tất privacy/security/legal review và đạt tiêu chí vận hành.
+
+## 6. Go-live gates
+
+Không public launch nếu:
+- Còn lỗi nghiêm trọng về phân quyền hoặc lộ dữ liệu.
+- Judge sandbox chưa được kiểm thử bảo mật.
+- Không có backup/restore.
+- Chưa có chính sách quyền riêng tư và điều khoản sử dụng.
+- Chưa có luồng đồng ý của người giám hộ đã được rà soát pháp lý.
+- Chưa có quy trình tiếp nhận sự cố.
+
+
+---
+
+
+<!-- SOURCE: docs/10_AI_CODING_RULES.md -->
+
+
+# 10. AI Coding Rules – ThayQuyt
+
+Tài liệu này là chỉ dẫn bắt buộc cho AI coding agent khi triển khai dự án.
+
+## 1. Working principles
+
+1. Đọc toàn bộ `docs/` trước khi thay đổi kiến trúc hoặc schema.
+2. Không tự ý mở rộng MVP; ghi đề xuất vào TODO/ADR.
+3. Không giả định yêu cầu chưa được xác nhận. Đánh dấu TBD và hỏi Product Owner.
+4. Ưu tiên code đơn giản, typed, testable, maintainable.
+5. Không tạo microservice mới nếu module hiện tại đáp ứng được.
+6. Không thay đổi API/schema breaking mà không migration và cập nhật tài liệu.
+7. Không đưa secret, API key, token hoặc dữ liệu cá nhân vào source control.
+
+## 2. Stack constraints
+
+- Frontend: React + TypeScript.
+- Styling: Tailwind CSS + component library thống nhất.
+- Backend: Node.js + TypeScript + Moleculer.
+- Database: PostgreSQL.
+- Cache/queue: Redis + BullMQ.
+- ORM: chọn Prisma hoặc Drizzle sau prototype; không trộn hai ORM trong cùng domain.
+- Judge: Judge0 integration; không tự thực thi code trong API.
+- Editor: Monaco trên máy tính; CodeMirror 6 trên màn cảm ứng dưới 1024px (ADR-011).
+- Storage: S3-compatible.
+- Package manager: pnpm workspace.
+- Container: Docker.
+
+## 3. Code quality
+
+- TypeScript strict mode.
+- Không dùng `any` trừ adapter boundary có giải thích.
+- Validate request bằng schema (Zod hoặc thư viện thống nhất).
+- Business logic không đặt trong React component hoặc controller dày.
+- Tách domain service, repository và transport layer theo mức hợp lý.
+- Không lặp logic authorization.
+- Dùng structured logging có request ID.
+- Có unit test cho business rules và integration test cho API quan trọng.
+- Không nuốt exception; phân loại lỗi và log phù hợp.
+
+## 4. Security rules
+
+- Mọi endpoint cần authentication/authorization rõ ràng.
+- Kiểm tra ownership ở server.
+- Không tin userId/role/score/XP do client gửi.
+- Không expose internal Judge0 endpoint/key.
+- Không expose test ẩn hoặc đáp án trước thời điểm cho phép.
+- Upload phải kiểm tra MIME, magic bytes, size và quyền.
+- Không render HTML không tin cậy bằng `dangerouslySetInnerHTML`.
+- Không lưu refresh token plaintext.
+- Không log password, access token, refresh token, private source code hoặc dữ liệu trẻ em không cần thiết.
+- Mọi truy vấn DB phải parameterized/ORM-safe.
+
+## 5. Judge-specific rules
+
+- Judge Worker là boundary riêng.
+- Chỉ language code allowlist được chấp nhận.
+- Server tự map language code sang Judge0 ID.
+- Time/memory limits do server cấu hình.
+- Không nhận test data hoặc checker từ client.
+- Không retry WA/CE/TLE như lỗi hạ tầng.
+- Job phải idempotent và có trạng thái rõ ràng.
+- Không đánh đồng pending với wrong answer.
+- Không đưa source code vào log mặc định.
+
+## 6. Frontend rules
+
+- Dùng API client tập trung.
+- Có loading/error/empty state.
+- Form validation client chỉ hỗ trợ UX; server vẫn validate.
+- Route guard không thay thế backend authorization.
+- Responsive từ mobile.
+- Không lưu secret trong localStorage.
+- Không gửi analytics có thông tin nhận dạng trẻ em nếu chưa được duyệt.
+- Cả hai editor phải lazy-load; mỗi thiết bị chỉ tải một editor.
+- Trước khi làm giao diện, đọc `.claude/skills/thayquyt-giao-dien/` và `thayquyt-man-hinh/`; làm xong thì soi bằng `thayquyt-soi-giao-dien/`.
+
+## 7. Database rules
+
+- Mọi thay đổi schema qua migration.
+- Migration có up/down hoặc kế hoạch rollback rõ.
+- Index theo query thực tế.
+- Không cascade delete bừa bãi.
+- Timestamp lưu UTC.
+- Unique constraint cho idempotency và quan hệ không trùng.
+- Seed data không chứa thông tin cá nhân thật.
+- Kiểm thử migration trên database rỗng và bản sao staging đã ẩn danh.
+
+## 8. Definition of Done for AI-generated code
+
+Trước khi kết thúc task:
+- [ ] Đã đọc yêu cầu và tài liệu liên quan.
+- [ ] Đã liệt kê file thay đổi.
+- [ ] Lint/typecheck/build pass.
+- [ ] Test liên quan pass hoặc ghi rõ lý do chưa chạy.
+- [ ] Authorization và validation đã kiểm tra.
+- [ ] Không có secret.
+- [ ] API/schema/docs cập nhật.
+- [ ] Có migration nếu schema thay đổi.
+- [ ] Có hướng dẫn test thủ công.
+- [ ] Không tự tuyên bố hoàn thành nếu còn lỗi.
+
+## 9. Task execution protocol
+
+Với mỗi yêu cầu:
+1. Tóm tắt mục tiêu và phạm vi.
+2. Xác định module và tài liệu liên quan.
+3. Đưa kế hoạch ngắn, nêu rủi ro.
+4. Triển khai theo lát dọc nhỏ.
+5. Chạy test.
+6. Báo cáo thay đổi, kiểm thử và TODO.
+7. Nếu phát hiện mâu thuẫn tài liệu, dừng phần ảnh hưởng và đề xuất ADR thay vì tự đoán.
