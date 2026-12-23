@@ -22,6 +22,20 @@
       "when": 1797995854114,
       "tag": "0002_orange_reptil",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797996517203,
+      "tag": "0003_safe_tarantula",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797997348166,
+      "tag": "0004_serious_golden_guardian",
+      "breakpoints": true
     }
   ]
 }

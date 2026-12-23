@@ -9,7 +9,7 @@ import {
 } from "@thayquyt/contracts";
 import { useSyncExternalStore } from "react";
 import type { z } from "zod";
-import { ApiRequestError, request } from "./api.ts";
+import { ApiRequestError, type Method, request } from "./api.ts";
 
 /** "error": chưa biết đã đăng nhập hay chưa vì không hỏi được máy chủ. */
 export type Session =
@@ -61,10 +61,10 @@ export async function logout(): Promise<void> {
 }
 
 /** Gọi API cần đăng nhập. Access token hết hạn thì làm mới rồi thử lại một lần. */
-async function authorized<T>(
+export async function authorized<T>(
   path: string,
   schema: z.ZodType<T>,
-  options: { method: "PATCH" | "POST" | "GET"; body?: unknown },
+  options: { method: Method; body?: unknown },
 ): Promise<T> {
   try {
     return await request(path, schema, { ...options, token: accessToken });

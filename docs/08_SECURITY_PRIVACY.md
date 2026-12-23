@@ -7,8 +7,10 @@
 - Access token ngắn hạn; refresh token rotation và revoke.
 - Cookie refresh: httpOnly, Secure, SameSite phù hợp; chống CSRF khi cần.
 - RBAC + resource ownership check ở server.
+- Vai trò `admin` là quản trị cao nhất, luôn qua kiểm tra vai trò ở mọi endpoint. Chỉ gán cho ít người; mỗi lần gán hoặc gỡ đều ghi audit.
 - Rate limit đăng nhập, reset password, submit code, upload. Đăng nhập: 10 lần/15 phút theo cặp email và IP. Hạn mức chỉ theo IP để rộng (300 lần/15 phút) vì cả phòng máy của trường thường dùng chung một IP. Redis lỗi thì từ chối.
 - Không xác minh email khi đăng ký (quyết định 23/12/2026). Chấp nhận: người khác có thể biết một email đã có tài khoản hay chưa, và có thể đăng ký bằng email không phải của mình. Vì vậy không coi email là danh tính đã xác thực, không gửi dữ liệu học tập tới email có `email_verified_at` rỗng. Chủ email lấy lại tài khoản bằng quên mật khẩu, thao tác này thu hồi mọi phiên cũ.
+- Nội dung bài học là khối dữ liệu có kiểu, không nhận HTML. Video chỉ nhúng từ `www.youtube-nocookie.com` (CSP `frame-src`), liên kết tài liệu chỉ nhận https.
 - Đăng ký công khai mặc định đóng (`REGISTRATION_ENABLED`). Không bật ở production trước khi chốt mục 4.
 - Validate và sanitize input; output encode chống XSS.
 - ORM parameterization; không ghép SQL tùy tiện.

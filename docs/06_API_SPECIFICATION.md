@@ -66,20 +66,22 @@ Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TB
 |---|---|---|
 | GET | `/catalog/education-levels` | Cấp học |
 | GET | `/catalog/subjects` | Môn học |
-| GET | `/catalog/courses` | Danh sách khóa học |
-| GET | `/catalog/courses/:slug` | Chi tiết khóa học |
+| GET | `/catalog/courses` | Danh sách khóa học. Lọc: `level`, `language`, `difficulty`, `q` (gõ không dấu được), `page`; 12 khoá mỗi trang |
+| GET | `/catalog/courses/:slug` | Chi tiết khóa học, có tên bài nhưng không có nội dung bài |
 | GET | `/catalog/learning-paths` | Lộ trình công khai |
 
 ## 4. Student LMS
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| POST | `/courses/:courseId/enroll` | Đăng ký khóa học |
-| GET | `/me/enrollments` | Khóa học đã đăng ký |
-| GET | `/courses/:courseId/content` | Cấu trúc khóa học |
+| POST | `/courses/:courseId/enroll` | Vào học; gọi lặp không tạo thêm lượt. 201 lần đầu, 200 các lần sau |
+| GET | `/me/enrollments` | Khóa đã vào học kèm tiến độ từng bài, mới học gần đây đứng đầu |
+| GET | `/courses/:courseId/content` | Mục lục kèm tiến độ và `nextLessonId` |
 | GET | `/lessons/:lessonId` | Nội dung bài học |
-| PUT | `/lessons/:lessonId/progress` | Cập nhật tiến độ |
-| GET | `/me/learning-summary` | Tổng quan học tập |
+| PUT | `/lessons/:lessonId/progress` | `status`: `in_progress` hoặc `completed`; trả về mục lục mới |
+| GET | `/me/learning-summary` | Tổng quan học tập (chưa làm; trang Đang học dùng `/me/enrollments`) |
+
+Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nhận 403 `NOT_ENROLLED`; khoá nháp hoặc đã cất trả 404. Cất khoá không xoá tiến độ.
 
 ## 5. Problems and submissions
 
@@ -242,8 +244,6 @@ Không có endpoint cho client tự cộng XP.
 ## 10. Teacher and admin
 
 Các nhóm endpoint:
-- `/teacher/courses`
-- `/teacher/lessons`
 - `/teacher/assignments`
 - `/teacher/classrooms`
 - `/teacher/submissions`
@@ -255,6 +255,35 @@ Các nhóm endpoint:
 - `/admin/exams`
 - `/admin/integrations`
 - `/admin/audit-logs`
+
+### Soạn khoá học
+
+Vai trò: `teacher`, `content_editor`, `admin`. Giáo viên chỉ thấy khoá mình tạo; khoá của người khác trả 404 như khoá không tồn tại. `content_editor` và `admin` làm việc trên mọi khoá.
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/teacher/courses` | Danh sách khoá, khoá chờ duyệt đứng đầu |
+| POST | `/teacher/courses` | Tạo khoá nháp |
+| GET, PATCH | `/teacher/courses/:id` | Xem, sửa thông tin; phản hồi có `actions` là các việc người gọi được làm |
+| POST | `/teacher/courses/:id/transition` | Đổi trạng thái: `action`, `note` (bắt buộc khi `reject`) |
+| POST | `/teacher/courses/:id/modules` | Thêm chương |
+| PUT | `/teacher/courses/:id/outline` | Lưu thứ tự toàn bộ chương và bài |
+| PATCH, DELETE | `/teacher/modules/:id` | Đổi tên, xoá chương trống |
+| POST | `/teacher/modules/:id/lessons` | Thêm bài |
+| GET, PUT, DELETE | `/teacher/lessons/:id` | Xem, lưu, xoá bài |
+
+| `action` | Từ | Sang | Ai |
+|---|---|---|---|
+| `submit` | draft | review | Giáo viên |
+| `withdraw` | review | draft | Chủ khoá |
+| `reject` | review | draft | Người duyệt |
+| `publish` | draft, review | published | Người duyệt |
+| `archive` | draft, published | archived | Chủ khoá, người duyệt |
+| `restore` | archived | draft | Chủ khoá, người duyệt |
+
+Người duyệt là `content_editor` hoặc `admin`. Sửa khoá đã xuất bản đưa nó về `draft`, bản học sinh đang thấy giữ nguyên tới lần xuất bản sau. Mỗi lần đổi trạng thái ghi một dòng audit.
+
+Lỗi riêng: `COURSE_NOT_READY` (422, `details` liệt kê chỗ thiếu), `COURSE_LOCKED`, `INVALID_TRANSITION`, `OUTLINE_STALE`, `MODULE_NOT_EMPTY`, `LIMIT_REACHED` (409).
 
 Mọi endpoint cần policy authorization cụ thể, kiểm tra tenant/scope nếu bổ sung mô hình đa tổ chức.
 

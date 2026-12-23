@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Link, Outlet, useNavigate } from "react-router";
+import { Link, Outlet, ScrollRestoration, useNavigate } from "react-router";
 import { logout, useSession } from "./lib/session.ts";
+import { isAuthor } from "./lib/teaching.ts";
 
 export function PublicLayout() {
   return (
@@ -25,9 +26,11 @@ export function PublicLayout() {
             </span>
             ThayQuyt
           </Link>
+          <MainLinks />
           <AccountLinks />
         </nav>
       </header>
+      <ScrollRestoration />
       <main id="noi-dung" className="flex-1 px-4 pb-16 sm:px-8">
         <div className="mx-auto max-w-6xl">
           <Outlet />
@@ -46,6 +49,28 @@ export function PublicLayout() {
 }
 
 const LINK = "inline-flex min-h-11 items-center";
+
+/** Ở màn hẹp nằm thành hàng thứ hai để không ép tên trang và nút tài khoản. */
+function MainLinks() {
+  const session = useSession();
+  return (
+    <div className="order-last flex w-full gap-x-5 sm:order-none sm:w-auto">
+      <Link to="/khoa-hoc" className={LINK}>
+        Khoá học
+      </Link>
+      {session.status === "user" && (
+        <Link to="/hoc" className={LINK}>
+          Đang học
+        </Link>
+      )}
+      {session.status === "user" && isAuthor(session.user.roles) && (
+        <Link to="/soan" className={LINK}>
+          Soạn bài
+        </Link>
+      )}
+    </div>
+  );
+}
 
 function AccountLinks() {
   const session = useSession();

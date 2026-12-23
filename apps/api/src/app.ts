@@ -6,7 +6,9 @@ import { authService } from "./services/auth.service.ts";
 import { catalogService } from "./services/catalog.service.ts";
 import { gatewayService } from "./services/gateway.service.ts";
 import { healthService } from "./services/health.service.ts";
+import { learningService } from "./services/learning.service.ts";
 import { meService } from "./services/me.service.ts";
+import { teachingService } from "./services/teaching.service.ts";
 
 export interface Dependencies {
   config: Config;
@@ -30,7 +32,15 @@ export function createApp(deps: Dependencies): ServiceBroker {
     // main.ts tự xử lý tín hiệu để đóng cả database và Redis.
     skipProcessEventRegistration: true,
   });
-  for (const service of [healthService, catalogService, authService, meService, gatewayService]) {
+  for (const service of [
+    healthService,
+    catalogService,
+    authService,
+    meService,
+    teachingService,
+    learningService,
+    gatewayService,
+  ]) {
     broker.createService(service(deps));
   }
   return broker;

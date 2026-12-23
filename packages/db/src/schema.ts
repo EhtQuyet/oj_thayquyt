@@ -1,9 +1,10 @@
 /**
- * Phase 0: identity, RBAC, danh mục gốc, audit và outbox (docs/04 mục 2, 3, 10).
+ * Identity, RBAC, danh mục gốc, khoá học, audit và outbox (docs/04 mục 2, 3, 10).
  * Bảng của module khác thêm bằng migration khi làm module đó. guardian_consents chờ chốt pháp lý.
  */
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   check,
   customType,
   index,
@@ -13,6 +14,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -199,5 +201,155 @@ export const outboxEvents = pgTable(
     index("outbox_events_unpublished_idx")
       .on(t.availableAt)
       .where(sql`${t.publishedAt} is null`),
+  ],
+);
+
+/** Bản đang soạn. Học sinh chỉ thấy bản chụp mà publishedVersionId trỏ tới. */
+export const courses = pgTable(
+  "courses",
+  {
+    id: id(),
+    slug: text("slug").notNull().unique(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull().default(""),
+    description: text("description").notNull().default(""),
+    outcomes: text("outcomes").array().notNull().default([]),
+    educationLevelId: uuid("education_level_id")
+      .notNull()
+      .references(() => educationLevels.id),
+    language: text("language"),
+    difficulty: text("difficulty").notNull(),
+    status: text("status").notNull().default("draft"),
+    reviewNote: text("review_note"),
+    publishedVersionId: uuid("published_version_id").references(
+      (): AnyPgColumn => courseVersions.id,
+    ),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index().on(t.createdBy),
+    index().on(t.publishedVersionId),
+    check("courses_status_check", sql`${t.status} in ('draft', 'review', 'published', 'archived')`),
+    check("courses_language_check", sql`${t.language} in ('scratch', 'cpp', 'python')`),
+    check(
+      "courses_difficulty_check",
+      sql`${t.difficulty} in ('basic', 'intermediate', 'advanced')`,
+    ),
+  ],
+);
+
+/** Bản chụp bất biến, tạo mỗi lần xuất bản. Cũng là lịch sử nội dung (FR-04.5). */
+export const courseVersions = pgTable(
+  "course_versions",
+  {
+    id: id(),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id),
+    version: integer("version").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    /** Tên và tóm tắt đã bỏ dấu, để gõ không dấu vẫn tìm được. */
+    searchText: text("search_text").notNull(),
+    educationLevelId: uuid("education_level_id")
+      .notNull()
+      .references(() => educationLevels.id),
+    language: text("language"),
+    difficulty: text("difficulty").notNull(),
+    lessonCount: integer("lesson_count").notNull(),
+    durationMinutes: integer("duration_minutes").notNull(),
+    contentJson: jsonb("content_json").notNull(),
+    publishedBy: uuid("published_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.courseId, t.version)],
+);
+
+/** Chương và bài bị xoá chỉ đánh dấu, vì bản đã xuất bản và tiến độ học vẫn trỏ tới. */
+export const courseModules = pgTable(
+  "course_modules",
+  {
+    id: id(),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id),
+    title: text("title").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+    removedAt: at("removed_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.courseId)],
+);
+
+export const lessons = pgTable(
+  "lessons",
+  {
+    id: id(),
+    moduleId: uuid("module_id")
+      .notNull()
+      .references(() => courseModules.id),
+    title: text("title").notNull(),
+    lessonType: text("lesson_type").notNull(),
+    durationMinutes: integer("duration_minutes").notNull(),
+    contentJson: jsonb("content_json").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+    removedAt: at("removed_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index().on(t.moduleId),
+    check("lessons_type_check", sql`${t.lessonType} in ('theory', 'practice')`),
+  ],
+);
+
+export const enrollments = pgTable(
+  "enrollments",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id),
+    enrolledAt: at("enrolled_at").notNull().defaultNow(),
+    /** Lần đầu xong hết bài. Khoá thêm bài mới sau đó thì vẫn giữ. */
+    completedAt: at("completed_at"),
+  },
+  (t) => [unique().on(t.userId, t.courseId), index().on(t.courseId)],
+);
+
+/** Không có dòng nào nghĩa là chưa mở bài. */
+export const lessonProgress = pgTable(
+  "lesson_progress",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    lessonId: uuid("lesson_id")
+      .notNull()
+      .references(() => lessons.id),
+    // Bài không bao giờ chuyển sang khoá khác nên lưu sẵn để đọc nhanh.
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id),
+    status: text("status").notNull(),
+    startedAt: at("started_at").notNull().defaultNow(),
+    completedAt: at("completed_at"),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique().on(t.userId, t.lessonId),
+    index().on(t.userId, t.courseId),
+    check("lesson_progress_status_check", sql`${t.status} in ('in_progress', 'completed')`),
   ],
 );

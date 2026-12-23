@@ -74,7 +74,7 @@ pnpm dev
 - Web: <http://localhost:5173>. Trang xem thành phần giao diện: <http://localhost:5173/giao-dien> (chỉ có khi chạy dev).
 - API: <http://localhost:4000/api/v1/health/ready>.
 - Thư gửi đi khi phát triển (đặt lại mật khẩu) nằm ở Mailpit: <http://localhost:8025>, không gửi ra ngoài.
-- Gán vai trò: `pnpm user:role ten@truong.vn +teacher`, gỡ bằng `-teacher`.
+- Gán vai trò: `pnpm user:role ten@truong.vn +teacher`, gỡ bằng `-teacher`. Vai trò `admin` có mọi quyền.
 - Kéo code mới về thì chạy lại `pnpm install`, `docker compose up -d --wait`, `pnpm db:migrate`, và so `.env` với `.env.example`.
 - Judge worker chạy riêng bằng `pnpm dev:worker` và cần máy Judge0, xem `infra/judge0/README.md`.
 
@@ -268,7 +268,7 @@ Không lưu link họp ở nơi công khai; chỉ thành viên lớp được ph
 - TBD: có cho phép đăng ký bằng Google không.
 - TBD: quy mô tải ban đầu và mục tiêu concurrent users.
 - TBD: chính sách công khai profile, ranking và nickname.
-- TBD: giáo viên có được tự xuất bản khóa học hay cần duyệt.
+- Tạm chọn, chờ xác nhận: giáo viên gửi duyệt, biên tập viên hoặc quản trị xuất bản. Người duyệt được xuất bản cả khoá mình soạn.
 - TBD: Meet/Zoom chỉ lưu link hay tạo meeting qua API.
 - TBD: thời hạn lưu submission, log và dữ liệu học tập.
 - TBD: quy chế thi, khiếu nại điểm và xử lý sự cố mất kết nối.
@@ -702,22 +702,29 @@ Không lưu refresh token plaintext. `previous_token_hash` giữ hash ngay trư�
 `id, learning_path_id, course_id, sort_order, is_required`
 
 ### courses
-`id, slug UNIQUE, title, summary, description, education_level_id, subject_id, difficulty, status, cover_asset_id, created_by`
+`id, slug UNIQUE, title, summary, description, outcomes[], education_level_id, language, difficulty, status, review_note, published_version_id, created_by`
+Đây là bản đang soạn. `language`: scratch, cpp, python hoặc rỗng. `difficulty`: basic, intermediate, advanced. `status`: draft, review, published, archived. `subject_id` và `cover_asset_id` thêm khi làm chương trình học và tải ảnh.
+
+### course_versions
+`id, course_id, version, title, summary, search_text, education_level_id, language, difficulty, lesson_count, duration_minutes, content_json, published_by, created_at`
+Unique `(course_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản; `content_json` chứa cả chương và nội dung bài. Học sinh và danh mục công khai chỉ đọc bản mà `courses.published_version_id` trỏ tới, nên giáo viên sửa tiếp không làm đổi bài đang học. `search_text` là tên và tóm tắt đã bỏ dấu.
 
 ### course_modules
-`id, course_id, title, description, sort_order`
+`id, course_id, title, sort_order, removed_at`
+Xoá là đánh dấu `removed_at`, vì bản đã xuất bản và tiến độ học vẫn trỏ tới.
 
 ### lessons
-`id, module_id, slug, title, lesson_type, content_json, duration_minutes, sort_order, status`
-`content_json` là cấu trúc block đã validate theo schema; không cho phép HTML/script tùy ý.
+`id, module_id, title, lesson_type, content_json, duration_minutes, sort_order, removed_at`
+`lesson_type`: theory, practice. Bài không có trạng thái riêng, trạng thái nằm ở khoá học.
+`content_json` là cấu trúc block đã validate theo schema; không cho phép HTML/script tùy ý. Các khối hiện có: heading, paragraph, code, video (chỉ mã video YouTube), link (chỉ https). Khối image, file, quiz và problem thêm khi làm module tương ứng.
 
 ### enrollments
-`id, user_id, course_id, status, enrolled_at, completed_at`
-Unique `(user_id, course_id)`.
+`id, user_id, course_id, enrolled_at, completed_at`
+Unique `(user_id, course_id)`. `completed_at` ghi lần đầu xong hết bài và giữ nguyên khi khoá có thêm bài mới.
 
 ### lesson_progress
-`id, user_id, lesson_id, status, progress_percent, started_at, completed_at, last_position_seconds`
-Unique `(user_id, lesson_id)`.
+`id, user_id, lesson_id, course_id, status, started_at, completed_at, updated_at`
+Unique `(user_id, lesson_id)`. `status`: in_progress, completed; chưa có dòng nghĩa là chưa mở bài. Bài đã xong không quay về đang học. Phần trăm của khoá tính lúc đọc, theo các bài trong bản đang xuất bản.
 
 ## 4. Media and assets
 
@@ -1153,20 +1160,22 @@ Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TB
 |---|---|---|
 | GET | `/catalog/education-levels` | Cấp học |
 | GET | `/catalog/subjects` | Môn học |
-| GET | `/catalog/courses` | Danh sách khóa học |
-| GET | `/catalog/courses/:slug` | Chi tiết khóa học |
+| GET | `/catalog/courses` | Danh sách khóa học. Lọc: `level`, `language`, `difficulty`, `q` (gõ không dấu được), `page`; 12 khoá mỗi trang |
+| GET | `/catalog/courses/:slug` | Chi tiết khóa học, có tên bài nhưng không có nội dung bài |
 | GET | `/catalog/learning-paths` | Lộ trình công khai |
 
 ## 4. Student LMS
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| POST | `/courses/:courseId/enroll` | Đăng ký khóa học |
-| GET | `/me/enrollments` | Khóa học đã đăng ký |
-| GET | `/courses/:courseId/content` | Cấu trúc khóa học |
+| POST | `/courses/:courseId/enroll` | Vào học; gọi lặp không tạo thêm lượt. 201 lần đầu, 200 các lần sau |
+| GET | `/me/enrollments` | Khóa đã vào học kèm tiến độ từng bài, mới học gần đây đứng đầu |
+| GET | `/courses/:courseId/content` | Mục lục kèm tiến độ và `nextLessonId` |
 | GET | `/lessons/:lessonId` | Nội dung bài học |
-| PUT | `/lessons/:lessonId/progress` | Cập nhật tiến độ |
-| GET | `/me/learning-summary` | Tổng quan học tập |
+| PUT | `/lessons/:lessonId/progress` | `status`: `in_progress` hoặc `completed`; trả về mục lục mới |
+| GET | `/me/learning-summary` | Tổng quan học tập (chưa làm; trang Đang học dùng `/me/enrollments`) |
+
+Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nhận 403 `NOT_ENROLLED`; khoá nháp hoặc đã cất trả 404. Cất khoá không xoá tiến độ.
 
 ## 5. Problems and submissions
 
@@ -1329,8 +1338,6 @@ Không có endpoint cho client tự cộng XP.
 ## 10. Teacher and admin
 
 Các nhóm endpoint:
-- `/teacher/courses`
-- `/teacher/lessons`
 - `/teacher/assignments`
 - `/teacher/classrooms`
 - `/teacher/submissions`
@@ -1342,6 +1349,35 @@ Các nhóm endpoint:
 - `/admin/exams`
 - `/admin/integrations`
 - `/admin/audit-logs`
+
+### Soạn khoá học
+
+Vai trò: `teacher`, `content_editor`, `admin`. Giáo viên chỉ thấy khoá mình tạo; khoá của người khác trả 404 như khoá không tồn tại. `content_editor` và `admin` làm việc trên mọi khoá.
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/teacher/courses` | Danh sách khoá, khoá chờ duyệt đứng đầu |
+| POST | `/teacher/courses` | Tạo khoá nháp |
+| GET, PATCH | `/teacher/courses/:id` | Xem, sửa thông tin; phản hồi có `actions` là các việc người gọi được làm |
+| POST | `/teacher/courses/:id/transition` | Đổi trạng thái: `action`, `note` (bắt buộc khi `reject`) |
+| POST | `/teacher/courses/:id/modules` | Thêm chương |
+| PUT | `/teacher/courses/:id/outline` | Lưu thứ tự toàn bộ chương và bài |
+| PATCH, DELETE | `/teacher/modules/:id` | Đổi tên, xoá chương trống |
+| POST | `/teacher/modules/:id/lessons` | Thêm bài |
+| GET, PUT, DELETE | `/teacher/lessons/:id` | Xem, lưu, xoá bài |
+
+| `action` | Từ | Sang | Ai |
+|---|---|---|---|
+| `submit` | draft | review | Giáo viên |
+| `withdraw` | review | draft | Chủ khoá |
+| `reject` | review | draft | Người duyệt |
+| `publish` | draft, review | published | Người duyệt |
+| `archive` | draft, published | archived | Chủ khoá, người duyệt |
+| `restore` | archived | draft | Chủ khoá, người duyệt |
+
+Người duyệt là `content_editor` hoặc `admin`. Sửa khoá đã xuất bản đưa nó về `draft`, bản học sinh đang thấy giữ nguyên tới lần xuất bản sau. Mỗi lần đổi trạng thái ghi một dòng audit.
+
+Lỗi riêng: `COURSE_NOT_READY` (422, `details` liệt kê chỗ thiếu), `COURSE_LOCKED`, `INVALID_TRANSITION`, `OUTLINE_STALE`, `MODULE_NOT_EMPTY`, `LIMIT_REACHED` (409).
 
 Mọi endpoint cần policy authorization cụ thể, kiểm tra tenant/scope nếu bổ sung mô hình đa tổ chức.
 
@@ -1529,8 +1565,10 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Access token ngắn hạn; refresh token rotation và revoke.
 - Cookie refresh: httpOnly, Secure, SameSite phù hợp; chống CSRF khi cần.
 - RBAC + resource ownership check ở server.
+- Vai trò `admin` là quản trị cao nhất, luôn qua kiểm tra vai trò ở mọi endpoint. Chỉ gán cho ít người; mỗi lần gán hoặc gỡ đều ghi audit.
 - Rate limit đăng nhập, reset password, submit code, upload. Đăng nhập: 10 lần/15 phút theo cặp email và IP. Hạn mức chỉ theo IP để rộng (300 lần/15 phút) vì cả phòng máy của trường thường dùng chung một IP. Redis lỗi thì từ chối.
 - Không xác minh email khi đăng ký (quyết định 23/12/2026). Chấp nhận: người khác có thể biết một email đã có tài khoản hay chưa, và có thể đăng ký bằng email không phải của mình. Vì vậy không coi email là danh tính đã xác thực, không gửi dữ liệu học tập tới email có `email_verified_at` rỗng. Chủ email lấy lại tài khoản bằng quên mật khẩu, thao tác này thu hồi mọi phiên cũ.
+- Nội dung bài học là khối dữ liệu có kiểu, không nhận HTML. Video chỉ nhúng từ `www.youtube-nocookie.com` (CSP `frame-src`), liên kết tài liệu chỉ nhận https.
 - Đăng ký công khai mặc định đóng (`REGISTRATION_ENABLED`). Không bật ở production trước khi chốt mục 4.
 - Validate và sanitize input; output encode chống XSS.
 - ORM parameterization; không ghép SQL tùy tiện.
@@ -1658,7 +1696,7 @@ Deliverables:
 - YouTube embed và tài liệu.
 - Teacher basic portal.
 
-Tiến độ (23/12/2026): xong Auth, profile và khung RBAC. Vai trò tạm gán bằng `pnpm user:role`, chờ trang admin. Chưa làm các mục còn lại.
+Tiến độ (23/12/2026): xong Auth, profile, khung RBAC, danh mục công khai, soạn và duyệt khoá học, ghi danh, trang học bài, tiến độ, trang Đang học, video YouTube và liên kết tài liệu. Vai trò tạm gán bằng `pnpm user:role`, chờ trang admin. Còn lại: tải tệp và ảnh lên (cần object storage).
 
 Exit criteria:
 - Học sinh đăng ký tài khoản, đăng ký khóa và hoàn thành bài học.
@@ -1715,11 +1753,11 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 ## 3. MVP release checklist
 
 ### Product
-- [ ] Guest xem được catalog.
+- [x] Guest xem được catalog.
 - [ ] Học sinh đăng ký tài khoản, email trùng bị từ chối.
-- [ ] Học sinh enroll khóa miễn phí.
-- [ ] Bài học hiển thị tốt trên desktop/mobile.
-- [ ] Tiến độ được lưu.
+- [x] Học sinh enroll khóa miễn phí.
+- [x] Bài học hiển thị tốt trên desktop/mobile.
+- [x] Tiến độ được lưu.
 - [ ] C++/Python submission trả verdict.
 - [ ] Scratch project submission hoạt động.
 - [ ] Giáo viên quản lý lớp và giao bài.

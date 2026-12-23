@@ -41,7 +41,7 @@ Deliverables:
 - YouTube embed và tài liệu.
 - Teacher basic portal.
 
-Tiến độ (23/12/2026): xong Auth, profile và khung RBAC. Vai trò tạm gán bằng `pnpm user:role`, chờ trang admin. Chưa làm các mục còn lại.
+Tiến độ (23/12/2026): xong Auth, profile, khung RBAC, danh mục công khai, soạn và duyệt khoá học, ghi danh, trang học bài, tiến độ, trang Đang học, video YouTube và liên kết tài liệu. Vai trò tạm gán bằng `pnpm user:role`, chờ trang admin. Còn lại: tải tệp và ảnh lên (cần object storage).
 
 Exit criteria:
 - Học sinh đăng ký tài khoản, đăng ký khóa và hoàn thành bài học.
@@ -98,11 +98,11 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 ## 3. MVP release checklist
 
 ### Product
-- [ ] Guest xem được catalog.
+- [x] Guest xem được catalog.
 - [ ] Học sinh đăng ký tài khoản, email trùng bị từ chối.
-- [ ] Học sinh enroll khóa miễn phí.
-- [ ] Bài học hiển thị tốt trên desktop/mobile.
-- [ ] Tiến độ được lưu.
+- [x] Học sinh enroll khóa miễn phí.
+- [x] Bài học hiển thị tốt trên desktop/mobile.
+- [x] Tiến độ được lưu.
 - [ ] C++/Python submission trả verdict.
 - [ ] Scratch project submission hoạt động.
 - [ ] Giáo viên quản lý lớp và giao bài.

@@ -71,22 +71,29 @@ Không lưu refresh token plaintext. `previous_token_hash` giữ hash ngay trư�
 `id, learning_path_id, course_id, sort_order, is_required`
 
 ### courses
-`id, slug UNIQUE, title, summary, description, education_level_id, subject_id, difficulty, status, cover_asset_id, created_by`
+`id, slug UNIQUE, title, summary, description, outcomes[], education_level_id, language, difficulty, status, review_note, published_version_id, created_by`
+Đây là bản đang soạn. `language`: scratch, cpp, python hoặc rỗng. `difficulty`: basic, intermediate, advanced. `status`: draft, review, published, archived. `subject_id` và `cover_asset_id` thêm khi làm chương trình học và tải ảnh.
+
+### course_versions
+`id, course_id, version, title, summary, search_text, education_level_id, language, difficulty, lesson_count, duration_minutes, content_json, published_by, created_at`
+Unique `(course_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản; `content_json` chứa cả chương và nội dung bài. Học sinh và danh mục công khai chỉ đọc bản mà `courses.published_version_id` trỏ tới, nên giáo viên sửa tiếp không làm đổi bài đang học. `search_text` là tên và tóm tắt đã bỏ dấu.
 
 ### course_modules
-`id, course_id, title, description, sort_order`
+`id, course_id, title, sort_order, removed_at`
+Xoá là đánh dấu `removed_at`, vì bản đã xuất bản và tiến độ học vẫn trỏ tới.
 
 ### lessons
-`id, module_id, slug, title, lesson_type, content_json, duration_minutes, sort_order, status`
-`content_json` là cấu trúc block đã validate theo schema; không cho phép HTML/script tùy ý.
+`id, module_id, title, lesson_type, content_json, duration_minutes, sort_order, removed_at`
+`lesson_type`: theory, practice. Bài không có trạng thái riêng, trạng thái nằm ở khoá học.
+`content_json` là cấu trúc block đã validate theo schema; không cho phép HTML/script tùy ý. Các khối hiện có: heading, paragraph, code, video (chỉ mã video YouTube), link (chỉ https). Khối image, file, quiz và problem thêm khi làm module tương ứng.
 
 ### enrollments
-`id, user_id, course_id, status, enrolled_at, completed_at`
-Unique `(user_id, course_id)`.
+`id, user_id, course_id, enrolled_at, completed_at`
+Unique `(user_id, course_id)`. `completed_at` ghi lần đầu xong hết bài và giữ nguyên khi khoá có thêm bài mới.
 
 ### lesson_progress
-`id, user_id, lesson_id, status, progress_percent, started_at, completed_at, last_position_seconds`
-Unique `(user_id, lesson_id)`.
+`id, user_id, lesson_id, course_id, status, started_at, completed_at, updated_at`
+Unique `(user_id, lesson_id)`. `status`: in_progress, completed; chưa có dòng nghĩa là chưa mở bài. Bài đã xong không quay về đang học. Phần trăm của khoá tính lúc đọc, theo các bài trong bản đang xuất bản.
 
 ## 4. Media and assets
 

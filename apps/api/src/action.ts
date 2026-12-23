@@ -20,7 +20,10 @@ export interface Meta {
   $responseHeaders?: Record<string, unknown>;
 }
 
-/** "public": ai cũng gọi được. "user": đã đăng nhập. Mảng: có ít nhất một vai trò trong danh sách. */
+/**
+ * "public": ai cũng gọi được. "user": đã đăng nhập. Mảng: có ít nhất một vai trò trong danh sách.
+ * Vai trò admin luôn qua được, kể cả khi không có tên trong mảng.
+ */
 export type Access = "public" | "user" | RoleCode[];
 
 interface Definition<A extends Access, S extends z.ZodType> {
@@ -58,7 +61,10 @@ export function actionFactory({ config, db }: Dependencies) {
           user = claims && (await loadAuthUser(db, claims));
           if (!user) throw new AppError(401, "UNAUTHENTICATED", "Bạn cần đăng nhập");
           const roles = user.roles;
-          if (Array.isArray(access) && !access.some((role) => roles.includes(role))) {
+          if (
+            Array.isArray(access) &&
+            ![...access, "admin" as const].some((role) => roles.includes(role))
+          ) {
             throw new AppError(403, "FORBIDDEN", "Bạn không có quyền thực hiện việc này");
           }
         }

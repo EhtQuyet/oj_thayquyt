@@ -3,7 +3,7 @@ import { Button, TextField } from "@thayquyt/ui";
 import { Link, Navigate, useLocation } from "react-router";
 import { login, useSession } from "../../lib/session.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
-import { AccountPage, FormFailure, PasswordField } from "./parts.tsx";
+import { AccountPage, FormFailure, PasswordField, returnPath } from "./parts.tsx";
 
 const CODE = {
   file: "mot_buoi_hoc.cpp",
@@ -22,14 +22,13 @@ const CODE = {
 
 export function LoginPage() {
   const session = useSession();
-  // Do RequireUser đặt, không lấy từ URL, nên không dẫn được sang trang ngoài.
-  const from = (useLocation().state as { from?: string } | null)?.from ?? "/ho-so";
+  const { state } = useLocation();
   const { errors, failure, pending, onSubmit } = useSubmit({
     schema: loginInputSchema,
     send: login,
   });
 
-  if (session.status === "user") return <Navigate to={from} replace />;
+  if (session.status === "user") return <Navigate to={returnPath(state) ?? "/hoc"} replace />;
 
   return (
     <AccountPage
@@ -37,7 +36,10 @@ export function LoginPage() {
       code={CODE}
       intro={
         <>
-          Chưa có tài khoản? <Link to="/dang-ky">Tạo tài khoản</Link>
+          Chưa có tài khoản?{" "}
+          <Link to="/dang-ky" state={state}>
+            Tạo tài khoản
+          </Link>
         </>
       }
     >

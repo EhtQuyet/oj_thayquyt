@@ -160,7 +160,7 @@ Không lưu link họp ở nơi công khai; chỉ thành viên lớp được ph
 - TBD: có cho phép đăng ký bằng Google không.
 - TBD: quy mô tải ban đầu và mục tiêu concurrent users.
 - TBD: chính sách công khai profile, ranking và nickname.
-- TBD: giáo viên có được tự xuất bản khóa học hay cần duyệt.
+- Tạm chọn, chờ xác nhận: giáo viên gửi duyệt, biên tập viên hoặc quản trị xuất bản. Người duyệt được xuất bản cả khoá mình soạn.
 - TBD: Meet/Zoom chỉ lưu link hay tạo meeting qua API.
 - TBD: thời hạn lưu submission, log và dữ liệu học tập.
 - TBD: quy chế thi, khiếu nại điểm và xử lý sự cố mất kết nối.

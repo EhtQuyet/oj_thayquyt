@@ -291,6 +291,32 @@
     clip-path: inset(0 -100vmax);
   }
 
+  /* Bìa vở của khoá học: gáy bên trái, màu theo ngôn ngữ. */
+  .tq-bia {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 11rem;
+    padding: 1rem 1rem 1rem 1.75rem;
+    border: 1.5px solid var(--muc);
+    border-radius: var(--bo-bia);
+    background: var(--nen);
+    box-shadow: inset 0.75rem 0 0 var(--muc);
+    color: var(--muc);
+  }
+  .tq-bia[data-ngon-ngu="scratch"] {
+    background-color: var(--nang);
+  }
+  .tq-bia[data-ngon-ngu="cpp"] {
+    background-color: var(--troi);
+    color: var(--giay);
+  }
+  .tq-bia[data-ngon-ngu="python"] {
+    background-color: var(--la);
+    color: var(--giay);
+  }
+
   .tq-ket-qua img {
     width: var(--co-bo);
     height: var(--co-bo);

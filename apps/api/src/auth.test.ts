@@ -265,6 +265,26 @@ test("action giới hạn vai trò chỉ mở cho vai trò đó", async () => {
   await expect(call()).resolves.toContain("teacher");
 });
 
+test("admin qua được cả action không nhắc tới admin", async () => {
+  const user = await signedIn();
+  const defineAction = actionFactory({
+    config: loadConfig(TEST_ENV),
+    db: api.db,
+    redis: { ping: api.ping },
+    limiter: { hit: async () => ({ count: 1, retryAfter: 1 }) },
+    onError: () => undefined,
+  });
+  const action = defineAction({ access: ["exam_manager"], handler: async () => "ok" });
+  const run = action.handler as (ctx: { params: unknown; meta: Meta }) => Promise<unknown>;
+  const client = { ip: "", origin: null, refreshToken: null, accessToken: user.token };
+  const call = () => run({ params: {}, meta: { client } });
+
+  await expect(call()).rejects.toMatchObject({ code: 403 });
+  const [admin] = await api.db.select().from(roles).where(eq(roles.code, "admin"));
+  await api.db.insert(userRoles).values({ userId: user.id, roleId: admin?.id ?? "" });
+  await expect(call()).resolves.toBe("ok");
+});
+
 test("mật khẩu có dấu khớp dù bàn phím gửi dạng tổ hợp hay dựng sẵn", async () => {
   const hash = await hashPassword("mật khẩu".normalize("NFD"));
   expect(await verifyPassword("mật khẩu".normalize("NFC"), hash)).toBe(true);

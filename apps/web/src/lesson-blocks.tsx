@@ -1,0 +1,61 @@
+import type { Block } from "@thayquyt/contracts";
+import { CodeLines } from "@thayquyt/ui";
+
+/** Nội dung bài học đúng như học sinh sẽ đọc. Mọi chữ đều là văn bản thường, không có HTML. */
+export function LessonBlocks({ blocks }: { blocks: Block[] }) {
+  return (
+    <div className="grid max-w-[68ch] gap-5">
+      {blocks.map((block, i) => (
+        <BlockView key={i} block={block} />
+      ))}
+    </div>
+  );
+}
+
+function BlockView({ block }: { block: Block }) {
+  switch (block.type) {
+    case "heading":
+      return <h2 className="mt-3 text-2xl wrap-anywhere">{block.text}</h2>;
+    case "paragraph":
+      return <p className="whitespace-pre-line wrap-anywhere">{block.text}</p>;
+    case "code":
+      return (
+        <div className="tq-dem min-w-0">
+          <CodeLines code={block.code.replace(/\n+$/, "")} />
+        </div>
+      );
+    case "video":
+      return (
+        <figure>
+          <iframe
+            className="aspect-video w-full border border-vien"
+            src={`https://www.youtube-nocookie.com/embed/${block.videoId}`}
+            title={block.title}
+            loading="lazy"
+            allow="fullscreen; picture-in-picture"
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+          <figcaption className="mt-1 text-sm">
+            {block.title}.{" "}
+            <a
+              href={`https://www.youtube.com/watch?v=${block.videoId}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Không xem được? Mở trên YouTube
+            </a>
+          </figcaption>
+        </figure>
+      );
+    case "link":
+      return (
+        <p>
+          Tài liệu:{" "}
+          <a href={block.url} target="_blank" rel="noreferrer" className="wrap-anywhere">
+            {block.title}
+          </a>{" "}
+          <span className="text-sm text-muc-nhat">({new URL(block.url).hostname})</span>
+        </p>
+      );
+  }
+}

@@ -1,0 +1,314 @@
+import { randomBytes } from "node:crypto";
+import {
+  type CourseStatus,
+  createCourseInputSchema,
+  idInputSchema,
+  outlineInputSchema,
+  titledInputSchema,
+  transitionInputSchema,
+  updateCourseInputSchema,
+  updateLessonInputSchema,
+} from "@thayquyt/contracts";
+import { type Database, schema } from "@thayquyt/db";
+import { and, eq, isNull } from "drizzle-orm";
+import type { ServiceSchema } from "moleculer";
+import { actionFactory } from "../action.ts";
+import type { Dependencies } from "../app.ts";
+import { educationLevelId } from "../auth/me.ts";
+import {
+  createVersion,
+  editCourse,
+  editLesson,
+  editModule,
+  listTeacherCourses,
+  loadCourse,
+  loadLesson,
+  lockCourse,
+  readyModules,
+} from "../courses/store.ts";
+import { slugify } from "../courses/text.ts";
+import { allowedActions, AUTHORS, isPublisher, NEXT_STATUS } from "../courses/workflow.ts";
+import { AppError } from "../errors.ts";
+
+const { auditLogs, courseModules, courses, lessons } = schema;
+const MAX_MODULES = 30;
+const MAX_LESSONS = 50;
+
+const tooMany = (message: string) => new AppError(409, "LIMIT_REACHED", message);
+const sameSet = (a: string[], b: string[]) =>
+  a.length === b.length && new Set(a).size === a.length && a.every((v) => b.includes(v));
+
+/** Soạn khoá học. Mọi action đều kiểm tra chủ khoá trong courses/store.ts. */
+export function teachingService(deps: Dependencies): ServiceSchema {
+  const { db } = deps;
+  const defineAction = actionFactory(deps);
+  const liveModules = (tx: Database, courseId: string) =>
+    tx
+      .select({ id: courseModules.id })
+      .from(courseModules)
+      .where(and(eq(courseModules.courseId, courseId), isNull(courseModules.removedAt)));
+
+  return {
+    name: "teaching",
+    actions: {
+      listCourses: defineAction({
+        access: AUTHORS,
+        handler: async ({ user }) => ({ data: await listTeacherCourses(db, user) }),
+      }),
+
+      createCourse: defineAction({
+        access: AUTHORS,
+        input: createCourseInputSchema,
+        async handler({ input, user, meta }) {
+          const { title, language, difficulty } = input;
+          const values = {
+            title,
+            language,
+            difficulty,
+            educationLevelId: await educationLevelId(db, input.educationLevel),
+            createdBy: user.id,
+          };
+          const slug = slugify(title);
+          const insert = (s: string) =>
+            db
+              .insert(courses)
+              .values({ ...values, slug: s })
+              .onConflictDoNothing({ target: courses.slug })
+              .returning({ id: courses.id });
+          const [created] = await insert(slug);
+          const [course] = created
+            ? [created]
+            : await insert(`${slug}-${randomBytes(4).toString("hex")}`);
+          if (!course) throw new Error("Không tạo được đường dẫn cho khoá học");
+          meta.$statusCode = 201;
+          return { data: await loadCourse(db, course.id, user) };
+        },
+      }),
+
+      getCourse: defineAction({
+        access: AUTHORS,
+        input: idInputSchema,
+        handler: async ({ input, user }) => ({ data: await loadCourse(db, input.id, user) }),
+      }),
+
+      updateCourse: defineAction({
+        access: AUTHORS,
+        input: updateCourseInputSchema,
+        async handler({ input: { id, educationLevel, ...fields }, user }) {
+          await editCourse(db, id, user, async (tx) => {
+            const levelId = educationLevel && (await educationLevelId(tx, educationLevel));
+            await tx
+              .update(courses)
+              .set({ ...fields, educationLevelId: levelId, updatedAt: new Date() })
+              .where(eq(courses.id, id));
+          });
+          return { data: await loadCourse(db, id, user) };
+        },
+      }),
+
+      transition: defineAction({
+        access: AUTHORS,
+        input: transitionInputSchema,
+        async handler({ input: { id, action, note }, user }) {
+          await db.transaction(async (tx) => {
+            const course = await lockCourse(tx, id, user);
+            const before = course.status as CourseStatus;
+            const allowed = allowedActions(before, {
+              publisher: isPublisher(user),
+              owner: course.createdBy === user.id,
+            });
+            if (!allowed.includes(action)) {
+              throw new AppError(
+                409,
+                "INVALID_TRANSITION",
+                "Khoá học vừa đổi trạng thái hoặc bạn không được làm việc này. Tải lại trang để xem.",
+              );
+            }
+            let publishedVersionId = course.publishedVersionId;
+            let version: number | undefined;
+            if (action === "submit" || action === "publish") {
+              const modules = await readyModules(tx, course);
+              if (action === "publish") {
+                const created = await createVersion(tx, course, modules, user.id);
+                publishedVersionId = created.id;
+                version = created.version;
+              }
+            }
+            if (action === "archive") publishedVersionId = null;
+            const status = NEXT_STATUS[action];
+            await tx
+              .update(courses)
+              .set({
+                status,
+                publishedVersionId,
+                reviewNote: action === "reject" ? note : null,
+              })
+              .where(eq(courses.id, id));
+            await tx.insert(auditLogs).values({
+              actorUserId: user.id,
+              action: `course.${action}`,
+              resourceType: "course",
+              resourceId: id,
+              beforeJson: { status: before },
+              afterJson: { status, version },
+            });
+          });
+          return { data: await loadCourse(db, id, user) };
+        },
+      }),
+
+      addModule: defineAction({
+        access: AUTHORS,
+        input: titledInputSchema,
+        async handler({ input: { id, title }, user, meta }) {
+          await editCourse(db, id, user, async (tx) => {
+            const sortOrder = (await liveModules(tx, id)).length;
+            if (sortOrder >= MAX_MODULES) throw tooMany(`Một khoá có tối đa ${MAX_MODULES} chương`);
+            await tx.insert(courseModules).values({ courseId: id, title, sortOrder });
+          });
+          meta.$statusCode = 201;
+          return { data: await loadCourse(db, id, user) };
+        },
+      }),
+
+      renameModule: defineAction({
+        access: AUTHORS,
+        input: titledInputSchema,
+        async handler({ input: { id, title }, user }) {
+          const courseId = await editModule(db, id, user, async (tx, course) => {
+            await tx.update(courseModules).set({ title }).where(eq(courseModules.id, id));
+            return course.id;
+          });
+          return { data: await loadCourse(db, courseId, user) };
+        },
+      }),
+
+      removeModule: defineAction({
+        access: AUTHORS,
+        input: idInputSchema,
+        async handler({ input: { id }, user }) {
+          const courseId = await editModule(db, id, user, async (tx, course) => {
+            const inside = and(eq(lessons.moduleId, id), isNull(lessons.removedAt));
+            if ((await tx.$count(lessons, inside)) > 0) {
+              throw new AppError(
+                409,
+                "MODULE_NOT_EMPTY",
+                "Chuyển hoặc xoá các bài trong chương trước",
+              );
+            }
+            await tx
+              .update(courseModules)
+              .set({ removedAt: new Date() })
+              .where(eq(courseModules.id, id));
+            return course.id;
+          });
+          return { data: await loadCourse(db, courseId, user) };
+        },
+      }),
+
+      /** Nhận thứ tự mới của toàn bộ chương và bài, kể cả bài chuyển sang chương khác. */
+      saveOutline: defineAction({
+        access: AUTHORS,
+        input: outlineInputSchema,
+        async handler({ input: { id, modules }, user }) {
+          await editCourse(db, id, user, async (tx) => {
+            const liveLessons = await tx
+              .select({ id: lessons.id })
+              .from(lessons)
+              .innerJoin(courseModules, eq(courseModules.id, lessons.moduleId))
+              .where(and(eq(courseModules.courseId, id), isNull(lessons.removedAt)));
+            const moduleIds = (await liveModules(tx, id)).map((m) => m.id);
+            const complete =
+              sameSet(
+                modules.map((m) => m.id),
+                moduleIds,
+              ) &&
+              sameSet(
+                modules.flatMap((m) => m.lessonIds),
+                liveLessons.map((l) => l.id),
+              );
+            if (!complete) {
+              throw new AppError(
+                409,
+                "OUTLINE_STALE",
+                "Mục lục vừa thay đổi ở nơi khác. Tải lại trang rồi sắp xếp lại.",
+              );
+            }
+            for (const [m, module] of modules.entries()) {
+              await tx
+                .update(courseModules)
+                .set({ sortOrder: m })
+                .where(eq(courseModules.id, module.id));
+              for (const [l, lessonId] of module.lessonIds.entries()) {
+                await tx
+                  .update(lessons)
+                  .set({ moduleId: module.id, sortOrder: l })
+                  .where(eq(lessons.id, lessonId));
+              }
+            }
+          });
+          return { data: await loadCourse(db, id, user) };
+        },
+      }),
+
+      addLesson: defineAction({
+        access: AUTHORS,
+        input: titledInputSchema,
+        async handler({ input: { id, title }, user, meta }) {
+          const lessonId = await editModule(db, id, user, async (tx) => {
+            const inside = and(eq(lessons.moduleId, id), isNull(lessons.removedAt));
+            const sortOrder = await tx.$count(lessons, inside);
+            if (sortOrder >= MAX_LESSONS) throw tooMany(`Một chương có tối đa ${MAX_LESSONS} bài`);
+            const [lesson] = await tx
+              .insert(lessons)
+              .values({
+                moduleId: id,
+                title,
+                sortOrder,
+                lessonType: "theory",
+                durationMinutes: 10,
+                contentJson: { blocks: [] },
+              })
+              .returning({ id: lessons.id });
+            if (!lesson) throw new Error("Không tạo được bài học");
+            return lesson.id;
+          });
+          meta.$statusCode = 201;
+          return { data: await loadLesson(db, lessonId, user) };
+        },
+      }),
+
+      getLesson: defineAction({
+        access: AUTHORS,
+        input: idInputSchema,
+        handler: async ({ input, user }) => ({ data: await loadLesson(db, input.id, user) }),
+      }),
+
+      updateLesson: defineAction({
+        access: AUTHORS,
+        input: updateLessonInputSchema,
+        async handler({ input: { id, title, type, durationMinutes, content }, user }) {
+          await editLesson(db, id, user, (tx) =>
+            tx
+              .update(lessons)
+              .set({ title, lessonType: type, durationMinutes, contentJson: content })
+              .where(eq(lessons.id, id)),
+          );
+          return { data: await loadLesson(db, id, user) };
+        },
+      }),
+
+      removeLesson: defineAction({
+        access: AUTHORS,
+        input: idInputSchema,
+        async handler({ input: { id }, user }) {
+          const { course } = await loadLesson(db, id, user);
+          await editLesson(db, id, user, (tx) =>
+            tx.update(lessons).set({ removedAt: new Date() }).where(eq(lessons.id, id)),
+          );
+          return { data: await loadCourse(db, course.id, user) };
+        },
+      }),
+    },
+  };
+}

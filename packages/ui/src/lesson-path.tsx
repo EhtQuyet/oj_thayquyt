@@ -9,12 +9,19 @@ export interface PathLesson {
 const STATUS_TEXT: Record<LessonStatus, string> = {
   done: "đã xong",
   current: "đang học",
-  todo: "chưa học",
+  todo: "chưa xong",
   locked: "chưa mở",
 };
 
+interface Props {
+  groups: PathLesson[][];
+  label: string;
+  /** Nhận cú bấm thường để chuyển trang không tải lại; mở tab mới vẫn dùng href. */
+  onOpen?: (href: string) => void;
+}
+
 /** Lộ trình kiểu ô lò cò. Mỗi nhóm là một ô đơn (một bài) hoặc ô đôi (cặp bài đi cùng nhau). */
-export function LessonPath({ groups, label }: { groups: PathLesson[][]; label: string }) {
+export function LessonPath({ groups, label, onOpen }: Props) {
   const starts = groups.map((_, i) => groups.slice(0, i).reduce((n, g) => n + g.length, 1));
   return (
     <ol className="tq-lo-co o-ly" aria-label={label}>
@@ -35,6 +42,11 @@ export function LessonPath({ groups, label }: { groups: PathLesson[][]; label: s
               <a
                 key={number}
                 href={lesson.href}
+                onClick={(e) => {
+                  if (!onOpen || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  onOpen(lesson.href);
+                }}
                 aria-current={lesson.status === "current" ? "step" : undefined}
                 {...props}
               >

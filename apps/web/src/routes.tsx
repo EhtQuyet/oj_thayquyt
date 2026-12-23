@@ -4,9 +4,17 @@ import { LoginPage } from "./pages/account/login.tsx";
 import { ForgotPasswordPage, ResetPasswordPage } from "./pages/account/password.tsx";
 import { ProfilePage } from "./pages/account/profile.tsx";
 import { RegisterPage } from "./pages/account/register.tsx";
+import { CoursePage } from "./pages/catalog/detail.tsx";
+import { CatalogPage } from "./pages/catalog/index.tsx";
 import { DesignPage } from "./pages/design.tsx";
 import { HomePage } from "./pages/home/index.tsx";
+import { DashboardPage } from "./pages/learn/dashboard.tsx";
+import { LearnPage } from "./pages/learn/lesson.tsx";
 import { NotFoundPage } from "./pages/not-found.tsx";
+import { TeachCoursePage } from "./pages/teach/course.tsx";
+import { TeachCoursesPage } from "./pages/teach/courses.tsx";
+import { TeachLessonPage } from "./pages/teach/lesson.tsx";
+import { TeachShell } from "./pages/teach/shell.tsx";
 import { RequireUser } from "./require-user.tsx";
 
 export const routes: RouteObject[] = [
@@ -14,11 +22,29 @@ export const routes: RouteObject[] = [
     element: <PublicLayout />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: "khoa-hoc", element: <CatalogPage /> },
+      { path: "khoa-hoc/:slug", element: <CoursePage /> },
       { path: "dang-ky", element: <RegisterPage /> },
       { path: "dang-nhap", element: <LoginPage /> },
       { path: "quen-mat-khau", element: <ForgotPasswordPage /> },
       { path: "dat-lai-mat-khau", element: <ResetPasswordPage /> },
-      { element: <RequireUser />, children: [{ path: "ho-so", element: <ProfilePage /> }] },
+      {
+        element: <RequireUser />,
+        children: [
+          { path: "ho-so", element: <ProfilePage /> },
+          { path: "hoc", element: <DashboardPage /> },
+          { path: "hoc/:courseId/:lessonId", element: <LearnPage /> },
+          {
+            path: "soan",
+            element: <TeachShell />,
+            children: [
+              { index: true, element: <TeachCoursesPage /> },
+              { path: "khoa/:id", element: <TeachCoursePage /> },
+              { path: "bai/:id", element: <TeachLessonPage /> },
+            ],
+          },
+        ],
+      },
       ...(import.meta.env.DEV ? [{ path: "giao-dien", element: <DesignPage /> }] : []),
       { path: "*", element: <NotFoundPage /> },
     ],

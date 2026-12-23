@@ -109,3 +109,6 @@ export function LevelField({
 
 /** Token nằm sau dấu # nên không bao giờ được gửi lên máy chủ khi tải trang. */
 export const tokenFromHash = (hash: string) => new URLSearchParams(hash.slice(1)).get("token");
+
+/** Trang cần quay lại sau khi đăng nhập. Do ứng dụng đặt, không lấy từ URL, nên không dẫn ra ngoài. */
+export const returnPath = (state: unknown) => (state as { from?: string } | null)?.from;

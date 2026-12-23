@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 const TOKEN =
-  /("[^"]*")|\b(long|int|string|struct|while|do|if|else|break|return)\b|\b(\d+)\b|\b(\w+)(?=\()/g;
+  /("[^"]*")|\b(long|int|double|char|bool|void|string|struct|const|using|namespace|while|for|do|if|elif|else|break|continue|return|def|in|and|or|not|import)\b|\b(\d+)\b|\b(\w+)(?=\()/g;
 const CLASSES = ["tq-chuoi", "tq-khoa", "tq-so", "tq-ham"];
 
 /** Tô màu đủ cho các đoạn C++ ngắn trong giao diện. Khu viết code dùng trình soạn thảo thật. */

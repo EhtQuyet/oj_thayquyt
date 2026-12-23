@@ -1,4 +1,9 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type {
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from "react";
 
 interface FieldProps {
   name: string;
@@ -68,6 +73,32 @@ export function SelectField({
         id={name}
         name={name}
         className="tq-o-nhap"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={messageIds({ name, hint, error })}
+        {...rest}
+      />
+      <Messages name={name} hint={hint} error={error} />
+    </div>
+  );
+}
+
+export function TextAreaField({
+  name,
+  label,
+  hint,
+  error,
+  className = "",
+  ...rest
+}: FieldProps & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "name">) {
+  return (
+    <div>
+      <label htmlFor={name} className="mb-1 block font-semibold">
+        {label}
+      </label>
+      <textarea
+        id={name}
+        name={name}
+        className={`tq-o-nhap py-2 ${className}`}
         aria-invalid={error ? true : undefined}
         aria-describedby={messageIds({ name, hint, error })}
         {...rest}

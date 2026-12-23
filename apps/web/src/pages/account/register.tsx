@@ -1,18 +1,20 @@
 import { type EducationLevel, registerInputSchema } from "@thayquyt/contracts";
 import { Button, TextField } from "@thayquyt/ui";
 import { type FormEvent, useState } from "react";
-import { Link, Navigate } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 import { api } from "../../lib/api.ts";
 import { register, useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
-import { AccountPage, FormFailure, LevelField, PasswordField } from "./parts.tsx";
+import { AccountPage, FormFailure, LevelField, PasswordField, returnPath } from "./parts.tsx";
 
 export function RegisterPage() {
   const session = useSession();
+  const location = useLocation();
   const { state, retry } = useLoad(api.educationLevels);
 
-  if (session.status === "user") return <Navigate to="/ho-so" replace />;
+  if (session.status === "user")
+    return <Navigate to={returnPath(location.state) ?? "/ho-so"} replace />;
   if (state.status === "loading") {
     return (
       <p role="status" className="py-10 text-muc-nhat">
@@ -44,6 +46,7 @@ const studentCode = (name: string, level: string) => `struct HocSinh {
 };`;
 
 function RegisterForm({ levels }: { levels: EducationLevel[] }) {
+  const { state } = useLocation();
   const [typed, setTyped] = useState({ name: "", level: "" });
   const { errors, failure, pending, onSubmit } = useSubmit({
     schema: registerInputSchema,
@@ -65,7 +68,10 @@ function RegisterForm({ levels }: { levels: EducationLevel[] }) {
       code={{ file: "hoc_sinh.cpp", text: studentCode(typed.name, typed.level) }}
       intro={
         <>
-          Đã có tài khoản? <Link to="/dang-nhap">Đăng nhập</Link>
+          Đã có tài khoản?{" "}
+          <Link to="/dang-nhap" state={state}>
+            Đăng nhập
+          </Link>
         </>
       }
     >
