@@ -75,6 +75,12 @@ function MainLinks() {
           Lớp
         </Link>
       )}
+      {/* Màn hẹp hết chỗ trên một hàng: lối vào nằm ở trang Đang học. */}
+      {session.status === "user" && (
+        <Link to="/thanh-tich/bang-xep-hang" className={`${LINK} max-sm:hidden`}>
+          Xếp hạng
+        </Link>
+      )}
       {session.status === "user" && isAuthor(session.user.roles) && (
         <Link to="/soan" className={LINK}>
           Soạn bài

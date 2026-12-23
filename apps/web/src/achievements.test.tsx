@@ -74,6 +74,9 @@ test("bảng xếp hạng: đổi khoảng thời gian, đánh dấu dòng của
       ok({ since: null, rows: [row(1, "Bọ Cạp", 900)], me: { rank: 71, xp: 40 } }),
   });
   expect(await screen.findByText("Mèo (em)")).toBeDefined();
+  expect(screen.getByRole("link", { name: "Xếp hạng" }).getAttribute("href")).toBe(
+    "/thanh-tich/bang-xep-hang",
+  );
   expect(screen.getByText("Tính từ 00:00 Thứ Hai, 21/12.")).toBeDefined();
   fireEvent.click(screen.getByRole("link", { name: "Từ trước tới nay" }));
   expect(await screen.findByText(/Em đang ở hạng 71 với 40 XP/)).toBeDefined();

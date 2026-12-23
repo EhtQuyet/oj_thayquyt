@@ -60,6 +60,9 @@ function Points() {
         {state.status === "ready" && `Em có ${xpText(state.data.total)}. `}
         <Link to="/thanh-tich">Xem điểm và huy hiệu</Link>
       </p>
+      <p className="mt-3">
+        <Link to="/thanh-tich/bang-xep-hang">Xem bảng xếp hạng</Link>
+      </p>
     </section>
   );
 }

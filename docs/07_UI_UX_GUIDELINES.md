@@ -44,6 +44,7 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Kỳ thi
 - Lớp học
 - Thành tích
+- Bảng xếp hạng (có lối vào trên thanh menu chính; màn hẹp thì ở trang Đang học)
 - Hồ sơ
 
 ### Teacher
