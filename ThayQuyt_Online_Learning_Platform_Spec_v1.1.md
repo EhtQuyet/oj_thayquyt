@@ -74,7 +74,7 @@ pnpm dev
 - Web: <http://localhost:5173>. Trang xem thành phần giao diện: <http://localhost:5173/giao-dien> (chỉ có khi chạy dev).
 - API: <http://localhost:4000/api/v1/health/ready>.
 - Thư gửi đi khi phát triển (đặt lại mật khẩu) nằm ở Mailpit: <http://localhost:8025>, không gửi ra ngoài.
-- Gán vai trò: `pnpm user:role ten@truong.vn +teacher`, gỡ bằng `-teacher`. Vai trò `admin` có mọi quyền.
+- Gán vai trò ở trang Tài khoản (`/quan-tri/nguoi-dung`). Tạo admin đầu tiên bằng lệnh: `pnpm user:role ten@truong.vn +admin`, gỡ bằng `-admin`. Vai trò `admin` có mọi quyền.
 - Kéo code mới về thì chạy lại `pnpm install`, `docker compose up -d --wait`, `pnpm db:migrate`, và so `.env` với `.env.example`.
 - Judge worker chạy riêng bằng `pnpm dev:worker` và cần một máy chấm. Trên máy cá nhân: `pnpm judge:up`, xem `infra/go-judge/README.md`, chỉ chạy code của chính mình. Cho học sinh: máy ảo riêng, xem `infra/judge0/README.md`.
 
@@ -401,6 +401,8 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-10.3 Leaderboard theo tuần/tháng/toàn thời gian.
 - FR-10.4 Có cơ chế chống farm XP và xử lý thu hồi điểm khi phát hiện lỗi.
 - FR-10.5 Người dùng có thể chọn nickname/avatar công khai.
+- FR-10.6 Mặc định không có tên trên leaderboard. Học sinh tự bật, và phải có nickname khác tên thật. Leaderboard chỉ hiện nickname, cấp học và XP.
+- FR-10.7 Bài làm trong kỳ thi không cộng XP, vì điểm tăng lên sẽ lộ kết quả trước giờ công bố.
 
 ### FR-11 Administration
 - FR-11.1 Quản lý user, role, permission.
@@ -867,8 +869,18 @@ PK `(classroom_id, user_id)`. Chỉ có học sinh, vì giáo viên nằm ở `c
 ## 9. Gamification
 
 ### xp_transactions
-`id, user_id, source_type, source_id, points, reason, idempotency_key UNIQUE, created_at`
+`id, user_id, source_type, source_id, difficulty, points, reason, idempotency_key UNIQUE, created_at`
 XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa lịch sử tùy tiện.
+`source_type`: lesson, course, problem, scratch, adjustment. `idempotency_key` là `source_type:user_id:source_id` nên mỗi việc chỉ được cộng một lần. `reason` là tên bài lúc được điểm, hoặc lý do điều chỉnh. Ghi trong cùng transaction với việc được cộng điểm. Migration `0011` cộng bù cho bài làm trước khi có bảng này.
+
+| Việc | XP |
+|---|---|
+| Học xong một bài | 5 |
+| Học hết một khoá | 30 |
+| Giải đúng bài code: basic, intermediate, advanced | 20, 40, 60 |
+| Dự án Scratch được từ 50 điểm: basic, intermediate, advanced | 20, 40, 60 |
+
+Mức điểm và điều kiện huy hiệu nằm ở `packages/contracts/src/achievements.ts`. Bản đầu tính huy hiệu và bảng xếp hạng thẳng từ ledger, nên bốn bảng dưới đây **chưa tạo**; chỉ cần khi có mùa giải hoặc khi truy vấn trực tiếp không còn đủ nhanh.
 
 ### badges
 `id, code UNIQUE, title, description, icon_url, criteria_json`
@@ -1391,10 +1403,12 @@ Lỗi riêng: `CODE_NOT_FOUND` (404), `OWN_CLASS`, `REMOVED_FROM_CLASS`, `CLASS_
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/me/achievements` | Thành tích |
-| GET | `/leaderboards` | Danh sách bảng xếp hạng |
-| GET | `/leaderboards/:seasonId` | Bảng theo mùa |
-| GET | `/users/:id/public-profile` | Hồ sơ công khai theo quyền |
+| GET | `/me/achievements` | Tổng XP, XP tuần này, huy hiệu, 10 dòng XP gần nhất |
+| GET | `/leaderboards` | 50 hạng đầu và hạng của người gọi. Lọc: `period` (`week`, `month`, `all`), `level` |
+
+Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `level`, `xp`, `me`; không trả mã tài khoản. Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
+
+Bảng theo mùa (`/leaderboards/:seasonId`) và hồ sơ công khai (`/users/:id/public-profile`) chưa làm.
 
 Không có endpoint cho client tự cộng XP.
 
@@ -1412,11 +1426,8 @@ Không có endpoint cho client tự cộng XP.
 
 Các nhóm endpoint:
 - `/teacher/*` cho lớp, bài giao, trắc nghiệm và kỳ thi: xem mục 7 và 8
-- `/admin/users`
-- `/admin/roles`
-- `/admin/curricula`
-- `/admin/integrations`
-- `/admin/audit-logs`
+- `/admin/*` cho tài khoản, nhật ký và máy chấm: xem cuối mục này
+- `/admin/curricula`, `/admin/integrations`: chưa làm
 
 ### Soạn khoá học
 
@@ -1480,6 +1491,21 @@ Vai trò, cách ẩn bài của người khác, bảng `action` và audit giốn
 
 Lỗi riêng: `ACTIVITY_NOT_READY` (422, `details` liệt kê chỗ thiếu), `ACTIVITY_LOCKED`, `INVALID_TRANSITION`, `SUBMISSION_CHANGED` (409).
 
+### Tài khoản và nhật ký
+
+| Method | Endpoint | Vai trò | Mô tả |
+|---|---|---|---|
+| GET | `/admin/users` | support, admin | Tìm không dấu theo tên hoặc email. Lọc: `q`, `role`, `status`, `page` |
+| GET | `/admin/users/:id` | support, admin | Chi tiết; `actions` là các việc người gọi được làm |
+| POST | `/admin/users/:id/reset-mail` | support, admin | Gửi thư đặt lại mật khẩu tới chủ tài khoản, trả 202. Người gọi không thấy liên kết |
+| DELETE | `/admin/users/:id/nickname` | support, admin | Gỡ nickname không phù hợp và ẩn khỏi leaderboard |
+| PUT | `/admin/users/:id/status` | admin | `status` (`active`, `suspended`), `reason`. Khoá thì thu hồi mọi phiên |
+| PUT | `/admin/users/:id/roles` | admin | `roles` là danh sách đầy đủ, ít nhất một vai trò |
+| POST | `/admin/users/:id/xp` | admin | Điều chỉnh XP: `points` âm hoặc dương, `reason`, `clientRequestId` |
+| GET | `/admin/audit-logs` | admin | Lọc: `group` (loại bị tác động), `user`, `page` |
+
+Không ai khoá hay đổi vai trò của chính mình (409 `OWN_ACCOUNT`), nên luôn còn ít nhất một admin. Tài khoản đã xoá chỉ xem được (409 `ACCOUNT_DELETED`). Mỗi thay đổi ghi một dòng audit.
+
 ### Máy chấm
 
 Chỉ `admin`.
@@ -1522,14 +1548,14 @@ Thiết kế thân thiện, hiện đại, dễ học; phù hợp học sinh ti�
 - Giáo viên: hiệu quả, bảng dữ liệu, bộ lọc và thao tác hàng loạt.
 - Admin: ưu tiên quản trị, audit và kiểm soát nội dung.
 
-### 1.1 Định hướng hình ảnh: "Pixel Quest"
+### 1.1 Định hướng hình ảnh: "Robotics Lab"
 
-Nguồn là `design.md` ở gốc dự án: game nhập vai 8-bit, nền kem, khung mực, một màu vàng cho hành động chính.
+Nguồn là `design.md` ở gốc dự án: bàn thí nghiệm robot, nền trắng xám, chữ rõ, một màu cam cho hành động chính.
 
-- **Khung game**: mảng phẳng, góc vuông, khung dày khuyết góc, nút lún khi bấm.
-- **Lũ bọ**: mỗi verdict có một con bọ pixel riêng. Giao diện trêu con bọ, không chê học sinh.
-- **Bản đồ và thanh máu**: lộ trình bài học là dãy ô trên lưới, tiến độ là thanh máu.
-- **Màn CRT**: vùng tối cho code và máy chấm, có đèn trạng thái và ô nhớ chạy bằng dữ liệu thật.
+- **Mặt bàn**: mảng phẳng, khung trắng viền mảnh, bo góc nhẹ, nhiều khoảng trống. Dễ đọc là ưu tiên đầu tiên.
+- **Lũ bọ**: mỗi verdict có một con bọ riêng, vẽ kiểu ma trận điểm. Giao diện trêu con bọ, không chê học sinh.
+- **Lộ trình**: bài học là dãy ô nối dây trên giấy kẻ ô, tiến độ là thanh chia vạch.
+- **Màn thiết bị**: vùng tối cho code và máy chấm, có đèn trạng thái và ô nhớ chạy bằng dữ liệu thật.
 - **Khối ghép**: nội dung bài học là các khối cắm vào nhau như khối lệnh Scratch.
 
 Cả sản phẩm theo một phong cách: tinh nghịch, hiện đại, công nghệ tương lai. Khu giáo viên và admin không phải ngoại lệ, chỉ dày dữ liệu hơn. Mọi giao diện mới hoặc sửa đều phải soi lại trên trang thật (360px và 1366px) trước khi báo xong.
@@ -1637,11 +1663,21 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Cảnh báo trước khi kết thúc.
 - Không công bố dữ liệu đối thủ nếu contest đang diễn ra và quy chế không cho phép.
 
+### Achievements
+- Tiến bộ của chính em đứng trước, bảng xếp hạng ở trang riêng.
+- Huy hiệu chưa đạt vẫn thấy tên, điều kiện và đang được bao nhiêu.
+- Ghi rõ cách tính XP. Không chuỗi ngày, không nhắc em đang thua bạn nào.
+- Bảng xếp hạng nói rõ em đang hiện hay ẩn tên, và người khác thấy những gì.
+
+### Admin accounts and audit
+- Đổi vai trò thành admin thì hỏi lại; khoá tài khoản thì phải ghi lý do.
+- Nhật ký viết thành câu đọc được, không hiện JSON thô.
+
 ## 4. Design system
 
 - Dùng design tokens cho màu, spacing, radius, typography.
-- Bảng màu theo `design.md`: mực `#1e1e2e`, kem `#f6eed6`, mặt khung `#fffdf5`, vàng `#f4c430` chỉ cho hành động chính. Luôn gọi qua token.
-- Font: Handjet (tiêu đề), VT323 (chữ giao diện), Be Vietnam Pro (đoạn đọc dài), Press Start 2P (logo và số, vì thiếu dấu tiếng Việt), JetBrains Mono (code). Tự lưu font, không tải từ bên thứ ba.
+- Bảng màu theo `design.md`: chữ `#17191c`, nền `#f2f3f5`, mặt khung `#ffffff`, cam `#ff6a00` chỉ cho hành động chính, chữ trên nền cam là chữ đen để đủ tương phản. Luôn gọi qua token.
+- Font: Space Grotesk (tiêu đề), Inter (chữ giao diện và đoạn đọc), IBM Plex Mono (code, mã, đồng hồ). Cả ba đủ dấu tiếng Việt. Tự lưu font, không tải từ bên thứ ba.
 - Không dùng màu sắc làm tín hiệu duy nhất cho verdict; luôn có text/icon.
 - Component cơ bản: Button, Input, Select, Dialog, Tabs, Table, Card, Badge, Toast, Empty State, Skeleton.
 - Có trạng thái loading, empty, error, success cho mọi luồng chính.
@@ -1731,6 +1767,8 @@ Yêu cầu thiết kế:
 - Không yêu cầu địa chỉ nhà, số điện thoại học sinh nếu không cần thiết.
 - Không hiển thị email, ngày sinh đầy đủ, trường/lớp chi tiết trên profile công khai.
 - Dùng nickname và avatar; cho phép tắt profile/ranking công khai.
+- Bảng xếp hạng mặc định ẩn, học sinh tự bật và tắt lúc nào cũng được. Nickname trùng tên thật thì không cho hiện. API không trả mã tài khoản hay tên thật.
+- Vai trò `support` xem được tên, email, cấp học của mọi tài khoản để hỗ trợ, nên chỉ gán cho người đã cam kết bảo mật. Vai trò này không khoá, không đổi quyền, không đọc nhật ký.
 - Có quy trình xác minh và lấy sự đồng ý của cha mẹ/người giám hộ khi pháp luật yêu cầu.
 - Công bố chính sách quyền riêng tư dễ hiểu, phù hợp độ tuổi.
 - Quy định mục đích, thời hạn lưu trữ và quyền truy cập dữ liệu.
@@ -1822,7 +1860,7 @@ Deliverables:
 - YouTube embed và tài liệu.
 - Teacher basic portal.
 
-Tiến độ (23/12/2026): xong Auth, profile, khung RBAC, danh mục công khai, soạn và duyệt khoá học, ghi danh, trang học bài, tiến độ, trang Đang học, video YouTube và liên kết tài liệu. Vai trò tạm gán bằng `pnpm user:role`, chờ trang admin. Còn lại: tải tệp và ảnh lên (cần object storage).
+Tiến độ (23/12/2026): xong Auth, profile, khung RBAC, danh mục công khai, soạn và duyệt khoá học, ghi danh, trang học bài, tiến độ, trang Đang học, video YouTube và liên kết tài liệu. Vai trò gán ở trang Tài khoản; `pnpm user:role` chỉ còn cần để tạo admin đầu tiên. Còn lại: tải tệp và ảnh lên (cần object storage).
 
 Exit criteria:
 - Học sinh đăng ký tài khoản, đăng ký khóa và hoàn thành bài học.
@@ -1873,6 +1911,8 @@ Deliverables:
 - Security review, privacy review.
 - Production runbook and support process.
 
+Tiến độ (23/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Còn lại: báo cáo, rà soát accessibility toàn trang, load test, diễn tập backup/restore, security review, privacy review, runbook và quy trình hỗ trợ.
+
 Exit criteria:
 - UAT được ký xác nhận.
 - Monitoring/alerts/backup hoạt động.
@@ -1892,8 +1932,8 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 - [x] Scratch project submission hoạt động (bằng link; tệp `.sb3` làm sau).
 - [x] Giáo viên quản lý lớp và giao bài.
 - [x] Meet/Zoom link được bảo vệ.
-- [ ] Admin quản lý nội dung và người dùng.
-- [ ] Ranking công khai dùng nickname và có tùy chọn riêng tư.
+- [x] Admin quản lý nội dung và người dùng.
+- [x] Ranking công khai dùng nickname và có tùy chọn riêng tư.
 
 ### Engineering
 - [ ] CI lint/typecheck/test/build.

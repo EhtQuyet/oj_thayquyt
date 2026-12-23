@@ -32,9 +32,9 @@ export function StepBlock({ number, text }: { number: number; text: string }) {
 /** Danh sách tiêu chí. Có `earned` thì hiện điểm đạt được trên điểm tối đa. */
 export function Criteria({ criteria, earned }: { criteria: Criterion[]; earned?: number[] }) {
   return (
-    <ul className="border-t-3 border-ke">
+    <ul className="border-t border-ke">
       {criteria.map(({ text, points }, i) => (
-        <li key={i} className="flex justify-between gap-4 border-b-3 border-ke py-1.5">
+        <li key={i} className="flex justify-between gap-4 border-b border-ke py-1.5">
           <span className="min-w-0 wrap-anywhere">{text}</span>
           <span className="shrink-0">
             {earned ? `${earned[i] ?? 0} trên ${points}` : `${points} điểm`}

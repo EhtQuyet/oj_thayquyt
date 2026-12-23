@@ -256,7 +256,7 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
         }}
       >
         <div
-          className="sticky top-0 z-10 flex flex-wrap items-center gap-x-5 gap-y-1 border-b-4 border-muc bg-nen py-2"
+          className="sticky top-0 z-10 flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-muc bg-nen py-2"
           style={{ viewTransitionName: "thanh-may" }}
         >
           <div className="flex min-w-0 flex-1 basis-40">
@@ -458,7 +458,7 @@ function Tray({
   return (
     <section
       aria-labelledby="khay-khoi"
-      className="z-10 min-w-0 self-start bg-nen max-lg:order-last max-lg:sticky max-lg:bottom-0 max-lg:border-t-4 max-lg:border-muc max-lg:py-2 lg:sticky lg:top-20"
+      className="z-10 min-w-0 self-start bg-nen max-lg:order-last max-lg:sticky max-lg:bottom-0 max-lg:border-t max-lg:border-muc max-lg:py-2 lg:sticky lg:top-20"
       style={{ viewTransitionName: "khay-khoi" }}
     >
       <h2 id="khay-khoi" className="font-chinh text-lg max-lg:sr-only">

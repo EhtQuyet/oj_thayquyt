@@ -67,7 +67,7 @@ function View({ initial }: { initial: TeacherClassroom }) {
         <h1 className="text-4xl wrap-anywhere sm:text-5xl">{room.name}</h1>
         <p className="mt-2 text-lg">
           {room.memberCount} học sinh. Mã lớp{" "}
-          <span className="font-pixel text-base">{room.joinCode}</span>
+          <span className="font-ma text-base">{room.joinCode}</span>
         </p>
         {room.status === "archived" && (
           <p className="mt-2 text-but-do">Lớp đã cất. Học sinh không mở được.</p>
@@ -144,9 +144,9 @@ function Homework({ room }: PaneProps) {
         )}
       />
       {notes.length > 0 && (
-        <ul className="mb-10 border-t-3 border-ke">
+        <ul className="mb-10 border-t border-ke">
           {notes.map(({ key, link, title, text }) => (
-            <li key={key} className="border-b-3 border-ke py-2">
+            <li key={key} className="border-b border-ke py-2">
               <Link to={link} className="inline-flex min-h-11 items-center wrap-anywhere">
                 {title}
               </Link>
@@ -164,11 +164,11 @@ function Homework({ room }: PaneProps) {
           <h2 id="bai-khac" className="mb-3 text-2xl">
             Bài chưa giao và đã cất
           </h2>
-          <ul className="border-t-3 border-ke">
+          <ul className="border-t border-ke">
             {others.map((a) => (
               <li
                 key={a.id}
-                className="grid items-center gap-x-6 border-b-3 border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem]"
+                className="grid items-center gap-x-6 border-b border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem]"
               >
                 <Link
                   to={`/soan/bai-giao/${a.id}`}
@@ -311,14 +311,14 @@ function Exams({ room }: PaneProps) {
       {room.exams.length === 0 ? (
         <p>Chưa có kỳ thi nào. Kỳ thi có giờ mở, giờ đóng và đồng hồ riêng cho từng em.</p>
       ) : (
-        <ul className="border-t-3 border-ke">
+        <ul className="border-t border-ke">
           {room.exams.map((exam) => {
             const phase = examPhase(exam, now);
             const live = exam.status === "published";
             return (
               <li
                 key={exam.id}
-                className="grid items-center gap-x-6 border-b-3 border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem_12rem]"
+                className="grid items-center gap-x-6 border-b border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem_12rem]"
               >
                 <Link
                   to={`/soan/ky-thi/${exam.id}`}
@@ -377,9 +377,9 @@ function Sessions({ room, onChange }: PaneProps) {
       />
       <TaskFailure failure={failure} />
       {ahead.length === 0 && <p>Chưa có buổi nào sắp tới.</p>}
-      <ul className={ahead.length > 0 ? "border-t-3 border-ke" : ""}>
+      <ul className={ahead.length > 0 ? "border-t border-ke" : ""}>
         {ahead.map((s) => (
-          <li key={s.id} className="border-b-3 border-ke py-2">
+          <li key={s.id} className="border-b border-ke py-2">
             <div className="grid items-center gap-x-6 md:grid-cols-[minmax(0,1fr)_19rem_25rem]">
               <span className="py-1 wrap-anywhere">{s.title}</span>
               <span className="text-muc-nhat">{sessionTime(s)}</span>
@@ -417,11 +417,11 @@ function Sessions({ room, onChange }: PaneProps) {
       {past.length > 0 && (
         <details className="mt-8">
           <summary className="min-h-11 cursor-pointer text-xl">{past.length} buổi đã qua</summary>
-          <ul className="mt-2 border-t-3 border-ke">
+          <ul className="mt-2 border-t border-ke">
             {past.map((s) => (
               <li
                 key={s.id}
-                className="grid gap-x-6 border-b-3 border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem]"
+                className="grid gap-x-6 border-b border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem]"
               >
                 <span className="wrap-anywhere">
                   {s.title}
@@ -564,7 +564,7 @@ function Members({ room, onChange }: PaneProps) {
       <div className="min-w-0">
         <section aria-labelledby="ma-lop" className="tq-khung mb-8 p-5">
           <h2 id="ma-lop">Mã lớp</h2>
-          <p className="font-pixel my-3 text-2xl sm:text-3xl">{room.joinCode}</p>
+          <p className="font-ma my-3 text-2xl sm:text-3xl">{room.joinCode}</p>
           <p>Học sinh mở mục Lớp rồi gõ mã này, hoặc bấm thẳng vào link:</p>
           <p className="wrap-anywhere">{link}</p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -582,11 +582,11 @@ function Members({ room, onChange }: PaneProps) {
         </section>
         <h2 className="text-2xl">Học sinh ({room.members.length})</h2>
         <TaskFailure failure={failure} />
-        <ul className="mt-3 border-t-3 border-ke">
+        <ul className="mt-3 border-t border-ke">
           {room.members.map((m) => (
             <li
               key={m.id}
-              className="flex items-center justify-between gap-6 border-b-3 border-ke py-2"
+              className="flex items-center justify-between gap-6 border-b border-ke py-2"
             >
               <span className="min-w-0 wrap-anywhere">{m.displayName}</span>
               <Button
@@ -634,7 +634,7 @@ function AddMember({ room, onChange }: PaneProps) {
         autoComplete="off"
         error={errors.email}
       />
-      <Button type="submit" variant="secondary" disabled={pending} className="sm:mb-8">
+      <Button type="submit" variant="secondary" disabled={pending} className="sm:mb-6">
         {pending ? "Đang thêm" : "Thêm"}
       </Button>
       {failure && <FormFailure>{failure.message}</FormFailure>}

@@ -60,7 +60,7 @@ function View({ initial }: { initial: Submission }) {
           </p>
         </section>
         <section aria-label="Code đã nộp" className="tq-dem tq-khung min-w-0 bg-nen">
-          <p className="border-b-3 border-ke bg-giay px-4 py-2">{FILE_NAMES[languageCode]}</p>
+          <p className="border-b border-ke bg-giay px-4 py-2">{FILE_NAMES[languageCode]}</p>
           <CodeLines code={sourceCode.trimEnd()} />
         </section>
       </div>

@@ -129,7 +129,7 @@ export function QuestionsPreview({ questions }: { questions: DraftQuestion[] }) 
   return (
     <ol>
       {questions.map((q, i) => (
-        <li key={q.id} className="border-t-3 border-ke pt-4 pb-6">
+        <li key={q.id} className="border-t border-ke pt-4 pb-6">
           <QuestionHead number={i + 1} question={{ ...q, prompt: q.prompt || "Chưa có câu hỏi" }} />
           <AnswerInput
             disabled

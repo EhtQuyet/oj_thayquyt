@@ -64,12 +64,12 @@ export function LibraryPicker({
       {failed && <p className="text-but-do">Chưa tìm được. Kiểm tra mạng rồi gõ lại.</p>}
       <ul
         aria-label="Bài tìm được"
-        className="max-h-80 overflow-y-auto border-y-3 border-ke empty:hidden"
+        className="max-h-80 overflow-y-auto border-y border-ke empty:hidden"
       >
         {shown.map((entry) => (
           <li
             key={entry.id}
-            className="flex items-center justify-between gap-4 border-b-3 border-ke py-1 last:border-b-0"
+            className="flex items-center justify-between gap-4 border-b border-ke py-1 last:border-b-0"
           >
             <span className="min-w-0 wrap-anywhere">{entry.title}</span>
             <Button

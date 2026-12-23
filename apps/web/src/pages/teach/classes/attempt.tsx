@@ -65,9 +65,9 @@ function Codes({ attempt: { submissions, problems } }: { attempt: TeacherAttempt
       <h2 id="code-da-nop" className="mb-3 text-2xl">
         Code đã nộp
       </h2>
-      <ul className="border-t-3 border-ke">
+      <ul className="border-t border-ke">
         {submissions.map((s) => (
-          <li key={s.id} className="border-b-3 border-ke py-2">
+          <li key={s.id} className="border-b border-ke py-2">
             <details>
               <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-6">
                 <span className="min-w-0 flex-1 basis-60 underline decoration-2 underline-offset-4 wrap-anywhere">
@@ -78,7 +78,7 @@ function Codes({ attempt: { submissions, problems } }: { attempt: TeacherAttempt
                 <span>{s.score === null ? "" : `${num(s.score)} trên ${num(s.total)}`}</span>
               </summary>
               <div className="tq-dem tq-khung my-3 bg-nen">
-                <p className="border-b-3 border-ke bg-giay px-4 py-1">
+                <p className="border-b border-ke bg-giay px-4 py-1">
                   {s.languageCode && FILE_NAMES[s.languageCode]}
                 </p>
                 <CodeLines code={(s.content ?? "").trimEnd()} />

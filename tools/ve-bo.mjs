@@ -1,15 +1,15 @@
-// Vẽ bộ hình pixel từ lưới ký tự 16x16. Chạy: pnpm ui:ve
+// Vẽ bộ hình ma trận điểm từ lưới ký tự 16x16. Chạy: pnpm ui:ve
 // Thêm hình: thêm một lưới bên dưới. Mỗi ký tự là một điểm ảnh, dấu chấm là trong suốt.
 import { writeFileSync } from "node:fs";
 
 const COLORS = {
-  k: "#1E1E2E",
+  k: "#17191C",
   r: "#D9534F",
-  w: "#FFFDF5",
-  y: "#F4C430",
+  w: "#FFFFFF",
+  y: "#FFC24D",
   g: "#58B368",
   b: "#7FA8D9",
-  s: "#7A7A99",
+  s: "#81868F",
   p: "#9C6B3F",
 };
 
@@ -168,6 +168,109 @@ kkrrrkrrrkk.....
 ......k.........
 .kkkkk..........
 k...............`,
+  // Huy hiệu. Huy hiệu bài đầu tiên giải được dùng lại hình "bat-duoc".
+  "mo-sach": `
+................
+................
+.kkkkkk..kkkkkk.
+kwwwwwwkkwwwwwwk
+kwbbbbwkkwbbbbwk
+kwwwwwwkkwwwwwwk
+kwbbbbwkkwbbbbwk
+kwwwwwwkkwwwwwwk
+kwbbbwwkkwbbbwwk
+kwwwwwwkkwwwwwwk
+kwbbbbwkkwbbbbwk
+kwwwwwwkkwwwwwwk
+kppppppkkppppppk
+.kkkkkkkkkkkkkk.
+................
+................`,
+  "chong-sach": `
+................
+...kkkkkkkkkk...
+..kggggggggwwk..
+..kggggggggwwk..
+...kkkkkkkkkk...
+..kkkkkkkkkkkk..
+.kwwbbbbbbbbbbk.
+.kwwbbbbbbbbbbk.
+..kkkkkkkkkkkk..
+...kkkkkkkkkkk..
+..krrrrrrrrrwwk.
+..krrrrrrrrrwwk.
+...kkkkkkkkkkk..
+.kkkkkkkkkkkkkk.
+kwwyyyyyyyyyyyyk
+.kkkkkkkkkkkkkk.`,
+  "gap-sach": `
+..kkkkkkkkkkk...
+.kgggggggggggk..
+.kggkkkkkkkggk..
+.kggkwwwwwkggk..
+.kggkwwwgwkggk..
+.kggkgwgwwkggk..
+.kggkwgwwwkggk..
+.kggkkkkkkkggk..
+.kgggggggggggk..
+.kgggggggggggk..
+.kgggggrrrgggk..
+.kkkkkkrrrkkkk..
+.kwwwwwrrrwwwk..
+..kkkkkrrrkkk...
+.......r.r......
+................`,
+  "cai-vot": `
+....kkkkk.......
+..kkwwwwwkk.....
+.kwwkwkwkwwk....
+.kwkwkwkwkwk....
+kwwwkwkwkwwwk...
+kwkwwkkkwwkwk...
+kwwwkrkrkwwwk...
+.kwkkrkrkkwk....
+.kwwkrkrkwwk....
+..kkwwwwwkkpk...
+....kkkkk.kppk..
+...........kppk.
+............kppk
+.............kpk
+..............k.
+................`,
+  "bo-khung": `
+.k............k.
+.kk....kk....kk.
+..kk..kyyk..kk..
+...kkkyyyykkk...
+....kkkkkkkk....
+...kkwwkkwwkk...
+k..kkkkkkkkkk..k
+kkkrrrrkkrrrrkkk
+..krryrkkryrrk..
+k.krrrrkkrrrrk.k
+kkkrrrrkkrrrrkkk
+..krryrkkryrrk..
+kkkrrrrkkrrrrkkk
+k..krrrkkrrrk..k
+....kkkkkkkk....
+................`,
+  "khoi-ghep": `
+................
+.kkkkkkkkkkkkk..
+kyyyyyyyyyyyyyk.
+kyywwwwyyyyyyyk.
+kyyyyyyyyyyyyyk.
+kkkkyykkkkkkkkk.
+kbbkkkkbbbbbbbbk
+kbbbbbbbbwwwbbbk
+kbbbbbbbbwwwbbbk
+kkkkbbkkkkkkkkkk
+kggkkkkggggggk..
+kggggggggwwggk..
+kggggggggggggk..
+kkkkggkkkkkkkk..
+...kkkk.........
+................`,
 };
 
 function toSvg(name, grid) {

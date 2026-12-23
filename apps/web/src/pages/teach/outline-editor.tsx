@@ -112,7 +112,7 @@ export function OutlineEditor({
               return (
                 <li
                   key={lesson.id}
-                  className="relative flex items-center gap-1 border-b-3 border-ke py-1.5 sm:gap-2"
+                  className="relative flex items-center gap-1 border-b border-ke py-1.5 sm:gap-2"
                   style={{ viewTransitionName: `bai-${lesson.id}` }}
                   data-tha={
                     dragging && (here === l || (l === module.lessons.length - 1 && here === l + 1))
@@ -198,7 +198,7 @@ export function OutlineEditor({
         </section>
       ))}
       {editable && (
-        <div className="mt-8 border-3 border-dashed border-vien px-4 py-2">
+        <div className="mt-8 rounded-lg border border-dashed border-vien px-4 py-2">
           <AddRow
             label="Tên chương mới"
             placeholder={modules.length === 0 ? "Chương 1 nói về gì?" : "Tên chương mới"}
@@ -237,7 +237,7 @@ function ModuleHead({
   if (draft !== null) {
     return (
       <form
-        className="flex items-center gap-2 border-b-4 border-muc pb-2"
+        className="flex items-center gap-2 border-b border-muc pb-2"
         onSubmit={(e) => {
           e.preventDefault();
           const title = draft.trim();
@@ -261,7 +261,7 @@ function ModuleHead({
     );
   }
   return (
-    <div className="flex items-center gap-2 border-b-4 border-muc">
+    <div className="flex items-center gap-2 border-b border-muc">
       <h3 className="min-w-0 flex-1 py-2 text-xl wrap-anywhere">
         Chương {number}. {module.title}
       </h3>

@@ -63,7 +63,7 @@ function View({ initial }: { initial: Assignment }) {
   const locked = items.length === 0;
   const canSend = (item: AssignmentItem) =>
     open && (assignment.maxAttempts === null || item.work.attempts < assignment.maxAttempts);
-  // Mỗi màn một nút vàng: mục đầu tiên còn phải làm.
+  // Mỗi màn một nút cam: mục đầu tiên còn phải làm.
   const next = items.find(
     (i) => i.work.state === "doing" || (i.work.state === "none" && canSend(i)),
   );
@@ -124,7 +124,7 @@ function Item(props: ItemProps) {
   const { den, text } = workLabel(work, points);
   const written = type === "text" || type === "url";
   return (
-    <li className="border-b-3 border-ke py-6">
+    <li className="border-b border-ke py-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
         <h2 className="min-w-0 text-2xl wrap-anywhere">
           {number}. {written ? ITEM_TYPES[type] : title}

@@ -53,6 +53,8 @@ Yêu cầu thiết kế:
 - Không yêu cầu địa chỉ nhà, số điện thoại học sinh nếu không cần thiết.
 - Không hiển thị email, ngày sinh đầy đủ, trường/lớp chi tiết trên profile công khai.
 - Dùng nickname và avatar; cho phép tắt profile/ranking công khai.
+- Bảng xếp hạng mặc định ẩn, học sinh tự bật và tắt lúc nào cũng được. Nickname trùng tên thật thì không cho hiện. API không trả mã tài khoản hay tên thật.
+- Vai trò `support` xem được tên, email, cấp học của mọi tài khoản để hỗ trợ, nên chỉ gán cho người đã cam kết bảo mật. Vai trò này không khoá, không đổi quyền, không đọc nhật ký.
 - Có quy trình xác minh và lấy sự đồng ý của cha mẹ/người giám hộ khi pháp luật yêu cầu.
 - Công bố chính sách quyền riêng tư dễ hiểu, phù hợp độ tuổi.
 - Quy định mục đích, thời hạn lưu trữ và quyền truy cập dữ liệu.

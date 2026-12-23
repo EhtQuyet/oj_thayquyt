@@ -1,0 +1,385 @@
+import {
+  adjustXpBodySchema,
+  type AdminUserDetail,
+  type RoleCode,
+  setStatusBodySchema,
+  type UserAction,
+} from "@thayquyt/contracts";
+import { Button, TextField, useConfirm } from "@thayquyt/ui";
+import { type ReactNode, useCallback, useState } from "react";
+import { Link, useParams } from "react-router";
+import { Band } from "../../band.tsx";
+import { accounts, ROLES } from "../../lib/admin.ts";
+import { ApiRequestError } from "../../lib/api.ts";
+import { useSession } from "../../lib/session.ts";
+import { submittedAt } from "../../lib/time.ts";
+import { useLoad } from "../../lib/use-load.ts";
+import { useSubmit } from "../../lib/use-submit.ts";
+import { LoadView } from "../../load-view.tsx";
+import { NotHere } from "../../not-here.tsx";
+import { TaskFailure, useTask } from "../../task.tsx";
+import { FormFailure } from "../account/parts.tsx";
+import { WorkshopNav } from "../teach/workshop-nav.tsx";
+import { StatusLamp } from "./users.tsx";
+
+export function AccountPage() {
+  const { id = "" } = useParams();
+  const load = useCallback(
+    () =>
+      accounts.get(id).catch((error: unknown) => {
+        if (
+          error instanceof ApiRequestError &&
+          ["NOT_FOUND", "VALIDATION_ERROR"].includes(error.code)
+        )
+          return null;
+        throw error;
+      }),
+    [id],
+  );
+  const { state, retry } = useLoad(load);
+  return (
+    <LoadView page state={state} retry={retry} what="tài khoản">
+      {(user) =>
+        user ? (
+          <View key={user.id} initial={user} />
+        ) : (
+          <NotHere title="Không có tài khoản này">
+            <Link to="/quan-tri/nguoi-dung">Về danh sách tài khoản</Link>
+          </NotHere>
+        )
+      }
+    </LoadView>
+  );
+}
+
+interface PartProps {
+  user: AdminUserDetail;
+  onChange: (user: AdminUserDetail, done: string) => void;
+}
+
+function View({ initial }: { initial: AdminUserDetail }) {
+  const [user, setUser] = useState(initial);
+  const [done, setDone] = useState("");
+  const session = useSession();
+  const isAdmin = session.status === "user" && session.user.roles.includes("admin");
+  const onChange: PartProps["onChange"] = (next, message) => {
+    setUser(next);
+    setDone(message);
+  };
+  const { student, actions } = user;
+  return (
+    <>
+      <title>{`${user.displayName} - ThayQuyt`}</title>
+      <Band className="pt-4 pb-10">
+        <WorkshopNav />
+        <h1 className="text-4xl wrap-anywhere sm:text-5xl">{user.displayName}</h1>
+        <p className="mt-2 wrap-anywhere">{user.email}</p>
+        <div className="mt-3">
+          <StatusLamp status={user.status} />
+        </div>
+        <dl className="tq-khung tq-o-nho mt-6">
+          <Fact name="Tạo tài khoản">{submittedAt(user.createdAt)}</Fact>
+          <Fact name="Đăng nhập gần nhất">
+            {user.lastLoginAt ? submittedAt(user.lastLoginAt) : "Chưa lần nào"}
+          </Fact>
+          <Fact name="Email">{user.emailVerified ? "Đã xác nhận" : "Chưa xác nhận"}</Fact>
+          {student && (
+            <>
+              <Fact name="Đang học">
+                {student.educationLevel.name}
+                {student.grade !== null && `, lớp ${student.grade}`}
+              </Fact>
+              <Fact name="Biệt danh">
+                {student.publicNickname ?? "Chưa đặt"}
+                {student.showOnLeaderboard && " (đang hiện)"}
+              </Fact>
+              <Fact name="XP">{user.xp.toLocaleString("vi-VN")}</Fact>
+            </>
+          )}
+        </dl>
+        <p role="status" className="mt-4 empty:hidden">
+          {done}
+        </p>
+        {isAdmin && (
+          <p className="mt-4">
+            <Link to={`/quan-tri/nhat-ky?user=${user.id}`}>Xem nhật ký của tài khoản này</Link>
+          </p>
+        )}
+      </Band>
+      <div className="mt-10 grid items-start gap-12 lg:grid-cols-2">
+        <RolesPart user={user} onChange={onChange} />
+        {actions.some((a) => a !== "roles") && <Actions user={user} onChange={onChange} />}
+      </div>
+    </>
+  );
+}
+
+function Fact({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt>{name}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+const CODES = Object.keys(ROLES) as RoleCode[];
+
+function RolesPart({ user, onChange }: PartProps) {
+  const [picked, setPicked] = useState(user.roles);
+  const { busy, failure, run } = useTask();
+  const [ask, dialog] = useConfirm();
+  const editable = user.actions.includes("roles");
+  const changed = CODES.some((c) => picked.includes(c) !== user.roles.includes(c));
+
+  async function save() {
+    const promoted = picked.includes("admin") && !user.roles.includes("admin");
+    const agreed =
+      !promoted ||
+      (await ask({
+        title: `Cho ${user.displayName} làm quản trị viên?`,
+        text: "Người này sẽ xem được mọi tài khoản, đổi được vai trò và khoá được người khác.",
+        action: "Cho làm quản trị",
+      }));
+    if (!agreed) return;
+    await run(async () => {
+      const next = await accounts.setRoles(user.id, picked);
+      setPicked(next.roles);
+      onChange(next, "Đã lưu vai trò, có hiệu lực ngay.");
+    });
+  }
+
+  return (
+    <section aria-labelledby="vai-tro">
+      <h2 id="vai-tro" className="mb-3 text-2xl">
+        Vai trò
+      </h2>
+      {editable ? (
+        <>
+          <ul className="grid gap-2">
+            {CODES.map((code) => (
+              <li key={code}>
+                <label className="tq-dap-an">
+                  <input
+                    type="checkbox"
+                    className="sr-only"
+                    checked={picked.includes(code)}
+                    aria-label={ROLES[code].name}
+                    aria-describedby={`quyen-${code}`}
+                    onChange={(e) =>
+                      setPicked(
+                        e.target.checked ? [...picked, code] : picked.filter((c) => c !== code),
+                      )
+                    }
+                  />
+                  <span className="tq-dau" data-nhieu />
+                  <span className="min-w-0">
+                    {ROLES[code].name}
+                    <span id={`quyen-${code}`} className="block text-sm">
+                      {ROLES[code].can}
+                    </span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <TaskFailure failure={failure} />
+          <Button
+            className="mt-5"
+            disabled={busy || !changed || picked.length === 0}
+            onClick={() => void save()}
+          >
+            {busy ? "Đang lưu" : "Lưu vai trò"}
+          </Button>
+          {picked.length === 0 && <p className="mt-2">Cần ít nhất một vai trò.</p>}
+          {dialog}
+        </>
+      ) : (
+        <p>{user.roles.map((r) => ROLES[r].name).join(", ")}</p>
+      )}
+    </section>
+  );
+}
+
+function Actions({ user, onChange }: PartProps) {
+  const can = (action: UserAction) => user.actions.includes(action);
+  /** Mỗi lúc chỉ mở một biểu mẫu, để không điền nhầm lý do của việc này vào việc kia. */
+  const [open, setOpen] = useState<"status" | "xp" | null>(null);
+  const { busy, failure, run } = useTask();
+  const [ask, dialog] = useConfirm();
+  const finish: PartProps["onChange"] = (next, message) => {
+    setOpen(null);
+    onChange(next, message);
+  };
+
+  async function sendReset() {
+    await run(async () => {
+      const next = await accounts.sendReset(user.id);
+      finish(next, `Đã gửi thư đặt lại mật khẩu tới ${user.email}.`);
+    });
+  }
+  async function clearNickname() {
+    const agreed = await ask({
+      title: `Gỡ biệt danh "${user.student?.publicNickname ?? ""}"?`,
+      text: "Em này sẽ không còn tên trên bảng xếp hạng cho tới khi đặt biệt danh khác và bật lại.",
+      action: "Gỡ biệt danh",
+    });
+    if (!agreed) return;
+    await run(async () => finish(await accounts.clearNickname(user.id), "Đã gỡ biệt danh."));
+  }
+
+  const locked = user.status === "suspended";
+  return (
+    <section aria-labelledby="thao-tac">
+      <h2 id="thao-tac" className="mb-3 text-2xl">
+        Thao tác
+      </h2>
+      <TaskFailure failure={failure} />
+      <ul className="border-t border-muc">
+        {can("send_reset") && (
+          <Action text="Người này quên mật khẩu.">
+            <Button variant="secondary" disabled={busy} onClick={() => void sendReset()}>
+              Gửi thư đặt lại
+            </Button>
+          </Action>
+        )}
+        {can("clear_nickname") && (
+          <Action text="Biệt danh không phù hợp.">
+            <Button variant="secondary" disabled={busy} onClick={() => void clearNickname()}>
+              Gỡ biệt danh
+            </Button>
+          </Action>
+        )}
+        {can("adjust_xp") && user.student && (
+          <Action
+            text="Thu hồi hoặc bù XP."
+            form={
+              open === "xp" && (
+                <XpForm user={user} onChange={finish} onClose={() => setOpen(null)} />
+              )
+            }
+          >
+            <Button variant="secondary" aria-expanded={open === "xp"} onClick={() => setOpen("xp")}>
+              Điều chỉnh XP
+            </Button>
+          </Action>
+        )}
+        {(can("suspend") || can("restore")) && (
+          <Action
+            text={
+              locked
+                ? "Mở lại để người này đăng nhập được."
+                : "Khoá thì bị đăng xuất ngay trên mọi máy. Bài đã làm vẫn giữ."
+            }
+            form={
+              open === "status" && (
+                <StatusForm user={user} onChange={finish} onClose={() => setOpen(null)} />
+              )
+            }
+          >
+            <Button
+              variant={locked ? "secondary" : "danger"}
+              aria-expanded={open === "status"}
+              onClick={() => setOpen("status")}
+            >
+              {locked ? "Mở khoá" : "Khoá tài khoản"}
+            </Button>
+          </Action>
+        )}
+      </ul>
+      {dialog}
+    </section>
+  );
+}
+
+function Action({ text, form, children }: { text: string; form?: ReactNode; children: ReactNode }) {
+  return (
+    <li className="border-b border-ke py-3">
+      {form || (
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <p className="min-w-0 flex-1 basis-52">{text}</p>
+          {children}
+        </div>
+      )}
+    </li>
+  );
+}
+
+type FormProps = PartProps & { onClose: () => void };
+
+function StatusForm({ user, onChange, onClose }: FormProps) {
+  const locking = user.status === "active";
+  const { errors, failure, pending, onSubmit } = useSubmit({
+    schema: setStatusBodySchema,
+    read: (values) => ({ ...values, status: locking ? "suspended" : "active" }),
+    send: async (body) =>
+      onChange(
+        await accounts.setStatus(user.id, body),
+        locking ? "Đã khoá tài khoản." : "Đã mở khoá. Người này cần đăng nhập lại.",
+      ),
+  });
+  return (
+    <form noValidate className="grid gap-4" onSubmit={(e) => void onSubmit(e)}>
+      <h3 className="text-xl wrap-anywhere">
+        {locking ? "Khoá" : "Mở khoá"} {user.displayName}
+      </h3>
+      <TextField
+        autoFocus
+        name="reason"
+        label="Lý do"
+        maxLength={200}
+        hint="Ghi vào nhật ký, chỉ quản trị viên đọc được."
+        error={errors.reason}
+      />
+      {failure && <FormFailure>{failure.message}</FormFailure>}
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" variant={locking ? "danger" : "secondary"} disabled={pending}>
+          {locking ? "Khoá tài khoản" : "Mở khoá"}
+        </Button>
+        <Button variant="secondary" onClick={onClose}>
+          Thôi
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function XpForm({ user, onChange, onClose }: FormProps) {
+  /** Giữ nguyên khi gửi lại, để rớt mạng giữa chừng không thành hai lần cộng. */
+  const [clientRequestId] = useState(() => crypto.randomUUID());
+  const { errors, failure, pending, onSubmit } = useSubmit({
+    schema: adjustXpBodySchema,
+    read: (values) => ({ ...values, clientRequestId }),
+    send: async (body) => onChange(await accounts.adjustXp(user.id, body), "Đã điều chỉnh XP."),
+  });
+  return (
+    <form noValidate className="grid gap-4" onSubmit={(e) => void onSubmit(e)}>
+      <h3 className="text-xl">Điều chỉnh XP</h3>
+      <TextField
+        autoFocus
+        name="points"
+        label="Số XP"
+        inputMode="text"
+        maxLength={6}
+        hint={`Đang có ${user.xp.toLocaleString("vi-VN")}. Thêm dấu trừ để thu hồi, ví dụ -20.`}
+        error={errors.points}
+      />
+      <TextField
+        name="reason"
+        label="Lý do"
+        maxLength={200}
+        hint="Học sinh đọc được dòng này trong trang Thành tích."
+        error={errors.reason}
+      />
+      {failure && <FormFailure>{failure.message}</FormFailure>}
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" variant="secondary" disabled={pending}>
+          Ghi điều chỉnh
+        </Button>
+        <Button variant="secondary" onClick={onClose}>
+          Thôi
+        </Button>
+      </div>
+    </form>
+  );
+}

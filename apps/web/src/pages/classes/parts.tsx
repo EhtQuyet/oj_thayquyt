@@ -51,7 +51,7 @@ export function AssignmentList({
   showClass?: boolean;
 }) {
   return (
-    <ul className="border-t-3 border-ke">
+    <ul className="border-t border-ke">
       {items.map((a) => {
         const soon = !a.open && a.opensAt !== null && now < Date.parse(a.opensAt);
         const { den, text } = soon
@@ -60,7 +60,7 @@ export function AssignmentList({
         return (
           <li
             key={a.id}
-            className="grid items-center gap-x-6 border-b-3 border-ke py-2 md:grid-cols-[minmax(0,1fr)_15rem_14rem]"
+            className="grid items-center gap-x-6 border-b border-ke py-2 md:grid-cols-[minmax(0,1fr)_15rem_14rem]"
           >
             <div className="min-w-0">
               <Link
@@ -92,7 +92,7 @@ export function examPhase(
 
 export function ExamList({ items, now }: { items: ExamSummary[]; now: number }) {
   return (
-    <ul className="border-t-3 border-ke">
+    <ul className="border-t border-ke">
       {items.map((exam) => {
         const phase = examPhase(exam, now);
         const lamp =
@@ -106,7 +106,7 @@ export function ExamList({ items, now }: { items: ExamSummary[]; now: number }) 
         return (
           <li
             key={exam.id}
-            className="grid items-center gap-x-6 border-b-3 border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem_10rem]"
+            className="grid items-center gap-x-6 border-b border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem_10rem]"
           >
             <Link
               to={`/thi/${exam.id}`}

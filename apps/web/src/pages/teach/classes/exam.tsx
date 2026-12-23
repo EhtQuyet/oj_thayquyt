@@ -87,11 +87,11 @@ function View({ initial }: { initial: TeacherExam }) {
           {exam.problems.length > 0 && (
             <>
               <h2 className="mb-3 text-2xl">Bài code</h2>
-              <ul className="mb-8 border-t-3 border-ke">
+              <ul className="mb-8 border-t border-ke">
                 {exam.problems.map((p) => (
                   <li
                     key={p.id}
-                    className="flex justify-between gap-6 border-b-3 border-ke py-2 wrap-anywhere"
+                    className="flex justify-between gap-6 border-b border-ke py-2 wrap-anywhere"
                   >
                     {p.title} <span className="shrink-0">{p.points} điểm</span>
                   </li>
@@ -194,11 +194,11 @@ function Rows({ exam, onChange }: { exam: TeacherExam; onChange: (exam: TeacherE
         </Button>
       </div>
       <TaskFailure failure={failure} />
-      <ul className="border-t-3 border-ke">
+      <ul className="border-t border-ke">
         {exam.rows.map((r) => (
           <li
             key={r.userId}
-            className="grid items-center gap-x-6 border-b-3 border-ke py-2 md:grid-cols-[minmax(0,1fr)_10rem_12rem_9rem]"
+            className="grid items-center gap-x-6 border-b border-ke py-2 md:grid-cols-[minmax(0,1fr)_10rem_12rem_9rem]"
           >
             {r.attemptId ? (
               <Link

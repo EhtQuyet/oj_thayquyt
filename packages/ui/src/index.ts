@@ -7,4 +7,5 @@ export * from "./field.tsx";
 export * from "./health-bar.tsx";
 export * from "./icon.tsx";
 export * from "./lesson-path.tsx";
+export * from "./medal.tsx";
 export * from "./verdict.tsx";

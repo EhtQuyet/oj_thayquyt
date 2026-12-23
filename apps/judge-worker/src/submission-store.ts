@@ -1,5 +1,11 @@
-import { languageCodeSchema, testGroupSchema, verdictSchema } from "@thayquyt/contracts";
-import { type Database, schema } from "@thayquyt/db";
+import {
+  difficultySchema,
+  languageCodeSchema,
+  testGroupSchema,
+  verdictSchema,
+  XP,
+} from "@thayquyt/contracts";
+import { awardXp, type Database, schema } from "@thayquyt/db";
 import { and, asc, eq, lt, ne } from "drizzle-orm";
 import type { SubmissionStore } from "./process-submission.ts";
 
@@ -45,16 +51,35 @@ export function submissionStore(db: Database): SubmissionStore {
         .onConflictDoNothing();
     },
     async finish(id, { groups, compileOutput, ...result }) {
-      await db
-        .update(submissions)
-        .set({
-          ...result,
-          status: "FINAL",
-          compileOutput: clean(compileOutput),
-          groupResultsJson: groups,
-          judgedAt: new Date(),
-        })
-        .where(unfinished(id));
+      await db.transaction(async (tx) => {
+        const [done] = await tx
+          .update(submissions)
+          .set({
+            ...result,
+            status: "FINAL",
+            compileOutput: clean(compileOutput),
+            groupResultsJson: groups,
+            judgedAt: new Date(),
+          })
+          .where(unfinished(id))
+          .returning();
+        // Bài thi không được XP: điểm tăng lên là lộ kết quả trước giờ công bố.
+        if (done?.verdict !== "ACCEPTED" || done.examAttemptId) return;
+        const [version] = await tx
+          .select({ title: problemVersions.title, difficulty: problemVersions.difficulty })
+          .from(problemVersions)
+          .where(eq(problemVersions.id, done.problemVersionId));
+        if (!version) return;
+        const difficulty = difficultySchema.parse(version.difficulty);
+        await awardXp(tx, {
+          userId: done.userId,
+          source: "problem",
+          sourceId: done.problemId,
+          points: XP.problem[difficulty],
+          reason: version.title,
+          difficulty,
+        });
+      });
     },
     async requeue(id) {
       await db.update(submissions).set({ status: "QUEUED" }).where(unfinished(id));

@@ -113,7 +113,7 @@ export function JudgedQuestion({
   const { type, options, accepted, points, explanation } = question;
   const right = isCorrect(question, answer);
   return (
-    <li className="border-b-3 border-ke py-6">
+    <li className="border-b border-ke py-6">
       <QuestionHead
         number={number}
         question={question}

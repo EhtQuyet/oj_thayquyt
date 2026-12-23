@@ -70,13 +70,13 @@ export function QuestionsEditor({
       note={questions.length > 0 ? `${questions.length} câu, tổng ${total} điểm.` : undefined}
     >
       {errors.questions && <p className="text-but-do">{errors.questions}</p>}
-      <ol className={questions.length > 0 ? "border-t-3 border-ke" : ""}>
+      <ol className={questions.length > 0 ? "border-t border-ke" : ""}>
         {questions.map((q, i) => {
           const wrong = Object.keys(errors).some((key) => key.startsWith(`questions.${i}.`));
           // Câu có lỗi thì tự mở, để ô cần sửa không bị giấu.
           const open = q.id === openId || wrong;
           return (
-            <li key={q.id} className="border-b-3 border-ke py-2">
+            <li key={q.id} className="border-b border-ke py-2">
               <div className="flex items-center justify-between gap-3">
                 <button
                   type="button"
@@ -222,7 +222,7 @@ function OneQuestion({
           </legend>
           {options.map((o, i) => (
             <div key={o.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
-              <label className="grid size-11 cursor-pointer place-items-center has-focus-visible:outline-3 has-focus-visible:outline-muc has-focus-visible:outline-dashed">
+              <label className="grid size-11 cursor-pointer place-items-center has-focus-visible:outline-2 has-focus-visible:outline-muc">
                 <span className="sr-only">Đáp án {i + 1} đúng</span>
                 <input
                   type={many ? "checkbox" : "radio"}

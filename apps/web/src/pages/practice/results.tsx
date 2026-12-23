@@ -12,7 +12,7 @@ const HINTS: Record<Verdict, string> = {
   SYSTEM_ERROR: "Không phải lỗi của em. Bài vẫn được giữ, nộp lại sau ít phút nhé.",
 };
 
-/** Con số của phiếu kết quả, viết không dấu vì dùng font pixel. */
+/** Con số của phiếu kết quả. */
 const numbers = (timeMs: number | null, memoryKb: number | null) =>
   [
     timeMs === null ? null : `${timeMs} ms`,
@@ -75,9 +75,9 @@ export function SubmissionResult({
 
 function Groups({ groups }: { groups: GroupResult[] }) {
   return (
-    <ul aria-label="Điểm từng phần" className="border-t-3 border-ke">
+    <ul aria-label="Điểm từng phần" className="border-t border-ke">
       {groups.map(({ name, points, earned, verdict }, i) => (
-        <li key={i} className="flex items-center gap-3 border-b-3 border-ke py-1.5">
+        <li key={i} className="flex items-center gap-3 border-b border-ke py-1.5">
           <VerdictLamp verdict={verdict} />
           <span className="min-w-0 flex-1 wrap-anywhere">{name}</span>
           <span className="shrink-0">
@@ -112,7 +112,7 @@ export function VerdictLamp({
       <span className="tq-led" data-den={lamp} />
       {short ? (
         <>
-          <span aria-hidden="true" className="font-pixel w-9 text-xs">
+          <span aria-hidden="true" className="font-ma w-9 text-xs">
             {short}
           </span>
           <span className="sr-only">{label}</span>
@@ -162,7 +162,7 @@ function Output({ title, text, empty }: { title: string; text: string; empty?: s
         <pre
           tabIndex={0}
           aria-label={title}
-          className="font-ma max-h-64 overflow-auto border-3 border-ke px-3 py-2 text-[0.9375rem] leading-relaxed"
+          className="font-ma max-h-64 overflow-auto border border-ke px-3 py-2 text-[0.9375rem] leading-relaxed"
         >
           {text}
         </pre>

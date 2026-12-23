@@ -39,7 +39,7 @@ function List({ projects }: { projects: ProjectSubmission[] }) {
   return (
     <ul className="max-w-3xl">
       {projects.map((project) => (
-        <li key={project.id} className="border-b-3 border-ke py-8">
+        <li key={project.id} className="border-b border-ke py-8">
           <h2 className="mb-3 text-2xl">
             <Link to={`/scratch/${project.activity.slug}`} className="wrap-anywhere">
               {project.activity.title}

@@ -181,7 +181,7 @@ function CodeFields({
   const id = `${path}.code`;
   return (
     <>
-      <fieldset className="flex min-w-0 border-b-3 border-ke">
+      <fieldset className="flex min-w-0 border-b border-ke">
         <legend className="sr-only">Ngôn ngữ của đoạn code</legend>
         {FILES.map(({ language, file }) => (
           <label key={language} className="tq-tab">

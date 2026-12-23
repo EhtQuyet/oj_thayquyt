@@ -115,7 +115,7 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
     <div data-khoi="thpt">
       <title>{`${title} - Đang làm bài`}</title>
       {dialog}
-      <div className="sticky top-0 z-10 -mx-4 border-b-4 border-muc bg-nen px-4 py-2 sm:-mx-8 sm:px-8">
+      <div className="sticky top-0 z-10 -mx-4 border-b border-muc bg-nen px-4 py-2 sm:-mx-8 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           {deadlineAt ? (
             <Clock deadlineAt={deadlineAt} skew={skew} onEnd={() => setOver(true)} />
@@ -166,7 +166,7 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
           </ol>
           {questions.length > 0 && (
             <p className="mt-2 text-sm text-muc-nhat">
-              Xong {questions.length - blank.length} trên {questions.length} câu. Ô khuyết góc là
+              Xong {questions.length - blank.length} trên {questions.length} câu. Ô có góc gập là
               câu đang đánh dấu.
             </p>
           )}
@@ -177,11 +177,11 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
               <h2 id="bai-code" className="text-2xl">
                 Bài code
               </h2>
-              <ul className="mt-3 border-t-3 border-ke">
+              <ul className="mt-3 border-t border-ke">
                 {problems.map((p) => (
                   <li
                     key={p.slug}
-                    className="flex flex-wrap items-center justify-between gap-x-6 border-b-3 border-ke py-2"
+                    className="flex flex-wrap items-center justify-between gap-x-6 border-b border-ke py-2"
                   >
                     <Link
                       to={`/luyen-tap/${p.slug}?thi=${attempt.id}`}
@@ -206,13 +206,13 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
               <li
                 key={q.id}
                 id={`cau-${i + 1}`}
-                className="scroll-mt-32 border-t-3 border-ke pt-5 pb-8"
+                className="scroll-mt-32 border-t border-ke pt-5 pb-8"
               >
                 <QuestionHead
                   number={i + 1}
                   question={q}
                   extra={
-                    <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 has-focus-visible:outline-3 has-focus-visible:outline-muc has-focus-visible:outline-dashed">
+                    <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 has-focus-visible:outline-2 has-focus-visible:outline-muc">
                       <input
                         type="checkbox"
                         className="sr-only"

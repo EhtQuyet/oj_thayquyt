@@ -44,7 +44,7 @@ export function ScratchPage() {
           <li className="bg-(--manh-video)">dán link để nộp</li>
         </ol>
       </Band>
-      <nav aria-label="Độ khó" className="mt-6 flex flex-wrap gap-x-6 border-b-3 border-ke">
+      <nav aria-label="Độ khó" className="mt-6 flex flex-wrap gap-x-6 border-b border-ke">
         {[{ value: "", label: "Tất cả" }, ...options(DIFFICULTIES)].map(({ value, label }) => (
           <Link
             key={value}
@@ -72,7 +72,7 @@ function List({ items }: { items: ActivitySummary[] }) {
   return (
     <ul>
       {items.map(({ slug, title, difficulty, goal }) => (
-        <li key={slug} className="border-b-3 border-ke py-4">
+        <li key={slug} className="border-b border-ke py-4">
           <h2 className="text-2xl">
             <Link
               to={`/scratch/${slug}`}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, Outlet, ScrollRestoration, useNavigate } from "react-router";
+import { canSupport } from "./lib/admin.ts";
 import { logout, useSession } from "./lib/session.ts";
 import { isTeacher } from "./lib/classes.ts";
 import { isAuthor } from "./lib/teaching.ts";
@@ -14,18 +15,16 @@ export function PublicLayout() {
       >
         Tới nội dung chính
       </a>
-      <header className="tq-dem px-4 sm:px-8">
+      <header className="border-b border-ke bg-giay px-4 sm:px-8">
         <nav
           aria-label="Chính"
           className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 sm:gap-x-6"
         >
           <Link
             to="/"
-            className="font-pixel inline-flex min-h-14 items-center gap-3 text-sm sm:min-h-16 text-muc no-underline"
+            className="inline-flex min-h-14 items-center gap-2.5 font-tieu text-xl font-semibold text-muc no-underline sm:min-h-16"
           >
-            <span className="bg-quyt p-1">
-              <img src="/favicon.svg" alt="" width="32" height="32" />
-            </span>
+            <img src="/favicon.svg" alt="" width="32" height="32" />
             <span className="sr-only sm:not-sr-only">ThayQuyt</span>
           </Link>
           <MainLinks />
@@ -38,9 +37,9 @@ export function PublicLayout() {
           <Outlet />
         </div>
       </main>
-      <footer className="tq-dem px-4 py-8 text-sm sm:px-8">
+      <footer className="border-t border-ke bg-giay px-4 py-8 text-sm sm:px-8">
         <div className="mx-auto max-w-6xl">
-          <p className="font-pixel text-sm">ThayQuyt</p>
+          <p className="font-tieu text-base font-semibold">ThayQuyt</p>
           <p className="mt-1 text-muc-nhat">
             Học lập trình miễn phí cho học sinh Việt Nam. Trang đang được xây dựng.
           </p>
@@ -50,13 +49,13 @@ export function PublicLayout() {
   );
 }
 
-const LINK = "inline-flex min-h-11 items-center whitespace-nowrap";
+const LINK = "inline-flex min-h-11 items-center whitespace-nowrap no-underline hover:underline";
 
 /** Ở màn hẹp nằm thành hàng thứ hai để không ép tên trang và nút tài khoản. */
 function MainLinks() {
   const session = useSession();
   return (
-    <div className="order-last flex w-full flex-wrap gap-x-3 max-sm:text-[1.25rem] sm:order-none sm:w-auto sm:gap-x-5">
+    <div className="order-last flex w-full flex-wrap gap-x-2.5 max-sm:text-sm sm:order-none sm:w-auto sm:gap-x-5">
       <Link to="/khoa-hoc" className={LINK}>
         Khoá học
       </Link>
@@ -81,6 +80,14 @@ function MainLinks() {
           Soạn bài
         </Link>
       )}
+      {/* Người soạn bài đã có lối này trong thanh của xưởng. */}
+      {session.status === "user" &&
+        canSupport(session.user.roles) &&
+        !isAuthor(session.user.roles) && (
+          <Link to="/quan-tri/nguoi-dung" className={LINK}>
+            Tài khoản
+          </Link>
+        )}
     </div>
   );
 }
@@ -122,7 +129,7 @@ function AccountLinks() {
           </Link>
           <button
             type="button"
-            className={`${LINK} cursor-pointer underline decoration-2 underline-offset-[0.2em]`}
+            className={`${LINK} cursor-pointer underline-offset-[0.2em]`}
             onClick={() => void leave()}
           >
             Đăng xuất

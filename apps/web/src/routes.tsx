@@ -8,6 +8,8 @@ import { CoursePage } from "./pages/catalog/detail.tsx";
 import { CatalogPage } from "./pages/catalog/index.tsx";
 import { DesignPage } from "./pages/design.tsx";
 import { HomePage } from "./pages/home/index.tsx";
+import { AchievementsPage } from "./pages/achievements/index.tsx";
+import { LeaderboardPage } from "./pages/achievements/leaderboard.tsx";
 import { DashboardPage } from "./pages/learn/dashboard.tsx";
 import { LearnPage } from "./pages/learn/lesson.tsx";
 import { AttemptPage } from "./pages/attempt/index.tsx";
@@ -24,7 +26,11 @@ import { SubmissionPage } from "./pages/submissions/submission.tsx";
 import { MyProjectsPage } from "./pages/scratch/history.tsx";
 import { ScratchActivityPage } from "./pages/scratch/activity.tsx";
 import { ScratchPage } from "./pages/scratch/index.tsx";
-import { AdminShell, JudgeRoomPage } from "./pages/admin/judge.tsx";
+import { AuditPage } from "./pages/admin/audit.tsx";
+import { JudgeRoomPage } from "./pages/admin/judge.tsx";
+import { AdminShell } from "./pages/admin/shell.tsx";
+import { AccountPage } from "./pages/admin/user.tsx";
+import { AccountsPage } from "./pages/admin/users.tsx";
 import { GradePage } from "./pages/teach/grade.tsx";
 import { GradingListPage } from "./pages/teach/grading.tsx";
 import { TeachScratchListPage, TeachScratchPage } from "./pages/teach/scratch.tsx";
@@ -71,6 +77,8 @@ export const routes: RouteObject[] = [
           { path: "thi/:id", element: <ExamLobbyPage /> },
           { path: "lam-bai/:attemptId", element: <AttemptPage /> },
           { path: "thong-bao", element: <NoticesPage /> },
+          { path: "thanh-tich", element: <AchievementsPage /> },
+          { path: "thanh-tich/bang-xep-hang", element: <LeaderboardPage /> },
           { path: "hoc", element: <DashboardPage /> },
           { path: "hoc/:courseId/:lessonId", element: <LearnPage /> },
           {
@@ -97,8 +105,22 @@ export const routes: RouteObject[] = [
           },
           {
             path: "quan-tri",
-            element: <AdminShell />,
-            children: [{ path: "may-cham", element: <JudgeRoomPage /> }],
+            children: [
+              {
+                element: <AdminShell roles={["admin", "support"]} />,
+                children: [
+                  { path: "nguoi-dung", element: <AccountsPage /> },
+                  { path: "nguoi-dung/:id", element: <AccountPage /> },
+                ],
+              },
+              {
+                element: <AdminShell roles={["admin"]} />,
+                children: [
+                  { path: "nhat-ky", element: <AuditPage /> },
+                  { path: "may-cham", element: <JudgeRoomPage /> },
+                ],
+              },
+            ],
           },
         ],
       },

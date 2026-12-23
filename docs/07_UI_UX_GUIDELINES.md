@@ -10,14 +10,14 @@ Thiết kế thân thiện, hiện đại, dễ học; phù hợp học sinh ti�
 - Giáo viên: hiệu quả, bảng dữ liệu, bộ lọc và thao tác hàng loạt.
 - Admin: ưu tiên quản trị, audit và kiểm soát nội dung.
 
-### 1.1 Định hướng hình ảnh: "Pixel Quest"
+### 1.1 Định hướng hình ảnh: "Robotics Lab"
 
-Nguồn là `design.md` ở gốc dự án: game nhập vai 8-bit, nền kem, khung mực, một màu vàng cho hành động chính.
+Nguồn là `design.md` ở gốc dự án: bàn thí nghiệm robot, nền trắng xám, chữ rõ, một màu cam cho hành động chính.
 
-- **Khung game**: mảng phẳng, góc vuông, khung dày khuyết góc, nút lún khi bấm.
-- **Lũ bọ**: mỗi verdict có một con bọ pixel riêng. Giao diện trêu con bọ, không chê học sinh.
-- **Bản đồ và thanh máu**: lộ trình bài học là dãy ô trên lưới, tiến độ là thanh máu.
-- **Màn CRT**: vùng tối cho code và máy chấm, có đèn trạng thái và ô nhớ chạy bằng dữ liệu thật.
+- **Mặt bàn**: mảng phẳng, khung trắng viền mảnh, bo góc nhẹ, nhiều khoảng trống. Dễ đọc là ưu tiên đầu tiên.
+- **Lũ bọ**: mỗi verdict có một con bọ riêng, vẽ kiểu ma trận điểm. Giao diện trêu con bọ, không chê học sinh.
+- **Lộ trình**: bài học là dãy ô nối dây trên giấy kẻ ô, tiến độ là thanh chia vạch.
+- **Màn thiết bị**: vùng tối cho code và máy chấm, có đèn trạng thái và ô nhớ chạy bằng dữ liệu thật.
 - **Khối ghép**: nội dung bài học là các khối cắm vào nhau như khối lệnh Scratch.
 
 Cả sản phẩm theo một phong cách: tinh nghịch, hiện đại, công nghệ tương lai. Khu giáo viên và admin không phải ngoại lệ, chỉ dày dữ liệu hơn. Mọi giao diện mới hoặc sửa đều phải soi lại trên trang thật (360px và 1366px) trước khi báo xong.
@@ -125,11 +125,21 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Cảnh báo trước khi kết thúc.
 - Không công bố dữ liệu đối thủ nếu contest đang diễn ra và quy chế không cho phép.
 
+### Achievements
+- Tiến bộ của chính em đứng trước, bảng xếp hạng ở trang riêng.
+- Huy hiệu chưa đạt vẫn thấy tên, điều kiện và đang được bao nhiêu.
+- Ghi rõ cách tính XP. Không chuỗi ngày, không nhắc em đang thua bạn nào.
+- Bảng xếp hạng nói rõ em đang hiện hay ẩn tên, và người khác thấy những gì.
+
+### Admin accounts and audit
+- Đổi vai trò thành admin thì hỏi lại; khoá tài khoản thì phải ghi lý do.
+- Nhật ký viết thành câu đọc được, không hiện JSON thô.
+
 ## 4. Design system
 
 - Dùng design tokens cho màu, spacing, radius, typography.
-- Bảng màu theo `design.md`: mực `#1e1e2e`, kem `#f6eed6`, mặt khung `#fffdf5`, vàng `#f4c430` chỉ cho hành động chính. Luôn gọi qua token.
-- Font: Handjet (tiêu đề), VT323 (chữ giao diện), Be Vietnam Pro (đoạn đọc dài), Press Start 2P (logo và số, vì thiếu dấu tiếng Việt), JetBrains Mono (code). Tự lưu font, không tải từ bên thứ ba.
+- Bảng màu theo `design.md`: chữ `#17191c`, nền `#f2f3f5`, mặt khung `#ffffff`, cam `#ff6a00` chỉ cho hành động chính, chữ trên nền cam là chữ đen để đủ tương phản. Luôn gọi qua token.
+- Font: Space Grotesk (tiêu đề), Inter (chữ giao diện và đoạn đọc), IBM Plex Mono (code, mã, đồng hồ). Cả ba đủ dấu tiếng Việt. Tự lưu font, không tải từ bên thứ ba.
 - Không dùng màu sắc làm tín hiệu duy nhất cho verdict; luôn có text/icon.
 - Component cơ bản: Button, Input, Select, Dialog, Tabs, Table, Card, Badge, Toast, Empty State, Skeleton.
 - Có trạng thái loading, empty, error, success cho mọi luồng chính.

@@ -1,34 +1,35 @@
 ---
 version: alpha
-name: Pixel Quest
-description: 8-bit health bars and CRT ink.
+name: Robotics Lab
+description: Lab-bench white, safety-orange kill switch.
 colors:
-  primary: "#1E1E2E"
-  secondary: "#7A7A99"
-  tertiary: "#F4C430"
-  neutral: "#F6EED6"
-  surface: "#FFFDF5"
-  on-primary: "#1E1E2E"
+  primary: "#17191C"
+  secondary: "#636870"
+  tertiary: "#FF6A00"
+  neutral: "#F2F3F5"
+  surface: "#FFFFFF"
+  on-primary: "#FFFFFF"
 typography:
   display:
-    fontFamily: Press Start 2P
-    fontSize: 2.6rem
-    fontWeight: 400
+    fontFamily: Space Grotesk
+    fontSize: 3.75rem
+    fontWeight: 600
   h1:
-    fontFamily: Press Start 2P
-    fontSize: 1.3rem
-    fontWeight: 400
+    fontFamily: Space Grotesk
+    fontSize: 2rem
+    fontWeight: 600
   body:
-    fontFamily: VT323
-    fontSize: 1.25rem
-    lineHeight: 1.5
+    fontFamily: Inter
+    fontSize: 0.95rem
+    lineHeight: 1.55
   label:
-    fontFamily: Press Start 2P
-    fontSize: 0.65rem
+    fontFamily: IBM Plex Mono
+    fontSize: 0.72rem
+    letterSpacing: "0.08em"
 rounded:
-  sm: 0px
-  md: 0px
-  lg: 0px
+  sm: 3px
+  md: 6px
+  lg: 10px
 spacing:
   sm: 8px
   md: 16px
@@ -47,23 +48,23 @@ components:
 ---
 ## Overview
 
-A pixel-perfect retro system for cozy RPGs — flat fills, chunky frames.
+A robotics-control UI: bench-white surface, neutral grey, single hot-orange for STOP.
 
 ## Colors
 
 The palette is built around high-contrast neutrals and a single accent that drives interaction.
 
-- **Primary (`#1E1E2E`):** Headlines and core text.
-- **Secondary (`#7A7A99`):** Borders, captions, and metadata.
-- **Tertiary (`#F4C430`):** The sole driver for interaction. Reserve it.
-- **Neutral (`#F6EED6`):** The page foundation.
+- **Primary (`#17191C`):** Headlines and core text.
+- **Secondary (`#636870`):** Borders, captions, and metadata.
+- **Tertiary (`#FF6A00`):** The sole driver for interaction. Reserve it.
+- **Neutral (`#F2F3F5`):** The page foundation.
 
 ## Typography
 
-- **display:** Press Start 2P 2.6rem
-- **h1:** Press Start 2P 1.3rem
-- **body:** VT323 1.25rem
-- **label:** Press Start 2P 0.65rem
+- **display:** Space Grotesk 3.75rem
+- **h1:** Space Grotesk 2rem
+- **body:** Inter 0.95rem
+- **label:** IBM Plex Mono 0.72rem
 
 ## Do's and Don'ts
 

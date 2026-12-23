@@ -97,9 +97,9 @@ function Entries({ work: { type, entries } }: { work: StudentWork }) {
   const open = entries.find((e) => e.id === openId);
   return (
     <section aria-label="Các lần nộp" className="mt-5">
-      <ul className="max-h-48 overflow-y-auto border-y-3 border-ke">
+      <ul className="max-h-48 overflow-y-auto border-y border-ke">
         {entries.map((e, i) => (
-          <li key={e.id} className="border-b-3 border-ke last:border-b-0">
+          <li key={e.id} className="border-b border-ke last:border-b-0">
             <button
               type="button"
               aria-pressed={e.id === openId}
@@ -137,7 +137,7 @@ function Content({ type, entry }: { type: StudentWork["type"]; entry: WorkEntry 
   if (type === "problem") {
     return (
       <div className="tq-dem tq-khung mt-4 bg-nen">
-        <p className="border-b-3 border-ke bg-giay px-4 py-1">
+        <p className="border-b border-ke bg-giay px-4 py-1">
           {languageCode && FILE_NAMES[languageCode]}, {entryScore(entry)} điểm test
         </p>
         <CodeLines code={content.trimEnd()} />
@@ -202,7 +202,7 @@ function GradeForm({
     <form
       noValidate
       aria-label="Cho điểm"
-      className="mt-6 grid gap-4 border-t-3 border-ke pt-4"
+      className="mt-6 grid gap-4 border-t border-ke pt-4"
       onSubmit={(e) => {
         e.preventDefault();
         save();
@@ -235,7 +235,7 @@ function GradeForm({
       />
       {feedback.trim() && (
         <div>
-          <p className="border-b-3 border-ke text-muc-nhat">Học sinh sẽ thấy</p>
+          <p className="border-b border-ke text-muc-nhat">Học sinh sẽ thấy</p>
           <p className="mt-2 text-muc-nhat">
             {session.status === "user" ? session.user.displayName : "Thầy cô"} nhắn
           </p>

@@ -6,8 +6,9 @@ import {
   learningLessonSchema,
   type ProgressStatus,
   type SaveProgressBody,
+  XP,
 } from "@thayquyt/contracts";
-import { type Database, schema } from "@thayquyt/db";
+import { awardXp, type Database, schema } from "@thayquyt/db";
 import { and, eq, sql } from "drizzle-orm";
 import { AppError } from "../errors.ts";
 
@@ -182,7 +183,8 @@ export async function saveProgress(
   lessonId: string,
   status: SaveProgressBody["status"],
 ): Promise<LearningCourse> {
-  const { courseId } = await loadLearningLesson(db, userId, lessonId);
+  const lesson = await loadLearningLesson(db, userId, lessonId);
+  const { courseId } = lesson;
   return db.transaction(async (tx) => {
     const enrollment = and(eq(enrollments.userId, userId), eq(enrollments.courseId, courseId));
     // Hai bài cuối xong cùng lúc vẫn phải thấy nhau để ghi nhận xong khoá.
@@ -202,9 +204,26 @@ export async function saveProgress(
           }),
         },
       });
+    if (done) {
+      const points = XP.lesson;
+      await awardXp(tx, {
+        userId,
+        source: "lesson",
+        sourceId: lessonId,
+        points,
+        reason: lesson.title,
+      });
+    }
     const course = await loadLearningCourse(tx, userId, courseId);
     if (course.nextLessonId !== null || course.completedAt !== null) return course;
     await tx.update(enrollments).set({ completedAt: now }).where(enrollment);
+    await awardXp(tx, {
+      userId,
+      source: "course",
+      sourceId: courseId,
+      points: XP.course,
+      reason: course.title,
+    });
     return { ...course, completedAt: now.toISOString() };
   });
 }

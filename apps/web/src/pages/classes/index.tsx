@@ -74,11 +74,11 @@ function JoinForm({ code, main }: { code: string; main: boolean }) {
 function List({ list }: { list: MyClassroom[] }) {
   const [now] = useState(() => Date.now());
   return (
-    <ul className="mt-8 border-t-3 border-ke">
+    <ul className="mt-8 border-t border-ke">
       {list.map(({ id, name, teacher, nextSession }) => (
         <li
           key={id}
-          className="grid items-center gap-x-8 gap-y-1 border-b-3 border-ke py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+          className="grid items-center gap-x-8 gap-y-1 border-b border-ke py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
         >
           <div className="min-w-0">
             <h2 className="text-2xl">

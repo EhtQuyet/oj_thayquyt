@@ -51,7 +51,13 @@ function ProfileForm({ user, levels }: { user: Me; levels: EducationLevel[] }) {
   const { errors, failure, pending, status, onSubmit } = useSubmit({
     schema: updateMeInputSchema,
     read: (values) =>
-      student ? { ...values, grade: values.grade ? Number(values.grade) : null } : values,
+      student
+        ? {
+            ...values,
+            grade: values.grade ? Number(values.grade) : null,
+            showOnLeaderboard: values.showOnLeaderboard === "on",
+          }
+        : values,
     async send(input) {
       await updateMe(input);
       setEdited(false);
@@ -87,6 +93,22 @@ function ProfileForm({ user, levels }: { user: Me; levels: EducationLevel[] }) {
             hint="Hiện thay cho tên thật ở nơi công khai. Có thể để trống."
             error={errors.publicNickname}
           />
+          <div>
+            <label className="inline-flex min-h-11 items-center gap-2">
+              <input
+                type="checkbox"
+                name="showOnLeaderboard"
+                className="size-5 shrink-0"
+                defaultChecked={student.showOnLeaderboard}
+                aria-describedby="goi-y-xep-hang"
+              />
+              Có tên trên bảng xếp hạng
+            </label>
+            <p id="goi-y-xep-hang" className="text-sm text-muc-nhat">
+              Người đã đăng nhập sẽ thấy biệt danh, cấp học và XP của em. Không ai thấy tên thật,
+              email hay lớp. Tắt lúc nào cũng được.
+            </p>
+          </div>
           <LevelField
             levels={levels}
             defaultValue={student.educationLevel.code}

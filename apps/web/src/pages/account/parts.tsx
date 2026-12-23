@@ -25,7 +25,7 @@ export function AccountPage({
         </section>
         {code && (
           <div aria-hidden="true" className="tq-dem tq-khung hidden lg:block">
-            <p className="border-b-3 border-ke bg-nen px-5 py-2 text-muc-nhat">{code.file}</p>
+            <p className="border-b border-ke bg-nen px-5 py-2 text-muc-nhat">{code.file}</p>
             <CodeLines code={code.text} />
           </div>
         )}

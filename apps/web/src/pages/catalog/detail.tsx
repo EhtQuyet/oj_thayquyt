@@ -101,11 +101,11 @@ function Course({ course, signedIn }: { course: CourseDetail; signedIn: boolean 
               <h3 className="text-xl wrap-anywhere">
                 Chương {m + 1}. {module.title}
               </h3>
-              <ol className="mt-2 border-t-3 border-ke">
+              <ol className="mt-2 border-t border-ke">
                 {module.lessons.map((lesson) => (
                   <li
                     key={lesson.id}
-                    className="flex justify-between gap-4 border-b-3 border-ke py-2"
+                    className="flex justify-between gap-4 border-b border-ke py-2"
                   >
                     <span className="wrap-anywhere">
                       {status.has(lesson.id) ? (

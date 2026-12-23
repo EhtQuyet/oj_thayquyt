@@ -406,12 +406,12 @@ function Items({ content: { items }, errors, edit }: EditProps) {
   return (
     <Part title="Các mục" note="Học sinh làm theo thứ tự này, nhưng mở mục nào trước cũng được.">
       {errors.items && <p className="text-but-do">{errors.items}</p>}
-      <ol className={items.length > 0 ? "border-t-3 border-ke" : ""}>
+      <ol className={items.length > 0 ? "border-t border-ke" : ""}>
         {items.map((item, i) => {
           const written = !isPick(item.type);
           const name = item.title || `mục ${i + 1}`;
           return (
-            <li key={item.id ?? `moi-${i}`} className="border-b-3 border-ke py-4">
+            <li key={item.id ?? `moi-${i}`} className="border-b border-ke py-4">
               <div className="flex items-start justify-between gap-3">
                 <h3 className="min-w-0 pt-2 text-xl wrap-anywhere">
                   {i + 1}. {written ? ITEM_TYPES[item.type] : item.title}

@@ -1,11 +1,10 @@
 import type { JudgeMonitor, MonitoredSubmission, QueueCounts } from "@thayquyt/contracts";
 import { Button } from "@thayquyt/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Link, Outlet } from "react-router";
+import { Link } from "react-router";
 import { Band } from "../../band.tsx";
 import { judgeRoom } from "../../lib/admin.ts";
 import { LANGUAGE_CODES } from "../../lib/problems.ts";
-import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
@@ -15,21 +14,6 @@ import { WorkshopNav } from "../teach/workshop-nav.tsx";
 const REFRESH_MS = 10_000;
 /** Bình thường một bài chấm xong trong vài giây; quá mức này là có chuyện. */
 const LONG_WAIT_SECONDS = 60;
-
-/** Lối vào khu quản trị. Quyền thật do API kiểm tra. */
-export function AdminShell() {
-  const session = useSession();
-  if (session.status !== "user") return null;
-  if (session.user.roles.includes("admin")) return <Outlet />;
-  return (
-    <Band className="py-10">
-      <h1 className="text-4xl">Khu này dành cho quản trị viên</h1>
-      <p className="mt-3">
-        Tài khoản của bạn chưa có quyền xem. <Link to="/">Về trang chủ</Link>
-      </p>
-    </Band>
-  );
-}
 
 export function JudgeRoomPage() {
   const { state, retry } = useLoad(judgeRoom.read);
@@ -216,9 +200,9 @@ function Queues({ queues }: { queues: { submissions: QueueCounts; runs: QueueCou
     { name: "Chạy thử", ...queues.runs },
   ];
   return (
-    <table className="w-full max-w-3xl border-t-4 border-muc text-right tabular-nums">
+    <table className="w-full max-w-3xl border-t border-muc text-right tabular-nums">
       <thead className="text-muc-nhat">
-        <tr className="border-b-3 border-ke">
+        <tr className="border-b border-ke">
           <th scope="col" className="py-2 text-left font-normal">
             Loại
           </th>
@@ -235,7 +219,7 @@ function Queues({ queues }: { queues: { submissions: QueueCounts; runs: QueueCou
       </thead>
       <tbody>
         {rows.map(({ name, waiting, active, delayed }) => (
-          <tr key={name} className="border-b-3 border-ke">
+          <tr key={name} className="border-b border-ke">
             <th scope="row" className="py-2 text-left font-normal">
               {name}
             </th>
@@ -257,11 +241,11 @@ function SubmissionRows({
   children: (item: MonitoredSubmission) => ReactNode;
 }) {
   return (
-    <ul className="border-t-4 border-muc">
+    <ul className="border-t border-muc">
       {items.map((item) => (
         <li
           key={item.id}
-          className="grid items-center gap-x-6 gap-y-1 border-b-3 border-ke py-3 md:grid-cols-[minmax(0,1fr)_7rem_11rem_12rem]"
+          className="grid items-center gap-x-6 gap-y-1 border-b border-ke py-3 md:grid-cols-[minmax(0,1fr)_7rem_11rem_12rem]"
         >
           <Link to={`/luyen-tap/${item.problem.slug}`} className="justify-self-start wrap-anywhere">
             {item.problem.title}

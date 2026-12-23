@@ -41,7 +41,7 @@ export function CodeArea({ language, value, onChange }: Props) {
     let cleanup: (() => void) | undefined;
     let stopped = false;
     // Đợi font để trình soạn đo đúng bề rộng chữ, nếu không con trỏ sẽ lệch.
-    const font = document.fonts?.load('15px "JetBrains Mono Variable"').catch(() => []);
+    const font = document.fonts?.load('15px "IBM Plex Mono"').catch(() => []);
     Promise.all([engines[touch ? "touch" : "desktop"](), font]).then(
       ([mount]) => {
         if (stopped || !host.current) return;

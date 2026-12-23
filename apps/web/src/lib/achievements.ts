@@ -1,0 +1,49 @@
+import {
+  achievementsResponseSchema,
+  type BadgeCode,
+  leaderboardResponseSchema,
+  type Period,
+  SCRATCH_PASS,
+  type XpSource,
+} from "@thayquyt/contracts";
+import { authorized } from "./session.ts";
+
+export const achievements = {
+  mine: async () =>
+    (await authorized("/me/achievements", achievementsResponseSchema, { method: "GET" })).data,
+  leaderboard: async (query: URLSearchParams) => {
+    const path = query.size > 0 ? `/leaderboards?${query}` : "/leaderboards";
+    return (await authorized(path, leaderboardResponseSchema, { method: "GET" })).data;
+  },
+};
+
+export const xpText = (points: number) => `${points.toLocaleString("vi-VN")} XP`;
+
+export const PERIODS: Record<Period, string> = {
+  week: "Tuần này",
+  month: "Tháng này",
+  all: "Từ trước tới nay",
+};
+
+export const SOURCES: Record<XpSource, string> = {
+  lesson: "Học xong bài",
+  course: "Học xong khoá",
+  problem: "Giải đúng bài",
+  scratch: "Dự án Scratch đạt",
+  adjustment: "Quản trị viên điều chỉnh",
+};
+
+/** Điều kiện viết đúng như BADGES trong packages/contracts. */
+export const BADGE_TEXTS: Record<BadgeCode, { name: string; how: string; unit: string }> = {
+  "bai-dau": { name: "Mở sách", how: "Học xong bài đầu tiên", unit: "bài" },
+  "cham-doc": { name: "Chồng sách", how: "Học xong 20 bài", unit: "bài" },
+  "tron-khoa": { name: "Trọn một khoá", how: "Học hết một khoá", unit: "khoá" },
+  "bo-dau": { name: "Con bọ đầu tiên", how: "Giải đúng bài code đầu tiên", unit: "bài" },
+  "tho-san": { name: "Thợ bắt bọ", how: "Giải đúng 10 bài code khác nhau", unit: "bài" },
+  "bo-khung": { name: "Bọ khủng", how: "Giải đúng một bài nâng cao", unit: "bài" },
+  "nha-che-tao": {
+    name: "Nhà chế tạo",
+    how: `Có 3 dự án Scratch được từ ${SCRATCH_PASS} điểm`,
+    unit: "dự án",
+  },
+};

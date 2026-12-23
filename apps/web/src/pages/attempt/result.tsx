@@ -82,11 +82,11 @@ export function Judged({ attempt, who }: { attempt: Attempt; who?: string }) {
           <h2 id="bai-code" className="text-2xl">
             Bài code
           </h2>
-          <ul className="mt-3 border-t-3 border-ke">
+          <ul className="mt-3 border-t border-ke">
             {problems.map((p) => (
               <li
                 key={p.slug}
-                className="flex flex-wrap justify-between gap-x-6 border-b-3 border-ke py-2"
+                className="flex flex-wrap justify-between gap-x-6 border-b border-ke py-2"
               >
                 <span className="min-w-0 wrap-anywhere">{p.title}</span>
                 <span>

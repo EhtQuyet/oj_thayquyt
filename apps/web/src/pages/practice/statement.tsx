@@ -45,9 +45,9 @@ export function StatementView({
       {scoring.length > 0 && (
         <Part title="Cách tính điểm">
           <p>Đúng hết các test trong một phần thì được trọn điểm phần đó.</p>
-          <ul className="mt-2 border-t-3 border-ke">
+          <ul className="mt-2 border-t border-ke">
             {scoring.map(({ name, points }, i) => (
-              <li key={i} className="flex justify-between gap-4 border-b-3 border-ke py-1.5">
+              <li key={i} className="flex justify-between gap-4 border-b border-ke py-1.5">
                 <span className="min-w-0 wrap-anywhere">{name}</span>
                 <span className="shrink-0">{points} điểm</span>
               </li>
@@ -75,7 +75,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 function Data({ name, value }: { name: string; value: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="min-w-0 border-ke not-last:border-b-3 sm:not-last:border-r-3 sm:not-last:border-b-0">
+    <div className="min-w-0 border-ke not-last:border-b sm:not-last:border-r sm:not-last:border-b-0">
       <div className="flex items-center justify-between bg-nen pl-4">
         <span className="text-muc-nhat">{name}</span>
         <IconButton

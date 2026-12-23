@@ -119,6 +119,8 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-10.3 Leaderboard theo tuần/tháng/toàn thời gian.
 - FR-10.4 Có cơ chế chống farm XP và xử lý thu hồi điểm khi phát hiện lỗi.
 - FR-10.5 Người dùng có thể chọn nickname/avatar công khai.
+- FR-10.6 Mặc định không có tên trên leaderboard. Học sinh tự bật, và phải có nickname khác tên thật. Leaderboard chỉ hiện nickname, cấp học và XP.
+- FR-10.7 Bài làm trong kỳ thi không cộng XP, vì điểm tăng lên sẽ lộ kết quả trước giờ công bố.
 
 ### FR-11 Administration
 - FR-11.1 Quản lý user, role, permission.

@@ -1,4 +1,4 @@
-/** Bộ nét duy nhất của giao diện: khung 20, nét vuông, không khử răng cưa cho hợp chữ pixel. */
+/** Bộ nét duy nhất của giao diện: khung 20, nét đều, đầu tròn. */
 const PATHS = {
   up: "M10 16V4M5 9l5-5 5 5",
   down: "M10 4v12M5 11l5 5 5-5",
@@ -21,10 +21,9 @@ export function Icon({ name }: { name: IconName }) {
       height="20"
       fill="none"
       stroke="currentColor"
-      strokeWidth={name === "grip" ? 3 : 2}
-      strokeLinecap="square"
-      strokeLinejoin="miter"
-      shapeRendering="crispEdges"
+      strokeWidth={name === "grip" ? 3 : 1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     >
       <path d={PATHS[name]} />
     </svg>

@@ -2,15 +2,15 @@
 
 ## Nền
 
-Token ở `packages/ui/src/tokens.css` (bản sao trong [../assets/tokens.css](../assets/tokens.css), sửa xong thì chép lại). Lớp dùng chung ở `packages/ui/src/styles.css`. Font tự lưu qua `@fontsource`, không gọi Google Fonts lúc chạy: tránh gửi địa chỉ IP của trẻ em sang bên thứ ba. Bảng màu và bo góc mặc định của Tailwind đã bị tắt.
+Token ở `packages/ui/src/tokens.css` (bản sao trong [../assets/tokens.css](../assets/tokens.css), sửa xong thì chép lại). Lớp dùng chung ở `packages/ui/src/styles.css`. Font tự lưu qua `@fontsource`, không gọi Google Fonts lúc chạy: tránh gửi địa chỉ IP của trẻ em sang bên thứ ba. Bảng màu mặc định của Tailwind đã bị tắt; bo góc chỉ còn `rounded-sm`, `rounded-md`, `rounded-lg`.
 
 ## Nút
 
-- **Chính** (`Button`, `PrimaryLink`): nền vàng, cạnh dưới sẫm, khung mực. Một nút mỗi màn.
-- **Phụ** (`variant="secondary"`): cùng hình, nền giấy.
+- **Chính** (`Button`, `PrimaryLink`): nền cam, chữ đen. Một nút mỗi màn.
+- **Phụ** (`variant="secondary"`): nền trắng, viền xám.
 - **Xoá** (`variant="danger"`): khung và chữ đỏ.
 - **Chỉ có hình** (`IconButton`): luôn có `label`.
-- Bấm thì lún 4px. Đang gửi thì đổi chữ ("Đang nộp") và khoá nút để không nộp hai lần.
+- Đang gửi thì đổi chữ ("Đang nộp") và khoá nút để không nộp hai lần.
 - Nhãn là động từ và việc: "Nộp bài", không phải "Gửi" hay "OK".
 
 ## Kết quả chấm
@@ -34,11 +34,11 @@ Con bọ, tên tiếng Việt, mã viết tắt, một câu gợi ý bước ti�
 
 ## Sách (khoá học)
 
-`CourseCover`: gáy mực bên trái, bìa phẳng, màu cố định theo ngôn ngữ để nhớ bằng mắt. Tên dài thì xuống dòng, không cắt.
+`CourseCover`: gáy đậm bên trái, bìa phẳng, màu cố định theo ngôn ngữ để nhớ bằng mắt. Tên dài thì xuống dòng, không cắt.
 
-## Bản đồ (lộ trình)
+## Lộ trình
 
-`LessonPath`: `<ol>` các liên kết, mỗi bài một ô vuông có số; cặp bài luyện đi cùng nhau là ô đôi. Đã xong: nền `--la`. Đang học: nền `--nang`, con trỏ bên trên. Chưa học: nền giấy. Khoá: viền đứt, kèm lý do. Mỗi ô có `aria-label` gồm tên và trạng thái. Trên điện thoại cho xuống hàng.
+`LessonPath`: `<ol>` các liên kết, mỗi bài một ô có số, nối dây; cặp bài luyện đi cùng nhau là ô đôi. Đã xong: nền `--la`. Đang học: nền `--nang`, viền cam, mũi chỉ bên trên. Chưa học: nền giấy. Khoá: viền đứt, kèm lý do. Mỗi ô có `aria-label` gồm tên và trạng thái. Trên điện thoại cho xuống hàng.
 
 ## Các thành phần khác
 
@@ -46,24 +46,26 @@ Con bọ, tên tiếng Việt, mã viết tắt, một câu gợi ý bước ti�
 
 | Tên | Dùng cho |
 |---|---|
-| `Band` | Phần mở đầu mỗi trang trên nền kem, có vạch mực tràn ngang ngăn với phần dưới. |
+| `Band` | Phần mở đầu mỗi trang: mặt trắng tràn ngang, có vạch ngăn với phần dưới. |
 | `.tq-manh` | Khối ghép có mấu. Màu theo loại nội dung (`--manh-*`), chữ `--tren-quyt`, ruột `.tq-ruot`. |
 | `.tq-den` | Dãy đèn kiểm tra: test của bài nộp, điều kiện xuất bản khoá. |
-| `.tq-led` | Một đèn trạng thái, luôn kèm chữ: xanh là xong, vàng là đang dở, đỏ là cần sửa. |
+| `.tq-led` | Một đèn trạng thái, luôn kèm chữ: xanh là xong, cam là đang dở, đỏ là cần sửa. |
 | `.tq-khung .tq-o-nho` | Bảng chỉ số ngắn: tên ở trên, giá trị ở dưới. Ô cuối tự giãn hết hàng. |
 | `VerdictPanel plain` | Kết quả không do máy chấm code đưa ra (dự án Scratch): bỏ mã AC/WA. |
 | `Shelf` | Kệ của giáo viên: lọc theo trạng thái, danh sách, nút tạo mới. Dùng chung cho bài tập và Scratch. |
 | `useEditor`, `Part`, `StudentPreview` | Khung trang soạn: thanh lưu, báo lỗi, chặn rời trang, cột xem trước. |
-| `.tq-khung` | Khung pixel khuyết góc. Lề 4px đã tính sẵn cho khung. |
-| `HealthBar` | Tiến độ dạng thanh máu. Luôn có chữ "Xong 3 trên 8 bài" đi kèm. |
+| `.tq-khung` | Khung trắng, viền 1px, bo 10px. |
+| `HealthBar` | Tiến độ, mỗi vạch một bài. Luôn có chữ "Xong 3 trên 8 bài" đi kèm. |
 | `.tq-doc` | Đoạn đọc dài. |
 | `Chips` | Chọn một trong 2 tới 5 mục. Nhiều hơn thì `SelectField`. |
-| `.tq-dap-an`, `.tq-dau` | Dòng đáp án bấm được cả dòng. Dấu thoi là chọn một, dấu vuông (`data-nhieu`) là chọn nhiều. Ô nhập thật để `sr-only`, không dùng ô mặc định của trình duyệt. |
-| `.tq-so-cau` | Lưới số câu: đã làm thì đặc, đang đánh dấu thì khuyết góc. |
+| `.tq-dap-an`, `.tq-dau` | Dòng đáp án bấm được cả dòng. Dấu tròn là chọn một, dấu vuông (`data-nhieu`) là chọn nhiều. Ô nhập thật để `sr-only`, không dùng ô mặc định của trình duyệt. |
+| `.tq-so-cau` | Lưới số câu: đã làm thì đặc, đang đánh dấu thì có góc gập. |
 | `.tq-bang`, `.tq-o-bam` | Bảng theo dõi học sinh: tiêu đề và cột tên đứng yên khi cuộn, bấm được cả ô. |
 | `.tq-dong-chon` | Dòng danh sách bấm được; dòng đang mở đảo màu. |
 | `Lamp` | Đèn `.tq-led` kèm chữ, dùng trong danh sách và bảng. |
 | `Clock` | Đồng hồ đếm lùi theo giờ máy chủ. Còn 5 phút thì đảo màu, không nhấp nháy. |
+| `Medal`, `.tq-tu` | Tủ huy hiệu. Cái chưa đạt chỉ thấy bóng, nhưng tên và điều kiện vẫn viết đủ. |
+| `.tq-bang-diem` | Số đo trên màn thiết bị, chỉ cho tổng XP. |
 | `NotHere` | Trang không có hoặc không được xem: nói lý do và lối quay về. |
 | `useConfirm` | Hỏi lại trước việc khó quay lui. Không dùng `window.confirm`. |
 | `CodeEditor` | Ô gõ code ngắn có tô màu. |
@@ -73,7 +75,7 @@ Kéo thả luôn đi kèm nút lên, xuống để dùng được bằng bàn ph
 
 ## Danh sách và bảng
 
-Dòng kẻ `--ke` dày 3px, không bọc khung từng dòng. Số căn phải, `font-variant-numeric: tabular-nums`. Ngày giờ viết kiểu Việt Nam: "20:00 thứ Sáu, 25/12". Màn hẹp thì chuyển thành dòng hai tầng, không thu nhỏ chữ.
+Dòng kẻ `--ke` 1px, không bọc khung từng dòng. Số căn phải, `font-variant-numeric: tabular-nums`. Ngày giờ viết kiểu Việt Nam: "20:00 thứ Sáu, 25/12". Màn hẹp thì chuyển thành dòng hai tầng, không thu nhỏ chữ.
 
 ## Lời phê
 

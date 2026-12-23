@@ -43,7 +43,7 @@ export function CatalogPage() {
       <Band className="pt-10 pb-8">
         <h1 className="text-4xl sm:text-5xl">Kệ khoá học</h1>
         <p className="mt-3 text-lg">Khoá nào cũng miễn phí. Rút một cuốn ra xem thử.</p>
-        <nav aria-label="Cấp học" className="mt-6 flex flex-wrap gap-x-6 border-b-3 border-ke">
+        <nav aria-label="Cấp học" className="mt-6 flex flex-wrap gap-x-6 border-b border-ke">
           {[{ code: "", name: "Tất cả" }, ...(levels.status === "ready" ? levels.data : [])].map(
             ({ code, name }) => (
               <Link

@@ -74,10 +74,10 @@ export function VerdictPanel({ state, label, plain = false, meta, children }: Pr
     <div className="tq-ket-qua flex flex-wrap items-center gap-x-6 gap-y-3">
       <img key={state} src={image} alt="" />
       <div className="min-w-0 flex-1 basis-56">
-        <p className="font-tieu text-xl font-bold" style={{ color }}>
+        <p className="font-tieu text-lg font-semibold" style={{ color }}>
           {label ?? defaultLabel}
         </p>
-        {details && <p className="font-pixel mt-1 text-xs text-muc-nhat">{details}</p>}
+        {details && <p className="font-ma mt-1 text-xs text-muc-nhat">{details}</p>}
         {children}
       </div>
     </div>

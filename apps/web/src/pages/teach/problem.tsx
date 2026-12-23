@@ -293,7 +293,7 @@ function Groups({
             </div>
             <ol className="grid gap-4">
               {group.tests.map((test, t) => (
-                <li key={t} className="border-t-3 border-ke pt-2">
+                <li key={t} className="border-t border-ke pt-2">
                   <div className="flex items-center justify-between">
                     <span>Test {t + 1}</span>
                     <IconButton

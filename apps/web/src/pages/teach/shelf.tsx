@@ -85,7 +85,7 @@ function List<T extends ShelfItem>({ base, extra, items }: Props<T> & { items: T
         {shown.map((item) => (
           <li
             key={item.id}
-            className="grid items-center gap-x-6 border-b-3 border-ke py-3 md:grid-cols-[minmax(0,1fr)_12rem_10rem]"
+            className="grid items-center gap-x-6 border-b border-ke py-3 md:grid-cols-[minmax(0,1fr)_12rem_10rem]"
           >
             <div className="min-w-0">
               <Link

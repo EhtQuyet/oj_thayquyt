@@ -62,7 +62,7 @@ function List({ items }: { items: TeacherClassroomSummary[] }) {
       {items.map(({ id, name, status, memberCount, teacher }) => (
         <li
           key={id}
-          className="grid items-center gap-x-6 border-b-3 border-ke py-3 md:grid-cols-[minmax(0,1fr)_14rem_9rem_6rem]"
+          className="grid items-center gap-x-6 border-b border-ke py-3 md:grid-cols-[minmax(0,1fr)_14rem_9rem_6rem]"
         >
           <Link
             to={`/soan/lop/${id}`}

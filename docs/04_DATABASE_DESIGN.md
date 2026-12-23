@@ -231,8 +231,18 @@ PK `(classroom_id, user_id)`. Chỉ có học sinh, vì giáo viên nằm ở `c
 ## 9. Gamification
 
 ### xp_transactions
-`id, user_id, source_type, source_id, points, reason, idempotency_key UNIQUE, created_at`
+`id, user_id, source_type, source_id, difficulty, points, reason, idempotency_key UNIQUE, created_at`
 XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa lịch sử tùy tiện.
+`source_type`: lesson, course, problem, scratch, adjustment. `idempotency_key` là `source_type:user_id:source_id` nên mỗi việc chỉ được cộng một lần. `reason` là tên bài lúc được điểm, hoặc lý do điều chỉnh. Ghi trong cùng transaction với việc được cộng điểm. Migration `0011` cộng bù cho bài làm trước khi có bảng này.
+
+| Việc | XP |
+|---|---|
+| Học xong một bài | 5 |
+| Học hết một khoá | 30 |
+| Giải đúng bài code: basic, intermediate, advanced | 20, 40, 60 |
+| Dự án Scratch được từ 50 điểm: basic, intermediate, advanced | 20, 40, 60 |
+
+Mức điểm và điều kiện huy hiệu nằm ở `packages/contracts/src/achievements.ts`. Bản đầu tính huy hiệu và bảng xếp hạng thẳng từ ledger, nên bốn bảng dưới đây **chưa tạo**; chỉ cần khi có mùa giải hoặc khi truy vấn trực tiếp không còn đủ nhanh.
 
 ### badges
 `id, code UNIQUE, title, description, icon_url, criteria_json`

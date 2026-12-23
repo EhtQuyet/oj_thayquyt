@@ -3,6 +3,8 @@ import { ServiceBroker } from "moleculer";
 import type { Config } from "./config.ts";
 import type { JudgeGateway } from "./judge/gateway.ts";
 import type { RateLimiter } from "./rate-limit.ts";
+import { achievementService } from "./services/achievement.service.ts";
+import { adminService } from "./services/admin.service.ts";
 import { assessmentService } from "./services/assessment.service.ts";
 import { assignmentService } from "./services/assignment.service.ts";
 import { authService } from "./services/auth.service.ts";
@@ -55,6 +57,8 @@ export function createApp(deps: Dependencies): ServiceBroker {
     assignmentService,
     assessmentService,
     notificationService,
+    achievementService,
+    adminService,
     gatewayService,
   ]) {
     broker.createService(service(deps));

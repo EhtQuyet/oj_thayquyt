@@ -73,7 +73,7 @@ function List({ initial }: { initial: QuizSummary[] }) {
         {items.map((quiz) => (
           <li
             key={quiz.id}
-            className="grid items-center gap-x-6 border-b-3 border-ke py-2 md:grid-cols-[minmax(0,1fr)_11rem_13rem_6rem]"
+            className="grid items-center gap-x-6 border-b border-ke py-2 md:grid-cols-[minmax(0,1fr)_11rem_13rem_6rem]"
           >
             <Link
               to={`/soan/trac-nghiem/${quiz.id}`}

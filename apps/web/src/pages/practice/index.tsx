@@ -95,11 +95,11 @@ export function PracticePage() {
 
 function List({ problems }: { problems: ProblemSummary[] }) {
   return (
-    <ul className="border-t-4 border-muc">
+    <ul className="border-t border-muc">
       {problems.map(({ slug, title, difficulty, languages }) => (
         <li
           key={slug}
-          className="grid items-center gap-x-6 border-b-3 border-ke py-2 sm:grid-cols-[minmax(0,1fr)_12rem_11rem]"
+          className="grid items-center gap-x-6 border-b border-ke py-2 sm:grid-cols-[minmax(0,1fr)_12rem_11rem]"
         >
           <Link
             to={`/luyen-tap/${slug}`}

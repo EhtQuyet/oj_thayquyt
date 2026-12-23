@@ -67,7 +67,7 @@ export function useEditor<Item extends Draft, Draft extends object, S extends z.
     },
   };
   const saveBar = (
-    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-x-5 border-b-4 border-muc bg-nen py-2">
+    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-x-5 border-b border-muc bg-nen py-2">
       <Button type="submit" variant="secondary" disabled={!draft || busy}>
         {busy ? "Đang lưu" : "Lưu bài"}
       </Button>
@@ -118,7 +118,7 @@ export function StudentPreview({ title, children }: { title: string; children: R
       tabIndex={0}
       className="min-w-0 self-start pr-2 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto"
     >
-      <p id="xem-thu" className="border-b-4 border-muc py-3 text-muc-nhat">
+      <p id="xem-thu" className="border-b border-muc py-3 text-muc-nhat">
         Học sinh sẽ thấy
       </p>
       <h2 className="my-5 text-3xl wrap-anywhere">{title || "Chưa có tên"}</h2>

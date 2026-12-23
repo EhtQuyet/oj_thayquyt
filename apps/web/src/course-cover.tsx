@@ -13,7 +13,7 @@ export function CourseCover({ title, language }: { title: string; language: Lang
       <span aria-hidden="true" className="font-ma text-[0.9375rem]">
         {language ? MARKS[language] : "tư duy"}
       </span>
-      <span className="font-tieu text-2xl leading-snug font-bold text-balance wrap-anywhere">
+      <span className="font-tieu text-xl leading-snug font-semibold text-balance wrap-anywhere">
         {title}
       </span>
     </span>

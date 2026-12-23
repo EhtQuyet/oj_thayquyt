@@ -8,6 +8,7 @@ import {
   type SaveActivityBody,
   scratchProjectId,
   teacherActivityResponseSchema,
+  XP,
 } from "@thayquyt/contracts";
 import { schema } from "@thayquyt/db";
 import { eq } from "drizzle-orm";
@@ -212,6 +213,8 @@ test("chấm điểm: đúng quyền, đúng bản, đúng thang điểm, có nh
     expect(reply.status, String(points)).toBe(422);
   }
   await review(teacher, project, { submittedAt, points: [10, 10], feedback: "" });
+  const xp = async () => (await send(student, "GET /me/achievements")).body.data.total;
+  expect(await xp()).toBe(0);
   const fixed = await review(editor, project, { submittedAt, points: [60, 40], feedback: "Tốt" });
   expect(fixed.body.data.review).toMatchObject({ score: 100, reviewer: "Người 3" });
   const logs = await api.db
@@ -219,6 +222,10 @@ test("chấm điểm: đúng quyền, đúng bản, đúng thang điểm, có nh
     .from(schema.auditLogs)
     .where(eq(schema.auditLogs.resourceId, project));
   expect(logs.map((l) => (l.afterJson as { score: number }).score)).toEqual([20, 100]);
+  // Đạt thì được điểm một lần; chấm lại không cộng thêm và không thu về.
+  expect(await xp()).toBe(XP.scratch.basic);
+  await review(editor, project, { submittedAt, points: [0, 10], feedback: "" });
+  expect(await xp()).toBe(XP.scratch.basic);
 });
 
 test("dự án được chấm theo tiêu chí lúc nộp, dù bài đã đổi hoặc đã cất", async () => {

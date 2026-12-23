@@ -74,7 +74,7 @@ export function JudgeMachine() {
         Bài mẫu: đếm số chữ số của n
       </h2>
       <div className="tq-dem tq-khung mt-3 bg-nen">
-        <fieldset className="flex min-w-0 border-b-3 border-ke bg-giay">
+        <fieldset className="flex min-w-0 border-b border-ke bg-giay">
           <legend className="sr-only">Chọn bản code</legend>
           {PROGRAMS.map(({ file }, i) => (
             <label key={file} className="tq-tab">
@@ -99,14 +99,14 @@ export function JudgeMachine() {
             active={step?.line}
             error={finished ? program.errorLine : undefined}
           />
-          <div className="grid grid-cols-3 border-t-3 border-ke sm:grid-cols-1 sm:border-t-0 sm:border-l-3">
+          <div className="grid grid-cols-3 border-t border-ke sm:grid-cols-1 sm:border-t-0 sm:border-l">
             <Cell name="n" value={step?.n?.toString()} />
             <Cell name="dem" value={step?.dem?.toString()} />
             <Cell name="màn hình" value={step?.output} />
           </div>
         </div>
 
-        <div className="flex flex-wrap items-end gap-3 border-t-3 border-ke p-3 sm:p-4">
+        <div className="flex flex-wrap items-end gap-3 border-t border-ke p-3 sm:p-4">
           <div>
             <label htmlFor="n-nhap" className="block text-sm text-muc-nhat">
               Nhập n
@@ -137,7 +137,7 @@ export function JudgeMachine() {
           </Button>
         </div>
 
-        <ol aria-label="Kết quả từng test" className="grid grid-cols-10 border-t-3 border-ke">
+        <ol aria-label="Kết quả từng test" className="grid grid-cols-10 border-t border-ke">
           {TESTS.map((_, i) => {
             const test =
               mode.name === "judging" && i < mode.shown ? mode.result.tests[i] : undefined;
@@ -171,7 +171,7 @@ export function JudgeMachine() {
 
 function Cell({ name, value }: { name: string; value?: string }) {
   return (
-    <div className="min-w-0 border-r-3 border-ke px-4 py-2 last:border-r-0 sm:border-r-0 sm:border-b-3 sm:last:border-b-0">
+    <div className="min-w-0 border-r border-ke px-4 py-2 last:border-r-0 sm:border-r-0 sm:border-b sm:last:border-b-0">
       <p className="text-sm text-muc-nhat">{name}</p>
       <p className="min-h-8 truncate text-xl text-nang">
         {value || <span className="text-muc-nhat">–</span>}

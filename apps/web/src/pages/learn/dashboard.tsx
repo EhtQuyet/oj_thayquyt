@@ -3,6 +3,7 @@ import { HealthBar, LessonPath } from "@thayquyt/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Band } from "../../band.tsx";
+import { achievements, xpText } from "../../lib/achievements.ts";
 import { classes } from "../../lib/classes.ts";
 import { learning, lessonUrl, toPath } from "../../lib/learning.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -19,6 +20,7 @@ export function DashboardPage() {
         {(list) => (list.length === 0 ? <Nothing /> : <Courses list={list} />)}
       </LoadView>
       <Homework />
+      <Points />
     </>
   );
 }
@@ -46,6 +48,22 @@ function Homework() {
   );
 }
 
+/** Nằm cuối trang: em vào đây để học tiếp, không phải để xem điểm. */
+function Points() {
+  const { state } = useLoad(achievements.mine);
+  return (
+    <section aria-labelledby="thanh-tich" className="pt-10">
+      <h2 id="thanh-tich" className="mb-3 text-2xl">
+        Thành tích
+      </h2>
+      <p>
+        {state.status === "ready" && `Em có ${xpText(state.data.total)}. `}
+        <Link to="/thanh-tich">Xem điểm và huy hiệu</Link>
+      </p>
+    </section>
+  );
+}
+
 function Nothing() {
   return (
     <Band className="pt-10 pb-16">
@@ -69,11 +87,11 @@ function Courses({ list }: { list: Enrollment[] }) {
           <h2 id="khoa-khac" className="text-2xl">
             {current ? "Khoá khác của em" : "Các khoá đã học"}
           </h2>
-          <ul className="mt-3 border-t-3 border-ke">
+          <ul className="mt-3 border-t border-ke">
             {others.map((course) => (
               <li
                 key={course.courseId}
-                className="flex flex-wrap items-baseline justify-between gap-x-6 border-b-3 border-ke py-3"
+                className="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-ke py-3"
               >
                 <Link to={`/khoa-hoc/${course.slug}`} className="wrap-anywhere">
                   {course.title}

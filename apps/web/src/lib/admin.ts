@@ -1,4 +1,15 @@
-import { judgeMonitorResponseSchema } from "@thayquyt/contracts";
+import {
+  type AccountStatus,
+  type AdjustXpBody,
+  adminUserResponseSchema,
+  auditListResponseSchema,
+  judgeMonitorResponseSchema,
+  type RoleCode,
+  type SetRolesBody,
+  type SetStatusBody,
+  userListResponseSchema,
+} from "@thayquyt/contracts";
+import type { Method } from "./api.ts";
 import { authorized } from "./session.ts";
 
 export const judgeRoom = {
@@ -9,4 +20,43 @@ export const judgeRoom = {
     const path = `/admin/submissions/${id}/rejudge`;
     return (await authorized(path, judgeMonitorResponseSchema, { method: "POST" })).data;
   },
+};
+
+export const ROLES: Record<RoleCode, { name: string; can: string }> = {
+  student: { name: "Học sinh", can: "Học bài, làm bài, vào lớp." },
+  teacher: { name: "Giáo viên", can: "Soạn bài, mở lớp, giao bài, chấm bài." },
+  content_editor: { name: "Biên tập nội dung", can: "Duyệt và xuất bản khoá, bài tập." },
+  exam_manager: { name: "Quản lý kỳ thi", can: "Chưa có trang riêng." },
+  support: { name: "Hỗ trợ", can: "Tìm tài khoản, gửi thư đặt lại mật khẩu, gỡ biệt danh." },
+  admin: { name: "Quản trị viên", can: "Làm được mọi việc, kể cả đổi vai trò người khác." },
+};
+export const ROLE_NAMES = Object.fromEntries(
+  Object.entries(ROLES).map(([code, { name }]) => [code, name]),
+) as Record<RoleCode, string>;
+
+export const ACCOUNT_STATUSES: Record<AccountStatus, string> = {
+  active: "Đang dùng",
+  suspended: "Đang khoá",
+  deleted: "Đã xoá",
+};
+
+/** Người được vào khu tài khoản. Từng việc cụ thể do API trả về trong `actions`. */
+export const canSupport = (roles: RoleCode[]) =>
+  roles.includes("admin") || roles.includes("support");
+
+const change = async (path: string, method: Method, body?: unknown) =>
+  (await authorized(path, adminUserResponseSchema, { method, body })).data;
+
+export const accounts = {
+  list: (query: URLSearchParams) =>
+    authorized(`/admin/users?${query}`, userListResponseSchema, { method: "GET" }),
+  get: (id: string) => change(`/admin/users/${id}`, "GET"),
+  setStatus: (id: string, body: SetStatusBody) => change(`/admin/users/${id}/status`, "PUT", body),
+  setRoles: (id: string, roles: RoleCode[]) =>
+    change(`/admin/users/${id}/roles`, "PUT", { roles } satisfies SetRolesBody),
+  adjustXp: (id: string, body: AdjustXpBody) => change(`/admin/users/${id}/xp`, "POST", body),
+  sendReset: (id: string) => change(`/admin/users/${id}/reset-mail`, "POST"),
+  clearNickname: (id: string) => change(`/admin/users/${id}/nickname`, "DELETE"),
+  audit: (query: URLSearchParams) =>
+    authorized(`/admin/audit-logs?${query}`, auditListResponseSchema, { method: "GET" }),
 };

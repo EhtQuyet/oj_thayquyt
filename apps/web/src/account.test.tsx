@@ -13,7 +13,13 @@ const user = {
   email: "an@example.test",
   displayName: "An",
   roles: ["student"],
-  student: { educationLevel: levels[0], grade: 8, publicNickname: null, learningGoal: null },
+  student: {
+    educationLevel: levels[0],
+    grade: 8,
+    publicNickname: null,
+    showOnLeaderboard: false,
+    learningGoal: null,
+  },
 };
 const fail = (status: number, code: string, message = code, details: unknown[] = []) =>
   Response.json({ error: { code, message, details, requestId: "r1" } }, { status });

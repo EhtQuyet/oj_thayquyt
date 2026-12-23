@@ -37,6 +37,7 @@ export async function loadMe(db: Database, userId: string): Promise<Me> {
             educationLevel: level,
             grade: profile.grade,
             publicNickname: profile.publicNickname,
+            showOnLeaderboard: profile.profileVisibility === "public",
             learningGoal: profile.learningGoal,
           }
         : null,

@@ -1,4 +1,4 @@
-/** Thanh máu của game làm thanh tiến độ. Trên 24 bài thì gộp lại cho vạch đủ to để nhìn. */
+/** Thanh tiến độ, mỗi vạch một bài. Trên 24 bài thì gộp lại cho vạch đủ to để nhìn. */
 export function HealthBar({ done, total }: { done: number; total: number }) {
   const cells = Math.min(total, 24);
   const filled = total === 0 ? 0 : Math.floor((done / total) * cells);

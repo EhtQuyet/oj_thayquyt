@@ -117,11 +117,11 @@ function Grade({ initial }: { initial: GradingDetail }) {
         <div className="grid min-w-0 gap-10">
           <form ref={form} noValidate className="grid gap-5" onSubmit={(e) => void save(e)}>
             <h2 className="text-2xl">Cho điểm</h2>
-            <ul className="border-t-3 border-ke">
+            <ul className="border-t border-ke">
               {criteria.map((c, i) => (
                 <li
                   key={i}
-                  className="grid grid-cols-[minmax(0,1fr)_5rem_4.5rem] items-center gap-3 border-b-3 border-ke py-2"
+                  className="grid grid-cols-[minmax(0,1fr)_5rem_4.5rem] items-center gap-3 border-b border-ke py-2"
                 >
                   <span className="wrap-anywhere">{c.text}</span>
                   <TextField
@@ -183,7 +183,7 @@ function Grade({ initial }: { initial: GradingDetail }) {
             <TaskFailure failure={failure} />
           </form>
           <section aria-labelledby="xem-truoc" className="min-w-0">
-            <p id="xem-truoc" className="border-b-4 border-muc pb-2 text-muc-nhat">
+            <p id="xem-truoc" className="border-b border-muc pb-2 text-muc-nhat">
               Học sinh sẽ thấy
             </p>
             <div className="mt-4">
@@ -214,7 +214,7 @@ function Player({ url }: { url: string }) {
     <div>
       {playing ? (
         <iframe
-          className="aspect-[485/402] w-full border-4 border-muc"
+          className="aspect-[485/402] w-full rounded-lg border border-ke"
           src={`${url}/embed`}
           title="Dự án Scratch của học sinh"
           allow="fullscreen"
@@ -222,7 +222,7 @@ function Player({ url }: { url: string }) {
           referrerPolicy="no-referrer"
         />
       ) : (
-        <div className="o-ly grid aspect-[485/402] w-full place-items-center border-4 border-muc">
+        <div className="o-ly grid aspect-[485/402] w-full place-items-center rounded-lg border border-ke">
           <Button variant="secondary" onClick={() => setPlaying(true)}>
             Chạy dự án ở đây
           </Button>

@@ -179,7 +179,7 @@ function StepMap({
               <Link
                 preventScrollReset
                 to={stepUrl(last ? HAND_IN : i + 1)}
-                className={`tq-o ${last ? "w-auto px-4 font-chinh text-[1.375rem]" : ""}`}
+                className={`tq-o ${last ? "w-auto px-4 font-chinh" : ""}`}
                 data-trang-thai={status}
                 aria-label={`${last ? "Nộp dự án" : `Bước ${i + 1}`}, ${NAMES[status]}`}
                 aria-current={status === "current" ? "step" : undefined}
@@ -273,7 +273,7 @@ function LinkGuide() {
           <p>1. Trong Scratch, bấm nút này để người khác xem được dự án:</p>
           <p
             aria-hidden="true"
-            className="mt-2 inline-block border-3 border-(--tren-quyt) bg-(--manh-video) px-4 py-1 text-(--tren-quyt)"
+            className="mt-2 inline-block border border-(--tren-quyt) bg-(--manh-video) px-4 py-1 text-(--tren-quyt)"
           >
             Chia sẻ
           </p>
@@ -281,7 +281,7 @@ function LinkGuide() {
         </li>
         <li>
           <p>2. Chép cả dòng địa chỉ ở trên cùng trình duyệt. Nó trông như thế này:</p>
-          <p className="mt-2 max-w-full border-3 border-muc bg-giay px-3 py-2 wrap-anywhere">
+          <p className="mt-2 max-w-full border border-muc bg-giay px-3 py-2 wrap-anywhere">
             https://scratch.mit.edu/
             <wbr />
             projects/
@@ -293,7 +293,7 @@ function LinkGuide() {
           <p>3. Dán vào ô bên dưới rồi nộp.</p>
         </li>
       </ol>
-      <p className="mt-5 border-t-3 border-ke pt-4">
+      <p className="mt-5 border-t border-ke pt-4">
         Dự án đã chia sẻ thì ai cũng xem được. Đừng ghi họ tên thật, tên trường hay số điện thoại
         vào trong đó.
       </p>

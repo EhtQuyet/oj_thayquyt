@@ -38,7 +38,7 @@ export function StatusTabs({
     })),
   ].filter((t) => t.value === "" || t.count > 0);
   return (
-    <nav aria-label="Trạng thái" className="flex flex-wrap gap-x-6 border-b-3 border-ke">
+    <nav aria-label="Trạng thái" className="flex flex-wrap gap-x-6 border-b border-ke">
       {tabs.map(({ value, label, count }) => (
         <Link
           key={value}
@@ -151,7 +151,7 @@ export function Launch(props: Props) {
       {checking && (
         <ol
           aria-label="Kiểm tra trước khi xuất bản"
-          className="grid grid-cols-2 border-b-3 border-ke sm:grid-cols-5"
+          className="grid grid-cols-2 border-b border-ke sm:grid-cols-5"
         >
           {checks.map(({ name, ok }) => (
             <li
@@ -194,13 +194,13 @@ export function Launch(props: Props) {
         </div>
       </div>
       {reviewNote && (
-        <div className="border-t-3 border-ke p-4">
+        <div className="border-t border-ke p-4">
           <p>Người duyệt nhắn</p>
           <p className="mt-1 whitespace-pre-line text-but-do wrap-anywhere">{reviewNote}</p>
         </div>
       )}
       {rejecting && actions.includes("reject") && (
-        <form onSubmit={sendBack} className="grid gap-3 border-t-3 border-ke p-4">
+        <form onSubmit={sendBack} className="grid gap-3 border-t border-ke p-4">
           <TextAreaField name="note" label="Cần sửa gì?" rows={3} maxLength={1000} required />
           <div className="flex flex-wrap gap-3">
             <Button type="submit" variant="danger" disabled={busy}>
@@ -213,7 +213,7 @@ export function Launch(props: Props) {
         </form>
       )}
       {failure && (
-        <div className="border-t-3 border-ke px-4 pb-4">
+        <div className="border-t border-ke px-4 pb-4">
           <TaskFailure failure={failure} />
         </div>
       )}

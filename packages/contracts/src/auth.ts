@@ -54,6 +54,8 @@ export const updateMeInputSchema = z
   .object({
     displayName,
     publicNickname: optionalText(30, "Biệt danh dài tối đa 30 ký tự"),
+    /** Có tên trên bảng xếp hạng hay không. Mặc định là không. */
+    showOnLeaderboard: z.boolean(),
     learningGoal: optionalText(300, "Mục tiêu dài tối đa 300 ký tự"),
     educationLevel: levelCode,
     grade: z.number().int().min(1, "Lớp từ 1 tới 12").max(12, "Lớp từ 1 tới 12").nullable(),
@@ -71,6 +73,7 @@ export const meSchema = z.object({
       educationLevel: z.object({ code: z.string(), name: z.string() }),
       grade: z.number().int().nullable(),
       publicNickname: z.string().nullable(),
+      showOnLeaderboard: z.boolean(),
       learningGoal: z.string().nullable(),
     })
     .nullable(),

@@ -41,7 +41,7 @@ Deliverables:
 - YouTube embed và tài liệu.
 - Teacher basic portal.
 
-Tiến độ (23/12/2026): xong Auth, profile, khung RBAC, danh mục công khai, soạn và duyệt khoá học, ghi danh, trang học bài, tiến độ, trang Đang học, video YouTube và liên kết tài liệu. Vai trò tạm gán bằng `pnpm user:role`, chờ trang admin. Còn lại: tải tệp và ảnh lên (cần object storage).
+Tiến độ (23/12/2026): xong Auth, profile, khung RBAC, danh mục công khai, soạn và duyệt khoá học, ghi danh, trang học bài, tiến độ, trang Đang học, video YouTube và liên kết tài liệu. Vai trò gán ở trang Tài khoản; `pnpm user:role` chỉ còn cần để tạo admin đầu tiên. Còn lại: tải tệp và ảnh lên (cần object storage).
 
 Exit criteria:
 - Học sinh đăng ký tài khoản, đăng ký khóa và hoàn thành bài học.
@@ -92,6 +92,8 @@ Deliverables:
 - Security review, privacy review.
 - Production runbook and support process.
 
+Tiến độ (23/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Còn lại: báo cáo, rà soát accessibility toàn trang, load test, diễn tập backup/restore, security review, privacy review, runbook và quy trình hỗ trợ.
+
 Exit criteria:
 - UAT được ký xác nhận.
 - Monitoring/alerts/backup hoạt động.
@@ -111,8 +113,8 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 - [x] Scratch project submission hoạt động (bằng link; tệp `.sb3` làm sau).
 - [x] Giáo viên quản lý lớp và giao bài.
 - [x] Meet/Zoom link được bảo vệ.
-- [ ] Admin quản lý nội dung và người dùng.
-- [ ] Ranking công khai dùng nickname và có tùy chọn riêng tư.
+- [x] Admin quản lý nội dung và người dùng.
+- [x] Ranking công khai dùng nickname và có tùy chọn riêng tư.
 
 ### Engineering
 - [ ] CI lint/typecheck/test/build.

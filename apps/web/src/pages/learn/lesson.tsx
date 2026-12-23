@@ -79,7 +79,7 @@ function Player({ initial }: { initial: LearningCourse }) {
       </Band>
       <div className="grid gap-x-12 pt-8 lg:grid-cols-[17rem_minmax(0,1fr)]">
         <aside className="mb-6 lg:mb-0">
-          <details className="border-y-3 border-ke lg:hidden">
+          <details className="border-y border-ke lg:hidden">
             <summary className="cursor-pointer py-3">Mục lục</summary>
             <Contents course={course} current={lessonId} />
           </details>
@@ -107,7 +107,7 @@ function Contents({ course, current }: { course: LearningCourse; current: string
                 <Link
                   to={lessonUrl(course.courseId, lesson.id)}
                   aria-current={lesson.id === current ? "page" : undefined}
-                  className="flex min-h-11 items-center justify-between gap-3 px-2 text-muc no-underline hover:underline aria-[current]:bg-muc aria-[current]:text-giay"
+                  className="flex min-h-11 items-center justify-between gap-3 rounded-md px-2 text-muc no-underline hover:underline aria-[current]:bg-muc aria-[current]:text-giay"
                 >
                   <span className="wrap-anywhere">{lesson.title}</span>
                   {lesson.status === "completed" && <span className="shrink-0 text-sm">xong</span>}
@@ -170,7 +170,7 @@ function Lesson({ lesson, course, onProgress }: LessonProps & { lesson: Learning
       <title>{`${lesson.title} - ${course.title}`}</title>
       <LessonBlocks blocks={lesson.content.blocks} />
 
-      <div className="mt-10 max-w-[68ch] border-t-3 border-ke pt-6">
+      <div className="mt-10 max-w-[68ch] border-t border-ke pt-6">
         {status !== "completed" ? (
           <Button disabled={busy} onClick={() => void finish()}>
             {busy ? "Đang lưu" : following ? "Học xong, sang bài tiếp" : "Học xong bài này"}

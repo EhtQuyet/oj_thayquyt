@@ -1,4 +1,6 @@
 import {
+  achievementsResponseSchema,
+  XP,
   courseDetailResponseSchema,
   courseListResponseSchema,
   enrollmentsResponseSchema,
@@ -314,6 +316,16 @@ test("vào học, mở bài, học xong cả khoá; gọi lặp không đổi k�
   expect(done.modules[0]?.lessons.map((l) => l.status)).toEqual(["completed", "completed"]);
   const repeated = await progress(learner, lessonId, "completed");
   expect(repeated.body.data.completedAt).toBe(done.completedAt);
+  // Hai bài và cả khoá, mỗi thứ một lần dù bấm xong lại nhiều lần.
+  const earned = achievementsResponseSchema.parse(
+    (await send(learner, "GET /me/achievements")).body,
+  ).data;
+  expect(earned.total).toBe(2 * XP.lesson + XP.course);
+  expect(earned.week).toBe(earned.total);
+  expect(earned.recent.map((e) => e.source).sort()).toEqual(["course", "lesson", "lesson"]);
+  const badge = (code: string) => earned.badges.find((b) => b.code === code);
+  expect(badge("bai-dau")?.earnedAt).not.toBeNull();
+  expect(badge("cham-doc")).toMatchObject({ done: 2, need: 20, earnedAt: null });
 
   expect((await progress(learner, lessonId, "not_started")).status).toBe(422);
   expect((await send(student, "GET /me/enrollments")).body.data).toEqual([]);

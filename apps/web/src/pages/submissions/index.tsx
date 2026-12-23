@@ -53,11 +53,11 @@ export function SubmissionsPage() {
 
 function List({ submissions }: { submissions: SubmissionSummary[] }) {
   return (
-    <ul className="border-t-4 border-muc">
+    <ul className="border-t border-muc">
       {submissions.map(({ id, problem, verdict, score, languageCode, submittedAt: at }) => (
         <li
           key={id}
-          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 border-b-3 border-ke py-2 sm:grid-cols-[minmax(0,1fr)_8rem_6rem_6rem_10rem]"
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 border-b border-ke py-2 sm:grid-cols-[minmax(0,1fr)_8rem_6rem_6rem_10rem]"
         >
           <Link
             to={`/bai-nop/${id}`}

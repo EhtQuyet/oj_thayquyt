@@ -1,6 +1,6 @@
 /**
  * Identity, RBAC, danh mục gốc, khoá học, bài tập, bài nộp, Scratch, lớp học, bài giao, trắc nghiệm,
- * kỳ thi, thông báo, audit và outbox (docs/04 mục 2, 3, 5 tới 8, 10).
+ * kỳ thi, sổ điểm XP, thông báo, audit và outbox (docs/04 mục 2, 3, 5 tới 10).
  * Bảng của module khác thêm bằng migration khi làm module đó. guardian_consents chờ chốt pháp lý.
  */
 import { sql } from "drizzle-orm";
@@ -185,6 +185,7 @@ export const auditLogs = pgTable(
   (t) => [
     index().on(t.resourceType, t.resourceId, t.createdAt),
     index().on(t.actorUserId, t.createdAt),
+    index().on(t.createdAt.desc()),
   ],
 );
 
@@ -896,5 +897,37 @@ export const notifications = pgTable(
     index("notifications_unread_index")
       .on(t.userId)
       .where(sql`${t.readAt} is null`),
+  ],
+);
+
+// ---- Điểm kinh nghiệm ----
+
+/** Sổ chỉ ghi thêm. Muốn thu hồi thì ghi một dòng âm, không sửa hay xoá dòng cũ. */
+export const xpTransactions = pgTable(
+  "xp_transactions",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    sourceType: text("source_type").notNull(),
+    /** Mã bài học, khoá, bài tập hoặc bài Scratch. Rỗng khi điều chỉnh tay. */
+    sourceId: uuid("source_id"),
+    /** Độ khó lúc được điểm, chỉ có ở bài tập và bài Scratch. */
+    difficulty: text("difficulty"),
+    points: integer("points").notNull(),
+    reason: text("reason").notNull(),
+    /** Chặn cộng hai lần cho cùng một việc. */
+    idempotencyKey: text("idempotency_key").notNull().unique(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index().on(t.userId, t.createdAt.desc()),
+    index().on(t.createdAt),
+    check(
+      "xp_transactions_source_check",
+      sql`${t.sourceType} in ('lesson', 'course', 'problem', 'scratch', 'adjustment')`,
+    ),
+    check("xp_transactions_points_check", sql`${t.points} <> 0`),
   ],
 );

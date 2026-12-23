@@ -117,7 +117,7 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
           </ul>
         </div>
       </Band>
-      <nav aria-label="Phần đang xem" className="flex gap-6 border-b-3 border-ke lg:hidden">
+      <nav aria-label="Phần đang xem" className="flex gap-6 border-b border-ke lg:hidden">
         {panes.map((name) => (
           <button
             key={name}
@@ -263,7 +263,7 @@ function CodePane({ ref, userId, problem, sending, pending, online, onStart }: C
   return (
     <section aria-label="Viết code" className="tq-dem tq-khung tq-khu-code">
       {dialog}
-      <div className="flex items-stretch border-b-3 border-ke">
+      <div className="flex items-stretch border-b border-ke">
         <fieldset className="flex min-w-0 flex-1">
           <legend className="sr-only">Ngôn ngữ</legend>
           {problem.languages.map((code) => (
@@ -287,7 +287,7 @@ function CodePane({ ref, userId, problem, sending, pending, online, onStart }: C
         value={readDraft(key)}
         onChange={edit}
       />
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t-3 border-ke p-3">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-ke p-3">
         {userId === null ? (
           <>
             <p className="min-w-0 flex-1 basis-56 text-sm text-muc-nhat">

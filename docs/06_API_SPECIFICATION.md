@@ -284,10 +284,12 @@ Lỗi riêng: `CODE_NOT_FOUND` (404), `OWN_CLASS`, `REMOVED_FROM_CLASS`, `CLASS_
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/me/achievements` | Thành tích |
-| GET | `/leaderboards` | Danh sách bảng xếp hạng |
-| GET | `/leaderboards/:seasonId` | Bảng theo mùa |
-| GET | `/users/:id/public-profile` | Hồ sơ công khai theo quyền |
+| GET | `/me/achievements` | Tổng XP, XP tuần này, huy hiệu, 10 dòng XP gần nhất |
+| GET | `/leaderboards` | 50 hạng đầu và hạng của người gọi. Lọc: `period` (`week`, `month`, `all`), `level` |
+
+Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `level`, `xp`, `me`; không trả mã tài khoản. Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
+
+Bảng theo mùa (`/leaderboards/:seasonId`) và hồ sơ công khai (`/users/:id/public-profile`) chưa làm.
 
 Không có endpoint cho client tự cộng XP.
 
@@ -305,11 +307,8 @@ Không có endpoint cho client tự cộng XP.
 
 Các nhóm endpoint:
 - `/teacher/*` cho lớp, bài giao, trắc nghiệm và kỳ thi: xem mục 7 và 8
-- `/admin/users`
-- `/admin/roles`
-- `/admin/curricula`
-- `/admin/integrations`
-- `/admin/audit-logs`
+- `/admin/*` cho tài khoản, nhật ký và máy chấm: xem cuối mục này
+- `/admin/curricula`, `/admin/integrations`: chưa làm
 
 ### Soạn khoá học
 
@@ -372,6 +371,21 @@ Vai trò, cách ẩn bài của người khác, bảng `action` và audit giốn
 `submittedAt` là lần nộp giáo viên đang xem; học sinh vừa nộp lại thì trả 409. Chấm lại được, mỗi lần chấm ghi một dòng audit.
 
 Lỗi riêng: `ACTIVITY_NOT_READY` (422, `details` liệt kê chỗ thiếu), `ACTIVITY_LOCKED`, `INVALID_TRANSITION`, `SUBMISSION_CHANGED` (409).
+
+### Tài khoản và nhật ký
+
+| Method | Endpoint | Vai trò | Mô tả |
+|---|---|---|---|
+| GET | `/admin/users` | support, admin | Tìm không dấu theo tên hoặc email. Lọc: `q`, `role`, `status`, `page` |
+| GET | `/admin/users/:id` | support, admin | Chi tiết; `actions` là các việc người gọi được làm |
+| POST | `/admin/users/:id/reset-mail` | support, admin | Gửi thư đặt lại mật khẩu tới chủ tài khoản, trả 202. Người gọi không thấy liên kết |
+| DELETE | `/admin/users/:id/nickname` | support, admin | Gỡ nickname không phù hợp và ẩn khỏi leaderboard |
+| PUT | `/admin/users/:id/status` | admin | `status` (`active`, `suspended`), `reason`. Khoá thì thu hồi mọi phiên |
+| PUT | `/admin/users/:id/roles` | admin | `roles` là danh sách đầy đủ, ít nhất một vai trò |
+| POST | `/admin/users/:id/xp` | admin | Điều chỉnh XP: `points` âm hoặc dương, `reason`, `clientRequestId` |
+| GET | `/admin/audit-logs` | admin | Lọc: `group` (loại bị tác động), `user`, `page` |
+
+Không ai khoá hay đổi vai trò của chính mình (409 `OWN_ACCOUNT`), nên luôn còn ít nhất một admin. Tài khoản đã xoá chỉ xem được (409 `ACCOUNT_DELETED`). Mỗi thay đổi ghi một dòng audit.
 
 ### Máy chấm
 

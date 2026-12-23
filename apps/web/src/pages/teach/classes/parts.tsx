@@ -12,7 +12,7 @@ export function useSection<K extends string>(sections: Record<K, string>, first:
   const names = Object.keys(sections) as K[];
   const here = names.find((n) => n === wanted) ?? first;
   const tabs = (
-    <nav aria-label="Phần đang xem" className="flex flex-wrap gap-x-6 border-b-3 border-ke pt-6">
+    <nav aria-label="Phần đang xem" className="flex flex-wrap gap-x-6 border-b border-ke pt-6">
       {names.map((name) => (
         <Link
           key={name}

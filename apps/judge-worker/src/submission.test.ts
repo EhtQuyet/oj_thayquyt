@@ -1,4 +1,4 @@
-import type { TestGroup } from "@thayquyt/contracts";
+import { type TestGroup, XP } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import { createTestDatabase } from "@thayquyt/db/testing";
 import { eq } from "drizzle-orm";
@@ -57,13 +57,14 @@ beforeAll(async () => {
 });
 afterAll(() => close());
 
-async function submit() {
+async function submit(examAttemptId?: string) {
   const [row] = await db
     .insert(submissions)
     .values({
       problemId,
       problemVersionId: versionId,
       userId,
+      examAttemptId,
       clientRequestId: crypto.randomUUID(),
       languageCode: "python3",
       sourceCode: "print(sum(map(int, input().split())))",
@@ -179,6 +180,46 @@ test("máy chấm báo hỏng thì thử lại chứ không tính là sai, hết
   // Kết quả đã chốt không bị ghi đè.
   await judgeWith().run(id);
   expect((await read(id))?.verdict).toBe("SYSTEM_ERROR");
+});
+
+test("giải được bài thì được XP đúng một lần; bài thi và bài sai thì không", async () => {
+  const { attempts, classrooms, exams, xpTransactions } = schema;
+  await db.delete(xpTransactions);
+  const entries = () => db.select().from(xpTransactions);
+  const wrong = await submit();
+  await judgeWith({ "1 1": () => result({ stdout: "3" }) }).run(wrong);
+  expect(await entries()).toEqual([]);
+
+  const owner = { createdBy: userId };
+  const [room] = await db
+    .insert(classrooms)
+    .values({ name: "9A", teacherId: userId, joinCode: "ABC234" })
+    .returning();
+  const [exam] = await db
+    .insert(exams)
+    .values({ ...owner, classroomId: room?.id ?? "", title: "Thi" })
+    .returning();
+  const [attempt] = await db
+    .insert(attempts)
+    .values({ userId, examId: exam?.id, questionsJson: [], startedAt: new Date() })
+    .returning();
+  const inExam = await submit(attempt?.id);
+  await judgeWith().run(inExam);
+  expect((await read(inExam))?.verdict).toBe("ACCEPTED");
+  expect(await entries()).toEqual([]);
+
+  const [first, second] = [await submit(), await submit()];
+  await Promise.all([judgeWith().run(first), judgeWith().run(second)]);
+  expect(await entries()).toMatchObject([
+    {
+      userId,
+      sourceType: "problem",
+      sourceId: problemId,
+      points: XP.problem.basic,
+      reason: "Tổng",
+      difficulty: "basic",
+    },
+  ]);
 });
 
 test("bài đứng yên lâu mà chưa xong thì được nhặt lại, bài đã xong thì không", async () => {

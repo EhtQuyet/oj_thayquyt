@@ -47,7 +47,7 @@ export function Clock({
       <span
         role="timer"
         aria-label="Thời gian còn lại"
-        className={`font-pixel border-3 border-muc px-3 py-2 text-base ${near ? "bg-muc text-giay" : "bg-giay"}`}
+        className={`rounded-md border border-muc font-ma px-3 py-2 text-base ${near ? "bg-muc text-giay" : "bg-giay"}`}
       >
         {countdown(left)}
       </span>

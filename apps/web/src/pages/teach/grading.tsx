@@ -54,7 +54,7 @@ export function GradingListPage() {
           )}
         </p>
       </Band>
-      <nav aria-label="Trạng thái" className="mt-8 flex flex-wrap gap-x-6 border-b-3 border-ke">
+      <nav aria-label="Trạng thái" className="mt-8 flex flex-wrap gap-x-6 border-b border-ke">
         {tabs.map(({ label, to, here }) => (
           <Link key={label} to={to} aria-current={here ? "true" : undefined} className="tq-muc-loc">
             {label}
@@ -83,7 +83,7 @@ function List({ items }: { items: GradingSummary[] }) {
       {items.map(({ id, student, activity, score, submittedAt: at }) => (
         <li
           key={id}
-          className="grid items-center gap-x-6 border-b-3 border-ke py-2 md:grid-cols-[14rem_minmax(0,1fr)_6rem_11rem]"
+          className="grid items-center gap-x-6 border-b border-ke py-2 md:grid-cols-[14rem_minmax(0,1fr)_6rem_11rem]"
         >
           <Link
             to={`/soan/cham/${id}`}

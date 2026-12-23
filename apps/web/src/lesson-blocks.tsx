@@ -37,7 +37,7 @@ function BlockView({ block }: { block: Block }) {
       return (
         <figure>
           <iframe
-            className="aspect-video w-full border-4 border-muc"
+            className="aspect-video w-full rounded-lg border border-ke"
             src={`https://www.youtube-nocookie.com/embed/${block.videoId}`}
             title={block.title}
             loading="lazy"

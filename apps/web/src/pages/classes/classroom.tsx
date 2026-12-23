@@ -100,11 +100,11 @@ function Next({ session, on }: { session: Schedule; on: boolean }) {
 
 function Sessions({ items }: { items: Schedule[] }) {
   return (
-    <ul className="border-t-3 border-ke">
+    <ul className="border-t border-ke">
       {items.map((s) => (
         <li
           key={s.id}
-          className="grid items-center gap-x-6 border-b-3 border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem_10rem]"
+          className="grid items-center gap-x-6 border-b border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem_10rem]"
         >
           <span className="py-1 wrap-anywhere">{s.title}</span>
           <span className="text-muc-nhat">{sessionTime(s)}</span>

@@ -27,7 +27,7 @@ export function Bench(props: Props) {
   const run = outcome?.kind === "run" ? outcome : null;
   return (
     <section aria-label="Kết quả" className="tq-khung tq-khu-ket-qua">
-      <div className="flex items-center justify-between border-b-3 border-ke pl-4">
+      <div className="flex items-center justify-between border-b border-ke pl-4">
         <h2 className="text-lg">{trying ? "Chạy thử" : "Kết quả chấm"}</h2>
         <span className="max-lg:hidden">
           <IconButton icon="close" label="Đóng phần kết quả" onClick={onClose} />

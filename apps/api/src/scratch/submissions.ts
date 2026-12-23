@@ -1,13 +1,16 @@
 import {
+  difficultySchema,
   type GradingDetail,
   type ProjectSubmission,
   projectSubmissionSchema,
   type reviewInputSchema,
+  SCRATCH_PASS,
   scratchContentSchema,
   type SubmitProjectBody,
   TOTAL_POINTS,
+  XP,
 } from "@thayquyt/contracts";
-import { type Database, schema } from "@thayquyt/db";
+import { awardXp, type Database, schema } from "@thayquyt/db";
 import { and, asc, desc, eq, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
@@ -215,6 +218,7 @@ export function reviewProject(
       .select({
         submission: scratchSubmissions,
         title: scratchActivityVersions.title,
+        difficulty: scratchActivityVersions.difficulty,
         content: scratchActivityVersions.contentJson,
         assignmentId: assignmentItems.assignmentId,
       })
@@ -268,6 +272,18 @@ export function reviewProject(
       beforeJson: { status: submission.status, score: submission.score },
       afterJson: { status: "REVIEWED", score },
     });
+    // Chấm lại thấp hơn thì không thu XP về: lỗi nằm ở lần chấm trước, không phải ở học sinh.
+    if (score >= SCRATCH_PASS) {
+      const difficulty = difficultySchema.parse(row.difficulty);
+      await awardXp(tx, {
+        userId: submission.userId,
+        source: "scratch",
+        sourceId: submission.activityId,
+        points: XP.scratch[difficulty],
+        reason: row.title,
+        difficulty,
+      });
+    }
     await notify(tx, [submission.userId], {
       type: "grade",
       title: `Dự án đã có điểm: ${row.title}`,

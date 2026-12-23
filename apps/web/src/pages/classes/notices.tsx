@@ -61,7 +61,7 @@ function View({ initial }: { initial: Reply }) {
 
 function Row({ notice: { id, title, body, link, read, createdAt } }: { notice: Notification }) {
   return (
-    <li className="grid gap-x-6 border-b-3 border-ke py-3 md:grid-cols-[7rem_minmax(0,1fr)_11rem]">
+    <li className="grid gap-x-6 border-b border-ke py-3 md:grid-cols-[7rem_minmax(0,1fr)_11rem]">
       <span className="inline-flex min-h-11 items-center gap-2 max-md:min-h-0">
         <span className="tq-led" data-den={read ? undefined : "vang"} />
         {read ? "Đã đọc" : "Mới"}

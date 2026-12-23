@@ -1,28 +1,28 @@
-/* Token giao diện ThayQuyt, dựng theo design.md (Pixel Quest) ở gốc dự án. Chỉ đổi màu, chữ ở file này. */
+/* Token giao diện ThayQuyt, dựng theo design.md (Robotics Lab) ở gốc dự án. Chỉ đổi màu, chữ ở file này. */
 /* .tq-giay: vùng sáng nằm trong vùng .tq-dem. */
 :root,
 .tq-giay {
-  --giay: #fffdf5; /* mặt khung, ô nhập */
-  --nen: #f6eed6; /* nền trang */
-  --ke: #d8cca6; /* dòng kẻ, lưới: chỉ trang trí */
-  --vien: #7a7a99; /* viền ô nhập, thứ đang tắt: >= 3:1 */
-  --muc: #1e1e2e; /* chữ và khung */
-  --muc-nhat: #57576f;
-  --quyt: #f4c430; /* CHỈ cho hành động chính, mỗi màn một nút */
-  --tren-quyt: #1e1e2e; /* chữ trên nền vàng và nền khối, giữ nguyên cả ở vùng tối */
-  --quyt-toi: #c4961a; /* cạnh dưới của nút vàng */
-  --nang: #ffe9a3; /* tô dòng đang chạy, bài đang học */
-  --la: #2b7048;
-  --but-do: #b3262e;
+  --giay: #ffffff; /* mặt khung, ô nhập */
+  --nen: #f2f3f5; /* nền trang */
+  --ke: #d3d7dd; /* dòng kẻ, lưới, viền khung: chỉ trang trí */
+  --vien: #81868f; /* viền ô nhập, thứ đang tắt: >= 3:1 */
+  --muc: #17191c;
+  --muc-nhat: #5c6169;
+  --quyt: #ff6a00; /* CHỈ cho hành động chính, mỗi màn một nút */
+  --tren-quyt: #17191c; /* chữ trên nền cam và nền khối, giữ nguyên cả ở vùng tối */
+  --quyt-toi: #f06300; /* nút cam khi rê chuột */
+  --nang: #ffe2cc; /* tô dòng đang chạy, bài đang học */
+  --la: #1c7343;
+  --but-do: #b4232c;
   --troi: var(--muc); /* liên kết và viền focus: mực, không thêm màu nhấn thứ hai */
 
   /* Màu dữ liệu: phân loại nội dung, không báo "bấm được". Chữ bên trên dùng --tren-quyt. */
-  --manh-mo-dau: #ffe9a3;
-  --manh-chu: #a9c7e8;
-  --manh-tieu-de: #e9b8c9;
-  --manh-code: #a5d6a7;
-  --manh-video: #f0a58f;
-  --manh-tai-lieu: #c9b6e4;
+  --manh-mo-dau: #ffe29a;
+  --manh-chu: #bcd7f5;
+  --manh-tieu-de: #f3c6d8;
+  --manh-code: #b9e3c3;
+  --manh-video: #f8c3b8;
+  --manh-tai-lieu: #d8cbf0;
 
   /* Kết quả chấm: luôn đi cùng tên và hình */
   --kq-accepted: var(--la);
@@ -34,42 +34,42 @@
   --kq-cho: var(--muc-nhat);
 
   /* Màu code, chỉ dùng trong .tq-dem */
-  --ma-khoa: #f0b27a;
-  --ma-so: #ffe08a;
-  --ma-chuoi: #7bd88f;
-  --ma-ham: #9cc4f0;
-  --ma-ghi-chu: #a9a7bb;
+  --ma-khoa: #ff9f5a;
+  --ma-so: #ffd27a;
+  --ma-chuoi: #7fd69a;
+  --ma-ham: #8cc0f5;
+  --ma-ghi-chu: #a9afb8;
 
-  --font-chu: "VT323", Consolas, monospace;
-  --font-tieu-de: "Handjet Variable", var(--font-chu); /* bản full.css, đủ dấu tiếng Việt */
-  --font-so:
-    "Press Start 2P", var(--font-chu); /* KHÔNG có dấu tiếng Việt: chỉ logo, số, mã AC/WA */
-  --font-doc-dai: "Be Vietnam Pro", "Segoe UI", sans-serif; /* đoạn đọc dài: nội dung bài, đề bài */
-  --font-code: "JetBrains Mono Variable", Consolas, monospace;
+  /* Cả ba font đều đủ dấu tiếng Việt. */
+  --font-chu: "Inter Variable", "Segoe UI", sans-serif;
+  --font-tieu-de: "Space Grotesk Variable", var(--font-chu);
+  --font-code: "IBM Plex Mono", Consolas, monospace; /* code, số, mã AC/WA */
 
-  --khung: 4px; /* độ dày khung pixel */
+  --bo-nho: 3px; /* ô đánh dấu, thanh tiến độ */
+  --bo-vua: 6px; /* nút, ô nhập, chip */
+  --bo-lon: 10px; /* khung, hộp thoại */
   --o-ly: 24px;
-  --nhip: 240ms steps(4);
+  --nhip: 200ms ease-out;
 }
 
 :root,
 [data-khoi="thcs"] {
-  --co-chu: 1.375rem;
+  --co-chu: 1rem;
   --cham: 44px;
   --co-bo: 96px; /* bội của 16 để điểm ảnh vuông đều */
 }
 [data-khoi="tieu-hoc"] {
-  --co-chu: 1.5rem;
+  --co-chu: 1.125rem;
   --cham: 56px;
   --co-bo: 128px;
 }
 [data-khoi="thpt"] {
-  --co-chu: 1.375rem;
+  --co-chu: 1rem;
   --cham: 44px;
   --co-bo: 64px;
 }
 [data-khoi="nghe"] {
-  --co-chu: 1.25rem;
+  --co-chu: 0.9375rem;
   --cham: 36px;
   --co-bo: 0px;
 }
@@ -79,17 +79,17 @@
   }
 }
 
-/* Màn hình CRT: máy chấm, bảng code, đầu trang. Đổi token nên component bên trong tự hợp nền tối. */
+/* Màn hình thiết bị: máy chấm, bảng code. Đổi token nên component bên trong tự hợp nền tối. */
 .tq-dem {
-  --giay: #1e1e2e;
-  --nen: #2a2a3e;
-  --ke: #48486a;
-  --vien: #9a9aba;
-  --muc: #f6eed6;
-  --muc-nhat: #bab8ca;
-  --la: #7bd88f;
-  --but-do: #ff9a94;
-  --nang: #ffe08a;
+  --giay: #17191c;
+  --nen: #22252a;
+  --ke: #3c4149;
+  --vien: #8b919b;
+  --muc: #f2f3f5;
+  --muc-nhat: #a9afb8;
+  --la: #66d08d;
+  --but-do: #ff938b;
+  --nang: #ffb784;
   background-color: var(--giay);
   color: var(--muc);
 }
@@ -99,16 +99,20 @@
 }
 
 .o-ly {
+  --luoi: color-mix(in srgb, var(--ke) 60%, transparent);
   background-color: var(--giay);
   background-image:
-    linear-gradient(var(--ke) 1px, transparent 1px),
-    linear-gradient(90deg, var(--ke) 1px, transparent 1px);
+    linear-gradient(var(--luoi) 1px, transparent 1px),
+    linear-gradient(90deg, var(--luoi) 1px, transparent 1px);
   background-size: var(--o-ly) var(--o-ly);
 }
 
-:focus-visible {
-  outline: 3px dashed var(--troi);
-  outline-offset: 7px;
+/* Nằm trong layer để ô nhập, ô bảng, tab đặt được viền focus riêng. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--troi);
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
