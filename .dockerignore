@@ -1,0 +1,9 @@
+.git
+.claude
+.github
+docs
+**/node_modules
+**/dist
+.env
+**/.env
+*.md

@@ -1,0 +1,74 @@
+import {
+  Button,
+  LessonPath,
+  type PathLesson,
+  VERDICTS,
+  VerdictPanel,
+  type VerdictState,
+} from "@thayquyt/ui";
+import { useState } from "react";
+
+const LEVELS = { "tieu-hoc": "Tiểu học", thcs: "THCS", thpt: "THPT", nghe: "Giáo viên" };
+const lesson = (title: string, status: PathLesson["status"]): PathLesson => ({
+  title,
+  status,
+  href: "#lo-trinh",
+});
+const GROUPS = [
+  [lesson("Biến và kiểu số", "done")],
+  [lesson("Nhập xuất", "done"), lesson("Phép chia dư", "done")],
+  [lesson("Câu lệnh if", "done")],
+  [lesson("Vòng lặp while", "current")],
+  [lesson("Đếm chữ số", "todo"), lesson("Đảo ngược số", "todo")],
+  [lesson("Kiểm tra cuối chương", "locked")],
+];
+
+/** Trang nội bộ, chỉ có khi chạy dev: xem thành phần ở cả bốn mức nghịch. */
+export function DesignPage() {
+  const [level, setLevel] = useState<string>("thcs");
+  return (
+    <div data-khoi={level} className="py-10" style={{ fontSize: "var(--co-chu)" }}>
+      <h1 className="text-3xl">Thành phần giao diện</h1>
+      <fieldset className="mt-4 flex flex-wrap gap-x-5">
+        <legend className="sr-only">Mức nghịch</legend>
+        {Object.entries(LEVELS).map(([value, name]) => (
+          <label key={value} className="inline-flex min-h-11 cursor-pointer items-center gap-2">
+            <input
+              type="radio"
+              name="khoi"
+              className="size-5 accent-troi"
+              checked={level === value}
+              onChange={() => setLevel(value)}
+            />
+            {name}
+          </label>
+        ))}
+      </fieldset>
+
+      <h2 className="mt-8 mb-4 text-xl">Nút</h2>
+      <div className="flex flex-wrap gap-3">
+        <Button>Nộp bài</Button>
+        <Button variant="secondary">Chạy thử</Button>
+        <Button variant="danger">Xoá bài</Button>
+        <Button disabled>Đang nộp</Button>
+      </div>
+
+      <h2 id="lo-trinh" className="mt-10 mb-4 text-xl">
+        Lộ trình
+      </h2>
+      <LessonPath label="Chương vòng lặp" groups={GROUPS} />
+
+      <h2 className="mt-10 mb-4 text-xl">Kết quả chấm</h2>
+      <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
+        {(Object.keys(VERDICTS) as VerdictState[]).map((state) => (
+          <VerdictPanel key={state} state={state} />
+        ))}
+      </div>
+
+      <h2 className="mt-10 mb-4 text-xl">Lời phê</h2>
+      <p className="font-phe text-xl text-but-do">
+        Ý tưởng đúng rồi, em xem lại điều kiện dừng nhé.
+      </p>
+    </div>
+  );
+}

@@ -23,7 +23,7 @@ Nối vào Tailwind v4 (v3 thì khai báo tương đương trong `theme.extend`)
   --color-quyt: var(--quyt);     --color-quyt-dam: var(--quyt-dam);
   --color-la: var(--la);         --color-but-do: var(--but-do);
   --color-troi: var(--troi);     --color-nang: var(--nang);
-  --font-chu: var(--font-chu);   --font-code: var(--font-code);
+  --font-doc: var(--font-chu);   --font-ma: var(--font-code);   /* tên khác token để không tự tham chiếu */
 }
 ```
 

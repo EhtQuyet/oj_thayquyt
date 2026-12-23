@@ -1,0 +1,40 @@
+{
+  "name": "thayquyt",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.16.1",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @thayquyt/api --filter @thayquyt/web dev",
+    "dev:worker": "pnpm --filter @thayquyt/judge-worker dev",
+    "build": "pnpm -r build",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "test": "vitest run",
+    "ui:soi": "node .claude/skills/thayquyt-soi-giao-dien/scripts/soi.mjs apps/web/src packages/ui/src",
+    "db:generate": "pnpm --filter @thayquyt/db generate",
+    "db:migrate": "pnpm --filter @thayquyt/db migrate",
+    "db:seed": "pnpm --filter @thayquyt/db seed",
+    "judge:prototype": "pnpm --filter @thayquyt/judge-worker prototype",
+    "docs:gop": "node tools/gop-spec.mjs",
+    "docs:check": "node tools/gop-spec.mjs --check"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "happy-dom": "^21.0.4",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

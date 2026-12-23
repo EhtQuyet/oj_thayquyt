@@ -19,7 +19,7 @@ Tài liệu này là chỉ dẫn bắt buộc cho AI coding agent khi triển kh
 - Backend: Node.js + TypeScript + Moleculer.
 - Database: PostgreSQL.
 - Cache/queue: Redis + BullMQ.
-- ORM: chọn Prisma hoặc Drizzle sau prototype; không trộn hai ORM trong cùng domain.
+- ORM: Drizzle (ADR-013); không trộn hai ORM trong cùng domain.
 - Judge: Judge0 integration; không tự thực thi code trong API.
 - Editor: Monaco trên máy tính; CodeMirror 6 trên màn cảm ứng dưới 1024px (ADR-011).
 - Storage: S3-compatible.

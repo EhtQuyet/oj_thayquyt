@@ -27,6 +27,8 @@ Phiên bản: 1.1 | Ngày: 23/12/2026 | Trạng thái: Baseline để phát tri�
 - `docs/08_SECURITY_PRIVACY.md`: Bảo mật, quyền riêng tư và bảo vệ người học chưa thành niên.
 - `docs/09_ROADMAP_ACCEPTANCE.md`: Phân kỳ triển khai, milestone, nghiệm thu và rủi ro.
 - `docs/10_AI_CODING_RULES.md`: Quy tắc dành cho AI coding agent / vibe coding.
+- `docs/11_THREAT_MODEL_JUDGE0.md`: Threat model cho luồng chạy code.
+- `docs/adr/`: Ghi chép quyết định kiến trúc chi tiết.
 
 ## 3. Nguyên tắc đọc tài liệu
 
@@ -34,7 +36,7 @@ Tài liệu mô tả **baseline sản phẩm** để đội phát triển thốn
 
 Không coi mọi module trong định hướng dài hạn là yêu cầu MVP. Phạm vi MVP được xác định rõ trong `docs/02_PRODUCT_REQUIREMENTS.md` và `docs/09_ROADMAP_ACCEPTANCE.md`.
 
-Thư mục `docs/` là nguồn chuẩn. File `ThayQuyt_Online_Learning_Platform_Spec_v1.1.md` chỉ là bản gộp để gửi và đọc liền mạch: không sửa trực tiếp, tạo lại từ README và `docs/` mỗi khi tài liệu thay đổi.
+Thư mục `docs/` là nguồn chuẩn. File `ThayQuyt_Online_Learning_Platform_Spec_v1.1.md` chỉ là bản gộp để gửi và đọc liền mạch: không sửa trực tiếp, chạy `pnpm docs:gop` mỗi khi README hoặc `docs/` thay đổi.
 
 ## 4. Quyết định kiến trúc cốt lõi
 
@@ -47,7 +49,35 @@ Thư mục `docs/` là nguồn chuẩn. File `ThayQuyt_Online_Learning_Platform_
 7. Không lưu trực tiếp video YouTube; chỉ lưu metadata, URL/ID và tiến độ xem.
 8. Tất cả điểm, XP, kết quả thi và trạng thái hoàn thành phải có lịch sử/audit phù hợp.
 
-## 5. Thay đổi ở phiên bản 1.1
+## 5. Chạy dự án trên máy
+
+Cần Node.js 24, pnpm 12 và Docker.
+
+```bash
+cp .env.example .env
+pnpm install
+docker compose up -d --wait
+pnpm db:migrate
+pnpm db:seed
+pnpm dev
+```
+
+- Web: <http://localhost:5173>. Trang xem thành phần giao diện: <http://localhost:5173/giao-dien> (chỉ có khi chạy dev).
+- API: <http://localhost:4000/api/v1/health/ready>.
+- Judge worker chạy riêng bằng `pnpm dev:worker` và cần máy Judge0, xem `infra/judge0/README.md`.
+
+| Thư mục | Nội dung |
+|---|---|
+| `apps/web` | React, Vite, Tailwind |
+| `apps/api` | Moleculer: gateway và các module LMS |
+| `apps/judge-worker` | Tiến trình riêng, nhận job từ BullMQ và gọi Judge0 |
+| `packages/contracts` | Schema Zod dùng chung giữa web, API và worker |
+| `packages/db` | Drizzle schema, migration, seed |
+| `packages/ui` | Token, hình bọ và component dùng chung |
+
+Trước khi mở PR: `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm ui:soi`. Đổi schema thì sửa `packages/db/src/schema.ts` rồi chạy `pnpm db:generate`.
+
+## 6. Thay đổi ở phiên bản 1.1
 
 - Đổi tên thương hiệu thành ThayQuyt.
 - Bổ sung mô hình dữ liệu cho bài tập được giao, câu hỏi/bài code trong kỳ thi, đáp án quiz, kết quả từng test, token email và sự đồng ý của người giám hộ.

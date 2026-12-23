@@ -36,6 +36,8 @@ Phiên bản: 1.1 | Ngày: 23/12/2026 | Trạng thái: Baseline để phát tri�
 - `docs/08_SECURITY_PRIVACY.md`: Bảo mật, quyền riêng tư và bảo vệ người học chưa thành niên.
 - `docs/09_ROADMAP_ACCEPTANCE.md`: Phân kỳ triển khai, milestone, nghiệm thu và rủi ro.
 - `docs/10_AI_CODING_RULES.md`: Quy tắc dành cho AI coding agent / vibe coding.
+- `docs/11_THREAT_MODEL_JUDGE0.md`: Threat model cho luồng chạy code.
+- `docs/adr/`: Ghi chép quyết định kiến trúc chi tiết.
 
 ## 3. Nguyên tắc đọc tài liệu
 
@@ -43,7 +45,7 @@ Tài liệu mô tả **baseline sản phẩm** để đội phát triển thốn
 
 Không coi mọi module trong định hướng dài hạn là yêu cầu MVP. Phạm vi MVP được xác định rõ trong `docs/02_PRODUCT_REQUIREMENTS.md` và `docs/09_ROADMAP_ACCEPTANCE.md`.
 
-Thư mục `docs/` là nguồn chuẩn. File `ThayQuyt_Online_Learning_Platform_Spec_v1.1.md` chỉ là bản gộp để gửi và đọc liền mạch: không sửa trực tiếp, tạo lại từ README và `docs/` mỗi khi tài liệu thay đổi.
+Thư mục `docs/` là nguồn chuẩn. File `ThayQuyt_Online_Learning_Platform_Spec_v1.1.md` chỉ là bản gộp để gửi và đọc liền mạch: không sửa trực tiếp, chạy `pnpm docs:gop` mỗi khi README hoặc `docs/` thay đổi.
 
 ## 4. Quyết định kiến trúc cốt lõi
 
@@ -56,7 +58,35 @@ Thư mục `docs/` là nguồn chuẩn. File `ThayQuyt_Online_Learning_Platform_
 7. Không lưu trực tiếp video YouTube; chỉ lưu metadata, URL/ID và tiến độ xem.
 8. Tất cả điểm, XP, kết quả thi và trạng thái hoàn thành phải có lịch sử/audit phù hợp.
 
-## 5. Thay đổi ở phiên bản 1.1
+## 5. Chạy dự án trên máy
+
+Cần Node.js 24, pnpm 12 và Docker.
+
+```bash
+cp .env.example .env
+pnpm install
+docker compose up -d --wait
+pnpm db:migrate
+pnpm db:seed
+pnpm dev
+```
+
+- Web: <http://localhost:5173>. Trang xem thành phần giao diện: <http://localhost:5173/giao-dien> (chỉ có khi chạy dev).
+- API: <http://localhost:4000/api/v1/health/ready>.
+- Judge worker chạy riêng bằng `pnpm dev:worker` và cần máy Judge0, xem `infra/judge0/README.md`.
+
+| Thư mục | Nội dung |
+|---|---|
+| `apps/web` | React, Vite, Tailwind |
+| `apps/api` | Moleculer: gateway và các module LMS |
+| `apps/judge-worker` | Tiến trình riêng, nhận job từ BullMQ và gọi Judge0 |
+| `packages/contracts` | Schema Zod dùng chung giữa web, API và worker |
+| `packages/db` | Drizzle schema, migration, seed |
+| `packages/ui` | Token, hình bọ và component dùng chung |
+
+Trước khi mở PR: `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm ui:soi`. Đổi schema thì sửa `packages/db/src/schema.ts` rồi chạy `pnpm db:generate`.
+
+## 6. Thay đổi ở phiên bản 1.1
 
 - Đổi tên thương hiệu thành ThayQuyt.
 - Bổ sung mô hình dữ liệu cho bài tập được giao, câu hỏi/bài code trong kỳ thi, đáp án quiz, kết quả từng test, token email và sự đồng ý của người giám hộ.
@@ -456,6 +486,7 @@ Là học sinh, tôi muốn nộp code và nhận kết quả.
 | ADR-010 | Payment disabled | Không phát triển checkout trong MVP |
 | ADR-011 | Monaco trên máy tính, CodeMirror 6 trên màn cảm ứng dưới 1024px | Monaco không hỗ trợ trình duyệt di động, trong khi MVP phải dùng được từ 360px |
 | ADR-012 | Judge0 chạy trên máy ảo riêng, không chung máy với dịch vụ khác | Cấu hình Docker Compose chính thức của Judge0 dùng `privileged: true`; xem điều kiện ở tài liệu 05 mục 9 |
+| ADR-013 | Drizzle ORM (tạm chấp nhận) | Migration SQL đọc được, hỗ trợ tốt CHECK/partial index; xem `docs/adr/` |
 
 ## 2. Logical architecture
 
@@ -1744,7 +1775,7 @@ Tài liệu này là chỉ dẫn bắt buộc cho AI coding agent khi triển kh
 - Backend: Node.js + TypeScript + Moleculer.
 - Database: PostgreSQL.
 - Cache/queue: Redis + BullMQ.
-- ORM: chọn Prisma hoặc Drizzle sau prototype; không trộn hai ORM trong cùng domain.
+- ORM: Drizzle (ADR-013); không trộn hai ORM trong cùng domain.
 - Judge: Judge0 integration; không tự thực thi code trong API.
 - Editor: Monaco trên máy tính; CodeMirror 6 trên màn cảm ứng dưới 1024px (ADR-011).
 - Storage: S3-compatible.
@@ -1836,3 +1867,63 @@ Với mỗi yêu cầu:
 5. Chạy test.
 6. Báo cáo thay đổi, kiểm thử và TODO.
 7. Nếu phát hiện mâu thuẫn tài liệu, dừng phần ảnh hưởng và đề xuất ADR thay vì tự đoán.
+
+
+---
+
+
+<!-- SOURCE: docs/11_THREAT_MODEL_JUDGE0.md -->
+
+
+# 11. Threat Model – Judge0 và luồng chạy code
+
+Bản nháp Phase 0, cần người phụ trách bảo mật duyệt. Phạm vi: từ lúc học sinh gửi code tới lúc nhận kết quả.
+
+## 1. Tài sản cần bảo vệ
+
+- Test ẩn và đáp án.
+- Mã nguồn và tài khoản học sinh, phần lớn là trẻ em.
+- Database, Redis, secret của hệ thống chính.
+- Tính đúng đắn của điểm và khả năng phục vụ của máy chấm.
+
+## 2. Ranh giới tin cậy
+
+```mermaid
+flowchart LR
+  B[Trình duyệt] -->|không tin cậy| A[API]
+  A --> R[(Redis)]
+  A --> D[(PostgreSQL)]
+  W[Judge Worker] --> R
+  W --> D
+  W -->|token, một chiều| J[Judge0 trên máy ảo riêng]
+  J --> S[Sandbox: mã học sinh]
+```
+
+Máy Judge0 được coi là có thể bị chiếm. Dữ liệu nó trả về là không tin cậy.
+
+## 3. Mối đe dọa
+
+| # | Mối đe dọa | Biện pháp | Trạng thái |
+|---|---|---|---|
+| T1 | Mã độc thoát sandbox, chiếm máy | Máy ảo riêng, chặn egress, không có secret khác, dựng lại từ image sạch | Chờ hạ tầng (ADR-012) |
+| T2 | Từ máy Judge0 đi ngang vào hệ thống chính | Kết nối một chiều từ worker; tường lửa chặn chiều ngược lại | Chờ hạ tầng |
+| T3 | Vòng lặp vô hạn, fork bomb, ăn bộ nhớ | Giới hạn CPU, wall time, bộ nhớ gửi theo từng lượt; giới hạn process và file ở cấu hình Judge0 | Một phần đã có |
+| T4 | Mã học sinh gọi mạng để lộ đề hoặc test | `enable_network: false` và chặn egress | Một phần đã có |
+| T5 | In test ẩn ra output | Test ẩn chỉ trả verdict, không trả output; chạy thử không nạp test ẩn | Thiết kế, làm ở Phase 2 |
+| T6 | Ngập hàng đợi | Rate limit theo user/IP, một lượt chạy thử mỗi user, ưu tiên queue nộp bài | Làm ở Phase 2 |
+| T7 | Xem kết quả của người khác | Kiểm tra chủ sở hữu ở API, ID ngẫu nhiên, trả 404 | Làm ở Phase 2 |
+| T8 | Judge0 bị chiếm và trả kết quả giả | Kiểm tra schema phản hồi; với kỳ thi, cho phép chấm lại | Một phần đã có |
+| T9 | Mã nguồn lọt vào log hoặc queue | Job chỉ mang `runId`; lỗi không kèm nội dung phản hồi | Đã có |
+| T10 | Output rất lớn làm đầy Redis | Cắt 64 KB mỗi luồng, TTL 15 phút | Đã có ở worker |
+| T11 | Lỗi máy chấm bị tính là sai bài | Lỗi hạ tầng tách riêng thành SYSTEM_ERROR, có retry | Đã có |
+
+## 4. Rủi ro còn lại
+
+- Privileged làm tăng hậu quả của lỗ hổng trong Judge0 hoặc kernel. Chấp nhận chỉ khi đủ điều kiện ADR-012.
+- Phân loại MEMORY_LIMIT là suy luận, có thể nhầm với RUNTIME_ERROR khi chương trình crash gần ngưỡng.
+
+## 5. Điều kiện trước khi mở cho học sinh thật
+
+- [ ] T1, T2 được kiểm thử trên máy ảo thật.
+- [ ] Bộ mẫu mã độc (fork bomb, ghi đầy đĩa, gọi mạng, đọc file hệ thống) chạy trên staging và bị chặn.
+- [ ] Có quy trình cập nhật Judge0 khi có bản vá.

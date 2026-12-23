@@ -16,6 +16,7 @@
 | ADR-010 | Payment disabled | Không phát triển checkout trong MVP |
 | ADR-011 | Monaco trên máy tính, CodeMirror 6 trên màn cảm ứng dưới 1024px | Monaco không hỗ trợ trình duyệt di động, trong khi MVP phải dùng được từ 360px |
 | ADR-012 | Judge0 chạy trên máy ảo riêng, không chung máy với dịch vụ khác | Cấu hình Docker Compose chính thức của Judge0 dùng `privileged: true`; xem điều kiện ở tài liệu 05 mục 9 |
+| ADR-013 | Drizzle ORM (tạm chấp nhận) | Migration SQL đọc được, hỗ trợ tốt CHECK/partial index; xem `docs/adr/` |
 
 ## 2. Logical architecture
 

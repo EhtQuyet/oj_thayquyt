@@ -1,0 +1,7 @@
+dist
+node_modules
+pnpm-lock.yaml
+.claude
+docs
+*.md
+packages/db/migrations
