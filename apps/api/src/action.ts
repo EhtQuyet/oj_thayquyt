@@ -44,7 +44,7 @@ export const GUARDED = "guarded";
  * Cách duy nhất để tạo action mở ra ngoài: bắt buộc khai báo quyền, và kiểm tra quyền trước dữ liệu
  * để người lạ không dò được cấu trúc đầu vào.
  */
-export function actionFactory({ config, db }: Dependencies) {
+export function actionFactory({ config, db }: Pick<Dependencies, "config" | "db">) {
   const tokens = accessTokens(config.AUTH_TOKEN_SECRET);
 
   return function defineAction<const A extends Access, S extends z.ZodType = z.ZodUnknown>(

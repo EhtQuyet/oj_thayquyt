@@ -5,6 +5,7 @@ import { Link, useSearchParams } from "react-router";
 import { Band } from "../../band.tsx";
 import { DIFFICULTIES, options } from "../../lib/course-labels.ts";
 import { LANGUAGE_CODES, practice } from "../../lib/problems.ts";
+import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { Choice, Pages } from "../../search-parts.tsx";
@@ -25,6 +26,7 @@ export function PracticePage() {
     [query],
   );
   const { state, retry } = useLoad(load);
+  const signedIn = useSession().status === "user";
 
   return (
     <>
@@ -72,9 +74,16 @@ export function PracticePage() {
       <LoadView state={state} retry={retry} what="danh sách bài">
         {({ data, meta }) => (
           <>
-            <p role="status" className="mt-8 mb-3 text-muc-nhat">
-              {meta.total} bài
-            </p>
+            <div className="mt-8 mb-3 flex flex-wrap items-center justify-between gap-x-6">
+              <p role="status" className="text-muc-nhat">
+                {meta.total} bài
+              </p>
+              {signedIn && (
+                <Link to="/bai-nop" className="inline-flex min-h-11 items-center">
+                  Các bài em đã nộp
+                </Link>
+              )}
+            </div>
             {data.length === 0 ? <Empty filtered={query !== ""} /> : <List problems={data} />}
             <Pages query={query} page={meta.page} last={Math.ceil(meta.total / meta.pageSize)} />
           </>

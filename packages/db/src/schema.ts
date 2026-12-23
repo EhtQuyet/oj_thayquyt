@@ -1,5 +1,5 @@
 /**
- * Identity, RBAC, danh mục gốc, khoá học, bài tập, audit và outbox (docs/04 mục 2, 3, 5, 10).
+ * Identity, RBAC, danh mục gốc, khoá học, bài tập, bài nộp, audit và outbox (docs/04 mục 2, 3, 5, 10).
  * Bảng của module khác thêm bằng migration khi làm module đó. guardian_consents chờ chốt pháp lý.
  */
 import { sql } from "drizzle-orm";
@@ -418,4 +418,68 @@ export const problemVersions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [unique().on(t.problemId, t.version)],
+);
+
+/** Bài nộp luyện tập. Bài giao và kỳ thi sẽ thêm cột ngữ cảnh khi làm tới. */
+export const submissions = pgTable(
+  "submissions",
+  {
+    id: id(),
+    problemId: uuid("problem_id")
+      .notNull()
+      .references(() => problems.id),
+    problemVersionId: uuid("problem_version_id")
+      .notNull()
+      .references(() => problemVersions.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    clientRequestId: uuid("client_request_id").notNull(),
+    languageCode: text("language_code").notNull(),
+    sourceCode: text("source_code").notNull(),
+    status: text("status").notNull().default("QUEUED"),
+    verdict: text("verdict"),
+    score: integer("score"),
+    /** Điểm và kết quả từng nhóm test, chỉ gồm phần học sinh được xem. */
+    groupResultsJson: jsonb("group_results_json"),
+    compileOutput: text("compile_output"),
+    executionTimeMs: integer("execution_time_ms"),
+    memoryKb: integer("memory_kb"),
+    submittedAt: at("submitted_at").notNull().defaultNow(),
+    judgedAt: at("judged_at"),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique().on(t.userId, t.clientRequestId),
+    index().on(t.userId, t.submittedAt.desc()),
+    index().on(t.problemId, t.verdict),
+    index("submissions_waiting_index")
+      .on(t.submittedAt)
+      .where(sql`${t.status} <> 'FINAL'`),
+    check("submissions_status_check", sql`${t.status} in ('QUEUED', 'RUNNING', 'FINAL')`),
+    check(
+      "submissions_final_check",
+      sql`(${t.status} = 'FINAL') = (${t.verdict} is not null and ${t.score} is not null)`,
+    ),
+  ],
+);
+
+/** Kết quả từng test, để chấm tiếp sau sự cố mà không chạy lại từ đầu. Không trả ra API. */
+export const submissionTestResults = pgTable(
+  "submission_test_results",
+  {
+    id: id(),
+    submissionId: uuid("submission_id")
+      .notNull()
+      .references(() => submissions.id),
+    groupIndex: integer("group_index").notNull(),
+    testIndex: integer("test_index").notNull(),
+    verdict: text("verdict").notNull(),
+    /** Trạng thái gốc của Judge0, để phân loại lại khi chỉnh ngưỡng bộ nhớ (docs/05 mục 7.1). */
+    judge0StatusId: integer("judge0_status_id").notNull(),
+    executionTimeMs: integer("execution_time_ms"),
+    memoryKb: integer("memory_kb"),
+    judgedAt: at("judged_at").notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.submissionId, t.groupIndex, t.testIndex)],
 );

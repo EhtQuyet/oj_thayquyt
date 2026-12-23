@@ -31,6 +31,18 @@ export function toRunOutcome(execution: Execution): RunOutcome {
   return execution === "WRONG_ANSWER" ? "SYSTEM_ERROR" : execution;
 }
 
+/** Bỏ khoảng trắng cuối dòng và dòng trống ở cuối; mọi khác biệt còn lại đều tính. */
+const lines = (text: string) =>
+  text
+    .trimEnd()
+    .split("\n")
+    .map((line) => line.trimEnd());
+
+export function sameOutput(expected: string, actual: string): boolean {
+  const [a, b] = [lines(expected), lines(actual)];
+  return a.length === b.length && a.every((line, i) => line === b[i]);
+}
+
 /** Cắt theo byte nhưng không cắt đôi một ký tự UTF-8. */
 export function truncate(text: string, maxBytes: number): { text: string; truncated: boolean } {
   const bytes = Buffer.from(text, "utf8");

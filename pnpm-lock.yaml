@@ -205,6 +205,9 @@ importers:
 
   apps/api:
     dependencies:
+      bullmq:
+        specifier: ^6.9.0
+        version: 6.9.0(ioredis@5.11.1(supports-color@5.5.0))(pg@8.23.1)
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@electric-sql/pglite@0.6.4)(@types/pg@8.23.1)(pg@8.23.1)
@@ -248,9 +251,15 @@ importers:
       bullmq:
         specifier: ^6.9.0
         version: 6.9.0(ioredis@5.11.1(supports-color@5.5.0))(pg@8.23.1)
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.6.4)(@types/pg@8.23.1)(pg@8.23.1)
       ioredis:
         specifier: ^5.11.1
         version: 5.11.1(supports-color@5.5.0)
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
       pino:
         specifier: ^10.4.0
         version: 10.4.0
@@ -261,6 +270,9 @@ importers:
       '@thayquyt/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@thayquyt/db':
+        specifier: workspace:*
+        version: link:../../packages/db
 
   apps/web:
     dependencies:

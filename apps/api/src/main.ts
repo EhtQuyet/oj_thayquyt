@@ -4,6 +4,7 @@ import { createApp } from "./app.ts";
 import { sendNextMail } from "./auth/account-mail.ts";
 import { loadConfig } from "./config.ts";
 import { toLogError } from "./errors.ts";
+import { redisJudgeGateway } from "./judge/gateway.ts";
 import { smtpMailer } from "./mailer.ts";
 import { redisRateLimiter } from "./rate-limit.ts";
 
@@ -16,7 +17,8 @@ const { db, close } = connect(config.DATABASE_URL);
 const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 1 });
 const onError = (message: string, error: unknown) =>
   app.logger.error({ error: toLogError(error) }, message);
-const app = createApp({ config, db, redis, limiter: redisRateLimiter(redis), onError });
+const judge = redisJudgeGateway(redis);
+const app = createApp({ config, db, redis, limiter: redisRateLimiter(redis), judge, onError });
 redis.on("error", (error: Error) => onError("Mất kết nối Redis", error));
 
 const mailer = smtpMailer(config.SMTP_URL, config.MAIL_FROM);
@@ -45,6 +47,7 @@ async function stop() {
   clearTimeout(mailTimer);
   await app.stop();
   await mailRun;
+  await judge.close();
   redis.disconnect();
   await close();
 }

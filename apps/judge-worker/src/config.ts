@@ -4,6 +4,7 @@ import { z } from "zod";
 const schema = z.object({
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
   REDIS_URL: z.string().min(1),
+  DATABASE_URL: z.string().min(1),
   JUDGE0_BASE_URL: z.url(),
   JUDGE0_AUTH_TOKEN: z.string().min(1),
   JUDGE0_LANG_CPP17: z.coerce.number().int().positive(),
@@ -26,6 +27,7 @@ export function loadConfig(env: NodeJS.ProcessEnv) {
   return {
     logLevel: c.LOG_LEVEL,
     redisUrl: c.REDIS_URL,
+    databaseUrl: c.DATABASE_URL,
     concurrency: c.JUDGE_CONCURRENCY,
     judge0: {
       baseUrl: c.JUDGE0_BASE_URL.replace(/\/+$/, ""),

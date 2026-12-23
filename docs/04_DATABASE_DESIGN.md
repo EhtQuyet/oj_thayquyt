@@ -120,28 +120,28 @@ Giới hạn: 20 nhóm, 50 test mỗi nhóm, 20000 ký tự mỗi ô, 300000 ký
 `id, problem_id, version, title, difficulty, languages, time_limit_ms, memory_limit_mb, allow_custom_run, statement_json, test_groups_json, search_text, published_by, created_at`
 Unique `(problem_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản. Học sinh chỉ đọc bản mà `problems.published_version_id` trỏ tới. Nhờ đó sửa bộ test không làm đổi kết quả của bài đã nộp.
 
-Checker so khớp riêng (nhiều đáp án đúng, sai số thực) chưa có, làm cùng phần chấm.
+Checker riêng (nhiều đáp án đúng, sai số thực) chưa có. Cách so hiện tại ở tài liệu 05 mục 6.
 
 ### submissions
-`id, problem_id, problem_version_id, user_id, client_request_id, assignment_item_id nullable, exam_attempt_id nullable, exam_item_id nullable, language_code, source_code, status, verdict nullable, score, compile_output nullable, execution_time_ms, memory_kb, submitted_at, judged_at`
+`id, problem_id, problem_version_id, user_id, client_request_id, language_code, source_code, status, verdict nullable, score nullable, group_results_json nullable, compile_output nullable, execution_time_ms, memory_kb, submitted_at, judged_at, updated_at`
 - Unique `(user_id, client_request_id)` để chống nộp trùng.
-- Ngữ cảnh: tất cả null là luyện tập tự do; `assignment_item_id` là bài được giao; cặp `exam_attempt_id` + `exam_item_id` là kỳ thi. CHECK: chỉ một ngữ cảnh, và cặp kỳ thi phải cùng có hoặc cùng null.
-- `status` là tiến trình (queued, dispatched, running, final, system_error); `verdict` chỉ có giá trị khi đã có kết quả cuối.
+- `status` là tiến trình: QUEUED, RUNNING, FINAL. `verdict` và `score` chỉ có khi FINAL (CHECK). Máy chấm hỏng là verdict SYSTEM_ERROR, không phải một trạng thái riêng.
+- `group_results_json` là điểm và verdict từng nhóm test, chỉ gồm phần học sinh được xem.
 - `execution_time_ms` và `memory_kb` là giá trị lớn nhất trong các test.
-- Index `(user_id, submitted_at DESC)`, `(problem_id, verdict)`, `(assignment_item_id, user_id)`, `(exam_attempt_id, exam_item_id)`.
+- `updated_at` dùng để worker tìm bài đứng yên quá lâu và xếp hàng lại.
+- Index `(user_id, submitted_at DESC)`, `(problem_id, verdict)`, và index riêng cho các bài chưa FINAL.
+- Hiện chỉ có luyện tập tự do. Khi làm bài giao và kỳ thi sẽ thêm `assignment_item_id`, `exam_attempt_id`, `exam_item_id` nullable. CHECK khi đó: chỉ một ngữ cảnh, và cặp kỳ thi phải cùng có hoặc cùng null.
 
 Cân nhắc lưu source code sang object storage khi quy mô lớn.
 
 ### submission_test_results
-`id, submission_id, group_index, test_index, judge0_token nullable, status, verdict nullable, execution_time_ms, memory_kb, judged_at`
-Unique `(submission_id, group_index, test_index)`, là vị trí của test trong `problem_versions.test_groups_json` mà bài nộp trỏ tới. Mỗi test có một token Judge0 riêng; khi retry lỗi hạ tầng thì cập nhật token trên cùng dòng, lịch sử nằm ở `judge_events`. API không trả vị trí hay chi tiết của test ẩn.
+`id, submission_id, group_index, test_index, verdict, judge0_status_id, execution_time_ms, memory_kb, judged_at`
+Unique `(submission_id, group_index, test_index)`, là vị trí của test trong `problem_versions.test_groups_json` mà bài nộp trỏ tới. Mỗi dòng là một test đã chấm xong, nên thử lại sau sự cố chỉ chạy tiếp phần còn thiếu. `judge0_status_id` giữ trạng thái gốc để phân loại lại khi chỉnh ngưỡng bộ nhớ. API không trả bảng này.
 
 ### Lượt chạy thử (không có bảng)
 Lượt chạy thử chỉ nằm trong Redis với TTL 15 phút, không lưu vào PostgreSQL. Mất Redis thì học sinh chạy lại, không ảnh hưởng dữ liệu học tập.
 
-### judge_events
-`id, submission_id, event_type, payload_json, created_at`
-Không ghi secret hoặc dữ liệu test ẩn vào payload log.
+Chưa có bảng `judge_events`: trạng thái gốc đã nằm ở `submission_test_results`, còn lịch sử thử lại nằm trong log của worker. Thêm khi cần tra cứu sự cố lâu dài.
 
 ## 6. Scratch
 

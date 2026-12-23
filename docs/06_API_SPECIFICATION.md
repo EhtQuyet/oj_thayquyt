@@ -92,11 +92,12 @@ Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nh�
 | POST | `/problems/:problemId/runs` | Chạy thử với input tự nhập, nếu bài cho phép |
 | GET | `/runs/:runId` | Trạng thái/kết quả chạy thử của chính mình |
 | POST | `/problems/:problemId/submissions` | Nộp bài |
-| GET | `/submissions/:submissionId` | Trạng thái/kết quả |
-| GET | `/me/submissions` | Lịch sử nộp |
+| GET | `/submissions/:submissionId` | Trạng thái/kết quả bài nộp của chính mình |
+| GET | `/me/submissions` | Lịch sử nộp, lọc theo `problem` (slug), `page` |
+| GET | `/judge/status` | Máy chấm có đang hoạt động không: `{ "online": true }` |
 | GET | `/problems/:problemId/statistics` | Thống kê được phép công khai |
 
-Hai endpoint đọc đề không cần đăng nhập. Bài nháp hoặc đã cất trả 404. Nội dung test ẩn không có trong phản hồi nào ngoài khu soạn. Các endpoint chạy thử, nộp bài và thống kê chưa làm.
+Hai endpoint đọc đề và `/judge/status` không cần đăng nhập. Bài nháp hoặc đã cất trả 404. Nội dung test ẩn không có trong phản hồi nào ngoài khu soạn. Endpoint thống kê chưa làm.
 
 POST submission body:
 
@@ -108,19 +109,36 @@ POST submission body:
 }
 ```
 
-Khi nộp cho bài được giao, gửi thêm `assignmentItemId`. Khi nộp trong kỳ thi, gửi thêm `examAttemptId` và `examItemId`. Server kiểm tra quyền sở hữu, thời hạn và `problemId` có khớp ngữ cảnh. Gửi lại cùng `clientRequestId` trả về submission đã có.
+Bài giao và kỳ thi chưa làm. Khi có: nộp cho bài được giao thì gửi thêm `assignmentItemId`. nộp trong kỳ thi thì gửi thêm `examAttemptId` và `examItemId`, và server kiểm tra quyền sở hữu, thời hạn và `problemId` có khớp ngữ cảnh. Gửi lại cùng `clientRequestId` trả về submission đã có.
 
-Response tạo job:
+Trả `202 Accepted` với bài nộp, cùng khuôn với `GET /submissions/:submissionId`:
 
 ```json
 {
   "data": {
-    "submissionId": "uuid",
-    "status": "QUEUED",
-    "statusUrl": "/api/v1/submissions/uuid"
+    "id": "uuid",
+    "problem": { "slug": "tong-day-so", "title": "Tổng dãy số" },
+    "languageCode": "cpp17",
+    "status": "FINAL",
+    "verdict": "WRONG_ANSWER",
+    "score": 40,
+    "executionTimeMs": 12,
+    "memoryKb": 3420,
+    "submittedAt": "2026-12-23T03:00:00.000Z",
+    "sourceCode": "#include <iostream>...",
+    "compileOutput": null,
+    "groups": [
+      { "name": "n tới 100", "points": 40, "earned": 40, "verdict": "ACCEPTED" },
+      { "name": "n tới 100000", "points": 60, "earned": 0, "verdict": "WRONG_ANSWER" }
+    ]
   }
 }
 ```
+
+- `status`: QUEUED, RUNNING, FINAL. Khi chưa FINAL thì `verdict` và `score` là null.
+- Không cho biết hỏng ở test nào, không trả stdout, stderr hay dữ liệu test. Bài của người khác trả 404.
+- Máy chấm nghỉ thì bài vẫn được nhận và chờ chấm.
+- Giới hạn: code 64 KB, 6 lần nộp mỗi phút mỗi user.
 
 Không nhận `judge0LanguageId`, test input ẩn, expected output hoặc điểm từ client.
 
@@ -144,8 +162,7 @@ Trả `202 Accepted`:
   "data": {
     "runId": "uuid",
     "status": "QUEUED",
-    "statusUrl": "/api/v1/runs/uuid",
-    "expiresAt": "2026-12-23T03:15:00Z"
+    "result": null
   }
 }
 ```
@@ -157,22 +174,24 @@ Trả `202 Accepted`:
   "data": {
     "runId": "uuid",
     "status": "FINAL",
-    "outcome": "COMPLETED",
-    "stdout": "8\n",
-    "stderr": "",
-    "compileOutput": null,
-    "stdoutTruncated": false,
-    "stderrTruncated": false,
-    "executionTimeMs": 12,
-    "memoryKb": 3420
+    "result": {
+      "outcome": "COMPLETED",
+      "stdout": "8\n",
+      "stderr": "",
+      "compileOutput": null,
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "executionTimeMs": 12,
+      "memoryKb": 3420
+    }
   }
 }
 ```
 
-- `status`: QUEUED, RUNNING, FINAL. `outcome` là null cho tới khi FINAL; các giá trị nằm ở tài liệu 05 mục 4.1.
-- Client nhận `run.status_changed` hoặc polling: bắt đầu 500ms, giãn dần tới 2 giây.
+- `status`: QUEUED, RUNNING, FINAL. `result` là null cho tới khi FINAL; các giá trị của `outcome` nằm ở tài liệu 05 mục 4.1.
+- Client polling: bắt đầu 500ms, giãn dần tới 2 giây, sau một phút thì 10 giây. Event `run.status_changed` làm khi có WebSocket.
 - Gửi lại cùng `clientRequestId` khi lượt chạy còn hạn trả về lượt cũ.
-- Lỗi: `403 RUN_NOT_ALLOWED` (bài hoặc kỳ thi không cho chạy thử), `413 PAYLOAD_TOO_LARGE` (code hoặc input quá lớn), `429 RATE_LIMITED` (kèm `Retry-After`), `404 RUN_NOT_FOUND` (hết hạn hoặc không phải của mình).
+- Lỗi: `403 RUN_NOT_ALLOWED` (bài hoặc kỳ thi không cho chạy thử), `422 VALIDATION_ERROR` (code hoặc input quá 64 KB, sai ngôn ngữ), `409 RUN_IN_PROGRESS` (lượt trước chưa xong), `503 JUDGE_OFFLINE` (máy chấm đang nghỉ), `429 RATE_LIMITED` (kèm `Retry-After`), `404 RUN_NOT_FOUND` (hết hạn hoặc không phải của mình).
 
 ## 6. Scratch
 

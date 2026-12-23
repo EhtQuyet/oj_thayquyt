@@ -15,3 +15,6 @@ Judge0 chạy mã không tin cậy và cấu hình chính thức dùng `privileg
 2. Điền `JUDGE0_*` trong `.env`.
 3. Chạy `pnpm judge:prototype`. Lệnh này chạy 12 mẫu C++/Python và in bảng so sánh, gồm các mẫu vượt bộ nhớ.
 4. Nếu mẫu vượt bộ nhớ bị phân loại sai, chỉnh `JUDGE0_MEMORY_LIMIT_RATIO`, hoặc quy tắc trong `apps/judge-worker/src/normalize.ts`, rồi ghi kết quả đo vào ADR-012.
+5. Chạy `pnpm dev:worker`. Log báo "Máy chấm sẵn sàng" thì trang làm bài mở nút Chạy thử, và các bài đang chờ được chấm.
+
+Worker cần `DATABASE_URL` và `REDIS_URL` của ThayQuyt. Đáp án của test ở lại worker, máy Judge0 chỉ nhận code và dữ liệu vào.

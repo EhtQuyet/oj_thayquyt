@@ -669,8 +669,8 @@
   .tq-khu-code {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
-    height: calc(100dvh - 13rem);
-    min-height: 26rem;
+    height: calc(100dvh - 17.5rem);
+    min-height: 24rem;
   }
   @media (width >= 64rem) {
     .tq-ban-lam {
@@ -682,6 +682,27 @@
     .tq-khu-code {
       height: calc(100% - 2 * var(--khung));
       min-height: 0;
+    }
+  }
+  /* Kết quả nằm dưới ô code ở màn rộng. Cuộn bên trong để không đẩy code đi chỗ khác. */
+  .tq-khu-ket-qua {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    background: var(--giay);
+  }
+  @media (width >= 64rem) {
+    .tq-cot-code {
+      display: grid;
+      grid-template-rows: minmax(0, 1fr);
+      gap: 0.75rem;
+      min-width: 0;
+      min-height: 0;
+    }
+    .tq-cot-code[data-mo] {
+      grid-template-rows: minmax(0, 11fr) minmax(0, 9fr);
+    }
+    .tq-khu-ket-qua {
+      height: calc(100% - 2 * var(--khung));
     }
   }
   .tq-vach {

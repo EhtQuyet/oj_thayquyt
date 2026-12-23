@@ -1,13 +1,30 @@
 import type { LanguageCode, ProblemDetail } from "@thayquyt/contracts";
 import { Button, IconButton, useConfirm } from "@thayquyt/ui";
-import { type CSSProperties, type KeyboardEvent, useCallback, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type Ref,
+  useCallback,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
+import { Link, useLocation, useParams } from "react-router";
 import { Band } from "../../band.tsx";
-import { readDraft, saveDraft, starter } from "../../lib/code-draft.ts";
+import {
+  adoptDrafts,
+  carryDrafts,
+  draftLanguage,
+  readDraft,
+  saveDraft,
+  starter,
+} from "../../lib/code-draft.ts";
+import { type Outcome, type Program, useBench, useJudgeOnline } from "../../lib/judging.ts";
 import { FILE_NAMES, practice, seconds } from "../../lib/problems.ts";
 import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
+import { Bench } from "./bench.tsx";
 import { CodeArea } from "./code-area/index.tsx";
 import { DifficultyMark } from "./difficulty.tsx";
 import { StatementView } from "./statement.tsx";
@@ -35,13 +52,34 @@ function Missing() {
   );
 }
 
-const PANES = { de: "Đề bài", code: "Code" };
+const PANES = { de: "Đề bài", code: "Code", ketQua: "Kết quả" };
 type Pane = keyof typeof PANES;
 
-/** Màn rộng: đề bên trái, code bên phải, kéo được vách. Màn hẹp: hai tab, không gỡ ô code. */
+/** Màn rộng: đề bên trái, code và kết quả bên phải, kéo được vách. Màn hẹp: ba tab, không gỡ ô code. */
 function Workspace({ problem }: { problem: ProblemDetail }) {
   const [pane, setPane] = useState<Pane>("de");
   const [left, setLeft] = useState(42);
+  const session = useSession();
+  const online = useJudgeOnline();
+  const { outcome, sending, pending, send } = useBench(problem.id);
+  /** Phần kết quả đang nói về việc gì, và ở màn rộng có đang mở không. */
+  const [bench, setBench] = useState<{ kind: Outcome["kind"]; open: boolean }>({
+    kind: "submission",
+    open: false,
+  });
+  const [stdin, setStdin] = useState(problem.statement.samples[0]?.input ?? "");
+  const code = useRef<CodeHandle>(null);
+  const userId = session.status === "user" ? session.user.id : null;
+
+  function start(kind: Outcome["kind"]) {
+    const program = code.current?.read();
+    if (!program) return;
+    setBench({ kind, open: true });
+    setPane("ketQua");
+    void send(kind, { ...program, stdin });
+  }
+  // Khách chưa nộp được nên chưa có kết quả nào để xem.
+  const panes = (Object.keys(PANES) as Pane[]).filter((name) => userId || name !== "ketQua");
   const hide = (name: Pane) => (pane === name ? "" : "max-lg:hidden");
   return (
     <>
@@ -62,7 +100,7 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
         </div>
       </Band>
       <nav aria-label="Phần đang xem" className="flex gap-6 border-b-3 border-ke lg:hidden">
-        {(Object.keys(PANES) as Pane[]).map((name) => (
+        {panes.map((name) => (
           <button
             key={name}
             type="button"
@@ -83,8 +121,37 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
           <StatementView statement={problem.statement} scoring={problem.scoring} />
         </section>
         <Divider value={left} onChange={setLeft} />
-        <div className={`min-h-0 min-w-0 ${hide("code")}`}>
-          <CodePane problem={problem} />
+        <div className="tq-cot-code" data-mo={(userId !== null && bench.open) || undefined}>
+          <div className={`min-h-0 min-w-0 ${hide("code")}`}>
+            {/* Chờ biết ai đang ngồi máy rồi mới mở nháp, để không lẫn nháp của hai em. */}
+            {session.status !== "loading" && (
+              <CodePane
+                key={userId}
+                ref={code}
+                userId={userId}
+                problem={problem}
+                sending={sending}
+                pending={pending}
+                online={online}
+                onStart={start}
+              />
+            )}
+          </div>
+          {userId !== null && (
+            <div className={`min-h-0 min-w-0 ${hide("ketQua")} ${bench.open ? "" : "lg:hidden"}`}>
+              <Bench
+                problem={problem}
+                outcome={outcome}
+                pending={pending}
+                online={online}
+                trying={bench.kind === "run"}
+                stdin={stdin}
+                onStdin={setStdin}
+                onRun={() => start("run")}
+                onClose={() => setBench({ ...bench, open: false })}
+              />
+            </div>
+          )}
         </div>
       </div>
     </>
@@ -124,18 +191,45 @@ function Divider({ value, onChange }: { value: number; onChange: (value: number)
   );
 }
 
-function CodePane({ problem }: { problem: ProblemDetail }) {
-  const session = useSession();
-  const [language, setLanguage] = useState<LanguageCode>(problem.languages[0] ?? "cpp17");
+interface CodeHandle {
+  /** Code đang có trên màn hình, để nút Chạy ở phần kết quả dùng đúng bản mới nhất. */
+  read: () => Program;
+}
+
+interface CodePaneProps {
+  ref: Ref<CodeHandle>;
+  userId: string | null;
+  problem: ProblemDetail;
+  sending: boolean;
+  pending: Outcome["kind"] | null;
+  online: boolean | null;
+  onStart: (kind: Outcome["kind"]) => void;
+}
+
+function CodePane({ ref, userId, problem, sending, pending, online, onStart }: CodePaneProps) {
+  const { pathname } = useLocation();
+  const [language, setLanguage] = useState<LanguageCode>(() => {
+    if (userId) adoptDrafts(userId, problem.id);
+    return draftLanguage({ userId, problemId: problem.id }, problem.languages);
+  });
   /** Tăng lên để dựng lại ô code từ bản nháp vừa thay. */
   const [round, setRound] = useState(0);
   const [kept, setKept] = useState(true);
   const [ask, dialog] = useConfirm();
-  // Chờ biết ai đang ngồi máy rồi mới mở nháp, để không lẫn nháp của hai em.
-  if (session.status === "loading") return null;
-  const userId = session.status === "user" ? session.user.id : null;
   const key = { userId, problemId: problem.id, language };
+  // Trình duyệt chặn lưu thì nháp không đọc lại được, nên giữ thêm một bản trong bộ nhớ để nộp.
+  const typed = useRef<Partial<Record<LanguageCode, string>>>({});
+  useImperativeHandle(ref, () => ({
+    read: () => ({
+      languageCode: language,
+      sourceCode: typed.current[language] ?? readDraft({ userId, problemId: problem.id, language }),
+    }),
+  }));
 
+  function edit(sourceCode: string) {
+    typed.current[language] = sourceCode;
+    setKept(saveDraft(key, sourceCode));
+  }
   async function restart() {
     const yes = await ask({
       title: "Viết lại từ đầu?",
@@ -143,7 +237,7 @@ function CodePane({ problem }: { problem: ProblemDetail }) {
       action: "Xoá code",
     });
     if (!yes) return;
-    setKept(saveDraft(key, starter(language)));
+    edit(starter(language));
     setRound(round + 1);
   }
 
@@ -169,18 +263,59 @@ function CodePane({ problem }: { problem: ProblemDetail }) {
         <IconButton icon="trash" label="Viết lại từ đầu" onClick={() => void restart()} />
       </div>
       <CodeArea
-        key={`${userId}:${language}:${round}`}
+        key={`${language}:${round}`}
         language={language}
         value={readDraft(key)}
-        onChange={(code) => setKept(saveDraft(key, code))}
+        onChange={edit}
       />
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t-3 border-ke p-3">
-        <p role="status" className="min-w-0 flex-1 basis-56 text-sm text-muc-nhat">
-          {kept
-            ? "Máy chấm chưa mở nên chưa nộp được. Em cứ viết, code được giữ trên máy này."
-            : "Trình duyệt không cho lưu. Chép code ra chỗ khác trước khi rời trang."}
-        </p>
-        <Button disabled>Nộp bài</Button>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t-3 border-ke p-3">
+        {userId === null ? (
+          <>
+            <p className="min-w-0 flex-1 basis-56 text-sm text-muc-nhat">
+              Đăng nhập để chạy thử và nộp. Code đang viết được mang theo.
+            </p>
+            <Link
+              to="/dang-nhap"
+              state={{ from: pathname }}
+              className="tq-nut"
+              data-kieu="primary"
+              onClick={() => carryDrafts(problem.id)}
+            >
+              Đăng nhập
+            </Link>
+          </>
+        ) : (
+          <>
+            {problem.allowCustomRun && (
+              <Button
+                variant="secondary"
+                disabled={pending !== null || online === false}
+                onClick={() => onStart("run")}
+              >
+                Chạy thử
+              </Button>
+            )}
+            {/* Màn hẹp: câu nhắc lên hàng riêng, hai nút luôn đứng cùng hàng. */}
+            <p
+              role="status"
+              className={`min-w-0 flex-1 basis-40 text-sm text-muc-nhat max-sm:order-first max-sm:basis-full ${kept && online !== false ? "max-sm:hidden" : ""}`}
+            >
+              {!kept
+                ? "Trình duyệt không cho lưu. Chép code ra chỗ khác trước khi rời trang."
+                : online === false
+                  ? "Máy chấm đang nghỉ. Em vẫn nộp được, bài sẽ được chấm khi máy mở lại."
+                  : "Code được giữ trên máy này."}
+            </p>
+            {/* Máy nghỉ thì cho nộp bản sửa mà không phải chờ bản trước chấm xong. */}
+            <Button
+              className="ml-auto"
+              disabled={sending || (pending !== null && online !== false)}
+              onClick={() => onStart("submission")}
+            >
+              {sending && pending === "submission" ? "Đang nộp" : "Nộp bài"}
+            </Button>
+          </>
+        )}
       </div>
     </section>
   );

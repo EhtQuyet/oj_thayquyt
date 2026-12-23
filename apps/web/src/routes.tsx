@@ -13,6 +13,8 @@ import { LearnPage } from "./pages/learn/lesson.tsx";
 import { NotFoundPage } from "./pages/not-found.tsx";
 import { PracticePage } from "./pages/practice/index.tsx";
 import { ProblemPage } from "./pages/practice/problem.tsx";
+import { SubmissionsPage } from "./pages/submissions/index.tsx";
+import { SubmissionPage } from "./pages/submissions/submission.tsx";
 import { TeachCoursePage } from "./pages/teach/course.tsx";
 import { TeachCoursesPage } from "./pages/teach/courses.tsx";
 import { TeachLessonPage } from "./pages/teach/lesson.tsx";
@@ -37,6 +39,8 @@ export const routes: RouteObject[] = [
       {
         element: <RequireUser />,
         children: [
+          { path: "bai-nop", element: <SubmissionsPage /> },
+          { path: "bai-nop/:id", element: <SubmissionPage /> },
           { path: "ho-so", element: <ProfilePage /> },
           { path: "hoc", element: <DashboardPage /> },
           { path: "hoc/:courseId/:lessonId", element: <LearnPage /> },

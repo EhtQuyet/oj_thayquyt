@@ -5,12 +5,15 @@
   "type": "module",
   "dependencies": {
     "bullmq": "^6.9.0",
+    "drizzle-orm": "^0.45.4",
     "ioredis": "^5.11.1",
+    "pg": "^8.23.1",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@thayquyt/contracts": "workspace:*"
+    "@thayquyt/contracts": "workspace:*",
+    "@thayquyt/db": "workspace:*"
   },
   "scripts": {
     "dev": "node --watch --env-file-if-exists=../../.env src/main.ts",

@@ -2,6 +2,7 @@ import type { LanguageCode } from "@thayquyt/contracts";
 import { z } from "zod";
 
 const createdSchema = z.object({ token: z.string().min(1) });
+const languageSchema = z.object({ id: z.number().int(), name: z.string() });
 const resultSchema = z.object({
   status: z.object({ id: z.number().int(), description: z.string() }),
   stdout: z.string().nullable(),
@@ -41,12 +42,17 @@ export interface Judge0Options {
 /** Lỗi hạ tầng: được phép thử lại. Không bao giờ là lỗi của học sinh. */
 export class Judge0Unavailable extends Error {}
 
+export class Judge0Rejected extends Error {}
+
 const encode = (s: string) => Buffer.from(s, "utf8").toString("base64");
 const decode = (s: string | null) =>
   s === null ? null : Buffer.from(s, "base64").toString("utf8");
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const COMPILER_OPTIONS: Partial<Record<LanguageCode, string>> = { cpp17: "-std=c++17 -O2" };
+/** Trần mặc định của Judge0. Gửi quá trần thì cả lượt chạy bị từ chối. */
+const MAX_WALL_SECONDS = 20;
+const MAX_MEMORY_KB = 512_000;
 const FIELDS = "status,stdout,stderr,compile_output,time,memory";
 
 export class Judge0Client {
@@ -54,6 +60,15 @@ export class Judge0Client {
 
   constructor(options: Judge0Options) {
     this.#options = options;
+  }
+
+  /** Ném lỗi khi không gọi được, sai token, hoặc máy chấm không có ngôn ngữ đã cấu hình. */
+  async check(): Promise<string[]> {
+    const ids = Object.values(this.#options.languages);
+    const found = await Promise.all(
+      ids.map((id) => this.#call(`/languages/${id}`, languageSchema)),
+    );
+    return found.map((language) => language.name);
   }
 
   async execute(request: ExecutionRequest): Promise<ExecutionResult> {
@@ -67,8 +82,8 @@ export class Judge0Client {
         stdin: encode(request.stdin),
         compiler_options: COMPILER_OPTIONS[request.languageCode],
         cpu_time_limit: seconds,
-        wall_time_limit: seconds * 2 + 1,
-        memory_limit: request.memoryLimitMb * 1024,
+        wall_time_limit: Math.min(seconds * 2 + 1, MAX_WALL_SECONDS),
+        memory_limit: Math.min(request.memoryLimitMb * 1024, MAX_MEMORY_KB),
         enable_network: false,
       },
     );
@@ -108,6 +123,8 @@ export class Judge0Client {
       throw new Judge0Unavailable("Không gọi được Judge0", { cause });
     }
     // Không đưa nội dung phản hồi vào lỗi: có thể chứa mã nguồn học sinh.
+    // 422: Judge0 từ chối đúng lượt này, gọi lại bao nhiêu lần cũng vậy.
+    if (response.status === 422) throw new Judge0Rejected("Judge0 từ chối tham số chạy");
     if (!response.ok) throw new Judge0Unavailable(`Judge0 trả HTTP ${response.status}`);
     const parsed = schema.safeParse(await response.json().catch(() => null));
     if (!parsed.success) throw new Judge0Unavailable("Judge0 trả dữ liệu không đúng định dạng");

@@ -1,0 +1,166 @@
+import { randomUUID } from "node:crypto";
+import {
+  idInputSchema,
+  runInputSchema,
+  type RunRecord,
+  RUNS_PER_MINUTE,
+  submissionListQuerySchema,
+  SUBMISSIONS_PER_MINUTE,
+  submitInputSchema,
+} from "@thayquyt/contracts";
+import { schema } from "@thayquyt/db";
+import { and, eq, type SQL } from "drizzle-orm";
+import type { ServiceSchema } from "moleculer";
+import { actionFactory } from "../action.ts";
+import type { Dependencies } from "../app.ts";
+import { AppError } from "../errors.ts";
+import { listSubmissions, loadSubmission, openProblem } from "../judge/store.ts";
+import { enforceLimit } from "../rate-limit.ts";
+
+const { problems, submissions } = schema;
+const PAGE_SIZE = 20;
+
+const publicRun = ({ runId, status, result }: RunRecord) => ({ runId, status, result });
+
+/** Nhận bài nộp và lượt chạy thử. Code không bao giờ chạy ở đây, chỉ được xếp hàng cho worker. */
+export function judgeService(deps: Dependencies): ServiceSchema {
+  const { db, judge, limiter, onError } = deps;
+  const defineAction = actionFactory(deps);
+
+  /** Redis hỏng thì báo tạm nghỉ thay vì lỗi 500. */
+  async function reach<T>(work: Promise<T>): Promise<T> {
+    try {
+      return await work;
+    } catch (error) {
+      onError("Không nói chuyện được với hàng đợi chấm", error);
+      throw new AppError(503, "JUDGE_OFFLINE", "Máy chấm đang nghỉ. Thử lại sau ít phút.");
+    }
+  }
+
+  return {
+    name: "judge",
+    actions: {
+      status: defineAction({
+        access: "public",
+        handler: async () => ({ data: { online: await judge.online().catch(() => false) } }),
+      }),
+
+      submit: defineAction({
+        access: "user",
+        input: submitInputSchema,
+        async handler({ input, user, meta }) {
+          const { problemId, languageCode, sourceCode, clientRequestId } = input;
+          const sameRequest = and(
+            eq(submissions.userId, user.id),
+            eq(submissions.clientRequestId, clientRequestId),
+          );
+          const find = () => db.select({ id: submissions.id }).from(submissions).where(sameRequest);
+          let [submission] = await find();
+          if (!submission) {
+            await enforceLimit(limiter, `submit:${user.id}`, SUBMISSIONS_PER_MINUTE, 60);
+            const version = await openProblem(db, problemId, languageCode);
+            [submission] = await db
+              .insert(submissions)
+              .values({
+                problemId,
+                problemVersionId: version.id,
+                userId: user.id,
+                clientRequestId,
+                languageCode,
+                sourceCode,
+              })
+              .onConflictDoNothing()
+              .returning({ id: submissions.id });
+            if (submission) {
+              // Bài đã nằm trong database. Không xếp hàng được thì worker tự nhặt lại sau.
+              await judge
+                .enqueueSubmission(submission.id)
+                .catch((error: unknown) => onError("Chưa xếp hàng được bài nộp", error));
+            } else {
+              // Hai request giống nhau tới cùng lúc: dùng bài của request kia.
+              [submission] = await find();
+            }
+          }
+          if (!submission) throw new Error("Không tạo được bài nộp");
+          meta.$statusCode = 202;
+          return { data: await loadSubmission(db, submission.id, user.id) };
+        },
+      }),
+
+      submission: defineAction({
+        access: "user",
+        input: idInputSchema,
+        handler: async ({ input, user }) => ({
+          data: await loadSubmission(db, input.id, user.id),
+        }),
+      }),
+
+      history: defineAction({
+        access: "user",
+        input: submissionListQuerySchema,
+        async handler({ input: { problem, page }, user }) {
+          const filters: SQL[] = [eq(submissions.userId, user.id)];
+          if (problem !== undefined) {
+            const [found] = await db
+              .select({ id: problems.id })
+              .from(problems)
+              .where(eq(problems.slug, problem));
+            if (!found) return { data: [], meta: { page, pageSize: PAGE_SIZE, total: 0 } };
+            filters.push(eq(submissions.problemId, found.id));
+          }
+          const where = and(...filters);
+          return {
+            data: await listSubmissions(db, where, PAGE_SIZE, (page - 1) * PAGE_SIZE),
+            meta: { page, pageSize: PAGE_SIZE, total: await db.$count(submissions, where) },
+          };
+        },
+      }),
+
+      run: defineAction({
+        access: "user",
+        input: runInputSchema,
+        async handler({ input, user, meta }) {
+          const { problemId, languageCode, sourceCode, stdin, clientRequestId } = input;
+          await enforceLimit(limiter, `run:${user.id}`, RUNS_PER_MINUTE, 60);
+          const version = await openProblem(db, problemId, languageCode);
+          if (!version.allowCustomRun) {
+            throw new AppError(403, "RUN_NOT_ALLOWED", "Bài này không cho chạy thử");
+          }
+          // Kết quả chạy thử chỉ giữ 15 phút nên không xếp hàng khi máy chấm đang nghỉ.
+          if (!(await reach(judge.online()))) {
+            throw new AppError(503, "JUDGE_OFFLINE", "Máy chấm đang nghỉ. Thử lại sau ít phút.");
+          }
+          const record: RunRecord = {
+            runId: randomUUID(),
+            userId: user.id,
+            languageCode,
+            sourceCode,
+            stdin,
+            timeLimitMs: version.timeLimitMs,
+            memoryLimitMb: version.memoryLimitMb,
+            status: "QUEUED",
+            result: null,
+          };
+          const run = await reach(judge.startRun(record, clientRequestId));
+          if (!run) {
+            throw new AppError(409, "RUN_IN_PROGRESS", "Lượt chạy trước chưa xong, đợi một chút.");
+          }
+          meta.$statusCode = 202;
+          return { data: publicRun(run) };
+        },
+      }),
+
+      getRun: defineAction({
+        access: "user",
+        input: idInputSchema,
+        async handler({ input, user }) {
+          const run = await reach(judge.getRun(input.id));
+          if (!run || run.userId !== user.id) {
+            throw new AppError(404, "RUN_NOT_FOUND", "Kết quả chạy thử đã hết hạn");
+          }
+          return { data: publicRun(run) };
+        },
+      }),
+    },
+  };
+}

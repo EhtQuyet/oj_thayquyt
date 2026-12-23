@@ -1,4 +1,5 @@
 import type { AddressInfo } from "node:net";
+import type { RunRecord } from "@thayquyt/contracts";
 import type { Database } from "@thayquyt/db";
 import { seed } from "@thayquyt/db/seed";
 import { createTestDatabase } from "@thayquyt/db/testing";
@@ -6,6 +7,7 @@ import type { ServiceBroker } from "moleculer";
 import { vi } from "vitest";
 import { createApp } from "./app.ts";
 import { sendNextMail } from "./auth/account-mail.ts";
+import type { JudgeGateway } from "./judge/gateway.ts";
 import { loadConfig } from "./config.ts";
 import type { Mail } from "./mailer.ts";
 
@@ -36,6 +38,8 @@ export interface TestApi {
   db: Database;
   ping: ReturnType<typeof vi.fn<() => Promise<string>>>;
   counts: Map<string, number>;
+  /** Hàng đợi chấm giả: test đọc và đổi thẳng. */
+  judge: { online: boolean; broken: boolean; queued: string[]; runs: Map<string, RunRecord> };
   /** Gửi hết thư đang chờ và trả về các thư đó. */
   mails(send?: (mail: Mail) => Promise<void>): Promise<Mail[]>;
   call(
@@ -71,11 +75,30 @@ export async function startTestApi(
       return { count, retryAfter: 60 };
     },
   };
+  const judge: TestApi["judge"] = { online: true, broken: false, queued: [], runs: new Map() };
+  const reach = async () => {
+    if (judge.broken) throw new Error("Redis hỏng");
+  };
+  const gatewayToJudge: JudgeGateway = {
+    online: async () => (await reach(), judge.online),
+    enqueueSubmission: async (id) => (await reach(), void judge.queued.push(id)),
+    async startRun(record) {
+      await reach();
+      const busy = [...judge.runs.values()].some(
+        (r) => r.userId === record.userId && r.status !== "FINAL",
+      );
+      if (busy) return null;
+      judge.runs.set(record.runId, record);
+      return record;
+    },
+    getRun: async (id) => (await reach(), judge.runs.get(id) ?? null),
+  };
   const broker = createApp({
     config: loadConfig({ ...TEST_ENV, ...env }),
     db,
     redis: { ping },
     limiter,
+    judge: gatewayToJudge,
     onError: () => undefined,
   });
   await broker.start();
@@ -90,6 +113,7 @@ export async function startTestApi(
     db,
     ping,
     counts,
+    judge,
     async mails(send) {
       const sent: Mail[] = [];
       const mailer = {

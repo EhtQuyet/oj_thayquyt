@@ -751,28 +751,28 @@ Giới hạn: 20 nhóm, 50 test mỗi nhóm, 20000 ký tự mỗi ô, 300000 ký
 `id, problem_id, version, title, difficulty, languages, time_limit_ms, memory_limit_mb, allow_custom_run, statement_json, test_groups_json, search_text, published_by, created_at`
 Unique `(problem_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản. Học sinh chỉ đọc bản mà `problems.published_version_id` trỏ tới. Nhờ đó sửa bộ test không làm đổi kết quả của bài đã nộp.
 
-Checker so khớp riêng (nhiều đáp án đúng, sai số thực) chưa có, làm cùng phần chấm.
+Checker riêng (nhiều đáp án đúng, sai số thực) chưa có. Cách so hiện tại ở tài liệu 05 mục 6.
 
 ### submissions
-`id, problem_id, problem_version_id, user_id, client_request_id, assignment_item_id nullable, exam_attempt_id nullable, exam_item_id nullable, language_code, source_code, status, verdict nullable, score, compile_output nullable, execution_time_ms, memory_kb, submitted_at, judged_at`
+`id, problem_id, problem_version_id, user_id, client_request_id, language_code, source_code, status, verdict nullable, score nullable, group_results_json nullable, compile_output nullable, execution_time_ms, memory_kb, submitted_at, judged_at, updated_at`
 - Unique `(user_id, client_request_id)` để chống nộp trùng.
-- Ngữ cảnh: tất cả null là luyện tập tự do; `assignment_item_id` là bài được giao; cặp `exam_attempt_id` + `exam_item_id` là kỳ thi. CHECK: chỉ một ngữ cảnh, và cặp kỳ thi phải cùng có hoặc cùng null.
-- `status` là tiến trình (queued, dispatched, running, final, system_error); `verdict` chỉ có giá trị khi đã có kết quả cuối.
+- `status` là tiến trình: QUEUED, RUNNING, FINAL. `verdict` và `score` chỉ có khi FINAL (CHECK). Máy chấm hỏng là verdict SYSTEM_ERROR, không phải một trạng thái riêng.
+- `group_results_json` là điểm và verdict từng nhóm test, chỉ gồm phần học sinh được xem.
 - `execution_time_ms` và `memory_kb` là giá trị lớn nhất trong các test.
-- Index `(user_id, submitted_at DESC)`, `(problem_id, verdict)`, `(assignment_item_id, user_id)`, `(exam_attempt_id, exam_item_id)`.
+- `updated_at` dùng để worker tìm bài đứng yên quá lâu và xếp hàng lại.
+- Index `(user_id, submitted_at DESC)`, `(problem_id, verdict)`, và index riêng cho các bài chưa FINAL.
+- Hiện chỉ có luyện tập tự do. Khi làm bài giao và kỳ thi sẽ thêm `assignment_item_id`, `exam_attempt_id`, `exam_item_id` nullable. CHECK khi đó: chỉ một ngữ cảnh, và cặp kỳ thi phải cùng có hoặc cùng null.
 
 Cân nhắc lưu source code sang object storage khi quy mô lớn.
 
 ### submission_test_results
-`id, submission_id, group_index, test_index, judge0_token nullable, status, verdict nullable, execution_time_ms, memory_kb, judged_at`
-Unique `(submission_id, group_index, test_index)`, là vị trí của test trong `problem_versions.test_groups_json` mà bài nộp trỏ tới. Mỗi test có một token Judge0 riêng; khi retry lỗi hạ tầng thì cập nhật token trên cùng dòng, lịch sử nằm ở `judge_events`. API không trả vị trí hay chi tiết của test ẩn.
+`id, submission_id, group_index, test_index, verdict, judge0_status_id, execution_time_ms, memory_kb, judged_at`
+Unique `(submission_id, group_index, test_index)`, là vị trí của test trong `problem_versions.test_groups_json` mà bài nộp trỏ tới. Mỗi dòng là một test đã chấm xong, nên thử lại sau sự cố chỉ chạy tiếp phần còn thiếu. `judge0_status_id` giữ trạng thái gốc để phân loại lại khi chỉnh ngưỡng bộ nhớ. API không trả bảng này.
 
 ### Lượt chạy thử (không có bảng)
 Lượt chạy thử chỉ nằm trong Redis với TTL 15 phút, không lưu vào PostgreSQL. Mất Redis thì học sinh chạy lại, không ảnh hưởng dữ liệu học tập.
 
-### judge_events
-`id, submission_id, event_type, payload_json, created_at`
-Không ghi secret hoặc dữ liệu test ẩn vào payload log.
+Chưa có bảng `judge_events`: trạng thái gốc đã nằm ở `submission_test_results`, còn lịch sử thử lại nằm trong log của worker. Thêm khi cần tra cứu sự cố lâu dài.
 
 ## 6. Scratch
 
@@ -930,38 +930,24 @@ Scratch là luồng hoạt động dự án riêng, không chạy qua Judge0.
 ```mermaid
 stateDiagram-v2
   [*] --> QUEUED
-  QUEUED --> DISPATCHED
-  DISPATCHED --> RUNNING
-  RUNNING --> ACCEPTED
-  RUNNING --> WRONG_ANSWER
-  RUNNING --> TIME_LIMIT
-  RUNNING --> MEMORY_LIMIT
-  RUNNING --> RUNTIME_ERROR
-  DISPATCHED --> COMPILATION_ERROR
-  QUEUED --> SYSTEM_ERROR
-  DISPATCHED --> SYSTEM_ERROR
-  RUNNING --> SYSTEM_ERROR
-  SYSTEM_ERROR --> QUEUED: retry policy
-  ACCEPTED --> [*]
-  WRONG_ANSWER --> [*]
-  TIME_LIMIT --> [*]
-  MEMORY_LIMIT --> [*]
-  RUNTIME_ERROR --> [*]
-  COMPILATION_ERROR --> [*]
+  QUEUED --> RUNNING: worker nhận bài
+  RUNNING --> QUEUED: mất kết nối Judge0
+  RUNNING --> FINAL
+  FINAL --> [*]
 ```
 
-Trạng thái nội bộ cần phân biệt trạng thái trung gian (queued, dispatched, running) và verdict cuối.
+`status` là tiến trình, `verdict` là kết quả và chỉ có khi FINAL: ACCEPTED, WRONG_ANSWER, TIME_LIMIT, MEMORY_LIMIT, RUNTIME_ERROR, COMPILATION_ERROR, SYSTEM_ERROR.
 
 ## 4. Luồng xử lý
 
 1. Client gửi `problemId`, `languageCode`, `sourceCode`, `clientRequestId` và ngữ cảnh nếu có (`assignmentItemId`, hoặc `examAttemptId` + `examItemId`).
 2. API kiểm tra user, enrollment/contest permission, problem Published, language allowlist, source length và rate limit.
 3. API kiểm tra ngữ cảnh thuộc về user và còn hạn, rồi tạo `submission` ở trạng thái QUEUED. Nếu `clientRequestId` đã tồn tại thì trả submission cũ.
-4. API ghi outbox event hoặc enqueue theo cơ chế đảm bảo không mất job.
-5. Worker lấy job, lấy test group phù hợp, gọi Judge0 và lưu token từng test vào `submission_test_results`.
-6. Worker poll token hoặc nhận callback nếu triển khai được callback an toàn.
+4. API lưu bài vào PostgreSQL rồi mới xếp hàng, job chỉ mang mã bài nộp. Xếp hàng lỗi thì bài vẫn được nhận: worker định kỳ tìm bài chưa FINAL đứng yên quá 30 giây và xếp hàng lại.
+5. Worker lấy job, đọc bộ test của đúng phiên bản bài nộp trỏ tới, gọi Judge0 cho từng test và lưu kết quả từng test vào `submission_test_results`.
+6. Worker poll token của Judge0.
 7. Chuẩn hóa kết quả, tổng hợp điểm theo test group.
-8. Cập nhật submission trong transaction.
+8. Chốt submission bằng một câu lệnh, không ghi đè bài đã FINAL.
 9. Phát event cập nhật UI, progress và ranking nếu hợp lệ.
 
 ### 4.1 Luồng chạy thử
@@ -978,6 +964,7 @@ Quy tắc:
 - Kết quả không có ACCEPTED hay WRONG_ANSWER vì không so với đáp án. Kết quả là một trong: COMPLETED, COMPILATION_ERROR, RUNTIME_ERROR, TIME_LIMIT, MEMORY_LIMIT, SYSTEM_ERROR.
 - Queue nộp bài được ưu tiên; khi quá tải thì hạn chế chạy thử trước.
 - Giới hạn mặc định (chỉnh sau khi đo tải): input 64 KB, stdout và stderr mỗi loại 64 KB, 10 lượt mỗi phút mỗi user, một lượt đang chạy mỗi user. Output dài hơn bị cắt và đánh dấu.
+- Máy chấm đang nghỉ thì trả 503 `JUDGE_OFFLINE` ngay, không xếp hàng.
 - Không log source code, input hay output.
 
 ## 5. Judge0 integration
@@ -995,18 +982,21 @@ Quy tắc:
 
 ## 6. Chấm nhiều test
 
-Hai phương án:
-- Gửi từng test case tới Judge0: dễ kiểm soát điểm từng test nhưng nhiều request.
-- Dùng custom test harness: một lần chạy xử lý nhiều test; cần kiểm soát output và không để lộ test.
+Cách đang dùng:
+- Mỗi test là một lần gọi Judge0, chạy lần lượt trong một bài nộp. Tối ưu bằng batch sau khi đo tải.
+- Đáp án được so trong worker và không gửi sang Judge0. Bỏ qua khoảng trắng cuối dòng và dòng trống ở cuối; mọi khác biệt còn lại đều tính là sai.
+- Điểm theo nhóm: đúng hết các test trong nhóm mới có điểm. Nhóm dừng ở test hỏng đầu tiên, các nhóm sau vẫn được chấm. Lỗi dịch thì dừng cả bài.
+- Verdict chung là ACCEPTED, hoặc verdict của nhóm hỏng đầu tiên.
+- Giới hạn gửi sang Judge0 không vượt trần mặc định của nó (20 giây wall time, 512000 KB bộ nhớ), vì vượt trần thì cả lượt chạy bị từ chối.
 
-Khuyến nghị MVP: gửi từng test hoặc theo nhóm test nhỏ, giới hạn số test và concurrency. Tối ưu batch sau khi đo tải. Với checker đặc biệt, triển khai checker service riêng trong môi trường tin cậy; không chạy checker do người dùng tùy ý cung cấp.
+Checker đặc biệt chưa có. Khi làm thì chạy trong môi trường tin cậy riêng, không chạy checker do người dùng tùy ý cung cấp.
 
 ## 7. Verdict mapping
 
 | Internal verdict | Judge0 mapping (tùy version/runtime) |
 |---|---|
-| ACCEPTED | Accepted |
-| WRONG_ANSWER | Wrong Answer |
+| ACCEPTED | Accepted và output khớp đáp án |
+| WRONG_ANSWER | Không dùng status của Judge0; worker tự so output (mục 6) |
 | TIME_LIMIT | Time Limit Exceeded |
 | MEMORY_LIMIT | Không có status riêng; suy ra theo mục 7.1 |
 | RUNTIME_ERROR | Runtime Error / signal |
@@ -1023,7 +1013,7 @@ Mã nguồn Judge0 (kiểm tra ngày 23/12/2026) có 14 status, trong đó khôn
 1. Status là Runtime Error **và** bộ nhớ đo được đạt gần giới hạn của bài thì ghi MEMORY_LIMIT.
 2. Các Runtime Error còn lại ghi RUNTIME_ERROR.
 3. Ngưỡng "gần giới hạn" và các loại signal áp dụng phải đo bằng prototype ở Phase 0, cho cả C++ và Python, gồm: cấp phát mảng quá lớn, cấp phát dần đến hết, đệ quy sâu.
-4. Lưu status gốc của Judge0 trong `judge_events` để phân loại lại khi chỉnh ngưỡng.
+4. Lưu status gốc của Judge0 trong `submission_test_results` để phân loại lại khi chỉnh ngưỡng.
 
 "Exec Format Error" và "Internal Error" ghi SYSTEM_ERROR.
 
@@ -1080,10 +1070,12 @@ Scratch activity dùng:
 
 ## 12. Failure handling
 
-- Judge0 timeout: giữ submission ở trạng thái retryable/system error; không gán WA.
-- Worker crash: job được reclaim theo visibility timeout.
-- Duplicate event: xử lý idempotent theo submission ID.
-- Judge0 trả trạng thái không nhận diện: lưu raw response đã lọc secret, đánh dấu SYSTEM_ERROR và cảnh báo.
+- Không gọi được Judge0, sai token, 429, 5xx hoặc quá giờ chờ: thử lại 5 lần giãn dần, vẫn hỏng thì trả bài về QUEUED và chấm khi máy mở lại. Không bao giờ gán WA.
+- Judge0 trả lời nhưng tự báo hỏng (Internal Error, trạng thái lạ, 422): thử lại 5 lần rồi chốt SYSTEM_ERROR.
+- Worker giữ một khoá Redis (`judge:online`, hạn 45 giây) khi gọi được Judge0. `GET /judge/status` đọc khoá này để trang làm bài báo máy đang nghỉ.
+- Worker chết giữa chừng: BullMQ giao lại job; test đã chấm không chạy lại.
+- Mất Redis: bài nộp vẫn ở PostgreSQL và được xếp hàng lại.
+- Job lặp: xử lý idempotent theo mã bài nộp.
 - DB update lỗi sau khi Judge0 hoàn tất: worker retry bước persist mà không chạy lại code nếu đã lưu kết quả an toàn.
 
 
@@ -1187,11 +1179,12 @@ Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nh�
 | POST | `/problems/:problemId/runs` | Chạy thử với input tự nhập, nếu bài cho phép |
 | GET | `/runs/:runId` | Trạng thái/kết quả chạy thử của chính mình |
 | POST | `/problems/:problemId/submissions` | Nộp bài |
-| GET | `/submissions/:submissionId` | Trạng thái/kết quả |
-| GET | `/me/submissions` | Lịch sử nộp |
+| GET | `/submissions/:submissionId` | Trạng thái/kết quả bài nộp của chính mình |
+| GET | `/me/submissions` | Lịch sử nộp, lọc theo `problem` (slug), `page` |
+| GET | `/judge/status` | Máy chấm có đang hoạt động không: `{ "online": true }` |
 | GET | `/problems/:problemId/statistics` | Thống kê được phép công khai |
 
-Hai endpoint đọc đề không cần đăng nhập. Bài nháp hoặc đã cất trả 404. Nội dung test ẩn không có trong phản hồi nào ngoài khu soạn. Các endpoint chạy thử, nộp bài và thống kê chưa làm.
+Hai endpoint đọc đề và `/judge/status` không cần đăng nhập. Bài nháp hoặc đã cất trả 404. Nội dung test ẩn không có trong phản hồi nào ngoài khu soạn. Endpoint thống kê chưa làm.
 
 POST submission body:
 
@@ -1203,19 +1196,36 @@ POST submission body:
 }
 ```
 
-Khi nộp cho bài được giao, gửi thêm `assignmentItemId`. Khi nộp trong kỳ thi, gửi thêm `examAttemptId` và `examItemId`. Server kiểm tra quyền sở hữu, thời hạn và `problemId` có khớp ngữ cảnh. Gửi lại cùng `clientRequestId` trả về submission đã có.
+Bài giao và kỳ thi chưa làm. Khi có: nộp cho bài được giao thì gửi thêm `assignmentItemId`. nộp trong kỳ thi thì gửi thêm `examAttemptId` và `examItemId`, và server kiểm tra quyền sở hữu, thời hạn và `problemId` có khớp ngữ cảnh. Gửi lại cùng `clientRequestId` trả về submission đã có.
 
-Response tạo job:
+Trả `202 Accepted` với bài nộp, cùng khuôn với `GET /submissions/:submissionId`:
 
 ```json
 {
   "data": {
-    "submissionId": "uuid",
-    "status": "QUEUED",
-    "statusUrl": "/api/v1/submissions/uuid"
+    "id": "uuid",
+    "problem": { "slug": "tong-day-so", "title": "Tổng dãy số" },
+    "languageCode": "cpp17",
+    "status": "FINAL",
+    "verdict": "WRONG_ANSWER",
+    "score": 40,
+    "executionTimeMs": 12,
+    "memoryKb": 3420,
+    "submittedAt": "2026-12-23T03:00:00.000Z",
+    "sourceCode": "#include <iostream>...",
+    "compileOutput": null,
+    "groups": [
+      { "name": "n tới 100", "points": 40, "earned": 40, "verdict": "ACCEPTED" },
+      { "name": "n tới 100000", "points": 60, "earned": 0, "verdict": "WRONG_ANSWER" }
+    ]
   }
 }
 ```
+
+- `status`: QUEUED, RUNNING, FINAL. Khi chưa FINAL thì `verdict` và `score` là null.
+- Không cho biết hỏng ở test nào, không trả stdout, stderr hay dữ liệu test. Bài của người khác trả 404.
+- Máy chấm nghỉ thì bài vẫn được nhận và chờ chấm.
+- Giới hạn: code 64 KB, 6 lần nộp mỗi phút mỗi user.
 
 Không nhận `judge0LanguageId`, test input ẩn, expected output hoặc điểm từ client.
 
@@ -1239,8 +1249,7 @@ Trả `202 Accepted`:
   "data": {
     "runId": "uuid",
     "status": "QUEUED",
-    "statusUrl": "/api/v1/runs/uuid",
-    "expiresAt": "2026-12-23T03:15:00Z"
+    "result": null
   }
 }
 ```
@@ -1252,22 +1261,24 @@ Trả `202 Accepted`:
   "data": {
     "runId": "uuid",
     "status": "FINAL",
-    "outcome": "COMPLETED",
-    "stdout": "8\n",
-    "stderr": "",
-    "compileOutput": null,
-    "stdoutTruncated": false,
-    "stderrTruncated": false,
-    "executionTimeMs": 12,
-    "memoryKb": 3420
+    "result": {
+      "outcome": "COMPLETED",
+      "stdout": "8\n",
+      "stderr": "",
+      "compileOutput": null,
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "executionTimeMs": 12,
+      "memoryKb": 3420
+    }
   }
 }
 ```
 
-- `status`: QUEUED, RUNNING, FINAL. `outcome` là null cho tới khi FINAL; các giá trị nằm ở tài liệu 05 mục 4.1.
-- Client nhận `run.status_changed` hoặc polling: bắt đầu 500ms, giãn dần tới 2 giây.
+- `status`: QUEUED, RUNNING, FINAL. `result` là null cho tới khi FINAL; các giá trị của `outcome` nằm ở tài liệu 05 mục 4.1.
+- Client polling: bắt đầu 500ms, giãn dần tới 2 giây, sau một phút thì 10 giây. Event `run.status_changed` làm khi có WebSocket.
 - Gửi lại cùng `clientRequestId` khi lượt chạy còn hạn trả về lượt cũ.
-- Lỗi: `403 RUN_NOT_ALLOWED` (bài hoặc kỳ thi không cho chạy thử), `413 PAYLOAD_TOO_LARGE` (code hoặc input quá lớn), `429 RATE_LIMITED` (kèm `Retry-After`), `404 RUN_NOT_FOUND` (hết hạn hoặc không phải của mình).
+- Lỗi: `403 RUN_NOT_ALLOWED` (bài hoặc kỳ thi không cho chạy thử), `422 VALIDATION_ERROR` (code hoặc input quá 64 KB, sai ngôn ngữ), `409 RUN_IN_PROGRESS` (lượt trước chưa xong), `503 JUDGE_OFFLINE` (máy chấm đang nghỉ), `429 RATE_LIMITED` (kèm `Retry-After`), `404 RUN_NOT_FOUND` (hết hạn hoặc không phải của mình).
 
 ## 6. Scratch
 
@@ -1736,7 +1747,7 @@ Deliverables:
 - Scratch project activities.
 - Queue/worker monitoring and quotas.
 
-Tiến độ (23/12/2026): xong soạn và duyệt bài tập kèm bộ test, danh sách luyện tập, trang làm bài với hai trình soạn code và bản nháp giữ trên máy. Nút nộp bài đang khoá. Còn lại: chạy thử, nộp, chấm, lịch sử nộp (cần máy Judge0 theo ADR-012), hoạt động Scratch.
+Tiến độ (23/12/2026): xong soạn và duyệt bài tập kèm bộ test, danh sách luyện tập, trang làm bài với hai trình soạn code và bản nháp giữ trên máy. Xong nộp bài, chấm theo nhóm test, chạy thử và lịch sử nộp; đã thử cả đường với một Judge0 giả lập, gồm lúc máy chấm tắt giữa chừng và lúc mất hàng đợi. Chưa chấm với Judge0 thật vì chưa có máy ảo riêng (ADR-012), nên tiêu chí C++/Python và security test bên dưới chưa đạt. Còn lại: hoạt động Scratch, theo dõi hàng đợi.
 
 Exit criteria:
 - C++ và Python chạy được trên bộ test kiểm thử.
@@ -2003,9 +2014,9 @@ Máy Judge0 được coi là có thể bị chiếm. Dữ liệu nó trả về 
 | T2 | Từ máy Judge0 đi ngang vào hệ thống chính | Kết nối một chiều từ worker; tường lửa chặn chiều ngược lại | Chờ hạ tầng |
 | T3 | Vòng lặp vô hạn, fork bomb, ăn bộ nhớ | Giới hạn CPU, wall time, bộ nhớ gửi theo từng lượt; giới hạn process và file ở cấu hình Judge0 | Một phần đã có |
 | T4 | Mã học sinh gọi mạng để lộ đề hoặc test | `enable_network: false` và chặn egress | Một phần đã có |
-| T5 | In test ẩn ra output | Test ẩn chỉ trả verdict, không trả output; chạy thử không nạp test ẩn | Thiết kế, làm ở Phase 2 |
-| T6 | Ngập hàng đợi | Rate limit theo user/IP, một lượt chạy thử mỗi user, ưu tiên queue nộp bài | Làm ở Phase 2 |
-| T7 | Xem kết quả của người khác | Kiểm tra chủ sở hữu ở API, ID ngẫu nhiên, trả 404 | Làm ở Phase 2 |
+| T5 | In test ẩn ra output | Test ẩn chỉ trả verdict, không trả output; chạy thử không nạp test ẩn, đáp án không gửi sang Judge0 | Đã làm, có test |
+| T6 | Ngập hàng đợi | Rate limit theo user, một lượt chạy thử mỗi user, hai hàng đợi riêng và chạy thử được ít chỗ hơn | Đã làm; ngưỡng cần đo tải |
+| T7 | Xem kết quả của người khác | Kiểm tra chủ sở hữu ở API, ID ngẫu nhiên, trả 404 | Đã làm, có test |
 | T8 | Judge0 bị chiếm và trả kết quả giả | Kiểm tra schema phản hồi; với kỳ thi, cho phép chấm lại | Một phần đã có |
 | T9 | Mã nguồn lọt vào log hoặc queue | Job chỉ mang `runId`; lỗi không kèm nội dung phản hồi | Đã có |
 | T10 | Output rất lớn làm đầy Redis | Cắt 64 KB mỗi luồng, TTL 15 phút | Đã có ở worker |

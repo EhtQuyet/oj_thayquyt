@@ -230,7 +230,7 @@ test("mọi endpoint đều khai báo quyền, và endpoint riêng tư từ ch�
   );
   expect(Object.values(ALIASES).filter((name) => !guarded.has(name))).toEqual([]);
 
-  const open = /^((GET health|GET catalog|POST auth)\/|GET problems(\/:slug)?$)/;
+  const open = /^((GET health|GET catalog|POST auth)\/|GET problems(\/:slug)?$|GET judge\/status$)/;
   const closed = Object.keys(ALIASES).filter((route) => !open.test(route));
   expect(closed.length).toBeGreaterThan(0);
   for (const route of closed) {
@@ -247,9 +247,6 @@ test("action giới hạn vai trò chỉ mở cho vai trò đó", async () => {
   const defineAction = actionFactory({
     config: loadConfig(TEST_ENV),
     db: api.db,
-    redis: { ping: api.ping },
-    limiter: { hit: async () => ({ count: 1, retryAfter: 1 }) },
-    onError: () => undefined,
   });
   const action = defineAction({
     access: ["teacher", "admin"],
@@ -270,9 +267,6 @@ test("admin qua được cả action không nhắc tới admin", async () => {
   const defineAction = actionFactory({
     config: loadConfig(TEST_ENV),
     db: api.db,
-    redis: { ping: api.ping },
-    limiter: { hit: async () => ({ count: 1, retryAfter: 1 }) },
-    onError: () => undefined,
   });
   const action = defineAction({ access: ["exam_manager"], handler: async () => "ok" });
   const run = action.handler as (ctx: { params: unknown; meta: Meta }) => Promise<unknown>;

@@ -59,7 +59,7 @@ Deliverables:
 - Scratch project activities.
 - Queue/worker monitoring and quotas.
 
-Tiến độ (23/12/2026): xong soạn và duyệt bài tập kèm bộ test, danh sách luyện tập, trang làm bài với hai trình soạn code và bản nháp giữ trên máy. Nút nộp bài đang khoá. Còn lại: chạy thử, nộp, chấm, lịch sử nộp (cần máy Judge0 theo ADR-012), hoạt động Scratch.
+Tiến độ (23/12/2026): xong soạn và duyệt bài tập kèm bộ test, danh sách luyện tập, trang làm bài với hai trình soạn code và bản nháp giữ trên máy. Xong nộp bài, chấm theo nhóm test, chạy thử và lịch sử nộp; đã thử cả đường với một Judge0 giả lập, gồm lúc máy chấm tắt giữa chừng và lúc mất hàng đợi. Chưa chấm với Judge0 thật vì chưa có máy ảo riêng (ADR-012), nên tiêu chí C++/Python và security test bên dưới chưa đạt. Còn lại: hoạt động Scratch, theo dõi hàng đợi.
 
 Exit criteria:
 - C++ và Python chạy được trên bộ test kiểm thử.

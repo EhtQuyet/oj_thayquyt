@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "bullmq": "^6.9.0",
     "drizzle-orm": "^0.45.4",
     "ioredis": "^5.11.1",
     "jose": "^6.3.1",

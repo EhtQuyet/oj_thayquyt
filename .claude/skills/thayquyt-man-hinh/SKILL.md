@@ -22,7 +22,7 @@ Trả lời bốn câu, viết ngắn trong phần trả lời cho người dùn
 **Bài học.** Cột đọc 65-72 ký tự, mục lục bên trái thu gọn được, thành ngăn kéo ở màn hẹp. Video, quiz, bài code nằm trong mạch đọc. Cuối bài một nút duy nhất dẫn sang việc kế tiếp. Video không tự phát; video bị gỡ thì vẫn đọc được phần chữ. *Nghịch: gần như không, trừ minh hoạ trong nội dung.*
 
 **Khu viết code.** Đây là màn quan trọng nhất.
-- Từ 1024px: đề trái, code phải, kéo được vách ngăn, kết quả ở dưới phần code. Tại 1366×768 phải thấy ít nhất 18 dòng code. Header thu còn một hàng. Đã dựng ở `apps/web/src/pages/practice/problem.tsx`, dùng lại `StatementView`, `CodeArea`, `DifficultyMark`.
+- Từ 1024px: đề trái, code phải, kéo được vách ngăn, kết quả ở dưới phần code. Tại 1366×768 phải thấy ít nhất 18 dòng code. Header thu còn một hàng. Đã dựng ở `apps/web/src/pages/practice/problem.tsx`, dùng lại `StatementView`, `CodeArea`, `DifficultyMark`, `Bench`, `SubmissionResult`, `VerdictLamp`.
 - Dưới 1024px: ba tab Đề bài / Code / Kết quả. Nộp xong tự chuyển sang Kết quả.
 - "Chạy thử" là nút phụ, "Nộp bài" là nút chính, đặt xa nhau vừa đủ để không bấm nhầm.
 - Ví dụ vào/ra có nút sao chép. Giới hạn thời gian và bộ nhớ luôn thấy.

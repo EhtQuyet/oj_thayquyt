@@ -32,9 +32,9 @@ Máy Judge0 được coi là có thể bị chiếm. Dữ liệu nó trả về 
 | T2 | Từ máy Judge0 đi ngang vào hệ thống chính | Kết nối một chiều từ worker; tường lửa chặn chiều ngược lại | Chờ hạ tầng |
 | T3 | Vòng lặp vô hạn, fork bomb, ăn bộ nhớ | Giới hạn CPU, wall time, bộ nhớ gửi theo từng lượt; giới hạn process và file ở cấu hình Judge0 | Một phần đã có |
 | T4 | Mã học sinh gọi mạng để lộ đề hoặc test | `enable_network: false` và chặn egress | Một phần đã có |
-| T5 | In test ẩn ra output | Test ẩn chỉ trả verdict, không trả output; chạy thử không nạp test ẩn | Thiết kế, làm ở Phase 2 |
-| T6 | Ngập hàng đợi | Rate limit theo user/IP, một lượt chạy thử mỗi user, ưu tiên queue nộp bài | Làm ở Phase 2 |
-| T7 | Xem kết quả của người khác | Kiểm tra chủ sở hữu ở API, ID ngẫu nhiên, trả 404 | Làm ở Phase 2 |
+| T5 | In test ẩn ra output | Test ẩn chỉ trả verdict, không trả output; chạy thử không nạp test ẩn, đáp án không gửi sang Judge0 | Đã làm, có test |
+| T6 | Ngập hàng đợi | Rate limit theo user, một lượt chạy thử mỗi user, hai hàng đợi riêng và chạy thử được ít chỗ hơn | Đã làm; ngưỡng cần đo tải |
+| T7 | Xem kết quả của người khác | Kiểm tra chủ sở hữu ở API, ID ngẫu nhiên, trả 404 | Đã làm, có test |
 | T8 | Judge0 bị chiếm và trả kết quả giả | Kiểm tra schema phản hồi; với kỳ thi, cho phép chấm lại | Một phần đã có |
 | T9 | Mã nguồn lọt vào log hoặc queue | Job chỉ mang `runId`; lỗi không kèm nội dung phản hồi | Đã có |
 | T10 | Output rất lớn làm đầy Redis | Cắt 64 KB mỗi luồng, TTL 15 phút | Đã có ở worker |

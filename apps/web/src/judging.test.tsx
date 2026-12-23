@@ -1,0 +1,195 @@
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { Engine } from "./pages/practice/code-area/engine.ts";
+import { calls, fail, ok, open, press, session, type, uid } from "./testing.tsx";
+
+vi.mock("./pages/practice/code-area/monaco.ts", () => {
+  const mountMonaco: Engine = ({ host, value, label, onChange }) => {
+    const area = document.createElement("textarea");
+    area.setAttribute("aria-label", label);
+    area.value = value;
+    area.addEventListener("change", () => onChange(area.value));
+    host.append(area);
+    return () => area.remove();
+  };
+  return { mountMonaco };
+});
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const problem = {
+  id: uid(40),
+  slug: "tong",
+  title: "Tổng hai số",
+  difficulty: "basic",
+  languages: ["python3"],
+  timeLimitMs: 1500,
+  memoryLimitMb: 256,
+  allowCustomRun: true,
+  statement: {
+    story: "Tính a + b.",
+    inputFormat: "",
+    outputFormat: "",
+    constraints: "",
+    samples: [{ input: "1 2\n", output: "3\n", note: "" }],
+  },
+  scoring: [{ name: "Số nhỏ", points: 100 }],
+};
+const queued = {
+  id: uid(50),
+  problem: { slug: "tong", title: "Tổng hai số" },
+  languageCode: "python3",
+  status: "QUEUED",
+  verdict: null,
+  score: null,
+  executionTimeMs: null,
+  memoryKb: null,
+  submittedAt: "2026-12-23T01:00:00.000Z",
+  sourceCode: "print(3)",
+  compileOutput: null,
+  groups: [{ name: "Số nhỏ", points: 100, earned: 0, verdict: null }],
+};
+const wrong = {
+  ...queued,
+  status: "FINAL",
+  verdict: "WRONG_ANSWER",
+  score: 0,
+  executionTimeMs: 12,
+  memoryKb: 2048,
+  groups: [{ name: "Số nhỏ", points: 100, earned: 0, verdict: "WRONG_ANSWER" }],
+};
+const SUBMIT = `POST /problems/${problem.id}/submissions`;
+const RUN = `POST /problems/${problem.id}/runs`;
+const signedIn = {
+  "GET /problems/tong": () => ok(problem),
+  "POST /auth/refresh": () => session("student"),
+};
+const bodies = (route: string) =>
+  calls.filter((c) => c.route === route).map((c) => c.body as Record<string, string>);
+async function write(value: string) {
+  fireEvent.change(await screen.findByLabelText("Code Python"), { target: { value } });
+}
+
+test("nộp bài: gửi code đang viết, chờ rồi hiện kết quả và điểm từng phần", async () => {
+  let asked = 0;
+  await open("/luyen-tap/tong", {
+    ...signedIn,
+    [SUBMIT]: () => ok(queued),
+    [`GET /submissions/${queued.id}`]: () => ok(asked++ === 0 ? queued : wrong),
+  });
+  await write("print(3)");
+  press("Nộp bài");
+  expect(await screen.findByText("Đang chờ chấm")).toBeDefined();
+  expect(bodies(SUBMIT)).toMatchObject([{ languageCode: "python3", sourceCode: "print(3)" }]);
+  expect(bodies(SUBMIT)[0]).not.toHaveProperty("stdin");
+  expect((await screen.findAllByText("Chưa khớp đáp án", {}, { timeout: 4000 })).length).toBe(2);
+  expect(screen.getByText("0 trên 100 điểm")).toBeDefined();
+});
+
+test("rớt mạng lúc nộp: bấm lại dùng cùng mã nên không thành hai bài", async () => {
+  let tries = 0;
+  await open("/luyen-tap/tong", {
+    ...signedIn,
+    [SUBMIT]: () => {
+      if (tries++ === 0) throw new TypeError("mất mạng");
+      return ok(wrong);
+    },
+  });
+  await write("print(3)");
+  press("Nộp bài");
+  expect(await screen.findByText(/Kiểm tra mạng/)).toBeDefined();
+  press("Nộp bài");
+  await screen.findAllByText("Chưa khớp đáp án");
+  press("Nộp bài");
+  await waitFor(() => expect(bodies(SUBMIT)).toHaveLength(3));
+  const [first, again, next] = bodies(SUBMIT).map((b) => b.clientRequestId);
+  expect(again).toBe(first);
+  expect(next).not.toBe(first);
+});
+
+test("chạy thử: điền sẵn ví dụ đầu, hiện thứ in ra, không hiện như kết quả chấm", async () => {
+  const result = {
+    outcome: "COMPLETED",
+    stdout: "42",
+    stderr: "",
+    compileOutput: "",
+    stdoutTruncated: false,
+    stderrTruncated: false,
+    executionTimeMs: 9,
+    memoryKb: 1024,
+  };
+  await open("/luyen-tap/tong", {
+    ...signedIn,
+    [RUN]: () => ok({ runId: uid(60), status: "FINAL", result }),
+  });
+  await write("print(42)");
+  press("Chạy thử");
+  expect((await screen.findByLabelText("In ra")).textContent).toBe("42");
+  expect(bodies(RUN)[0]).toMatchObject({ stdin: "1 2\n", sourceCode: "print(42)" });
+  expect(screen.queryByText("Đúng hết rồi")).toBeNull();
+  await write("print(43)");
+  type("Dữ liệu vào", "5 6");
+  press("Chạy");
+  await waitFor(() => expect(bodies(RUN)).toHaveLength(2));
+  expect(bodies(RUN)[1]).toMatchObject({ stdin: "5 6", sourceCode: "print(43)" });
+});
+
+test("máy chấm nghỉ: khoá chạy thử, vẫn nộp được và nói rõ bài đã được giữ", async () => {
+  await open("/luyen-tap/tong", {
+    ...signedIn,
+    "GET /judge/status": () => ok({ online: false }),
+    [SUBMIT]: () => ok(queued),
+    [`GET /submissions/${queued.id}`]: () => ok(queued),
+  });
+  await screen.findByText(/Máy chấm đang nghỉ. Em vẫn nộp được/);
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Chạy thử" }).disabled).toBe(true);
+  await write("print(3)");
+  press("Nộp bài");
+  expect(await screen.findByText(/Bài đã được nhận và sẽ được chấm khi máy mở lại/)).toBeDefined();
+});
+
+test("lỗi từ API hiện nguyên câu đã soạn", async () => {
+  await open("/luyen-tap/tong", {
+    ...signedIn,
+    [SUBMIT]: () => fail(429, "RATE_LIMITED", "Bạn thao tác hơi nhanh"),
+  });
+  await write("print(3)");
+  press("Nộp bài");
+  expect(await screen.findByText("Bạn thao tác hơi nhanh")).toBeDefined();
+});
+
+test("khách được mời đăng nhập và mang nháp theo, không đè nháp đã có", async () => {
+  await open("/luyen-tap/tong", { "GET /problems/tong": signedIn["GET /problems/tong"] });
+  await write("print('khách')");
+  expect(screen.queryByRole("button", { name: "Nộp bài" })).toBeNull();
+  const links = screen.getAllByRole("link", { name: "Đăng nhập" });
+  fireEvent.click(links.at(-1) as HTMLElement);
+  await screen.findByRole("heading", { level: 1, name: "Đăng nhập" });
+  cleanup();
+  await open("/luyen-tap/tong", signedIn);
+  const area = await screen.findByLabelText<HTMLTextAreaElement>("Code Python");
+  expect(area.value).toBe("print('khách')");
+  expect(Object.keys(localStorage).some((k) => k.startsWith("nhap:khach"))).toBe(false);
+});
+
+test("lịch sử nộp liệt kê bằng chữ, mở ra thấy code; bài lạ thì nói rõ", async () => {
+  const router = await open("/bai-nop?problem=tong", {
+    ...signedIn,
+    "GET /me/submissions?problem=tong": () =>
+      ok([wrong], { meta: { page: 1, pageSize: 20, total: 1 } }),
+    [`GET /submissions/${queued.id}`]: () => ok(wrong),
+    "GET /submissions/la": () => fail(404, "NOT_FOUND"),
+  });
+  expect(await screen.findByText("1 lần nộp")).toBeDefined();
+  fireEvent.click(screen.getByRole("link", { name: "Tổng hai số" }));
+  expect((await screen.findByLabelText("Code đã nộp")).textContent).toContain("print(3)");
+  await router.navigate("/bai-nop/la");
+  expect(await screen.findByText("Không có bài nộp này")).toBeDefined();
+});

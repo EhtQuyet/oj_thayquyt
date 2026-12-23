@@ -22,38 +22,24 @@ Scratch là luồng hoạt động dự án riêng, không chạy qua Judge0.
 ```mermaid
 stateDiagram-v2
   [*] --> QUEUED
-  QUEUED --> DISPATCHED
-  DISPATCHED --> RUNNING
-  RUNNING --> ACCEPTED
-  RUNNING --> WRONG_ANSWER
-  RUNNING --> TIME_LIMIT
-  RUNNING --> MEMORY_LIMIT
-  RUNNING --> RUNTIME_ERROR
-  DISPATCHED --> COMPILATION_ERROR
-  QUEUED --> SYSTEM_ERROR
-  DISPATCHED --> SYSTEM_ERROR
-  RUNNING --> SYSTEM_ERROR
-  SYSTEM_ERROR --> QUEUED: retry policy
-  ACCEPTED --> [*]
-  WRONG_ANSWER --> [*]
-  TIME_LIMIT --> [*]
-  MEMORY_LIMIT --> [*]
-  RUNTIME_ERROR --> [*]
-  COMPILATION_ERROR --> [*]
+  QUEUED --> RUNNING: worker nhận bài
+  RUNNING --> QUEUED: mất kết nối Judge0
+  RUNNING --> FINAL
+  FINAL --> [*]
 ```
 
-Trạng thái nội bộ cần phân biệt trạng thái trung gian (queued, dispatched, running) và verdict cuối.
+`status` là tiến trình, `verdict` là kết quả và chỉ có khi FINAL: ACCEPTED, WRONG_ANSWER, TIME_LIMIT, MEMORY_LIMIT, RUNTIME_ERROR, COMPILATION_ERROR, SYSTEM_ERROR.
 
 ## 4. Luồng xử lý
 
 1. Client gửi `problemId`, `languageCode`, `sourceCode`, `clientRequestId` và ngữ cảnh nếu có (`assignmentItemId`, hoặc `examAttemptId` + `examItemId`).
 2. API kiểm tra user, enrollment/contest permission, problem Published, language allowlist, source length và rate limit.
 3. API kiểm tra ngữ cảnh thuộc về user và còn hạn, rồi tạo `submission` ở trạng thái QUEUED. Nếu `clientRequestId` đã tồn tại thì trả submission cũ.
-4. API ghi outbox event hoặc enqueue theo cơ chế đảm bảo không mất job.
-5. Worker lấy job, lấy test group phù hợp, gọi Judge0 và lưu token từng test vào `submission_test_results`.
-6. Worker poll token hoặc nhận callback nếu triển khai được callback an toàn.
+4. API lưu bài vào PostgreSQL rồi mới xếp hàng, job chỉ mang mã bài nộp. Xếp hàng lỗi thì bài vẫn được nhận: worker định kỳ tìm bài chưa FINAL đứng yên quá 30 giây và xếp hàng lại.
+5. Worker lấy job, đọc bộ test của đúng phiên bản bài nộp trỏ tới, gọi Judge0 cho từng test và lưu kết quả từng test vào `submission_test_results`.
+6. Worker poll token của Judge0.
 7. Chuẩn hóa kết quả, tổng hợp điểm theo test group.
-8. Cập nhật submission trong transaction.
+8. Chốt submission bằng một câu lệnh, không ghi đè bài đã FINAL.
 9. Phát event cập nhật UI, progress và ranking nếu hợp lệ.
 
 ### 4.1 Luồng chạy thử
@@ -70,6 +56,7 @@ Quy tắc:
 - Kết quả không có ACCEPTED hay WRONG_ANSWER vì không so với đáp án. Kết quả là một trong: COMPLETED, COMPILATION_ERROR, RUNTIME_ERROR, TIME_LIMIT, MEMORY_LIMIT, SYSTEM_ERROR.
 - Queue nộp bài được ưu tiên; khi quá tải thì hạn chế chạy thử trước.
 - Giới hạn mặc định (chỉnh sau khi đo tải): input 64 KB, stdout và stderr mỗi loại 64 KB, 10 lượt mỗi phút mỗi user, một lượt đang chạy mỗi user. Output dài hơn bị cắt và đánh dấu.
+- Máy chấm đang nghỉ thì trả 503 `JUDGE_OFFLINE` ngay, không xếp hàng.
 - Không log source code, input hay output.
 
 ## 5. Judge0 integration
@@ -87,18 +74,21 @@ Quy tắc:
 
 ## 6. Chấm nhiều test
 
-Hai phương án:
-- Gửi từng test case tới Judge0: dễ kiểm soát điểm từng test nhưng nhiều request.
-- Dùng custom test harness: một lần chạy xử lý nhiều test; cần kiểm soát output và không để lộ test.
+Cách đang dùng:
+- Mỗi test là một lần gọi Judge0, chạy lần lượt trong một bài nộp. Tối ưu bằng batch sau khi đo tải.
+- Đáp án được so trong worker và không gửi sang Judge0. Bỏ qua khoảng trắng cuối dòng và dòng trống ở cuối; mọi khác biệt còn lại đều tính là sai.
+- Điểm theo nhóm: đúng hết các test trong nhóm mới có điểm. Nhóm dừng ở test hỏng đầu tiên, các nhóm sau vẫn được chấm. Lỗi dịch thì dừng cả bài.
+- Verdict chung là ACCEPTED, hoặc verdict của nhóm hỏng đầu tiên.
+- Giới hạn gửi sang Judge0 không vượt trần mặc định của nó (20 giây wall time, 512000 KB bộ nhớ), vì vượt trần thì cả lượt chạy bị từ chối.
 
-Khuyến nghị MVP: gửi từng test hoặc theo nhóm test nhỏ, giới hạn số test và concurrency. Tối ưu batch sau khi đo tải. Với checker đặc biệt, triển khai checker service riêng trong môi trường tin cậy; không chạy checker do người dùng tùy ý cung cấp.
+Checker đặc biệt chưa có. Khi làm thì chạy trong môi trường tin cậy riêng, không chạy checker do người dùng tùy ý cung cấp.
 
 ## 7. Verdict mapping
 
 | Internal verdict | Judge0 mapping (tùy version/runtime) |
 |---|---|
-| ACCEPTED | Accepted |
-| WRONG_ANSWER | Wrong Answer |
+| ACCEPTED | Accepted và output khớp đáp án |
+| WRONG_ANSWER | Không dùng status của Judge0; worker tự so output (mục 6) |
 | TIME_LIMIT | Time Limit Exceeded |
 | MEMORY_LIMIT | Không có status riêng; suy ra theo mục 7.1 |
 | RUNTIME_ERROR | Runtime Error / signal |
@@ -115,7 +105,7 @@ Mã nguồn Judge0 (kiểm tra ngày 23/12/2026) có 14 status, trong đó khôn
 1. Status là Runtime Error **và** bộ nhớ đo được đạt gần giới hạn của bài thì ghi MEMORY_LIMIT.
 2. Các Runtime Error còn lại ghi RUNTIME_ERROR.
 3. Ngưỡng "gần giới hạn" và các loại signal áp dụng phải đo bằng prototype ở Phase 0, cho cả C++ và Python, gồm: cấp phát mảng quá lớn, cấp phát dần đến hết, đệ quy sâu.
-4. Lưu status gốc của Judge0 trong `judge_events` để phân loại lại khi chỉnh ngưỡng.
+4. Lưu status gốc của Judge0 trong `submission_test_results` để phân loại lại khi chỉnh ngưỡng.
 
 "Exec Format Error" và "Internal Error" ghi SYSTEM_ERROR.
 
@@ -172,8 +162,10 @@ Scratch activity dùng:
 
 ## 12. Failure handling
 
-- Judge0 timeout: giữ submission ở trạng thái retryable/system error; không gán WA.
-- Worker crash: job được reclaim theo visibility timeout.
-- Duplicate event: xử lý idempotent theo submission ID.
-- Judge0 trả trạng thái không nhận diện: lưu raw response đã lọc secret, đánh dấu SYSTEM_ERROR và cảnh báo.
+- Không gọi được Judge0, sai token, 429, 5xx hoặc quá giờ chờ: thử lại 5 lần giãn dần, vẫn hỏng thì trả bài về QUEUED và chấm khi máy mở lại. Không bao giờ gán WA.
+- Judge0 trả lời nhưng tự báo hỏng (Internal Error, trạng thái lạ, 422): thử lại 5 lần rồi chốt SYSTEM_ERROR.
+- Worker giữ một khoá Redis (`judge:online`, hạn 45 giây) khi gọi được Judge0. `GET /judge/status` đọc khoá này để trang làm bài báo máy đang nghỉ.
+- Worker chết giữa chừng: BullMQ giao lại job; test đã chấm không chạy lại.
+- Mất Redis: bài nộp vẫn ở PostgreSQL và được xếp hàng lại.
+- Job lặp: xử lý idempotent theo mã bài nộp.
 - DB update lỗi sau khi Judge0 hoàn tất: worker retry bước persist mà không chạy lại code nếu đã lưu kết quả an toàn.

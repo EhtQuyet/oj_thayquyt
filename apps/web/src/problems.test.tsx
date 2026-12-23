@@ -91,14 +91,6 @@ test("code được giữ riêng cho từng ngôn ngữ và từng người trê
   expect((await code("Code C++")).value).toContain("int main()");
 });
 
-test("chưa có máy chấm thì không nộp được và trang nói rõ vì sao", async () => {
-  await open("/luyen-tap/tong", { "GET /problems/tong": () => ok(detail) });
-  const submit = await screen.findByRole<HTMLButtonElement>("button", { name: "Nộp bài" });
-  expect(submit.disabled).toBe(true);
-  expect(screen.getByText(/Máy chấm chưa mở/)).toBeDefined();
-  expect(screen.getByText("1,5 giây")).toBeDefined();
-});
-
 test("viết lại từ đầu phải hỏi trước khi xoá code", async () => {
   await open("/luyen-tap/tong", { "GET /problems/tong": () => ok(detail) });
   fireEvent.change(await code("Code C++"), { target: { value: "// dở" } });
