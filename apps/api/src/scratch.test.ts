@@ -1,6 +1,7 @@
 import {
   activityDetailResponseSchema,
   activityListResponseSchema,
+  deskResponseSchema,
   gradingDetailResponseSchema,
   gradingListResponseSchema,
   projectListResponseSchema,
@@ -243,6 +244,32 @@ test("dự án được chấm theo tiêu chí lúc nộp, dù bài đã đổi 
   expect(reply.status).toBe(200);
   const mine = await send(student, `GET /me/scratch-submissions?activity=${slug}`);
   expect(mine.body.data[0].review.score).toBe(50);
+});
+
+test("số việc đang chờ: mỗi người chỉ đếm phần mình được làm, học sinh không xem được", async () => {
+  const desk = async (token: string) =>
+    deskResponseSchema.parse((await send(token, "GET /teacher/desk")).body).data;
+  const before = { teacher: await desk(teacher), editor: await desk(editor) };
+  const student = await signUp();
+  const { id } = await published("Đếm việc");
+  await hand(student, id, 21);
+  await send(teacher, `POST /teacher/courses`, { title: "Nháp", educationLevel: "thcs" });
+  const draft = await send(teacher, `POST ${ACTIVITIES}`, { title: "Chờ", difficulty: "basic" });
+  await send(teacher, `PUT ${ACTIVITIES}/${draft.body.data.id}`, full("Chờ"));
+  await move(teacher, draft.body.data.id, "submit");
+
+  expect(await desk(teacher)).toEqual({
+    ...before.teacher,
+    grading: before.teacher.grading + 1,
+  });
+  expect((await desk(teacher)).scratch).toBe(0);
+  expect(await desk(editor)).toEqual({
+    ...before.editor,
+    grading: before.editor.grading + 1,
+    scratch: before.editor.scratch + 1,
+  });
+  expect((await desk(other)).grading).toBe(0);
+  expect((await send(student, "GET /teacher/desk")).status).toBe(403);
 });
 
 test("hàng chấm xếp theo giờ nộp và dẫn sang bài kế tiếp", async () => {

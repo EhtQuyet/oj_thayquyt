@@ -1,4 +1,5 @@
 import {
+  type Enrollment,
   enrollmentsResponseSchema,
   type LearningCourse,
   learningCourseResponseSchema,
@@ -39,6 +40,8 @@ export const learning = {
 };
 
 export type LearningLessonRow = LearningCourse["modules"][number]["lessons"][number];
+export const doneCount = (e: Enrollment) =>
+  e.lessons.filter((l) => l.status === "completed").length;
 export const lessonUrl = (courseId: string, lessonId: string) => `/hoc/${courseId}/${lessonId}`;
 
 /** Các ô bản đồ của một khoá: con trỏ đứng ở bài nên học tiếp. */

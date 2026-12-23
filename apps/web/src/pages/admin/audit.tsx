@@ -7,7 +7,6 @@ import { submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { Pages } from "../../search-parts.tsx";
-import { WorkshopNav } from "../teach/workshop-nav.tsx";
 
 const GROUPS: Record<string, string> = {
   user: "Tài khoản",
@@ -138,9 +137,8 @@ export function AuditPage() {
   return (
     <>
       <title>Nhật ký - ThayQuyt</title>
-      <Band className="pt-4 pb-8">
-        <WorkshopNav />
-        <h1 className="text-4xl sm:text-5xl">Nhật ký</h1>
+      <Band className="pt-8 pb-8">
+        <h1 className="text-3xl sm:text-4xl">Nhật ký</h1>
         <p className="mt-3">
           {user ? (
             <>

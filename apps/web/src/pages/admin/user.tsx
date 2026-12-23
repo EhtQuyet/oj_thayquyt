@@ -19,7 +19,6 @@ import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
 import { FormFailure } from "../account/parts.tsx";
-import { WorkshopNav } from "../teach/workshop-nav.tsx";
 import { StatusLamp } from "./users.tsx";
 
 export function AccountPage() {
@@ -70,9 +69,8 @@ function View({ initial }: { initial: AdminUserDetail }) {
   return (
     <>
       <title>{`${user.displayName} - ThayQuyt`}</title>
-      <Band className="pt-4 pb-10">
-        <WorkshopNav />
-        <h1 className="text-4xl wrap-anywhere sm:text-5xl">{user.displayName}</h1>
+      <Band className="pt-8 pb-8">
+        <h1 className="text-3xl wrap-anywhere sm:text-4xl">{user.displayName}</h1>
         <p className="mt-2 wrap-anywhere">{user.email}</p>
         <div className="mt-3">
           <StatusLamp status={user.status} />

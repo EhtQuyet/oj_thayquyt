@@ -28,6 +28,7 @@
 - education_level_id FK
 - grade nullable
 - public_nickname nullable
+- bug_color nullable (màu con bọ đại diện; null thì API lấy một màu cố định theo mã tài khoản)
 - age_group nullable (mã nhóm tuổi; ngưỡng TBD)
 - birth_year nullable (chỉ thu thập nếu chính sách bắt buộc)
 - profile_visibility

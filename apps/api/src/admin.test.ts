@@ -98,6 +98,30 @@ test("huy hiệu lấy ngày của việc đủ số, và có thể đòi đúng
   expect(of("tron-khoa")).toMatchObject({ done: 0, need: 1, earnedAt: null });
 });
 
+test("màu bọ: chưa chọn thì cố định theo tài khoản, chọn rồi thì hiện trên bảng; hạng kế tiếp tính đúng", async () => {
+  const [bi, tu, ly] = [
+    await signUp("Bi", undefined, "tieu-hoc"),
+    await signUp("Tú", undefined, "tieu-hoc"),
+    await signUp("Ly", undefined, "tieu-hoc"),
+  ];
+  const colorOf = async (who: Person) => (await as(who, "GET /me")).body.data.student.bugColor;
+  expect(await colorOf(bi)).toBe(await colorOf(bi));
+  expect((await as(bi, "PATCH /me", { bugColor: "cam" })).status).toBe(422);
+  expect((await as(bi, "PATCH /me", { bugColor: "tim" })).body.data.student.bugColor).toBe("tim");
+  await award(bi, 20);
+  await award(tu, 50);
+  await award(ly, 90);
+  await show(bi, "Bi Ve");
+  await show(tu, "Tú Tài");
+  await show(ly, "Ly Kem");
+  const mine = await board(bi, "?level=tieu-hoc");
+  expect(mine.me).toEqual({ rank: 3, xp: 20, next: { rank: 2, xp: 50 } });
+  expect(mine.rows.find((r) => r.me)?.bugColor).toBe("tim");
+  expect((await board(ly, "?level=tieu-hoc")).me?.next).toBeNull();
+  // Ẩn đi để không lẫn vào các bài test sau.
+  for (const who of [bi, tu, ly]) await as(who, "PATCH /me", { showOnLeaderboard: false });
+});
+
 test("bảng xếp hạng: chỉ em tự bật, không lộ tên thật hay mã tài khoản", async () => {
   const [mai, nam, kin] = [await signUp("Lê Thị Mai"), await signUp("Nam"), await signUp("Kín")];
   await award(mai, 40);
@@ -115,7 +139,7 @@ test("bảng xếp hạng: chỉ em tự bật, không lộ tên thật hay mã 
     [1, "Bọ Cạp", 40, false],
     [1, "Mèo Code", 40, true],
   ]);
-  expect(week.me).toEqual({ rank: 1, xp: 40 });
+  expect(week.me).toMatchObject({ rank: 1, xp: 40, next: null });
   expect((await board(kin)).me).toBeNull();
   const all = await as(nam, "GET /leaderboards?period=all");
   expect(all.body.data.rows[0]).toMatchObject({ nickname: "Mèo Code", xp: 140 });

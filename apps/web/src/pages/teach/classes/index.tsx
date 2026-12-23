@@ -6,7 +6,6 @@ import { Band } from "../../../band.tsx";
 import { classDesk } from "../../../lib/classes.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { LoadView } from "../../../load-view.tsx";
-import { WorkshopNav } from "../workshop-nav.tsx";
 import { NewForm } from "./parts.tsx";
 
 export function TeachClassesPage() {
@@ -18,11 +17,10 @@ export function TeachClassesPage() {
   return (
     <>
       <title>Lớp - ThayQuyt</title>
-      <Band className="pt-4 pb-10">
-        <WorkshopNav />
+      <Band className="pt-8 pb-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-4xl sm:text-5xl">Lớp</h1>
+            <h1 className="text-3xl sm:text-4xl">Lớp</h1>
             <p className="mt-3 max-w-prose text-lg">
               {none
                 ? "Đặt tên lớp trước. Có lớp rồi thì sẽ có mã để học sinh tự vào."

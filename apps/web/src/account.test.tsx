@@ -18,6 +18,7 @@ const user = {
     grade: 8,
     publicNickname: null,
     showOnLeaderboard: false,
+    bugColor: "do",
     learningGoal: null,
   },
 };
@@ -142,7 +143,7 @@ test("lưu hồ sơ: access token hết hạn thì tự làm mới và thử l�
   expect(await screen.findByText("Đã lưu")).toBeDefined();
   expect(sent("PATCH /me").map((c) => c.auth)).toEqual(["Bearer t1", "Bearer t2"]);
   expect(sent("PATCH /me")[1]?.body).toMatchObject({ displayName: "Bình", grade: 8 });
-  expect(screen.getByRole("link", { name: "Bình" })).toBeDefined();
+  expect(screen.getByRole("button", { name: "Bình" })).toBeDefined();
 });
 
 test("đổi cấp học thì danh sách lớp đổi theo", async () => {
@@ -163,6 +164,7 @@ test("đăng xuất lỗi thì nói rõ là vẫn đang đăng nhập", async ()
     "POST /auth/refresh": () => signedIn(),
     "POST /auth/logout": () => reply(),
   });
+  press("An");
   press("Đăng xuất");
   expect(await screen.findByText(/vẫn đang đăng nhập/)).toBeDefined();
   reply = () => ok({ status: "LOGGED_OUT" });

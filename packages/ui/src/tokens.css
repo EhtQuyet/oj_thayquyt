@@ -49,6 +49,7 @@
   --bo-vua: 6px; /* nút, ô nhập, chip */
   --bo-lon: 10px; /* khung, hộp thoại */
   --o-ly: 24px;
+  --be-ngang: 100vw; /* bề ngang phần nội dung; khu quản lý trừ đi thanh bên */
   --nhip: 200ms ease-out;
 }
 

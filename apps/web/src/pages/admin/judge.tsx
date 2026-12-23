@@ -9,7 +9,6 @@ import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
 import { submittedAt } from "../../lib/time.ts";
-import { WorkshopNav } from "../teach/workshop-nav.tsx";
 
 const REFRESH_MS = 10_000;
 /** Bình thường một bài chấm xong trong vài giây; quá mức này là có chuyện. */
@@ -98,9 +97,8 @@ function Room({ initial }: { initial: JudgeMonitor }) {
   const list = troubles(monitor);
   return (
     <>
-      <Band className="pt-4 pb-10">
-        <WorkshopNav />
-        <h1 className="text-4xl sm:text-5xl">Máy chấm</h1>
+      <Band className="pt-8 pb-8">
+        <h1 className="text-3xl sm:text-4xl">Máy chấm</h1>
         <p className="mt-4 flex items-center gap-3 text-lg">
           <span className="tq-led" data-den={online ? "xanh" : "do"} />
           {online ? "Đang chạy" : "Đang nghỉ"}

@@ -1,0 +1,1 @@
+ALTER TABLE "student_profiles" ADD COLUMN "bug_color" text;

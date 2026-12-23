@@ -7,7 +7,6 @@ import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { Pages } from "../../search-parts.tsx";
 import { submittedAt } from "../../lib/time.ts";
-import { WorkshopNav } from "./workshop-nav.tsx";
 
 const DONE = "da-cham";
 
@@ -41,9 +40,8 @@ export function GradingListPage() {
   return (
     <>
       <title>Chấm dự án Scratch - ThayQuyt</title>
-      <Band className="pt-4 pb-10">
-        <WorkshopNav />
-        <h1 className="text-4xl sm:text-5xl">Chấm dự án</h1>
+      <Band className="pt-8 pb-8">
+        <h1 className="text-3xl sm:text-4xl">Chấm dự án</h1>
         <p className="mt-3 max-w-prose text-lg">
           {activity ? (
             <>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { bugColorSchema } from "./bugs.ts";
 
 export const roleCodeSchema = z.enum([
   "student",
@@ -56,6 +57,7 @@ export const updateMeInputSchema = z
     publicNickname: optionalText(30, "Biệt danh dài tối đa 30 ký tự"),
     /** Có tên trên bảng xếp hạng hay không. Mặc định là không. */
     showOnLeaderboard: z.boolean(),
+    bugColor: bugColorSchema,
     learningGoal: optionalText(300, "Mục tiêu dài tối đa 300 ký tự"),
     educationLevel: levelCode,
     grade: z.number().int().min(1, "Lớp từ 1 tới 12").max(12, "Lớp từ 1 tới 12").nullable(),
@@ -74,6 +76,7 @@ export const meSchema = z.object({
       grade: z.number().int().nullable(),
       publicNickname: z.string().nullable(),
       showOnLeaderboard: z.boolean(),
+      bugColor: bugColorSchema,
       learningGoal: z.string().nullable(),
     })
     .nullable(),

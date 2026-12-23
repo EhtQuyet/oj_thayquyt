@@ -10,7 +10,6 @@ import { useLoad } from "../../lib/use-load.ts";
 import { Lamp } from "../../lamp.tsx";
 import { LoadView } from "../../load-view.tsx";
 import { Choice, Pages } from "../../search-parts.tsx";
-import { WorkshopNav } from "../teach/workshop-nav.tsx";
 
 const FILTERS = ["q", "role", "status", "page"];
 
@@ -32,9 +31,8 @@ export function AccountsPage() {
   return (
     <>
       <title>Tài khoản - ThayQuyt</title>
-      <Band className="pt-4 pb-8">
-        <WorkshopNav />
-        <h1 className="text-4xl sm:text-5xl">Tài khoản</h1>
+      <Band className="pt-8 pb-8">
+        <h1 className="text-3xl sm:text-4xl">Tài khoản</h1>
         <form
           key={query}
           role="search"

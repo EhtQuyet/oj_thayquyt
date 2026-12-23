@@ -7,7 +7,6 @@ import { classDesk } from "../../../lib/classes.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { LoadView } from "../../../load-view.tsx";
 import { TaskFailure, useTask } from "../../../task.tsx";
-import { WorkshopNav } from "../workshop-nav.tsx";
 import { NewForm } from "./parts.tsx";
 
 export function TeachQuizzesPage() {
@@ -18,11 +17,10 @@ export function TeachQuizzesPage() {
   return (
     <>
       <title>Trắc nghiệm - ThayQuyt</title>
-      <Band className="pt-4 pb-10">
-        <WorkshopNav />
+      <Band className="pt-8 pb-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-4xl sm:text-5xl">Trắc nghiệm</h1>
+            <h1 className="text-3xl sm:text-4xl">Trắc nghiệm</h1>
             <p className="mt-3 max-w-prose text-lg">
               Soạn một bộ câu hỏi, rồi giao cho lớp nào cũng được. Chỉ bạn thấy các bộ này.
             </p>

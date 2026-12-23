@@ -1,9 +1,13 @@
 import { Button } from "@thayquyt/ui";
 import { Link } from "react-router";
 import { Band } from "../../band.tsx";
+import { deskHome } from "../../desk-nav.tsx";
 import { api } from "../../lib/api.ts";
 import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
+import { Homework } from "../learn/dashboard.tsx";
+import { BugCabinet } from "./bug-cabinet.tsx";
+import { GuestHero, StaffHero, StudentHero } from "./heroes.tsx";
 import { JudgeMachine } from "./judge-machine.tsx";
 import { LEVEL_CONTENT } from "./samples.tsx";
 
@@ -17,38 +21,46 @@ const STAGES = [
 
 export function HomePage() {
   const session = useSession();
+  const user = session.status === "user" ? session.user : null;
+  const student = user !== null && deskHome(user.roles) === null;
   return (
     <>
-      <Band>
-        <div className="grid gap-x-14 gap-y-10 pt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:pt-14">
-          <div className="lg:self-center lg:pb-14">
-            <h1 className="text-5xl sm:text-6xl">
-              <span className="block">Viết code,</span> <span className="block">nộp thử,</span>{" "}
-              <span className="inline-block rounded-md bg-muc px-3 text-giay">bắt bọ</span>
-            </h1>
-            <p className="mt-6 max-w-prose">
-              ThayQuyt là chỗ học Scratch, C++ và Python miễn phí cho học sinh từ tiểu học tới THPT.
-              Code sai thì có một con bọ ló ra và chỉ chỗ để em sửa.
+      {!user && session.status !== "loading" && <GuestHero />}
+      {session.status === "loading" && <Band className="tq-dem min-h-104">{null}</Band>}
+      {user && student && <StudentHero name={user.displayName} />}
+      {user && !student && <StaffHero name={user.displayName} roles={user.roles} />}
+
+      {student && <Homework />}
+      <BugCabinet />
+      {user && (
+        <section
+          aria-labelledby="thu-may"
+          className="grid gap-x-14 gap-y-6 pt-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+        >
+          <div>
+            <h2 id="thu-may" className="text-3xl sm:text-4xl">
+              Thử bắt một con
+            </h2>
+            <p className="mt-3 max-w-prose">
+              Bốn bản code của cùng một bài, ba bản có bọ. Chạy từng dòng để thấy nó làm gì, rồi nộp
+              thử xem máy chấm bắt được ở test nào.
             </p>
-            {session.status !== "user" && (
-              <Link to="/dang-ky" className="tq-nut mt-8">
-                Tạo tài khoản
-              </Link>
-            )}
           </div>
           <JudgeMachine />
-        </div>
-      </Band>
+        </section>
+      )}
 
-      <section aria-labelledby="cap-hoc" className="pt-14">
-        <h2 id="cap-hoc" className="text-3xl">
-          Em đang học cấp nào?
-        </h2>
-        <EducationLevels />
-      </section>
+      {!student && (
+        <section aria-labelledby="cap-hoc" className="pt-16">
+          <h2 id="cap-hoc" className="text-3xl sm:text-4xl">
+            Em đang học cấp nào?
+          </h2>
+          <EducationLevels />
+        </section>
+      )}
 
-      <section aria-labelledby="ben-trong" className="pt-14">
-        <h2 id="ben-trong" className="text-3xl">
+      <section aria-labelledby="ben-trong" className="pt-16">
+        <h2 id="ben-trong" className="text-3xl sm:text-4xl">
           Bấm Nộp bài rồi thì sao?
         </h2>
         <ol className="tq-day mt-8">
@@ -59,8 +71,8 @@ export function HomePage() {
             </li>
           ))}
         </ol>
-        <p className="mt-8 max-w-prose text-sm text-muc-nhat">
-          Máy chấm này đang được lắp. Bản ở đầu trang là mô phỏng để em thử trước.
+        <p className="mt-6">
+          Muốn nộp thật thì <Link to="/luyen-tap">chọn một bài ở Luyện tập</Link>.
         </p>
       </section>
     </>

@@ -17,6 +17,7 @@ const me = (change: object = {}) => ({
     grade: null,
     publicNickname: null,
     showOnLeaderboard: false,
+    bugColor: "do",
     learningGoal: null,
     ...change,
   },
@@ -27,6 +28,7 @@ const signedIn = (change?: object) => ({
 const row = (rank: number, nickname: string, xp: number, mine = false) => ({
   rank,
   nickname,
+  bugColor: "tim",
   level,
   xp,
   me: mine,
@@ -68,16 +70,17 @@ test("bảng xếp hạng: đổi khoảng thời gian, đánh dấu dòng của
       ok({
         since: "2026-12-20T17:00:00.000Z",
         rows: [row(1, "Bọ Cạp", 90), row(2, "Mèo", 40, true)],
-        me: { rank: 2, xp: 40 },
+        me: { rank: 2, xp: 40, next: { rank: 1, xp: 90 } },
       }),
     "GET /leaderboards?period=all": () =>
-      ok({ since: null, rows: [row(1, "Bọ Cạp", 900)], me: { rank: 71, xp: 40 } }),
+      ok({ since: null, rows: [row(1, "Bọ Cạp", 900)], me: { rank: 71, xp: 40, next: null } }),
   });
   expect(await screen.findByText("Mèo (em)")).toBeDefined();
   expect(screen.getByRole("link", { name: "Xếp hạng" }).getAttribute("href")).toBe(
     "/thanh-tich/bang-xep-hang",
   );
-  expect(screen.getByText("Tính từ 00:00 Thứ Hai, 21/12.")).toBeDefined();
+  expect(screen.getByText(/^Tính từ 00:00 Thứ Hai, 21\/12\./)).toBeDefined();
+  expect(screen.getByText(/Thêm 50 XP là lên hạng 1, bằng khoảng 2 bài/)).toBeDefined();
   fireEvent.click(screen.getByRole("link", { name: "Từ trước tới nay" }));
   expect(await screen.findByText(/Em đang ở hạng 71 với 40 XP/)).toBeDefined();
 });

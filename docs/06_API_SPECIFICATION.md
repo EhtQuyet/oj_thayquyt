@@ -287,7 +287,7 @@ Lỗi riêng: `CODE_NOT_FOUND` (404), `OWN_CLASS`, `REMOVED_FROM_CLASS`, `CLASS_
 | GET | `/me/achievements` | Tổng XP, XP tuần này, huy hiệu, 10 dòng XP gần nhất |
 | GET | `/leaderboards` | 50 hạng đầu và hạng của người gọi. Lọc: `period` (`week`, `month`, `all`), `level` |
 
-Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `level`, `xp`, `me`; không trả mã tài khoản. Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
+Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `bugColor`, `level`, `xp`, `me`; không trả mã tài khoản. `me` ở ngoài danh sách có `rank`, `xp` và `next` là hạng gần nhất phía trên (null khi đứng đầu). Màu bọ đổi bằng `PATCH /me` với `bugColor` (`do`, `vang`, `la`, `troi`, `tim`, `hong`). Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
 
 Bảng theo mùa (`/leaderboards/:seasonId`) và hồ sơ công khai (`/users/:id/public-profile`) chưa làm.
 
@@ -316,6 +316,7 @@ Vai trò: `teacher`, `content_editor`, `admin`. Giáo viên chỉ thấy khoá m
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
+| GET | `/teacher/desk` | Số việc đang chờ: `grading` là dự án Scratch người gọi được chấm; `courses`, `problems`, `scratch` là nội dung chờ duyệt, bằng 0 với người không được duyệt |
 | GET | `/teacher/courses` | Danh sách khoá, khoá chờ duyệt đứng đầu |
 | POST | `/teacher/courses` | Tạo khoá nháp |
 | GET, PATCH | `/teacher/courses/:id` | Xem, sửa thông tin; phản hồi có `actions` là các việc người gọi được làm |

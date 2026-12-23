@@ -11,10 +11,11 @@ import {
   type XpSource,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
-import { and, asc, desc, eq, gte, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, type SQL, sql } from "drizzle-orm";
 import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
+import { bugColorOf } from "../auth/me.ts";
 
 const { educationLevels, studentProfiles, users, xpTransactions } = schema;
 const RECENT = 10;
@@ -75,7 +76,7 @@ async function achievements(db: Database, userId: string): Promise<Achievements>
   };
 }
 
-/** Chỉ xếp những em đã tự bật hiện tên. Mỗi dòng chỉ có biệt danh, cấp học và điểm. */
+/** Chỉ xếp những em đã tự bật hiện tên. Mỗi dòng chỉ có biệt danh, màu bọ, cấp học và điểm. */
 async function leaderboard(
   db: Database,
   userId: string,
@@ -94,6 +95,7 @@ async function leaderboard(
     .select({
       userId: xpTransactions.userId,
       nickname: studentProfiles.publicNickname,
+      bugColor: studentProfiles.bugColor,
       levelCode: sql<string>`${educationLevels.code}`.as("level_code"),
       levelName: sql<string>`${educationLevels.name}`.as("level_name"),
       xp: xp.as("xp"),
@@ -109,6 +111,7 @@ async function leaderboard(
     .groupBy(
       xpTransactions.userId,
       studentProfiles.publicNickname,
+      studentProfiles.bugColor,
       educationLevels.code,
       educationLevels.name,
     )
@@ -122,16 +125,25 @@ async function leaderboard(
       .limit(LEADERBOARD_SIZE),
     db.select().from(ranked).where(eq(ranked.userId, userId)),
   ]);
+  const [next] = mine
+    ? await db
+        .select({ rank: ranked.rank, xp: ranked.xp })
+        .from(ranked)
+        .where(gt(ranked.xp, mine.xp))
+        .orderBy(asc(ranked.xp))
+        .limit(1)
+    : [];
   return {
     since: since?.toISOString() ?? null,
     rows: rows.map((r) => ({
       rank: r.rank,
       nickname: r.nickname ?? "",
+      bugColor: bugColorOf(r.userId, r.bugColor),
       level: { code: r.levelCode, name: r.levelName },
       xp: r.xp,
       me: r.userId === userId,
     })),
-    me: mine ? { rank: mine.rank, xp: mine.xp } : null,
+    me: mine ? { rank: mine.rank, xp: mine.xp, next: next ?? null } : null,
   };
 }
 

@@ -26,6 +26,17 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 
 ## 2. Navigation
 
+Thanh đầu trang dùng hết bề ngang màn hình, chỉ có các mục chính của từng vai trò:
+
+- Khách: Khoá học, Luyện tập, Scratch.
+- Học sinh: thêm Đang học, Lớp, Xếp hạng.
+- Người dạy và quản trị: Khoá học, Luyện tập, Scratch, Xếp hạng, Quản lý.
+- Bên phải: chuông thông báo kèm số chưa đọc, và tên người dùng. Bấm vào tên mở Hồ sơ, Thành tích, Bảng xếp hạng, Bài đã nộp, Đăng xuất.
+
+Khu quản lý có thanh bên chia ba nhóm Dạy học, Kho nội dung, Hệ thống. Mỗi người chỉ thấy mục mình có quyền; mục có việc đang chờ thì hiện số. Dưới 1280px và ở trang soạn bài, thanh bên thu lại thành một nút.
+
+Danh sách dưới đây là các khu vực chức năng của từng vai trò, không phải các mục trên menu.
+
 ### Public
 - Trang chủ
 - Chương trình học
@@ -44,7 +55,7 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Kỳ thi
 - Lớp học
 - Thành tích
-- Bảng xếp hạng (có lối vào trên thanh menu chính; màn hẹp thì ở trang Đang học)
+- Bảng xếp hạng (trên thanh menu, trang chủ; màn hẹp thì trong menu tên người dùng)
 - Hồ sơ
 
 ### Teacher
@@ -71,6 +82,13 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Audit
 
 ## 3. Key screens
+
+### Home
+- Khách: máy chấm mô phỏng tự chạy một lần khi hiện ra trên màn hình, người xem đụng vào thì thôi tự chạy. Máy bật giảm chuyển động thì không tự chạy.
+- Tủ bọ: năm kiểu lỗi khi chấm, mỗi kiểu có đoạn code thật, dòng sai và cách sửa.
+- Học sinh: bài tiếp theo và nút học tiếp, ba bạn dẫn đầu tuần, bài cần nộp.
+- Người dạy, quản trị: số việc đang chờ và nút vào khu quản lý.
+- Khách không thấy biệt danh hay điểm của học sinh.
 
 ### Student dashboard
 - Tiếp tục học.
@@ -131,6 +149,8 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Huy hiệu chưa đạt vẫn thấy tên, điều kiện và đang được bao nhiêu.
 - Ghi rõ cách tính XP. Không chuỗi ngày, không nhắc em đang thua bạn nào.
 - Bảng xếp hạng nói rõ em đang hiện hay ẩn tên, và người khác thấy những gì.
+- Ba hạng đầu đứng trên bục, mỗi em là một con bọ màu em tự chọn trong hồ sơ. Bằng điểm thì đứng bục cao bằng nhau.
+- Chỉ nói còn bao nhiêu XP để lên hạng kế tiếp, không báo tụt hạng.
 
 ### Admin accounts and audit
 - Đổi vai trò thành admin thì hỏi lại; khoá tài khoản thì phải ghi lý do.

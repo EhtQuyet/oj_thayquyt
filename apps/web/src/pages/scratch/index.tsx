@@ -70,7 +70,7 @@ export function ScratchPage() {
 
 function List({ items }: { items: ActivitySummary[] }) {
   return (
-    <ul>
+    <ul className="grid gap-x-16 lg:grid-cols-2 2xl:grid-cols-3">
       {items.map(({ slug, title, difficulty, goal }) => (
         <li key={slug} className="border-b border-ke py-4">
           <h2 className="text-2xl">

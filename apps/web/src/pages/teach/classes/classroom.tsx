@@ -64,7 +64,7 @@ function View({ initial }: { initial: TeacherClassroom }) {
         <Link to="/soan/lop" className="inline-flex min-h-11 items-center">
           Lớp
         </Link>
-        <h1 className="text-4xl wrap-anywhere sm:text-5xl">{room.name}</h1>
+        <h1 className="text-3xl wrap-anywhere sm:text-4xl">{room.name}</h1>
         <p className="mt-2 text-lg">
           {room.memberCount} học sinh. Mã lớp{" "}
           <span className="font-ma text-base">{room.joinCode}</span>

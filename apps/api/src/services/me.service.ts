@@ -60,6 +60,7 @@ export function meService(deps: Dependencies): ServiceSchema {
             publicNickname,
             learningGoal,
             grade,
+            bugColor: input.bugColor,
             educationLevelId: educationLevel && (await educationLevelId(db, educationLevel)),
           };
           await db.transaction(async (tx) => {

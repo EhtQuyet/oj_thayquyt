@@ -85,8 +85,8 @@ function Course({ course, signedIn }: { course: CourseDetail; signedIn: boolean 
         </dl>
       </Band>
 
-      <div className="pt-10">
-        <div className="max-w-[68ch]">
+      <div className="grid gap-x-16 gap-y-10 pt-10 lg:grid-cols-2">
+        <div className="max-w-[68ch] min-w-0">
           <h2 className="text-2xl">Học xong em làm được</h2>
           <ul className="mt-3 list-disc pl-5">
             {course.outcomes.map((o) => (
@@ -95,7 +95,9 @@ function Course({ course, signedIn }: { course: CourseDetail; signedIn: boolean 
           </ul>
           <h2 className="mt-8 text-2xl">Giới thiệu</h2>
           <p className="tq-doc mt-3 whitespace-pre-line wrap-anywhere">{course.description}</p>
-          <h2 className="mt-8 text-2xl">Nội dung</h2>
+        </div>
+        <div className="min-w-0">
+          <h2 className="text-2xl">Nội dung</h2>
           {course.modules.map((module, m) => (
             <section key={module.id} className="mt-6">
               <h3 className="text-xl wrap-anywhere">

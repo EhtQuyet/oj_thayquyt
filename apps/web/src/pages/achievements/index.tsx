@@ -24,10 +24,10 @@ function View({ total, week, badges, recent }: Achievements) {
   const earned = badges.filter((b) => b.earnedAt !== null).length;
   return (
     <>
-      <Band className="pt-4 pb-10">
+      <Band className="tq-dem pt-4 pb-10">
         <AchievementNav />
         <h1 className="text-4xl sm:text-5xl">Thành tích</h1>
-        <p className="tq-dem tq-khung tq-bang-diem mt-6">
+        <p className="tq-bang-diem mt-4">
           <b>{total.toLocaleString("vi-VN")}</b> XP
         </p>
         <p className="mt-4 text-lg">

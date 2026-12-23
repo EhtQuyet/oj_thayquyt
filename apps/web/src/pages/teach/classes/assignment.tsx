@@ -69,7 +69,7 @@ function View({ initial }: { initial: TeacherAssignment }) {
         <Link to={`/soan/lop/${classroom.id}`} className="inline-flex min-h-11 items-center">
           {classroom.name}
         </Link>
-        <h1 className="text-4xl wrap-anywhere sm:text-5xl">{assignment.title}</h1>
+        <h1 className="text-3xl wrap-anywhere sm:text-4xl">{assignment.title}</h1>
         <p className="mt-2 text-lg">
           {dueText(assignment.dueAt)}. {assignment.itemCount} mục, {assignment.points} điểm.
         </p>

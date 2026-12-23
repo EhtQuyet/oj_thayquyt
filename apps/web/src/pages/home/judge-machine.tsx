@@ -1,9 +1,14 @@
 import { Button, CodeLines, VerdictPanel } from "@thayquyt/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { judge, type Judgement, PROGRAMS, type Step, type TestResult, TESTS } from "./programs.ts";
 
 const STEP_MS = 420;
 const TEST_MS = 75;
+/** Lượt máy tự chạy thì nhanh hơn, xem hết trong khoảng 5 giây. */
+const DEMO_STEP_MS = 210;
+/** Bản gần đúng nhất: chỉ hỏng khi n = 0. */
+const FIRST_PROGRAM = 2;
+const FIRST_INPUT = "2026";
 /** Bản lặp mãi thì dừng ở đây; đủ để thấy n không đổi. */
 const MAX_SHOWN_STEPS = 60;
 
@@ -15,15 +20,48 @@ const TEST_TEXT: Record<TestResult, string> = {
 
 type Mode =
   | { name: "idle" }
-  | { name: "stepping"; steps: Step[]; at: number; endless: boolean }
-  | { name: "judging"; result: Judgement; shown: number };
+  | { name: "stepping"; steps: Step[]; at: number; endless: boolean; demo?: boolean }
+  | { name: "judging"; result: Judgement; shown: number; demo?: boolean };
 
 /** Máy chấm mô phỏng, chạy hoàn toàn trong trình duyệt. Kết quả là tính ra thật, không viết sẵn. */
 export function JudgeMachine() {
-  const [selected, setSelected] = useState(2);
-  const [input, setInput] = useState("2026");
+  const [selected, setSelected] = useState(FIRST_PROGRAM);
+  const [input, setInput] = useState(FIRST_INPUT);
   const [mode, setMode] = useState<Mode>({ name: "idle" });
   const program = PROGRAMS[selected] ?? PROGRAMS[0];
+
+  const demo = "demo" in mode && mode.demo === true;
+  const box = useRef<HTMLElement>(null);
+  /** Người xem đã đụng vào máy, hoặc máy đã tự chạy: từ đây chỉ chạy khi được bấm. */
+  const settled = useRef(false);
+
+  // Tự chạy đúng một lần khi máy hiện ra trên màn hình, để khách thấy ngay nó làm gì.
+  useEffect(() => {
+    const target = box.current;
+    if (!target || !("IntersectionObserver" in window)) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        observer.disconnect();
+        if (settled.current) return;
+        settled.current = true;
+        const run = PROGRAMS[FIRST_PROGRAM]?.run;
+        if (run) {
+          setMode({
+            name: "stepping",
+            steps: [...run(BigInt(FIRST_INPUT))],
+            at: 0,
+            endless: false,
+            demo: true,
+          });
+        }
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
 
   const running =
     (mode.name === "stepping" && mode.at < mode.steps.length - 1) ||
@@ -34,14 +72,19 @@ export function JudgeMachine() {
     const timer = setInterval(
       () =>
         setMode((m) => {
-          if (m.name === "stepping") return { ...m, at: m.at + 1 };
+          if (m.name === "stepping") {
+            if (m.demo && m.at === m.steps.length - 2 && program) {
+              return { name: "judging", result: judge(program), shown: 0, demo: true };
+            }
+            return { ...m, at: m.at + 1 };
+          }
           if (m.name === "judging") return { ...m, shown: m.shown + 1 };
           return m;
         }),
-      mode.name === "stepping" ? STEP_MS : TEST_MS,
+      mode.name === "judging" ? TEST_MS : demo ? DEMO_STEP_MS : STEP_MS,
     );
     return () => clearInterval(timer);
-  }, [running, mode.name]);
+  }, [running, mode.name, demo, program]);
 
   if (!program) return null;
   const { run } = program;
@@ -69,10 +112,16 @@ export function JudgeMachine() {
   const finished = result && !running ? result : undefined;
 
   return (
-    <section aria-labelledby="may-cham" className="min-w-0">
-      <h2 id="may-cham" className="font-chinh text-lg">
+    <section
+      ref={box}
+      aria-labelledby="may-cham"
+      className="min-w-0"
+      onPointerDown={() => (settled.current = true)}
+      onFocus={() => (settled.current = true)}
+    >
+      <h3 id="may-cham" className="font-chinh text-lg">
         Bài mẫu: đếm số chữ số của n
-      </h2>
+      </h3>
       <div className="tq-dem tq-khung mt-3 bg-nen">
         <fieldset className="flex min-w-0 border-b border-ke bg-giay">
           <legend className="sr-only">Chọn bản code</legend>
@@ -132,7 +181,12 @@ export function JudgeMachine() {
               Chạy từng dòng
             </Button>
           )}
-          <Button className="sm:ml-auto" disabled={result && running} onClick={submit}>
+          <Button
+            variant="secondary"
+            className="sm:ml-auto"
+            disabled={result && running}
+            onClick={submit}
+          >
             Nộp thử
           </Button>
         </div>
@@ -152,7 +206,7 @@ export function JudgeMachine() {
         </ol>
       </div>
 
-      <div className="min-h-44" aria-live="polite">
+      <div className="min-h-44" aria-live={demo ? "off" : "polite"}>
         {finished ? (
           <Receipt judgement={finished} hint={program.hint} />
         ) : (

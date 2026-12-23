@@ -69,7 +69,7 @@ function View({ initial }: { initial: TeacherExam }) {
         >
           {exam.classroom.name}
         </Link>
-        <h1 className="text-4xl wrap-anywhere sm:text-5xl">{exam.title}</h1>
+        <h1 className="text-3xl wrap-anywhere sm:text-4xl">{exam.title}</h1>
         <p className="mt-2 text-lg">
           {exam.startsAt && exam.endsAt
             ? `${period(exam.startsAt, exam.endsAt)}. `

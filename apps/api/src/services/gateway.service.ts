@@ -128,6 +128,7 @@ export const ALIASES = {
   "GET admin/audit-logs": "admin.auditLogs",
   "GET admin/judge": "judge.monitor",
   "POST admin/submissions/:id/rejudge": "judge.rejudge",
+  "GET teacher/desk": "teaching.desk",
   "GET teacher/courses": "teaching.listCourses",
   "POST teacher/courses": "teaching.createCourse",
   "GET teacher/courses/:id": "teaching.getCourse",

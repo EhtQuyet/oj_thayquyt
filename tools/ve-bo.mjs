@@ -273,7 +273,17 @@ kkkkggkkkkkkkk..
 ................`,
 };
 
-function toSvg(name, grid) {
+/** Bọ đại diện của học sinh, tên màu khớp với bugColorSchema trong packages/contracts. */
+const SHELLS = {
+  do: COLORS.r,
+  vang: COLORS.y,
+  la: COLORS.g,
+  troi: COLORS.b,
+  tim: "#9B7FD1",
+  hong: "#E58BB5",
+};
+
+function toSvg(name, grid, colors = COLORS) {
   const rows = grid.trim().split("\n");
   if (rows.length !== 16 || rows.some((r) => r.length !== 16)) {
     throw new Error(`${name}: lưới phải đúng 16x16 (${rows.map((r) => r.length).join(",")})`);
@@ -281,16 +291,20 @@ function toSvg(name, grid) {
   const rects = rows.flatMap((row, y) =>
     [...row.matchAll(/([a-z])\1*/g)].map(
       (m) =>
-        `<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1" fill="${COLORS[m[1]]}"/>`,
+        `<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1" fill="${colors[m[1]]}"/>`,
     ),
   );
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">${rects.join("")}</svg>\n`;
 }
 
+const images = Object.entries(SPRITES).map(([name, grid]) => [name, toSvg(name, grid)]);
+for (const [name, color] of Object.entries(SHELLS)) {
+  images.push([`ban-${name}`, toSvg(name, BUG, { ...COLORS, r: color })]);
+}
 writeFileSync("apps/web/public/favicon.svg", toSvg("favicon", BUG));
-for (const [name, grid] of Object.entries(SPRITES)) {
+for (const [name, svg] of images) {
   for (const dir of ["packages/ui/src/bo", ".claude/skills/thayquyt-giao-dien/assets/bo"]) {
-    writeFileSync(`${dir}/${name}.svg`, toSvg(name, grid));
+    writeFileSync(`${dir}/${name}.svg`, svg);
   }
 }
-console.log(`Đã vẽ ${Object.keys(SPRITES).length + 1} hình.`);
+console.log(`Đã vẽ ${images.length + 1} hình.`);

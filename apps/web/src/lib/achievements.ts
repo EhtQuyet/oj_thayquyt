@@ -25,6 +25,23 @@ export const PERIODS: Record<Period, string> = {
   all: "Từ trước tới nay",
 };
 
+const DAY = 86_400_000;
+/** Việt Nam luôn lệch 7 giờ, không có giờ mùa hè. */
+const VN = 7 * 3_600_000;
+/** Còn mấy ngày thì bảng tính lại từ đầu. Bảng "từ trước tới nay" thì không bao giờ. */
+export function daysLeft(period: Period, since: string | null, now: number): string | null {
+  if (since === null || period === "all") return null;
+  const start = new Date(Date.parse(since) + VN);
+  const end =
+    period === "week"
+      ? Date.parse(since) + 7 * DAY
+      : Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1) - VN;
+  const days = Math.ceil((end - now) / DAY);
+  if (days < 1) return null;
+  const next = period === "week" ? "tuần mới" : "tháng mới";
+  return days === 1 ? `Mai là sang ${next}.` : `Còn ${days} ngày là sang ${next}.`;
+}
+
 export const SOURCES: Record<XpSource, string> = {
   lesson: "Học xong bài",
   course: "Học xong khoá",

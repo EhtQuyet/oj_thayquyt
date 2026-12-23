@@ -1,9 +1,17 @@
-import type { Me, RoleCode } from "@thayquyt/contracts";
+import { type BugColor, bugColorSchema, type Me, type RoleCode } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import { eq } from "drizzle-orm";
 import { AppError } from "../errors.ts";
 
 const { educationLevels, roles, studentProfiles, userRoles, users } = schema;
+
+/** Em chưa chọn màu thì mỗi tài khoản vẫn có một màu riêng, lần nào mở cũng như nhau. */
+export function bugColorOf(userId: string, chosen: string | null): BugColor {
+  const colors = bugColorSchema.options;
+  const known = colors.find((c) => c === chosen);
+  const pick = Number.parseInt(userId.slice(-4), 16) % colors.length;
+  return known ?? colors[pick] ?? "do";
+}
 
 export async function loadMe(db: Database, userId: string): Promise<Me> {
   const [row] = await db
@@ -38,6 +46,7 @@ export async function loadMe(db: Database, userId: string): Promise<Me> {
             grade: profile.grade,
             publicNickname: profile.publicNickname,
             showOnLeaderboard: profile.profileVisibility === "public",
+            bugColor: bugColorOf(id, profile.bugColor),
             learningGoal: profile.learningGoal,
           }
         : null,

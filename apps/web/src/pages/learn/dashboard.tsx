@@ -5,7 +5,7 @@ import { Link, useNavigate } from "react-router";
 import { Band } from "../../band.tsx";
 import { achievements, xpText } from "../../lib/achievements.ts";
 import { classes } from "../../lib/classes.ts";
-import { learning, lessonUrl, toPath } from "../../lib/learning.ts";
+import { doneCount, learning, lessonUrl, toPath } from "../../lib/learning.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { PrimaryLink } from "../../primary-link.tsx";
@@ -28,7 +28,7 @@ export function DashboardPage() {
 const SHOWN = 5;
 
 /** Bài các lớp đang giao, hạn gần đứng trước. Không có thì không chiếm chỗ. */
-function Homework() {
+export function Homework() {
   const { state } = useLoad(classes.assignments);
   const [now] = useState(() => Date.now());
   const todo = state.status === "ready" ? state.data.filter(isTodo) : [];
@@ -76,8 +76,6 @@ function Nothing() {
     </Band>
   );
 }
-
-const doneCount = (e: Enrollment) => e.lessons.filter((l) => l.status === "completed").length;
 
 function Courses({ list }: { list: Enrollment[] }) {
   const current = list.find((e) => e.nextLessonId !== null);

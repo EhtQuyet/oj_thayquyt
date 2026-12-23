@@ -666,6 +666,7 @@ Mọi môi trường phải có cấu hình và secret riêng. Không sao chép 
 - education_level_id FK
 - grade nullable
 - public_nickname nullable
+- bug_color nullable (màu con bọ đại diện; null thì API lấy một màu cố định theo mã tài khoản)
 - age_group nullable (mã nhóm tuổi; ngưỡng TBD)
 - birth_year nullable (chỉ thu thập nếu chính sách bắt buộc)
 - profile_visibility
@@ -1406,7 +1407,7 @@ Lỗi riêng: `CODE_NOT_FOUND` (404), `OWN_CLASS`, `REMOVED_FROM_CLASS`, `CLASS_
 | GET | `/me/achievements` | Tổng XP, XP tuần này, huy hiệu, 10 dòng XP gần nhất |
 | GET | `/leaderboards` | 50 hạng đầu và hạng của người gọi. Lọc: `period` (`week`, `month`, `all`), `level` |
 
-Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `level`, `xp`, `me`; không trả mã tài khoản. Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
+Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `bugColor`, `level`, `xp`, `me`; không trả mã tài khoản. `me` ở ngoài danh sách có `rank`, `xp` và `next` là hạng gần nhất phía trên (null khi đứng đầu). Màu bọ đổi bằng `PATCH /me` với `bugColor` (`do`, `vang`, `la`, `troi`, `tim`, `hong`). Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
 
 Bảng theo mùa (`/leaderboards/:seasonId`) và hồ sơ công khai (`/users/:id/public-profile`) chưa làm.
 
@@ -1435,6 +1436,7 @@ Vai trò: `teacher`, `content_editor`, `admin`. Giáo viên chỉ thấy khoá m
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
+| GET | `/teacher/desk` | Số việc đang chờ: `grading` là dự án Scratch người gọi được chấm; `courses`, `problems`, `scratch` là nội dung chờ duyệt, bằng 0 với người không được duyệt |
 | GET | `/teacher/courses` | Danh sách khoá, khoá chờ duyệt đứng đầu |
 | POST | `/teacher/courses` | Tạo khoá nháp |
 | GET, PATCH | `/teacher/courses/:id` | Xem, sửa thông tin; phản hồi có `actions` là các việc người gọi được làm |
@@ -1564,6 +1566,17 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 
 ## 2. Navigation
 
+Thanh đầu trang dùng hết bề ngang màn hình, chỉ có các mục chính của từng vai trò:
+
+- Khách: Khoá học, Luyện tập, Scratch.
+- Học sinh: thêm Đang học, Lớp, Xếp hạng.
+- Người dạy và quản trị: Khoá học, Luyện tập, Scratch, Xếp hạng, Quản lý.
+- Bên phải: chuông thông báo kèm số chưa đọc, và tên người dùng. Bấm vào tên mở Hồ sơ, Thành tích, Bảng xếp hạng, Bài đã nộp, Đăng xuất.
+
+Khu quản lý có thanh bên chia ba nhóm Dạy học, Kho nội dung, Hệ thống. Mỗi người chỉ thấy mục mình có quyền; mục có việc đang chờ thì hiện số. Dưới 1280px và ở trang soạn bài, thanh bên thu lại thành một nút.
+
+Danh sách dưới đây là các khu vực chức năng của từng vai trò, không phải các mục trên menu.
+
 ### Public
 - Trang chủ
 - Chương trình học
@@ -1582,7 +1595,7 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Kỳ thi
 - Lớp học
 - Thành tích
-- Bảng xếp hạng (có lối vào trên thanh menu chính; màn hẹp thì ở trang Đang học)
+- Bảng xếp hạng (trên thanh menu, trang chủ; màn hẹp thì trong menu tên người dùng)
 - Hồ sơ
 
 ### Teacher
@@ -1609,6 +1622,13 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Audit
 
 ## 3. Key screens
+
+### Home
+- Khách: máy chấm mô phỏng tự chạy một lần khi hiện ra trên màn hình, người xem đụng vào thì thôi tự chạy. Máy bật giảm chuyển động thì không tự chạy.
+- Tủ bọ: năm kiểu lỗi khi chấm, mỗi kiểu có đoạn code thật, dòng sai và cách sửa.
+- Học sinh: bài tiếp theo và nút học tiếp, ba bạn dẫn đầu tuần, bài cần nộp.
+- Người dạy, quản trị: số việc đang chờ và nút vào khu quản lý.
+- Khách không thấy biệt danh hay điểm của học sinh.
 
 ### Student dashboard
 - Tiếp tục học.
@@ -1669,6 +1689,8 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Huy hiệu chưa đạt vẫn thấy tên, điều kiện và đang được bao nhiêu.
 - Ghi rõ cách tính XP. Không chuỗi ngày, không nhắc em đang thua bạn nào.
 - Bảng xếp hạng nói rõ em đang hiện hay ẩn tên, và người khác thấy những gì.
+- Ba hạng đầu đứng trên bục, mỗi em là một con bọ màu em tự chọn trong hồ sơ. Bằng điểm thì đứng bục cao bằng nhau.
+- Chỉ nói còn bao nhiêu XP để lên hạng kế tiếp, không báo tụt hạng.
 
 ### Admin accounts and audit
 - Đổi vai trò thành admin thì hỏi lại; khoá tài khoản thì phải ghi lý do.
@@ -1768,7 +1790,7 @@ Yêu cầu thiết kế:
 - Không yêu cầu địa chỉ nhà, số điện thoại học sinh nếu không cần thiết.
 - Không hiển thị email, ngày sinh đầy đủ, trường/lớp chi tiết trên profile công khai.
 - Dùng nickname và avatar; cho phép tắt profile/ranking công khai.
-- Bảng xếp hạng mặc định ẩn, học sinh tự bật và tắt lúc nào cũng được. Nickname trùng tên thật thì không cho hiện. API không trả mã tài khoản hay tên thật.
+- Bảng xếp hạng mặc định ẩn, học sinh tự bật và tắt lúc nào cũng được. Nickname trùng tên thật thì không cho hiện. API không trả mã tài khoản hay tên thật. Phải đăng nhập mới xem được, kể cả phần ba hạng đầu trên trang chủ.
 - Vai trò `support` xem được tên, email, cấp học của mọi tài khoản để hỗ trợ, nên chỉ gán cho người đã cam kết bảo mật. Vai trò này không khoá, không đổi quyền, không đọc nhật ký.
 - Có quy trình xác minh và lấy sự đồng ý của cha mẹ/người giám hộ khi pháp luật yêu cầu.
 - Công bố chính sách quyền riêng tư dễ hiểu, phù hợp độ tuổi.

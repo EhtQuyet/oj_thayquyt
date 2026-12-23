@@ -8,7 +8,7 @@ import {
   updateLessonInputSchema,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, count, eq, isNull } from "drizzle-orm";
 import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
@@ -25,10 +25,12 @@ import {
   readyModules,
 } from "../courses/store.ts";
 import { insertWithSlug } from "../courses/text.ts";
-import { AUTHORS, startTransition } from "../courses/workflow.ts";
+import { AUTHORS, isPublisher, startTransition } from "../courses/workflow.ts";
 import { AppError } from "../errors.ts";
+import { gradable } from "../scratch/submissions.ts";
 
-const { auditLogs, courseModules, courses, lessons } = schema;
+const { auditLogs, courseModules, courses, lessons, problems } = schema;
+const { scratchActivities, scratchSubmissions } = schema;
 const MAX_MODULES = 30;
 const MAX_LESSONS = 50;
 
@@ -49,6 +51,41 @@ export function teachingService(deps: Dependencies): ServiceSchema {
   return {
     name: "teaching",
     actions: {
+      /** Số việc đang chờ, hiện cạnh từng mục của khu quản lý. */
+      desk: defineAction({
+        access: AUTHORS,
+        async handler({ user }) {
+          const inReview = async (
+            table: typeof courses | typeof problems | typeof scratchActivities,
+          ) => {
+            if (!isPublisher(user)) return 0;
+            const [row] = await db
+              .select({ total: count() })
+              .from(table)
+              .where(eq(table.status, "review"));
+            return row?.total ?? 0;
+          };
+          const [[waiting], ofCourses, ofProblems, ofScratch] = await Promise.all([
+            db
+              .select({ total: count() })
+              .from(scratchSubmissions)
+              .innerJoin(scratchActivities, eq(scratchActivities.id, scratchSubmissions.activityId))
+              .where(and(gradable(user), eq(scratchSubmissions.status, "SUBMITTED"))),
+            inReview(courses),
+            inReview(problems),
+            inReview(scratchActivities),
+          ]);
+          return {
+            data: {
+              grading: waiting?.total ?? 0,
+              courses: ofCourses,
+              problems: ofProblems,
+              scratch: ofScratch,
+            },
+          };
+        },
+      }),
+
       listCourses: defineAction({
         access: AUTHORS,
         handler: async ({ user }) => ({ data: await listTeacherCourses(db, user) }),

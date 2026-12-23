@@ -46,7 +46,11 @@ Con bọ, tên tiếng Việt, mã viết tắt, một câu gợi ý bước ti�
 
 | Tên | Dùng cho |
 |---|---|
-| `Band` | Phần mở đầu mỗi trang: mặt trắng tràn ngang, có vạch ngăn với phần dưới. |
+| `Band` | Phần mở đầu mỗi trang: mặt trắng tràn ngang, có vạch ngăn với phần dưới. Thêm `tq-dem` cho trang chủ, xếp hạng, thành tích. |
+| `DeskNav` | Thanh bên của khu quản lý, có số việc đang chờ. |
+| `AccountMenu`, `.tq-chuong` | Menu dưới tên người dùng; chuông thông báo kèm số chưa đọc. |
+| `Bug`, `BugPicker` | Con bọ màu đại diện cho một học sinh, luôn đứng cạnh biệt danh. Trên nền tối thì đặt vào ô sáng. |
+| `Podium`, `Ranks` | Bục ba hạng đầu trên nền tối; các hạng sau kèm thanh XP. |
 | `.tq-manh` | Khối ghép có mấu. Màu theo loại nội dung (`--manh-*`), chữ `--tren-quyt`, ruột `.tq-ruot`. |
 | `.tq-den` | Dãy đèn kiểm tra: test của bài nộp, điều kiện xuất bản khoá. |
 | `.tq-led` | Một đèn trạng thái, luôn kèm chữ: xanh là xong, cam là đang dở, đỏ là cần sửa. |
@@ -65,7 +69,7 @@ Con bọ, tên tiếng Việt, mã viết tắt, một câu gợi ý bước ti�
 | `Lamp` | Đèn `.tq-led` kèm chữ, dùng trong danh sách và bảng. |
 | `Clock` | Đồng hồ đếm lùi theo giờ máy chủ. Còn 5 phút thì đảo màu, không nhấp nháy. |
 | `Medal`, `.tq-tu` | Tủ huy hiệu. Cái chưa đạt chỉ thấy bóng, nhưng tên và điều kiện vẫn viết đủ. |
-| `.tq-bang-diem` | Số đo trên màn thiết bị, chỉ cho tổng XP. |
+| `.tq-bang-diem` | Số lớn trên nền tối, chỉ cho tổng XP. |
 | `NotHere` | Trang không có hoặc không được xem: nói lý do và lối quay về. |
 | `useConfirm` | Hỏi lại trước việc khó quay lui. Không dùng `window.confirm`. |
 | `CodeEditor` | Ô gõ code ngắn có tô màu. |

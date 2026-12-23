@@ -40,15 +40,19 @@ Trả lời bốn câu, viết ngắn trong phần trả lời cho người dùn
 
 **Thành tích.** Tiến bộ của chính em đứng trước, xếp hạng đứng sau và chỉ khi em đã bật. Dùng nickname. Huy hiệu ghi rõ điều kiện, huy hiệu chưa đạt cũng xem được. *Nghịch: hình huy hiệu.*
 
+**Bảng xếp hạng.** Nền tối, bục ba hạng đầu đứng sát mép dưới, từ hạng 4 là danh sách có thanh XP. Cạnh đó là vị trí của em và cần bao nhiêu XP để lên một hạng. Không báo tụt hạng. *Nghịch: con bọ màu riêng của từng em.*
+
 ## Công khai
 
-**Trang chủ.** Mở đầu bằng thứ thật của sản phẩm: một đoạn code ngắn chạy được, hoặc bài nộp đang được chấm và con bọ ló ra. Không dùng ảnh học sinh cười trước laptop. Ngay sau đó là ba lối vào theo cấp học, kích thước và nội dung khác nhau thật (dự án Scratch, một đề C++, một câu ôn thi). Phụ huynh cần thấy: học gì, miễn phí thế nào, dữ liệu của con được giữ ra sao. Không có số học viên hay lời nhận xét nếu chưa có thật.
+**Trang chủ.** Nền tối, mở đầu bằng thứ thật của sản phẩm. Khách thấy máy chấm tự chạy một lượt rồi con bọ ló ra; học sinh thấy bài tiếp theo và bục tuần này; người dạy thấy số việc đang chờ. Kế đó là tủ bọ, rồi ba lối vào theo cấp học, nội dung khác nhau thật. Không dùng ảnh học sinh cười trước laptop, không có số học viên hay lời nhận xét nếu chưa có thật. Khách không thấy biệt danh của học sinh. *Nghịch: tủ bọ và con bọ ở máy chấm.*
 
 **Danh mục khoá.** Sách xếp như trên giá, lọc theo cấp học trước tiên.
 
 **Đăng ký.** Một cột, ít trường nhất có thể. Mỗi thông tin nhạy cảm (nhóm tuổi) có một câu giải thích lý do hỏi. Luồng đồng ý của phụ huynh đang là TBD trong docs: chừa bước, hỏi Product Owner, không tự quyết.
 
 ## Giáo viên và admin
+
+Mọi trang nằm trong khu quản lý có thanh bên (`DeskNav`); trang mới thì thêm một mục vào `GROUPS` ở `apps/web/src/desk-nav.tsx`, không tự vẽ menu riêng.
 
 Mật độ cao, không minh hoạ bọ, có phím tắt, thao tác hàng loạt. Vẫn cùng phong cách với trang học sinh, không phải bộ form xám.
 

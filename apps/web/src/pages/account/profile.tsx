@@ -1,5 +1,5 @@
 import { type EducationLevel, type Me, updateMeInputSchema } from "@thayquyt/contracts";
-import { Button, SelectField, TextField } from "@thayquyt/ui";
+import { BugPicker, Button, SelectField, TextField } from "@thayquyt/ui";
 import { useState } from "react";
 import { useLoad } from "../../lib/use-load.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
@@ -93,6 +93,7 @@ function ProfileForm({ user, levels }: { user: Me; levels: EducationLevel[] }) {
             hint="Hiện thay cho tên thật ở nơi công khai. Có thể để trống."
             error={errors.publicNickname}
           />
+          <BugPicker name="bugColor" defaultValue={student.bugColor} />
           <div>
             <label className="inline-flex min-h-11 items-center gap-2">
               <input
@@ -105,8 +106,8 @@ function ProfileForm({ user, levels }: { user: Me; levels: EducationLevel[] }) {
               Có tên trên bảng xếp hạng
             </label>
             <p id="goi-y-xep-hang" className="text-sm text-muc-nhat">
-              Người đã đăng nhập sẽ thấy biệt danh, cấp học và XP của em. Không ai thấy tên thật,
-              email hay lớp. Tắt lúc nào cũng được.
+              Người đã đăng nhập sẽ thấy biệt danh, con bọ, cấp học và XP của em. Không ai thấy tên
+              thật, email hay lớp. Tắt lúc nào cũng được.
             </p>
           </div>
           <LevelField

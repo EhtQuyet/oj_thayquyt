@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { bugColorSchema } from "./bugs.ts";
 import type { Difficulty } from "./courses.ts";
 import { levelRef } from "./courses.ts";
 import { id, text } from "./fields.ts";
@@ -75,7 +76,7 @@ export const leaderboardQuerySchema = z.object({
 });
 
 export const LEADERBOARD_SIZE = 50;
-/** Chỉ có biệt danh và điểm. Không trả mã tài khoản, tên thật, trường hay lớp. */
+/** Chỉ có biệt danh, màu bọ và điểm. Không trả mã tài khoản, tên thật, trường hay lớp. */
 export const leaderboardSchema = z.object({
   /** Lúc bắt đầu tính, null là từ trước tới nay. */
   since: z.string().nullable(),
@@ -83,13 +84,21 @@ export const leaderboardSchema = z.object({
     z.object({
       rank: z.number().int(),
       nickname: z.string(),
+      bugColor: bugColorSchema,
       level: levelRef,
       xp: z.number().int(),
       me: z.boolean(),
     }),
   ),
   /** null khi em chưa bật hiện tên, hoặc chưa có điểm trong khoảng này. */
-  me: z.object({ rank: z.number().int(), xp: z.number().int() }).nullable(),
+  me: z
+    .object({
+      rank: z.number().int(),
+      xp: z.number().int(),
+      /** Hạng gần nhất phía trên và điểm của hạng đó; null khi đang đứng đầu. */
+      next: z.object({ rank: z.number().int(), xp: z.number().int() }).nullable(),
+    })
+    .nullable(),
 });
 export type Leaderboard = z.infer<typeof leaderboardSchema>;
 export const leaderboardResponseSchema = z.object({ data: leaderboardSchema });

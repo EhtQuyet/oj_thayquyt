@@ -11,7 +11,6 @@ import { LoadView } from "../../load-view.tsx";
 import { FormFailure } from "../account/parts.tsx";
 import { DifficultyMark } from "../practice/difficulty.tsx";
 import { StatusLamp, StatusTabs } from "./launch.tsx";
-import { WorkshopNav } from "./workshop-nav.tsx";
 
 interface ShelfItem {
   id: string;
@@ -44,11 +43,10 @@ export function Shelf<T extends ShelfItem>(props: Props<T>) {
   return (
     <>
       <title>{`${title} - ThayQuyt`}</title>
-      <Band className="pt-4 pb-10">
-        <WorkshopNav />
+      <Band className="pt-8 pb-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-4xl sm:text-5xl">{title}</h1>
+            <h1 className="text-3xl sm:text-4xl">{title}</h1>
             <p className="mt-3 max-w-prose text-lg">{none ? intro.empty : intro.some}</p>
           </div>
           {!none && (

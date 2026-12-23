@@ -72,6 +72,8 @@ export const studentProfiles = pgTable("student_profiles", {
     .references(() => educationLevels.id),
   grade: integer("grade"),
   publicNickname: text("public_nickname"),
+  // null: em chưa chọn, API tự lấy một màu cố định theo mã tài khoản.
+  bugColor: text("bug_color"),
   ageGroup: text("age_group"),
   birthYear: integer("birth_year"),
   // Mặc định riêng tư vì phần lớn người dùng là trẻ em (docs/08 mục 4).

@@ -351,7 +351,7 @@ test("thông báo: số chưa đọc trên đầu trang, đánh dấu đọc h�
     "GET /me/notifications": () => ok([notice], { meta: { unread: 1 } }),
     "POST /me/notifications/read": () => ok([{ ...notice, read: true }], { meta: { unread: 0 } }),
   });
-  expect(await screen.findByRole("link", { name: "Thông báo (1)" })).toBeTruthy();
+  expect(await screen.findByRole("link", { name: "Thông báo, 1 chưa đọc" })).toBeTruthy();
   press("Đánh dấu đã đọc hết");
   expect(await screen.findByRole("link", { name: "Thông báo" })).toBeTruthy();
   expect(screen.getByText("Đã đọc")).toBeTruthy();

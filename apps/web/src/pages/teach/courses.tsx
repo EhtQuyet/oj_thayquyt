@@ -17,7 +17,6 @@ import { useSubmit } from "../../lib/use-submit.ts";
 import { LoadView } from "../../load-view.tsx";
 import { FormFailure, LevelField } from "../account/parts.tsx";
 import { StatusLamp, StatusTabs } from "./launch.tsx";
-import { WorkshopNav } from "./workshop-nav.tsx";
 
 export function TeachCoursesPage() {
   const { state, retry } = useLoad(teaching.courses);
@@ -27,11 +26,10 @@ export function TeachCoursesPage() {
   return (
     <>
       <title>Xưởng khoá học - ThayQuyt</title>
-      <Band className="pt-4 pb-10">
-        <WorkshopNav />
+      <Band className="pt-8 pb-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-4xl sm:text-5xl">Xưởng khoá học</h1>
+            <h1 className="text-3xl sm:text-4xl">Xưởng khoá học</h1>
             <p className="mt-3 max-w-prose text-lg">
               {none
                 ? "Đặt tên cho khoá đầu tiên. Bìa sách bên cạnh đổi theo lúc bạn gõ."
