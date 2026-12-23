@@ -475,8 +475,8 @@ export const submissionTestResults = pgTable(
     groupIndex: integer("group_index").notNull(),
     testIndex: integer("test_index").notNull(),
     verdict: text("verdict").notNull(),
-    /** Trạng thái gốc của Judge0, để phân loại lại khi chỉnh ngưỡng bộ nhớ (docs/05 mục 7.1). */
-    judge0StatusId: integer("judge0_status_id").notNull(),
+    /** Trạng thái gốc của Judge0, để phân loại lại khi chỉnh ngưỡng bộ nhớ (docs/05 mục 7.1). go-judge không có. */
+    judge0StatusId: integer("judge0_status_id"),
     executionTimeMs: integer("execution_time_ms"),
     memoryKb: integer("memory_kb"),
     judgedAt: at("judged_at").notNull().defaultNow(),

@@ -1,10 +1,10 @@
 /**
- * Prototype Phase 0: chạy các mẫu C++/Python trên Judge0 thật và đo cách nó báo vượt bộ nhớ.
- * Dùng: pnpm judge:prototype (cần máy Judge0 riêng, xem infra/judge0/README.md).
+ * Chạy các mẫu C++/Python trên máy chấm thật đang chọn trong .env và so cách phân loại.
+ * Dùng: pnpm judge:prototype
  */
 import { loadConfig } from "./config.ts";
-import { type ExecutionRequest, Judge0Client } from "./judge0.ts";
-import { classify, type Execution } from "./normalize.ts";
+import { createEngine } from "./create-engine.ts";
+import type { Execution, ExecutionRequest } from "./engine.ts";
 
 type Sample = [
   name: string,
@@ -46,19 +46,18 @@ const samples: Sample[] = [
   ],
 ];
 
-const { judge0 } = loadConfig(process.env);
-const client = new Judge0Client(judge0);
+const engine = createEngine(loadConfig(process.env));
 const limits = { stdin: "3 5\n", timeLimitMs: 2000, memoryLimitMb: 128 };
 
 const rows = [];
 let mismatches = 0;
 for (const [name, expected, request] of samples) {
-  const r = await client.execute({ ...request, ...limits });
-  const actual = classify(r, limits.memoryLimitMb, judge0.memoryLimitRatio);
+  const r = await engine.execute({ ...request, ...limits });
+  const actual = r.execution;
   if (actual !== expected) mismatches++;
   rows.push({
     mẫu: name,
-    "status gốc": `${r.statusId} ${r.statusName}`,
+    "status gốc": `${r.judge0StatusId ?? ""} ${r.statusName}`.trim(),
     "bộ nhớ KB": r.memoryKb,
     ms: r.timeMs,
     "phân loại": actual,

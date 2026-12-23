@@ -42,6 +42,7 @@ Máy Judge0 được coi là có thể bị chiếm. Dữ liệu nó trả về 
 
 ## 4. Rủi ro còn lại
 
+- go-judge trên máy phát triển chung máy với database và cần privileged: T1, T2 không được giảm thiểu ở đó. Chỉ chấp nhận khi mã được chấm là của chính người phát triển (ADR-012).
 - Privileged làm tăng hậu quả của lỗ hổng trong Judge0 hoặc kernel. Chấp nhận chỉ khi đủ điều kiện ADR-012.
 - Phân loại MEMORY_LIMIT là suy luận, có thể nhầm với RUNTIME_ERROR khi chương trình crash gần ngưỡng.
 

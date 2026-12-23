@@ -67,13 +67,13 @@ pnpm dev
 - Thư gửi đi khi phát triển (đặt lại mật khẩu) nằm ở Mailpit: <http://localhost:8025>, không gửi ra ngoài.
 - Gán vai trò: `pnpm user:role ten@truong.vn +teacher`, gỡ bằng `-teacher`. Vai trò `admin` có mọi quyền.
 - Kéo code mới về thì chạy lại `pnpm install`, `docker compose up -d --wait`, `pnpm db:migrate`, và so `.env` với `.env.example`.
-- Judge worker chạy riêng bằng `pnpm dev:worker` và cần máy Judge0, xem `infra/judge0/README.md`.
+- Judge worker chạy riêng bằng `pnpm dev:worker` và cần một máy chấm. Trên máy cá nhân: `pnpm judge:up`, xem `infra/go-judge/README.md`, chỉ chạy code của chính mình. Cho học sinh: máy ảo riêng, xem `infra/judge0/README.md`.
 
 | Thư mục | Nội dung |
 |---|---|
 | `apps/web` | React, Vite, Tailwind |
 | `apps/api` | Moleculer: gateway và các module LMS |
-| `apps/judge-worker` | Tiến trình riêng, nhận job từ BullMQ và gọi Judge0 |
+| `apps/judge-worker` | Tiến trình riêng, nhận job từ BullMQ và gọi máy chấm (Judge0 hoặc go-judge) |
 | `packages/contracts` | Schema Zod dùng chung giữa web, API và worker |
 | `packages/db` | Drizzle schema, migration, seed |
 | `packages/ui` | Token, hình bọ và component dùng chung |

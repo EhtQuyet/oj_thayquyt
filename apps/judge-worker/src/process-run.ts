@@ -5,8 +5,8 @@ import {
   runKey,
   runRecordSchema,
 } from "@thayquyt/contracts";
-import type { ExecutionRequest, ExecutionResult } from "./judge0.ts";
-import { classify, toRunOutcome, truncate } from "./normalize.ts";
+import type { JudgeEngine } from "./engine.ts";
+import { toRunOutcome, truncate } from "./normalize.ts";
 
 export interface RunStore {
   get(key: string): Promise<string | null>;
@@ -16,8 +16,7 @@ export interface RunStore {
 
 interface Context {
   store: RunStore;
-  execute: (request: ExecutionRequest) => Promise<ExecutionResult>;
-  memoryLimitRatio: number;
+  engine: Pick<JudgeEngine, "execute">;
 }
 
 const SYSTEM_ERROR: RunResult = {
@@ -45,14 +44,14 @@ export async function processRun(runId: string, ctx: Context): Promise<void> {
   if (!record || record.status === "FINAL") return;
   await save(ctx.store, { ...record, status: "RUNNING" });
 
-  const raw = await ctx.execute(record);
+  const raw = await ctx.engine.execute(record);
   const stdout = truncate(raw.stdout, MAX_STREAM_BYTES);
   const stderr = truncate(raw.stderr, MAX_STREAM_BYTES);
   await save(ctx.store, {
     ...record,
     status: "FINAL",
     result: {
-      outcome: toRunOutcome(classify(raw, record.memoryLimitMb, ctx.memoryLimitRatio)),
+      outcome: toRunOutcome(raw.execution),
       stdout: stdout.text,
       stderr: stderr.text,
       compileOutput:

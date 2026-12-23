@@ -3,7 +3,7 @@ import { type Database, schema } from "@thayquyt/db";
 import { createTestDatabase } from "@thayquyt/db/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { type ExecutionRequest, type ExecutionResult, Judge0Unavailable } from "./judge0.ts";
+import { EngineUnavailable, type ExecutionRequest, type ExecutionResult } from "./engine.ts";
 import { sameOutput } from "./normalize.ts";
 import { failSubmission, JudgeFault, processSubmission } from "./process-submission.ts";
 import { findWaiting, submissionStore } from "./submission-store.ts";
@@ -75,7 +75,8 @@ const read = async (id: string) =>
   (await db.select().from(submissions).where(eq(submissions.id, id)))[0];
 
 const result = (change: Partial<ExecutionResult> = {}): ExecutionResult => ({
-  statusId: 3,
+  execution: "OK",
+  judge0StatusId: 3,
   statusName: "Accepted",
   stdout: "",
   stderr: "",
@@ -97,11 +98,11 @@ function judgeWith(reply: Record<string, () => ExecutionResult> = {}) {
   return {
     seen,
     store,
-    run: (id: string) => processSubmission(id, { store, execute, memoryLimitRatio: 0.9 }),
+    run: (id: string) => processSubmission(id, { store, engine: { execute } }),
   };
 }
 
-test("đúng hết thì được 100 điểm; job lặp không chạy lại; đáp án không gửi sang Judge0", async () => {
+test("đúng hết thì được 100 điểm; job lặp không chạy lại; đáp án không gửi sang máy chấm", async () => {
   const id = await submit();
   const { run, seen } = judgeWith({ "9 9": () => result({ stdout: "18", timeMs: 70 }) });
   await run(id);
@@ -139,7 +140,7 @@ test("hỏng một nhóm chỉ mất điểm nhóm đó, và nhóm dừng ở te
 
 test("lỗi dịch dừng ngay và giữ thông báo, kể cả khi có ký tự NUL", async () => {
   const id = await submit();
-  const broken = () => result({ statusId: 6, compileOutput: "thiếu ;\0" });
+  const broken = () => result({ execution: "COMPILATION_ERROR", compileOutput: "thiếu ;\0" });
   const { run, seen } = judgeWith({ "1 1": broken });
   await run(id);
   expect(seen).toHaveLength(1);
@@ -150,11 +151,11 @@ test("lỗi dịch dừng ngay và giữ thông báo, kể cả khi có ký tự
   });
 });
 
-test("Judge0 nghỉ giữa chừng: bài không mất, lần sau chỉ chấm phần còn thiếu", async () => {
+test("máy chấm nghỉ giữa chừng: bài không mất, lần sau chỉ chấm phần còn thiếu", async () => {
   const id = await submit();
   const down = judgeWith({
     "2 2": () => {
-      throw new Judge0Unavailable("nghỉ");
+      throw new EngineUnavailable("nghỉ");
     },
   });
   await expect(down.run(id)).rejects.toThrow("nghỉ");
@@ -167,9 +168,9 @@ test("Judge0 nghỉ giữa chừng: bài không mất, lần sau chỉ chấm ph
   expect((await read(id))?.score).toBe(100);
 });
 
-test("Judge0 báo hỏng thì thử lại chứ không tính là sai, hết lượt mới là SYSTEM_ERROR", async () => {
+test("máy chấm báo hỏng thì thử lại chứ không tính là sai, hết lượt mới là SYSTEM_ERROR", async () => {
   const id = await submit();
-  const { run, store } = judgeWith({ "1 1": () => result({ statusId: 13 }) });
+  const { run, store } = judgeWith({ "1 1": () => result({ execution: "SYSTEM_ERROR" }) });
   await expect(run(id)).rejects.toBeInstanceOf(JudgeFault);
   const saved = eq(submissionTestResults.submissionId, id);
   expect(await db.$count(submissionTestResults, saved)).toBe(0);

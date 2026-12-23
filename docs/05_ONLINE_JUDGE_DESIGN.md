@@ -72,11 +72,21 @@ Quy tắc:
 - Không gửi test data ẩn về client.
 - Cấu hình `cpu_time_limit`, `wall_time_limit`, `memory_limit`, `stack_limit`, `max_processes`, `max_file_size` theo năng lực hạ tầng và runtime.
 
+### 5.1 go-judge trên máy phát triển
+
+`JUDGE_ENGINE` chọn máy chấm: `judge0` (mặc định) hoặc `go-judge`. Cả hai cài chung một giao diện `JudgeEngine` trong worker, nên hàng đợi, cách tính điểm và verdict giống nhau. go-judge chỉ dùng trên máy phát triển theo ngoại lệ ở ADR-012, hướng dẫn ở `infra/go-judge/README.md`.
+
+Khác với Judge0:
+- Trả kết quả ngay trong một request, không có token để poll.
+- C++ được dịch một lần rồi dùng lại cho mọi test của bài.
+- Có trạng thái vượt bộ nhớ riêng, nên không áp dụng mục 7.1.
+- In quá 4 MB là RUNTIME_ERROR.
+
 ## 6. Chấm nhiều test
 
 Cách đang dùng:
-- Mỗi test là một lần gọi Judge0, chạy lần lượt trong một bài nộp. Tối ưu bằng batch sau khi đo tải.
-- Đáp án được so trong worker và không gửi sang Judge0. Bỏ qua khoảng trắng cuối dòng và dòng trống ở cuối; mọi khác biệt còn lại đều tính là sai.
+- Mỗi test là một lần gọi máy chấm, chạy lần lượt trong một bài nộp. Tối ưu bằng batch sau khi đo tải.
+- Đáp án được so trong worker và không gửi sang máy chấm. Bỏ qua khoảng trắng cuối dòng và dòng trống ở cuối; mọi khác biệt còn lại đều tính là sai.
 - Điểm theo nhóm: đúng hết các test trong nhóm mới có điểm. Nhóm dừng ở test hỏng đầu tiên, các nhóm sau vẫn được chấm. Lỗi dịch thì dừng cả bài.
 - Verdict chung là ACCEPTED, hoặc verdict của nhóm hỏng đầu tiên.
 - Giới hạn gửi sang Judge0 không vượt trần mặc định của nó (20 giây wall time, 512000 KB bộ nhớ), vì vượt trần thì cả lượt chạy bị từ chối.
@@ -129,7 +139,7 @@ Không cho client gửi tùy ý Judge0 language ID. Client chỉ gửi mã ngôn
 - Giới hạn source code và output.
 - Xóa workspace/container sau mỗi lần chạy.
 - Không mount Docker socket vào container chạy code.
-- Không chạy Judge0 privileged trên máy dùng chung với bất kỳ dịch vụ nào khác. Cấu hình Docker Compose chính thức của Judge0 đặt `privileged: true` cho cả server và worker, nên phải chọn một phương án và ghi vào ADR-012 trước khi hết Phase 0:
+- Không chạy Judge0 privileged trên máy dùng chung với bất kỳ dịch vụ nào khác. Ngoại lệ duy nhất là go-judge trên máy phát triển, chỉ chạy code của chính mình (ADR-012). Cấu hình Docker Compose chính thức của Judge0 đặt `privileged: true` cho cả server và worker, nên phải chọn một phương án và ghi vào ADR-012 trước khi hết Phase 0:
   1. Máy ảo riêng chỉ chạy Judge0 (đề xuất cho MVP). Privileged chỉ được chấp nhận ở đây, với điều kiện: chặn egress, không có secret hay credential của hệ thống khác, chỉ Judge Worker gọi vào được, dựng lại được từ image sạch.
   2. Cấu hình không privileged, nếu prototype chứng minh giới hạn CPU, bộ nhớ và process vẫn hoạt động đúng.
   3. Dịch vụ Judge0 được quản lý bên ngoài, sau khi rà soát việc gửi mã nguồn học sinh cho bên thứ ba.

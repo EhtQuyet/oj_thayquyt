@@ -50,6 +50,13 @@
       "when": 1798003840426,
       "tag": "0006_handy_harrier",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798008709770,
+      "tag": "0007_zippy_star_brand",
+      "breakpoints": true
     }
   ]
 }

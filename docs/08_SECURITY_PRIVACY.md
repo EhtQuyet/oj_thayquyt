@@ -26,7 +26,7 @@
 - Network egress deny-by-default nếu khả thi.
 - Giới hạn CPU, RAM, wall time, process, output và file size.
 - Không mount host root hoặc Docker socket.
-- Judge0 chỉ được chạy privileged trên máy ảo riêng theo điều kiện ở tài liệu 05 mục 9 (ADR-012).
+- Judge0 chỉ được chạy privileged trên máy ảo riêng theo điều kiện ở tài liệu 05 mục 9 (ADR-012). go-judge trên máy phát triển là ngoại lệ, chỉ chạy code của chính mình.
 - Worker chỉ có quyền gọi Judge0 và ghi kết quả tối thiểu.
 - Kiểm tra cấu hình runtime trước khi public.
 - Có quota, rate limit và abuse detection.

@@ -1,8 +1,11 @@
-import { createServer, type Server } from "node:http";
+import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { type RunRecord, runKey } from "@thayquyt/contracts";
 import { afterEach, expect, test } from "vitest";
-import { type ExecutionResult, Judge0Client, Judge0Unavailable } from "./judge0.ts";
+import { loadConfig } from "./config.ts";
+import { EngineRejected, EngineUnavailable, type ExecutionResult } from "./engine.ts";
+import { GoJudgeClient } from "./go-judge.ts";
+import { Judge0Client } from "./judge0.ts";
 import { classify, toRunOutcome, truncate } from "./normalize.ts";
 import { failRun, processRun, type RunStore } from "./process-run.ts";
 
@@ -19,7 +22,7 @@ test.each([
   [14, 0, "SYSTEM_ERROR"],
   [99, 0, "SYSTEM_ERROR"],
 ])("status %i, bộ nhớ %s KB là %s", (statusId, memoryKb, expected) => {
-  expect(classify({ statusId, memoryKb }, LIMIT, 0.9)).toBe(expected);
+  expect(classify(statusId, memoryKb, LIMIT, 0.9)).toBe(expected);
 });
 
 test("chạy thử không bao giờ báo sai đáp án", () => {
@@ -45,7 +48,8 @@ const record: RunRecord = {
   result: null,
 };
 const ok: ExecutionResult = {
-  statusId: 3,
+  execution: "OK",
+  judge0StatusId: 3,
   statusName: "Accepted",
   stdout: "8\n",
   stderr: "",
@@ -68,7 +72,7 @@ function memoryStore(initial?: RunRecord) {
 test("chạy xong thì ghi kết quả, job lặp không chạy lại", async () => {
   const { store, current } = memoryStore(record);
   let calls = 0;
-  const ctx = { store, memoryLimitRatio: 0.9, execute: async () => (calls++, ok) };
+  const ctx = { store, engine: { execute: async () => (calls++, ok) } };
   await processRun(runId, ctx);
   await processRun(runId, ctx);
   expect(calls).toBe(1);
@@ -80,18 +84,16 @@ test("chạy xong thì ghi kết quả, job lặp không chạy lại", async ()
 
 test("lượt chạy đã hết hạn thì bỏ qua", async () => {
   const { store, current } = memoryStore();
-  await processRun(runId, { store, memoryLimitRatio: 0.9, execute: async () => ok });
+  await processRun(runId, { store, engine: { execute: async () => ok } });
   expect(current()).toBeNull();
 });
 
 test("lỗi hạ tầng được ném ra để thử lại, hết lượt mới là SYSTEM_ERROR", async () => {
   const { store, current } = memoryStore(record);
   const execute = async () => {
-    throw new Judge0Unavailable("hỏng");
+    throw new EngineUnavailable("hỏng");
   };
-  await expect(processRun(runId, { store, memoryLimitRatio: 0.9, execute })).rejects.toThrow(
-    "hỏng",
-  );
+  await expect(processRun(runId, { store, engine: { execute } })).rejects.toThrow("hỏng");
   expect(current()?.status).toBe("RUNNING");
   await failRun(runId, store);
   expect(current()).toMatchObject({ status: "FINAL", result: { outcome: "SYSTEM_ERROR" } });
@@ -100,13 +102,15 @@ test("lỗi hạ tầng được ném ra để thử lại, hết lượt mới 
 let server: Server | undefined;
 afterEach(() => void server?.close());
 
-async function fakeJudge0(replies: { status: number; body: unknown }[]) {
-  const seen: { url: string; token: unknown; body: string }[] = [];
+const tokenOf = (req: IncomingMessage) => req.headers["x-auth-token"] ?? req.headers.authorization;
+type Reply = { status: number; body: unknown };
+async function fakeServer(replies: Reply[]) {
+  const seen: { call: string; token: unknown; body: string }[] = [];
   server = createServer((req, res) => {
     let body = "";
     req.on("data", (c: Buffer) => (body += c.toString()));
     req.on("end", () => {
-      seen.push({ url: req.url ?? "", token: req.headers["x-auth-token"], body });
+      seen.push({ call: `${req.method} ${req.url}`, token: tokenOf(req), body });
       const reply = replies.shift() ?? { status: 500, body: {} };
       res.writeHead(reply.status, { "Content-Type": "application/json" });
       res.end(JSON.stringify(reply.body));
@@ -114,10 +118,15 @@ async function fakeJudge0(replies: { status: number; body: unknown }[]) {
   });
   await new Promise<void>((resolve) => server?.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
+  return { baseUrl: `http://127.0.0.1:${port}`, seen };
+}
+async function fakeJudge0(replies: Reply[]) {
+  const { baseUrl, seen } = await fakeServer(replies);
   const client = new Judge0Client({
-    baseUrl: `http://127.0.0.1:${port}`,
+    baseUrl,
     authToken: "thu",
     languages: { cpp17: 1, python3: 2 },
+    memoryLimitRatio: 0.9,
     pollMs: 1,
   });
   return { client, seen };
@@ -157,5 +166,95 @@ test("client chờ tới khi Judge0 xong và giải mã tiếng Việt", async (
 
 test("HTTP lỗi là lỗi hạ tầng", async () => {
   const { client } = await fakeJudge0([{ status: 503, body: {} }]);
-  await expect(client.execute(record)).rejects.toBeInstanceOf(Judge0Unavailable);
+  await expect(client.execute(record)).rejects.toBeInstanceOf(EngineUnavailable);
+});
+
+const cpp: RunRecord = { ...record, languageCode: "cpp17", sourceCode: "int main(){}" };
+const ran = (status: string, change: object = {}): Reply => ({
+  status: 200,
+  body: [
+    { status, time: 12_000_000, memory: 3_145_728, files: { stdout: "", stderr: "" }, ...change },
+  ],
+});
+const compiledAs = (id: string) => ran("Accepted", { fileIds: { main: id } });
+async function fakeGoJudge(replies: Reply[]) {
+  const { baseUrl, seen } = await fakeServer(replies);
+  return { client: new GoJudgeClient({ baseUrl, authToken: "thu" }), seen };
+}
+
+test("go-judge: C++ chỉ dịch một lần cho mọi test, mất bản dịch thì dịch lại", async () => {
+  const { client, seen } = await fakeGoJudge([
+    compiledAs("a1"),
+    ran("Accepted", { files: { stdout: "8", stderr: "" } }),
+    ran("Accepted"),
+    { status: 404, body: "file" },
+    compiledAs("a2"),
+    ran("Accepted"),
+  ]);
+  await expect(client.execute(cpp)).resolves.toMatchObject({
+    execution: "OK",
+    stdout: "8",
+    timeMs: 12,
+    memoryKb: 3072,
+    judge0StatusId: null,
+  });
+  await client.execute(cpp);
+  await expect(client.execute(cpp)).resolves.toMatchObject({ execution: "OK" });
+  const compiles = seen.map((s) => s.body.includes("g++"));
+  expect(compiles).toEqual([true, false, false, false, true, false]);
+  expect(seen[5]?.body).toContain('"fileId":"a2"');
+  expect(seen.every((s) => s.token === "Bearer thu")).toBe(true);
+});
+
+test("go-judge: lỗi dịch trả thông báo và không chạy tiếp", async () => {
+  const { client, seen } = await fakeGoJudge([
+    ran("Nonzero Exit Status", { files: { stdout: "", stderr: "thiếu ;" } }),
+  ]);
+  await expect(client.execute(cpp)).resolves.toMatchObject({
+    execution: "COMPILATION_ERROR",
+    compileOutput: "thiếu ;",
+  });
+  expect(seen).toHaveLength(1);
+});
+
+test("go-judge: giữ tối đa 8 bản dịch, bản cũ bị xoá khỏi máy chấm", async () => {
+  const { client, seen } = await fakeGoJudge(
+    Array.from({ length: 20 }, () => ran("Accepted", { fileIds: { main: "x" } })),
+  );
+  for (let i = 0; i < 9; i++) await client.execute({ ...cpp, sourceCode: `// ${i}` });
+  await expect.poll(() => seen.filter((s) => s.call === "DELETE /file/x").length).toBe(1);
+});
+
+test.each([
+  ["Accepted", "OK"],
+  ["Time Limit Exceeded", "TIME_LIMIT"],
+  ["Memory Limit Exceeded", "MEMORY_LIMIT"],
+  ["Output Limit Exceeded", "RUNTIME_ERROR"],
+  ["Nonzero Exit Status", "RUNTIME_ERROR"],
+  ["Signalled", "RUNTIME_ERROR"],
+  ["Internal Error", "SYSTEM_ERROR"],
+  ["Trạng thái lạ", "SYSTEM_ERROR"],
+])("go-judge: %s là %s", async (status, execution) => {
+  const { client } = await fakeGoJudge([ran(status)]);
+  await expect(client.execute(record)).resolves.toMatchObject({ execution });
+});
+
+test("go-judge: sai token là lỗi hạ tầng, tham số bị từ chối thì không thử lại mãi", async () => {
+  const { client } = await fakeGoJudge([
+    { status: 401, body: {} },
+    { status: 400, body: {} },
+  ]);
+  await expect(client.execute(record)).rejects.toBeInstanceOf(EngineUnavailable);
+  await expect(client.execute(record)).rejects.toBeInstanceOf(EngineRejected);
+});
+
+test("cấu hình: chỉ đòi biến của máy chấm đang chọn", () => {
+  const env = { REDIS_URL: "redis://x", DATABASE_URL: "postgres://x", JUDGE0_BASE_URL: "" };
+  expect(() => loadConfig(env)).toThrow("JUDGE0_BASE_URL, JUDGE0_AUTH_TOKEN");
+  const local = { GOJUDGE_BASE_URL: "http://127.0.0.1:5050/", GOJUDGE_AUTH_TOKEN: "t" };
+  expect(loadConfig({ ...env, ...local, JUDGE_ENGINE: "go-judge" }).engine).toEqual({
+    type: "go-judge",
+    baseUrl: "http://127.0.0.1:5050",
+    authToken: "t",
+  });
 });

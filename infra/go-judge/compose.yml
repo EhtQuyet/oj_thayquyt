@@ -1,0 +1,22 @@
+# Chỉ để thử code của chính mình trên máy phát triển, không mở cho học sinh (ADR-012).
+# Tách khỏi docker-compose.yml để nằm mạng riêng, không thấy PostgreSQL và Redis của ThayQuyt.
+name: thayquyt-judge
+services:
+  go-judge:
+    build: .
+    image: thayquyt/go-judge:v1.14.2
+    # go-judge cần quyền này để tạo namespace và cgroup cho từng lượt chạy.
+    privileged: true
+    shm_size: 256m
+    environment:
+      ES_AUTH_TOKEN: ${GOJUDGE_AUTH_TOKEN:?Chưa đặt GOJUDGE_AUTH_TOKEN trong .env}
+    # no-fallback: không dựng được cgroup thì dừng hẳn, tránh chạy mà giới hạn bộ nhớ không có tác dụng.
+    command:
+      [
+        "-http-addr=0.0.0.0:5050",
+        "-parallelism=2",
+        "-file-timeout=30m",
+        "-container-cred-start=10000",
+        "-no-fallback",
+      ]
+    ports: ["127.0.0.1:5050:5050"]

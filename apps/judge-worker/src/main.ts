@@ -11,7 +11,8 @@ import { type Job, Queue, Worker } from "bullmq";
 import { Redis } from "ioredis";
 import { pino } from "pino";
 import { loadConfig } from "./config.ts";
-import { Judge0Client, Judge0Rejected } from "./judge0.ts";
+import { createEngine } from "./create-engine.ts";
+import { EngineRejected } from "./engine.ts";
 import { failRun, processRun, type RunStore } from "./process-run.ts";
 import { failSubmission, JudgeFault, processSubmission } from "./process-submission.ts";
 import { findWaiting, submissionStore } from "./submission-store.ts";
@@ -27,9 +28,7 @@ const { db, close: closeDb } = connect(config.databaseUrl);
 const redis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
 redis.on("error", (err: Error) => log.error({ reason: err.message }, "Mất kết nối Redis"));
 
-const judge0 = new Judge0Client(config.judge0);
-const execute: Judge0Client["execute"] = (request) => judge0.execute(request);
-const { memoryLimitRatio } = config.judge0;
+const engine = createEngine(config);
 const runs: RunStore = {
   get: (key) => redis.get(key),
   update: async (key, value) => {
@@ -49,8 +48,7 @@ const submissionWorker = new Worker(
   (job) =>
     processSubmission(submissionJobSchema.parse(job.data).submissionId, {
       store: submissions,
-      execute,
-      memoryLimitRatio,
+      engine,
     }),
   { connection: redis, concurrency: config.concurrency },
 );
@@ -60,8 +58,8 @@ submissionWorker.on("failed", (job, err) => {
   const parsed = submissionJobSchema.safeParse(job.data);
   if (!parsed.success || !outOfAttempts(job)) return;
   const id = parsed.data.submissionId;
-  // Chỉ chốt khi chính Judge0 báo hỏng với bài này. Mất kết nối thì bài vẫn chờ và được xếp hàng lại.
-  const broken = err instanceof JudgeFault || err instanceof Judge0Rejected;
+  // Chỉ chốt khi chính máy chấm báo hỏng với bài này. Mất kết nối thì bài vẫn chờ và được xếp hàng lại.
+  const broken = err instanceof JudgeFault || err instanceof EngineRejected;
   const settle = broken ? failSubmission(id, submissions) : submissions.requeue(id);
   settle.catch((e: Error) => log.error({ jobId: id, reason: reasonOf(e) }, "Không ghi được"));
 });
@@ -69,8 +67,7 @@ submissionWorker.on("failed", (job, err) => {
 // Chạy thử ít chỗ hơn để không giành máy của bài nộp.
 const runWorker = new Worker(
   RUN_QUEUE,
-  (job) =>
-    processRun(runJobSchema.parse(job.data).runId, { store: runs, execute, memoryLimitRatio }),
+  (job) => processRun(runJobSchema.parse(job.data).runId, { store: runs, engine }),
   { connection: redis, concurrency: Math.max(1, Math.floor(config.concurrency / 2)) },
 );
 runWorker.on("failed", (job, err) => {
@@ -94,12 +91,12 @@ let checking = Promise.resolve();
 /** Báo cho API biết máy chấm còn sống, và nhặt lại bài nộp bị rơi khỏi hàng đợi. */
 async function check() {
   try {
-    const languages = await judge0.check();
+    const languages = await engine.check();
     await redis.set(JUDGE_ONLINE_KEY, "1", "EX", ONLINE_SECONDS);
-    if (!online) log.info({ languages }, "Máy chấm sẵn sàng");
+    if (!online) log.info({ engine: config.engine.type, languages }, "Máy chấm sẵn sàng");
     online = true;
   } catch (err) {
-    if (online !== false) log.error({ reason: (err as Error).message }, "Chưa gọi được Judge0");
+    if (online !== false) log.error({ reason: (err as Error).message }, "Chưa gọi được máy chấm");
     online = false;
     await redis.del(JUDGE_ONLINE_KEY).catch(() => undefined);
   }

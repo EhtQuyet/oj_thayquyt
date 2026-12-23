@@ -1,4 +1,4 @@
-# Dịch vụ nền cho máy phát triển. Chỉ mở cổng trên máy này. Không chạy Judge0 ở đây (ADR-012).
+# Dịch vụ nền cho máy phát triển. Chỉ mở cổng trên máy này. Máy chấm nằm ở infra/go-judge (ADR-012).
 name: thayquyt
 services:
   postgres:

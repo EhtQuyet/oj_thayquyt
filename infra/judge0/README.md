@@ -1,5 +1,7 @@
 # Máy chấm Judge0
 
+Chỉ cần thử nộp bài trên máy cá nhân thì dùng [go-judge](../go-judge/README.md).
+
 Judge0 chạy mã không tin cậy và cấu hình chính thức dùng `privileged: true`. Vì vậy nó phải nằm trên **máy ảo riêng**, không chạy trên máy cá nhân, không chung máy với API, PostgreSQL hay Redis của ThayQuyt. Lý do và điều kiện: [ADR-012](../../docs/adr/ADR-012-co-lap-judge0.md), [threat model](../../docs/11_THREAT_MODEL_JUDGE0.md).
 
 ## Dựng máy thử
@@ -12,7 +14,7 @@ Judge0 chạy mã không tin cậy và cấu hình chính thức dùng `privileg
 ## Nối với dự án
 
 1. Xem ID ngôn ngữ của bản vừa cài bằng `GET /languages` (kèm header `X-Auth-Token`). ID khác nhau giữa các bản, không chép từ nơi khác.
-2. Điền `JUDGE0_*` trong `.env`.
+2. Trong `.env`, đặt `JUDGE_ENGINE=judge0` và điền `JUDGE0_*`.
 3. Chạy `pnpm judge:prototype`. Lệnh này chạy 12 mẫu C++/Python và in bảng so sánh, gồm các mẫu vượt bộ nhớ.
 4. Nếu mẫu vượt bộ nhớ bị phân loại sai, chỉnh `JUDGE0_MEMORY_LIMIT_RATIO`, hoặc quy tắc trong `apps/judge-worker/src/normalize.ts`, rồi ghi kết quả đo vào ADR-012.
 5. Chạy `pnpm dev:worker`. Log báo "Máy chấm sẵn sàng" thì trang làm bài mở nút Chạy thử, và các bài đang chờ được chấm.

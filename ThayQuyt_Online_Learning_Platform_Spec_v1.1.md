@@ -76,13 +76,13 @@ pnpm dev
 - Thư gửi đi khi phát triển (đặt lại mật khẩu) nằm ở Mailpit: <http://localhost:8025>, không gửi ra ngoài.
 - Gán vai trò: `pnpm user:role ten@truong.vn +teacher`, gỡ bằng `-teacher`. Vai trò `admin` có mọi quyền.
 - Kéo code mới về thì chạy lại `pnpm install`, `docker compose up -d --wait`, `pnpm db:migrate`, và so `.env` với `.env.example`.
-- Judge worker chạy riêng bằng `pnpm dev:worker` và cần máy Judge0, xem `infra/judge0/README.md`.
+- Judge worker chạy riêng bằng `pnpm dev:worker` và cần một máy chấm. Trên máy cá nhân: `pnpm judge:up`, xem `infra/go-judge/README.md`, chỉ chạy code của chính mình. Cho học sinh: máy ảo riêng, xem `infra/judge0/README.md`.
 
 | Thư mục | Nội dung |
 |---|---|
 | `apps/web` | React, Vite, Tailwind |
 | `apps/api` | Moleculer: gateway và các module LMS |
-| `apps/judge-worker` | Tiến trình riêng, nhận job từ BullMQ và gọi Judge0 |
+| `apps/judge-worker` | Tiến trình riêng, nhận job từ BullMQ và gọi máy chấm (Judge0 hoặc go-judge) |
 | `packages/contracts` | Schema Zod dùng chung giữa web, API và worker |
 | `packages/db` | Drizzle schema, migration, seed |
 | `packages/ui` | Token, hình bọ và component dùng chung |
@@ -489,7 +489,7 @@ Là học sinh, tôi muốn nộp code và nhận kết quả.
 | ADR-009 | Meet/Zoom link-first | Giảm độ phức tạp OAuth/API ở MVP |
 | ADR-010 | Payment disabled | Không phát triển checkout trong MVP |
 | ADR-011 | Monaco trên máy tính, CodeMirror 6 trên màn cảm ứng dưới 1024px | Monaco không hỗ trợ trình duyệt di động, trong khi MVP phải dùng được từ 360px |
-| ADR-012 | Judge0 chạy trên máy ảo riêng, không chung máy với dịch vụ khác | Cấu hình Docker Compose chính thức của Judge0 dùng `privileged: true`; xem điều kiện ở tài liệu 05 mục 9 |
+| ADR-012 | Judge0 chạy trên máy ảo riêng, không chung máy với dịch vụ khác; máy phát triển được dùng go-judge để chấm code của chính mình | Cấu hình Docker Compose chính thức của Judge0 dùng `privileged: true`; xem điều kiện ở tài liệu 05 mục 9 |
 | ADR-013 | Drizzle ORM (tạm chấp nhận) | Migration SQL đọc được, hỗ trợ tốt CHECK/partial index; xem `docs/adr/` |
 
 ## 2. Logical architecture
@@ -767,7 +767,7 @@ Cân nhắc lưu source code sang object storage khi quy mô lớn.
 
 ### submission_test_results
 `id, submission_id, group_index, test_index, verdict, judge0_status_id, execution_time_ms, memory_kb, judged_at`
-Unique `(submission_id, group_index, test_index)`, là vị trí của test trong `problem_versions.test_groups_json` mà bài nộp trỏ tới. Mỗi dòng là một test đã chấm xong, nên thử lại sau sự cố chỉ chạy tiếp phần còn thiếu. `judge0_status_id` giữ trạng thái gốc để phân loại lại khi chỉnh ngưỡng bộ nhớ. API không trả bảng này.
+Unique `(submission_id, group_index, test_index)`, là vị trí của test trong `problem_versions.test_groups_json` mà bài nộp trỏ tới. Mỗi dòng là một test đã chấm xong, nên thử lại sau sự cố chỉ chạy tiếp phần còn thiếu. `judge0_status_id` giữ trạng thái gốc để phân loại lại khi chỉnh ngưỡng bộ nhớ, để trống khi chấm bằng go-judge. API không trả bảng này.
 
 ### Lượt chạy thử (không có bảng)
 Lượt chạy thử chỉ nằm trong Redis với TTL 15 phút, không lưu vào PostgreSQL. Mất Redis thì học sinh chạy lại, không ảnh hưởng dữ liệu học tập.
@@ -980,11 +980,21 @@ Quy tắc:
 - Không gửi test data ẩn về client.
 - Cấu hình `cpu_time_limit`, `wall_time_limit`, `memory_limit`, `stack_limit`, `max_processes`, `max_file_size` theo năng lực hạ tầng và runtime.
 
+### 5.1 go-judge trên máy phát triển
+
+`JUDGE_ENGINE` chọn máy chấm: `judge0` (mặc định) hoặc `go-judge`. Cả hai cài chung một giao diện `JudgeEngine` trong worker, nên hàng đợi, cách tính điểm và verdict giống nhau. go-judge chỉ dùng trên máy phát triển theo ngoại lệ ở ADR-012, hướng dẫn ở `infra/go-judge/README.md`.
+
+Khác với Judge0:
+- Trả kết quả ngay trong một request, không có token để poll.
+- C++ được dịch một lần rồi dùng lại cho mọi test của bài.
+- Có trạng thái vượt bộ nhớ riêng, nên không áp dụng mục 7.1.
+- In quá 4 MB là RUNTIME_ERROR.
+
 ## 6. Chấm nhiều test
 
 Cách đang dùng:
-- Mỗi test là một lần gọi Judge0, chạy lần lượt trong một bài nộp. Tối ưu bằng batch sau khi đo tải.
-- Đáp án được so trong worker và không gửi sang Judge0. Bỏ qua khoảng trắng cuối dòng và dòng trống ở cuối; mọi khác biệt còn lại đều tính là sai.
+- Mỗi test là một lần gọi máy chấm, chạy lần lượt trong một bài nộp. Tối ưu bằng batch sau khi đo tải.
+- Đáp án được so trong worker và không gửi sang máy chấm. Bỏ qua khoảng trắng cuối dòng và dòng trống ở cuối; mọi khác biệt còn lại đều tính là sai.
 - Điểm theo nhóm: đúng hết các test trong nhóm mới có điểm. Nhóm dừng ở test hỏng đầu tiên, các nhóm sau vẫn được chấm. Lỗi dịch thì dừng cả bài.
 - Verdict chung là ACCEPTED, hoặc verdict của nhóm hỏng đầu tiên.
 - Giới hạn gửi sang Judge0 không vượt trần mặc định của nó (20 giây wall time, 512000 KB bộ nhớ), vì vượt trần thì cả lượt chạy bị từ chối.
@@ -1037,7 +1047,7 @@ Không cho client gửi tùy ý Judge0 language ID. Client chỉ gửi mã ngôn
 - Giới hạn source code và output.
 - Xóa workspace/container sau mỗi lần chạy.
 - Không mount Docker socket vào container chạy code.
-- Không chạy Judge0 privileged trên máy dùng chung với bất kỳ dịch vụ nào khác. Cấu hình Docker Compose chính thức của Judge0 đặt `privileged: true` cho cả server và worker, nên phải chọn một phương án và ghi vào ADR-012 trước khi hết Phase 0:
+- Không chạy Judge0 privileged trên máy dùng chung với bất kỳ dịch vụ nào khác. Ngoại lệ duy nhất là go-judge trên máy phát triển, chỉ chạy code của chính mình (ADR-012). Cấu hình Docker Compose chính thức của Judge0 đặt `privileged: true` cho cả server và worker, nên phải chọn một phương án và ghi vào ADR-012 trước khi hết Phase 0:
   1. Máy ảo riêng chỉ chạy Judge0 (đề xuất cho MVP). Privileged chỉ được chấp nhận ở đây, với điều kiện: chặn egress, không có secret hay credential của hệ thống khác, chỉ Judge Worker gọi vào được, dựng lại được từ image sạch.
   2. Cấu hình không privileged, nếu prototype chứng minh giới hạn CPU, bộ nhớ và process vẫn hoạt động đúng.
   3. Dịch vụ Judge0 được quản lý bên ngoài, sau khi rà soát việc gửi mã nguồn học sinh cho bên thứ ba.
@@ -1617,7 +1627,7 @@ Mỗi màn hình chỉ có một điểm nghịch chính. Mức độ giảm d�
 - Network egress deny-by-default nếu khả thi.
 - Giới hạn CPU, RAM, wall time, process, output và file size.
 - Không mount host root hoặc Docker socket.
-- Judge0 chỉ được chạy privileged trên máy ảo riêng theo điều kiện ở tài liệu 05 mục 9 (ADR-012).
+- Judge0 chỉ được chạy privileged trên máy ảo riêng theo điều kiện ở tài liệu 05 mục 9 (ADR-012). go-judge trên máy phát triển là ngoại lệ, chỉ chạy code của chính mình.
 - Worker chỉ có quyền gọi Judge0 và ghi kết quả tối thiểu.
 - Kiểm tra cấu hình runtime trước khi public.
 - Có quota, rate limit và abuse detection.
@@ -1747,7 +1757,7 @@ Deliverables:
 - Scratch project activities.
 - Queue/worker monitoring and quotas.
 
-Tiến độ (23/12/2026): xong soạn và duyệt bài tập kèm bộ test, danh sách luyện tập, trang làm bài với hai trình soạn code và bản nháp giữ trên máy. Xong nộp bài, chấm theo nhóm test, chạy thử và lịch sử nộp; đã thử cả đường với một Judge0 giả lập, gồm lúc máy chấm tắt giữa chừng và lúc mất hàng đợi. Chưa chấm với Judge0 thật vì chưa có máy ảo riêng (ADR-012), nên tiêu chí C++/Python và security test bên dưới chưa đạt. Còn lại: hoạt động Scratch, theo dõi hàng đợi.
+Tiến độ (23/12/2026): xong soạn và duyệt bài tập kèm bộ test, danh sách luyện tập, trang làm bài với hai trình soạn code và bản nháp giữ trên máy. Xong nộp bài, chấm theo nhóm test, chạy thử và lịch sử nộp; đã thử cả đường với một Judge0 giả lập, gồm lúc máy chấm tắt giữa chừng và lúc mất hàng đợi. Đã chấm thật C++ và Python bằng go-judge trên máy phát triển. Chưa có máy ảo riêng cho học sinh (ADR-012), nên security test bên dưới chưa đạt. Còn lại: hoạt động Scratch, theo dõi hàng đợi.
 
 Exit criteria:
 - C++ và Python chạy được trên bộ test kiểm thử.
@@ -2024,6 +2034,7 @@ Máy Judge0 được coi là có thể bị chiếm. Dữ liệu nó trả về 
 
 ## 4. Rủi ro còn lại
 
+- go-judge trên máy phát triển chung máy với database và cần privileged: T1, T2 không được giảm thiểu ở đó. Chỉ chấp nhận khi mã được chấm là của chính người phát triển (ADR-012).
 - Privileged làm tăng hậu quả của lỗ hổng trong Judge0 hoặc kernel. Chấp nhận chỉ khi đủ điều kiện ADR-012.
 - Phân loại MEMORY_LIMIT là suy luận, có thể nhầm với RUNTIME_ERROR khi chương trình crash gần ngưỡng.
 

@@ -1,19 +1,16 @@
 import type { RunOutcome } from "@thayquyt/contracts";
-import type { ExecutionResult } from "./judge0.ts";
-
-/** Phân loại chung cho nộp bài và chạy thử. OK nghĩa là chương trình chạy hết. */
-export type Execution = Exclude<RunOutcome, "COMPLETED"> | "OK" | "WRONG_ANSWER";
+import type { Execution } from "./engine.ts";
 
 /**
  * Status ID theo app/enumerations/status.rb của Judge0, kiểm tra ngày 23/12/2026.
  * Judge0 không có trạng thái vượt bộ nhớ nên phải suy ra từ Runtime Error (docs/05 mục 7.1).
  */
 export function classify(
-  result: Pick<ExecutionResult, "statusId" | "memoryKb">,
+  statusId: number,
+  memoryKb: number | null,
   memoryLimitMb: number,
   memoryLimitRatio: number,
 ): Execution {
-  const { statusId, memoryKb } = result;
   if (statusId === 3) return "OK";
   if (statusId === 4) return "WRONG_ANSWER";
   if (statusId === 5) return "TIME_LIMIT";

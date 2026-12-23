@@ -5,8 +5,8 @@ import {
   type TestGroup,
   type Verdict,
 } from "@thayquyt/contracts";
-import type { ExecutionRequest, ExecutionResult } from "./judge0.ts";
-import { classify, sameOutput, truncate } from "./normalize.ts";
+import type { JudgeEngine } from "./engine.ts";
+import { sameOutput, truncate } from "./normalize.ts";
 
 export interface SubmissionToJudge {
   languageCode: LanguageCode;
@@ -20,7 +20,7 @@ export interface TestResult {
   groupIndex: number;
   testIndex: number;
   verdict: Verdict;
-  judge0StatusId: number;
+  judge0StatusId: number | null;
   executionTimeMs: number | null;
   memoryKb: number | null;
 }
@@ -41,17 +41,16 @@ export interface SubmissionStore {
   saveResult(id: string, result: TestResult): Promise<void>;
   /** Không ghi đè kết quả đã chốt. */
   finish(id: string, result: FinalResult): Promise<void>;
-  /** Trả bài về hàng chờ để chấm lại khi Judge0 hoạt động. */
+  /** Trả bài về hàng chờ để chấm lại khi máy chấm hoạt động. */
   requeue(id: string): Promise<void>;
 }
 
 interface Context {
   store: SubmissionStore;
-  execute: (request: ExecutionRequest) => Promise<ExecutionResult>;
-  memoryLimitRatio: number;
+  engine: Pick<JudgeEngine, "execute">;
 }
 
-/** Judge0 trả lời được nhưng tự báo hỏng. Thử lại vài lần, vẫn hỏng thì chốt SYSTEM_ERROR. */
+/** Máy chấm trả lời được nhưng tự báo hỏng. Thử lại vài lần, vẫn hỏng thì chốt SYSTEM_ERROR. */
 export class JudgeFault extends Error {}
 
 const largest = (values: (number | null)[]) => {
@@ -82,7 +81,7 @@ function summarize(
 /**
  * Chấm lần lượt từng nhóm, dừng nhóm ở test hỏng đầu tiên vì nhóm đó đã mất điểm.
  * Test đã chấm được giữ lại, nên job lặp hay thử lại chỉ chạy tiếp phần còn thiếu.
- * Đáp án được so ở đây, không bao giờ gửi sang máy Judge0.
+ * Đáp án được so ở đây, không bao giờ gửi sang máy chấm.
  */
 export async function processSubmission(id: string, ctx: Context): Promise<void> {
   const submission = await ctx.store.start(id);
@@ -97,23 +96,28 @@ export async function processSubmission(id: string, ctx: Context): Promise<void>
       let result = results.find((r) => r.groupIndex === groupIndex && r.testIndex === testIndex);
       if (!result) {
         const limits = { timeLimitMs, memoryLimitMb };
-        const raw = await ctx.execute({ languageCode, sourceCode, stdin: test.input, ...limits });
-        const execution = classify(raw, memoryLimitMb, ctx.memoryLimitRatio);
+        const raw = await ctx.engine.execute({
+          languageCode,
+          sourceCode,
+          stdin: test.input,
+          ...limits,
+        });
+        const { execution } = raw;
         if (execution === "COMPILATION_ERROR") {
           const output = truncate(raw.compileOutput ?? "", MAX_STREAM_BYTES).text;
           const all = groups.map(() => execution);
           return ctx.store.finish(id, summarize(groups, all, [], output));
         }
-        // Không gửi đáp án nên WRONG_ANSWER từ Judge0 cũng là trả lời sai giao thức.
+        // Không gửi đáp án nên WRONG_ANSWER từ máy chấm cũng là trả lời sai giao thức.
         if (execution === "SYSTEM_ERROR" || execution === "WRONG_ANSWER") {
-          throw new JudgeFault(`Judge0 trả trạng thái ${raw.statusId}`);
+          throw new JudgeFault(`Máy chấm trả trạng thái ${raw.statusName}`);
         }
         const matched = execution === "OK" && sameOutput(test.output, raw.stdout);
         result = {
           groupIndex,
           testIndex,
           verdict: matched ? "ACCEPTED" : execution === "OK" ? "WRONG_ANSWER" : execution,
-          judge0StatusId: raw.statusId,
+          judge0StatusId: raw.judge0StatusId,
           executionTimeMs: raw.timeMs,
           memoryKb: raw.memoryKb,
         };
@@ -130,7 +134,7 @@ export async function processSubmission(id: string, ctx: Context): Promise<void>
   await ctx.store.finish(id, summarize(groups, verdicts, results));
 }
 
-/** Gọi khi Judge0 báo hỏng với bài này quá số lần thử lại. */
+/** Gọi khi máy chấm báo hỏng với bài này quá số lần thử lại. */
 export async function failSubmission(id: string, store: SubmissionStore): Promise<void> {
   const submission = await store.start(id);
   if (!submission) return;

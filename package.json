@@ -21,6 +21,8 @@
     "db:migrate": "pnpm --filter @thayquyt/db migrate",
     "db:seed": "pnpm --filter @thayquyt/db seed",
     "user:role": "pnpm --filter @thayquyt/db role",
+    "judge:up": "docker compose --env-file .env -f infra/go-judge/compose.yml up -d --build",
+    "judge:down": "docker compose --env-file .env -f infra/go-judge/compose.yml down",
     "judge:prototype": "pnpm --filter @thayquyt/judge-worker prototype",
     "docs:gop": "node tools/gop-spec.mjs",
     "docs:check": "node tools/gop-spec.mjs --check"

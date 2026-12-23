@@ -1,0 +1,1 @@
+ALTER TABLE "submission_test_results" ALTER COLUMN "judge0_status_id" DROP NOT NULL;
