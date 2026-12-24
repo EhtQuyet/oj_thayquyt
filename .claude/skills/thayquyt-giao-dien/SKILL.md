@@ -11,10 +11,10 @@ Nguồn gốc là [design.md](../../../design.md) (bộ Robotics Lab từ design
 
 ## Ý tưởng gốc
 
-Học lập trình là làm việc ở bàn thí nghiệm robot: mặt bàn sáng sủa, thiết bị có đèn báo, và lũ bọ để bắt.
+Học lập trình là làm việc ở bàn thí nghiệm robot: mặt bàn sáng sủa, thiết bị có đèn báo, và một quả quýt biết code.
 
 1. **Mặt bàn nhiều màu.** Nền xanh xám rất nhạt có hoạ tiết mờ, thẻ trắng bo góc với cạnh dưới đậm hơn như phím bấm. Mỗi khu có một màu, một biểu tượng và một hình riêng, dùng lại ở menu, đầu trang và thẻ. Cam chỉ cho nút chính.
-2. **Lũ bọ (bug).** Mỗi kiểu lỗi khi chấm bài là một con bọ, vẽ kiểu ma trận điểm như trên màn LED của robot. Kẻ gây rối là con bọ, không phải học sinh, nên được phép hài hước ngay lúc các em làm sai.
+2. **Quả quýt.** Nhận diện của ThayQuyt, giống logo kênh YouTube của chủ dự án: quả cam tròn, lá xanh, cuống xanh đậm, trong ruột là `{ _ }`. Mỗi kết quả chấm là một nét mặt nằm giữa cặp ngoặc: cười, ngơ ngác, ngủ gật, phình ra, lăn quay, rơi mất một ngoặc. Quả quýt nhăn mặt thay cho học sinh, nên được phép hài hước ngay lúc các em làm sai. Logo luôn để nguyên màu và nét mặt `{ _ }`; bot là quả quýt đeo màn hình; học sinh chọn quả màu khác cam.
 3. **Lộ trình.** Dãy ô nối dây trên giấy kẻ ô kỹ thuật, mũi chỉ đứng ở bài đang học. Tiến độ là thanh chia vạch, mỗi vạch một bài.
 4. **Màn thiết bị.** Vùng tối `.tq-dem`: máy chấm, code, số đo. Có dòng đang chạy, ô nhớ, dãy đèn test, phiếu kết quả. Đây là phần công nghệ, và nó phải chạy bằng dữ liệu thật.
 5. **Khối ghép.** Nội dung giáo viên soạn là các khối màu có mấu, cắm vào nhau như khối lệnh Scratch.
@@ -23,16 +23,16 @@ Học lập trình là làm việc ở bàn thí nghiệm robot: mặt bàn sán
 
 ## Mức độ nghịch theo người dùng
 
-Đặt `data-khoi` ở phần tử bao ngoài. Token tự đổi cỡ chữ, vùng chạm và cỡ bọ; không viết component riêng cho từng cấp.
+Đặt `data-khoi` ở phần tử bao ngoài. Token tự đổi cỡ chữ, vùng chạm và cỡ hình; không viết component riêng cho từng cấp.
 
-| `data-khoi` | Dành cho | Tính cách | Bọ |
+| `data-khoi` | Dành cho | Tính cách | Quả quýt |
 |---|---|---|---|
 | `tieu-hoc` | Tiểu học, Scratch | Hình lớn, ít chữ, một việc mỗi màn | 128px, có ở mọi kết quả |
 | `thcs` (mặc định) | C++/Python, HSG | Nghịch ở kết quả chấm, bản đồ, trạng thái trống | 96px |
 | `thpt` | Ôn thi, chương trình | Tập trung, dí dỏm trong câu chữ | 64px, chỉ ở kết quả |
 | `nghe` | Giáo viên, admin | Dày dữ liệu, vẫn cùng phong cách | Không |
 
-**Trong phòng thi luôn tắt nghịch**, bất kể cấp học: không bọ, không câu đùa, không chuyển động ngoài đồng hồ. Dùng `data-khoi="nghe"` với cỡ chữ của cấp học.
+**Trong phòng thi luôn tắt nghịch**, bất kể cấp học: không hình vui, không câu đùa, không chuyển động ngoài đồng hồ. Dùng `data-khoi="nghe"` với cỡ chữ của cấp học.
 
 ## Quy trình
 
@@ -65,7 +65,7 @@ Nhấn bằng cỡ hoặc độ đậm (500, 600). Không viết hoa toàn bộ,
 
 **Lưới.** `.o-ly` ở một vùng trên mỗi màn, thường là lộ trình hoặc trạng thái trống. Không đặt sau đoạn văn hay code.
 
-**Minh hoạ.** Vẽ bằng lưới ký tự 16×16 trong `tools/ve-bo.mjs`, rồi chạy `pnpm ui:ve`. Hiển thị ở cỡ là bội của 16 để điểm ảnh vuông đều. Chỉ hình minh hoạ dùng điểm ảnh, chữ và khung thì không. Không emoji, không ảnh 3D hay ảnh sinh bằng AI.
+**Minh hoạ.** Vẽ trong `tools/ve-hinh.mjs` (khung 64×64), rồi chạy `pnpm ui:ve`. Màu phẳng, nét mượt, đầu nét tròn, không viền đen, không gradient; quả quýt và đồ vật dùng chung bảng màu. Hình chỉ cỡ 16px thì dùng quả trơn `quyt-nho.svg`, vì nét mặt không còn đọc được. Không emoji, không ảnh 3D hay ảnh sinh bằng AI.
 
 **Chuyển động.** Ngắn, `ease-out`. Chỉ khi có nguyên nhân, dưới 400ms, một lần. Tôn trọng `prefers-reduced-motion`. Không tự phát âm thanh.
 
@@ -92,7 +92,7 @@ Nhấn bằng cỡ hoặc độ đậm (500, 600). Không viết hoa toàn bộ,
 | "Khơi dậy đam mê", "Hành trình chinh phục" | Nói việc cụ thể: "Viết chương trình C++ đầu tiên" |
 | Số liệu, lời khen, logo đối tác bịa | Dữ liệu thật hoặc không có mục đó |
 | Ba ô số to đầu dashboard | Việc cần làm tiếp theo |
-| Emoji, ngôi sao lấp lánh, pháo giấy mỗi lần bấm | Một con bọ đúng ngữ cảnh |
+| Emoji, ngôi sao lấp lánh, pháo giấy mỗi lần bấm | Một nét mặt quả quýt đúng ngữ cảnh |
 
 Cũng tránh trượt sang cực kia: bánh răng, robot, mạch điện rải khắp trang, hoặc nhạt như phần mềm văn phòng. Chất phòng thí nghiệm nằm ở cách phản hồi, đèn báo và số đo thật, không nằm ở đồ trang trí. Học sinh lớp 9 phải thấy đây là công cụ nghiêm túc có gu.
 

@@ -17,11 +17,18 @@ const reveal = (link: HTMLAnchorElement | null) => {
 export function useSection<K extends string>(
   sections: Record<K, string>,
   first: NoInfer<K>,
-  /** Số đứng sau tên phần, ví dụ số bài đang giao. */
-  counts: Partial<Record<NoInfer<K>, number>> = {},
+  {
+    counts = {},
+    hidden = [],
+  }: {
+    /** Số đứng sau tên phần, ví dụ số bài đang giao. */
+    counts?: Partial<Record<NoInfer<K>, number>>;
+    /** Phần không có gì để xem ở đây. */
+    hidden?: NoInfer<K>[];
+  } = {},
 ) {
   const wanted = useSearchParams()[0].get("muc");
-  const names = Object.keys(sections) as K[];
+  const names = (Object.keys(sections) as K[]).filter((name) => !hidden.includes(name));
   const here = names.find((n) => n === wanted) ?? first;
   const tabs = (
     <nav aria-label="Phần đang xem" className="tq-the-muc">

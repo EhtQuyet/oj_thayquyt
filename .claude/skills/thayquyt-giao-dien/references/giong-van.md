@@ -4,7 +4,7 @@ Như một anh chị khoá trên giỏi lập trình: nói ngắn, đúng việc
 
 **Xưng hô.** Tiểu học, THCS: gọi "em". THPT: gọi "bạn" hoặc bỏ chủ ngữ. Giáo viên: "thầy cô" hoặc bỏ chủ ngữ. Hệ thống không tự xưng "mình", "tớ".
 
-**Đùa đúng chỗ.** Được đùa ở kết quả bài luyện, trạng thái trống, trang 404. Không đùa ở phòng thi, mất dữ liệu, tài khoản, quyền riêng tư, điểm số, thư gửi phụ huynh. Đùa về con bọ, không bao giờ về học sinh. Câu đùa không được thay thế thông tin: bỏ câu đùa đi thì em vẫn biết phải làm gì.
+**Đùa đúng chỗ.** Được đùa ở kết quả bài luyện, trạng thái trống, trang 404. Không đùa ở phòng thi, mất dữ liệu, tài khoản, quyền riêng tư, điểm số, thư gửi phụ huynh. Đùa về quả quýt, không bao giờ về học sinh. Câu đùa không được thay thế thông tin: bỏ câu đùa đi thì em vẫn biết phải làm gì.
 
 | Tình huống | Đừng | Nên |
 |---|---|---|

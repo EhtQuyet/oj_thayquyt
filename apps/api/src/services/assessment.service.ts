@@ -22,6 +22,7 @@ import {
 } from "../classes/exams.ts";
 import { createQuiz, listQuizzes, loadQuiz, removeQuiz, saveQuiz } from "../classes/quizzes.ts";
 import { CLASS_ROLES } from "../classes/shared.ts";
+import { COMPARES_PER_MINUTE, examSimilarity } from "../classes/similarity.ts";
 import { enforceLimit } from "../rate-limit.ts";
 
 const SAVES_PER_MINUTE = 120;
@@ -138,6 +139,15 @@ export function assessmentService(deps: Dependencies): ServiceSchema {
         access: CLASS_ROLES,
         input: idInputSchema,
         handler: ({ input, user }) => showExam(input.id, user),
+      }),
+
+      examSimilarity: defineAction({
+        access: CLASS_ROLES,
+        input: idInputSchema,
+        async handler({ input, user }) {
+          await enforceLimit(limiter, `similar:${user.id}`, COMPARES_PER_MINUTE, 60);
+          return { data: await examSimilarity(db, input.id, user) };
+        },
       }),
 
       saveExam: defineAction({

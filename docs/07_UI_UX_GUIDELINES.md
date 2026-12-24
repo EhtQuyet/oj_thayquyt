@@ -15,7 +15,7 @@ Thiết kế thân thiện, hiện đại, dễ học; phù hợp học sinh ti�
 Nguồn là `design.md` ở gốc dự án: bàn thí nghiệm robot, chữ rõ, mỗi khu một màu, một màu cam cho hành động chính.
 
 - **Mặt bàn**: khung trắng bo góc, cạnh dưới đậm như phím bấm, hoạ tiết nền rất mờ. Mỗi khu (khoá học, luyện tập, Scratch, lớp, xếp hạng) có màu, biểu tượng và hình riêng. Dễ đọc là ưu tiên đầu tiên.
-- **Lũ bọ**: mỗi verdict có một con bọ riêng, vẽ kiểu ma trận điểm. Giao diện trêu con bọ, không chê học sinh.
+- **Quả quýt**: nhận diện của ThayQuyt, giống logo kênh YouTube: quả cam tròn, lá xanh, trong ruột là `{ _ }`. Mỗi verdict là một nét mặt của nó; quả quýt nhăn mặt chứ giao diện không chê học sinh.
 - **Lộ trình**: bài học là dãy ô nối dây trên giấy kẻ ô, tiến độ là thanh chia vạch.
 - **Màn thiết bị**: vùng tối cho code và máy chấm, có đèn trạng thái và ô nhớ chạy bằng dữ liệu thật.
 - **Khối ghép**: nội dung bài học là các khối cắm vào nhau như khối lệnh Scratch.
@@ -59,7 +59,7 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Thành tích
 - Bài nộp (trên thanh menu; màn hẹp thì trong menu tên người dùng)
 - Bảng xếp hạng (trên thanh menu, trang chủ; màn hẹp thì trong menu tên người dùng)
-- Hỏi bot (con bọ máy nổi ở góc dưới phải; kéo được đi chỗ khác; ẩn khi bot tắt và trong phòng thi). Thanh nút nằm sát góc này phải có lớp `tq-tranh-bo` để bọ không che nút chính
+- Hỏi bot (quả quýt đeo màn hình nổi ở góc dưới phải; kéo được đi chỗ khác; ẩn khi bot tắt và trong phòng thi). Thanh nút nằm sát góc này phải có lớp `tq-tranh-quyt` để nó không che nút chính
 - Hồ sơ
 
 ### Teacher
@@ -90,7 +90,7 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 
 ### Home
 - Khách: máy chấm mô phỏng tự chạy một lần khi hiện ra trên màn hình, người xem đụng vào thì thôi tự chạy. Máy bật giảm chuyển động thì không tự chạy.
-- Tủ bọ: năm kiểu lỗi khi chấm, mỗi kiểu có đoạn code thật, dòng sai và cách sửa.
+- Năm nét mặt: năm kiểu lỗi khi chấm, mỗi kiểu có đoạn code thật, dòng sai và cách sửa.
 - Học sinh: bài tiếp theo và nút học tiếp, ba bạn dẫn đầu tuần, bài cần nộp.
 - Người dạy, quản trị: số việc đang chờ và nút vào khu quản lý.
 - Khách không thấy biệt danh hay điểm của học sinh.
@@ -123,7 +123,7 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Cột phải có hai thẻ: "Học sinh thấy" và "Soạn với AI". Màn hẹp thì cột này xuống dưới, mở AI thì khung AI lên trên.
 
 ### Soạn với AI
-- Khung AI là máy nền tối có con bọ, đèn trạng thái và số lượt còn lại. Màu vàng `--ai` và dấu "AI" chỉ dùng cho việc của AI.
+- Khung AI là máy nền tối có quả quýt bot, đèn trạng thái và số lượt còn lại. Màu vàng `--ai` và dấu "AI" chỉ dùng cho việc của AI.
 - Lúc chờ hiện số giây thật và những phần AI sẽ viết, không vẽ tiến độ giả.
 - Nói rõ AI sẽ nối thêm hay thay nội dung đang có. Xong thì ghi đã điền gì, chỗ nào phải xem lại, và có nút bỏ.
 - Phần nào AI vừa điền thì mang dấu "AI" cho tới khi người soạn lưu. Nút lưu vẫn là của người soạn.
@@ -188,7 +188,7 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Huy hiệu chưa đạt vẫn thấy tên, điều kiện và đang được bao nhiêu.
 - Ghi rõ cách tính XP. Không chuỗi ngày, không nhắc em đang thua bạn nào.
 - Bảng xếp hạng nói rõ em đang hiện hay ẩn tên, và người khác thấy những gì.
-- Ba hạng đầu đứng trên bục, mỗi em là một con bọ màu em tự chọn trong hồ sơ. Bằng điểm thì đứng bục cao bằng nhau.
+- Ba hạng đầu đứng trên bục, mỗi em là một quả quýt màu em tự chọn trong hồ sơ. Bằng điểm thì đứng bục cao bằng nhau.
 - Chỉ nói còn bao nhiêu XP để lên hạng kế tiếp, không báo tụt hạng.
 
 ### Submission review
@@ -202,6 +202,10 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 ### Admin accounts and audit
 - Đổi vai trò thành admin thì hỏi lại; khoá tài khoản thì phải ghi lý do.
 - Nhật ký viết thành câu đọc được, không hiện JSON thô.
+
+### So code
+
+Mục "So code" chỉ có khi bài giao hoặc kỳ thi có bài code. Câu đầu tiên nói giống nhau chưa chắc là chép. Mỗi cặp ghi rõ phần trăm bằng chữ, ai nộp trước, và có giống cả tên biến không. Mở cặp thì hai bài đứng cạnh nhau từ 1024px, xếp chồng ở màn hẹp hơn; dòng trùng có vạch bên trái chứ không chỉ đổi màu. Không dùng chữ "gian lận" hay "vi phạm".
 
 ## 4. Design system
 

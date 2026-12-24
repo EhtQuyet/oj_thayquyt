@@ -272,6 +272,7 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | GET | `/teacher/library` | Tìm bài để giao: `type` (problem, scratch, quiz), `q` |
 | POST | `/teacher/classrooms/:id/assignments` | Tạo bài giao nháp: `title` |
 | GET, PUT | `/teacher/assignments/:id` | Xem kèm bảng theo dõi, lưu cả bài |
+| GET | `/teacher/assignments/:id/similarity`, `/teacher/exams/:id/similarity` | Các cặp code giống nhau từ 60%, mỗi bài tối đa 20 cặp, kèm code và số dòng trùng. 30 lượt mỗi phút |
 | POST | `/teacher/assignments/:id/transition` | `action`: publish, archive |
 | GET | `/teacher/assignment-items/:itemId/work/:userId` | Mọi lần nộp của một em cho một mục |
 | PUT | `/teacher/assignment-items/:itemId/grades/:userId` | Chấm: `score` (null là dùng điểm tự chấm), `feedback` |
@@ -315,7 +316,7 @@ Lỗi riêng: `TOO_EARLY` (409, còn hơn 30 phút mới tới giờ), `CODE_NOT
 | GET | `/me/achievements` | Tổng XP, XP tuần này, huy hiệu, 10 dòng XP gần nhất |
 | GET | `/leaderboards` | 50 hạng đầu và hạng của người gọi. Lọc: `period` (`week`, `month`, `all`), `level` |
 
-Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `bugColor`, `level`, `xp`, `me`; không trả mã tài khoản. `me` ở ngoài danh sách có `rank`, `xp` và `next` là hạng gần nhất phía trên (null khi đứng đầu). Màu bọ đổi bằng `PATCH /me` với `bugColor` (`do`, `vang`, `la`, `troi`, `tim`, `hong`). Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
+Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `bugColor`, `level`, `xp`, `me`; không trả mã tài khoản. `me` ở ngoài danh sách có `rank`, `xp` và `next` là hạng gần nhất phía trên (null khi đứng đầu). Màu quả quýt đổi bằng `PATCH /me` với `bugColor` (`do`, `vang`, `la`, `troi`, `tim`, `hong`). Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
 
 Bảng theo mùa (`/leaderboards/:seasonId`) và hồ sơ công khai (`/users/:id/public-profile`) chưa làm.
 
@@ -467,7 +468,8 @@ Chỉ `admin`.
 | GET | `/admin/assistant/models` | `admin` | Danh sách model của OpenRouter kèm giá một triệu token |
 | POST | `/admin/assistant/test` | `admin` | Gửi một câu mẫu bằng cấu hình đã lưu, kể cả khi bot đang tắt |
 
-- Mã lỗi: `ASSISTANT_OFF` (503), `ASSISTANT_LIMIT` (429), `IN_EXAM` (409), `ASSISTANT_NO_KEY` (409), `ASSISTANT_FAILED` (502, chỉ admin thấy, kèm lý do), `DRAFT_UNREADABLE` (502, AI trả lời sai dạng; lượt vẫn bị tính vì tiền đã trừ).
+- Mã lỗi: `ASSISTANT_OFF` (503), `ASSISTANT_LIMIT` (429), `IN_EXAM` (409), `ASSISTANT_NO_KEY` (409), `ASSISTANT_FAILED` (502, chỉ admin thấy, kèm lý do), `DRAFT_UNREADABLE` (502, AI trả lời sai dạng cả hai lần; lượt được trả lại, token và tiền vẫn cộng vào số liệu).
+- Lời dặn không bắt AI đặt code vào chuỗi JSON, vì nó hay viết sai dấu nháy. `problem` trả về thành từng phần chữ thường (`=== STORY ===`, `=== TEST ===`, `=== CODE ===`...); `quiz` và `lesson` trả JSON, code viết ngoài dưới dòng `=== CODE 1 ===`. Lỗi JSON nhỏ được vá, không đọc được thì máy chủ tự hỏi lại một lần nếu còn giờ. Test viết tắt kiểu `"1 " * 1000` bị bỏ kèm lời nhắc.
 - `/teacher/drafts` có thể mất tới 160 giây. Máy chủ đọc câu trả lời rồi dựng lại theo đúng hợp đồng: phần hỏng bị bỏ, điểm chia lại cho đủ 100, đường dẫn AI tự nghĩ ra không được nhận. Với `problem`, lời giải mẫu chạy trên máy chấm (2 giây, 256 MB mỗi lượt) để lấy đáp án; `ran` là `false` khi còn đáp án chưa kiểm được, lý do nằm ở `warnings`.
 - Model có đuôi `:batch` chạy theo lô, không trả lời ngay, nên được ẩn khỏi danh sách và tự đổi về bản thường. Đuôi `:nitro`, `:floor` dùng được.
 - Mỗi người hỏi tối đa 6 câu một phút. Lượt được giữ chỗ trước khi gọi ra ngoài và trả lại nếu không có câu trả lời.

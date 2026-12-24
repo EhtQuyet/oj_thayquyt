@@ -1,13 +1,13 @@
 import type { Verdict } from "@thayquyt/contracts";
 import type { ReactNode } from "react";
-import caught from "./bo/bat-duoc.svg";
-import fat from "./bo/bo-beo.svg";
-import waiting from "./bo/bo-cho.svg";
-import gnawing from "./bo/bo-gam.svg";
-import lost from "./bo/bo-lac.svg";
-import fallen from "./bo/bo-te.svg";
-import snail from "./bo/oc-sen.svg";
-import unplugged from "./bo/rut-dien.svg";
+import caught from "./hinh/quyt-vui.svg";
+import fat from "./hinh/quyt-phinh.svg";
+import waiting from "./hinh/quyt-cho.svg";
+import gnawing from "./hinh/quyt-thieu.svg";
+import lost from "./hinh/quyt-ngo.svg";
+import fallen from "./hinh/quyt-te.svg";
+import snail from "./hinh/quyt-ngu.svg";
+import unplugged from "./hinh/quyt-tat.svg";
 
 export type VerdictState = Verdict | "PENDING";
 

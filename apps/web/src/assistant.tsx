@@ -4,7 +4,7 @@ import {
   MAX_QUESTION_CHARS,
   MAX_REPLY_CHARS,
 } from "@thayquyt/contracts";
-import { BotBug, CodeLines, Icon, IconButton } from "@thayquyt/ui";
+import { BotQuyt, CodeLines, Icon, IconButton } from "@thayquyt/ui";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
@@ -12,7 +12,7 @@ import { ApiRequestError } from "./lib/api.ts";
 import { askAssistant, useAssistant } from "./lib/assistant.ts";
 import { useSpot } from "./lib/use-spot.ts";
 
-/** Con bọ nổi, ban đầu ở góc dưới phải và kéo đi đâu cũng được, cùng khung hỏi đáp. Cuộc trò chuyện chỉ nằm trên trang, tải lại là hết. */
+/** Quả quýt nổi, ban đầu ở góc dưới phải và kéo đi đâu cũng được, cùng khung hỏi đáp. Cuộc trò chuyện chỉ nằm trên trang, tải lại là hết. */
 export function Assistant({ userId }: { userId: string }) {
   const status = useAssistant(userId);
   const { pathname } = useLocation();
@@ -35,7 +35,7 @@ export function Assistant({ userId }: { userId: string }) {
       <button
         ref={button}
         type="button"
-        className="tq-bo-noi"
+        className="tq-quyt-noi"
         aria-expanded={open}
         aria-label={news ? "Hỏi bot, có câu trả lời mới" : "Hỏi bot"}
         {...attributes}
@@ -44,7 +44,7 @@ export function Assistant({ userId }: { userId: string }) {
           if (!wasDragged()) show(!open);
         }}
       >
-        <BotBug size={48} />
+        <BotQuyt size={48} />
         <span aria-hidden="true">{news ? "Có câu trả lời" : "Hỏi bot"}</span>
         {news && <i aria-hidden="true" />}
       </button>
@@ -89,7 +89,7 @@ function Panel({
   pathname,
 }: {
   open: boolean;
-  /** Bọ đang đứng đâu thì khung mở cạnh đó. */
+  /** Quả quýt đang đứng đâu thì khung mở cạnh đó. */
   spot: ReturnType<typeof useSpot>["attributes"];
   onClose: () => void;
   /** Có câu trả lời mới, kể cả khi khung đang đóng. */
@@ -162,10 +162,10 @@ function Panel({
     >
       <div className="tq-hoi-dau tq-dem">
         <span className="tq-hoi-mat">
-          <BotBug />
+          <BotQuyt />
         </span>
         <div className="min-w-0 flex-1">
-          <h2>Bọ Bot</h2>
+          <h2>Quýt Bot</h2>
           <p>
             <span className="tq-led" data-den={waiting ? "vang" : "xanh"} />
             {waiting ? "Đang trả lời" : problem ? "Đã đọc đề đang mở" : "Sẵn sàng"}
@@ -280,7 +280,7 @@ function FromBot({ children }: { children: ReactNode }) {
   return (
     <div className="tq-hoi-bot">
       <span className="tq-hoi-mat">
-        <BotBug />
+        <BotQuyt />
       </span>
       <div>{children}</div>
     </div>

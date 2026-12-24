@@ -20,6 +20,7 @@ import {
   testGroupSchema,
   TOTAL_POINTS,
 } from "@thayquyt/contracts";
+import { jsonrepair } from "jsonrepair";
 import { z } from "zod";
 
 /** AI trả lời nhưng không đọc được thành bản nháp. */
@@ -33,17 +34,100 @@ const escapeInStrings = (json: string) =>
     literal.replace(/[\u0000-\u001f]/g, (c) => ESCAPES[c] ?? ""),
   );
 
-/** Phần JSON trong câu trả lời: có model vẫn bọc trong khối code hay nói thêm một câu. */
-export function readJson(reply: string): unknown {
-  const from = reply.indexOf("{");
-  const to = reply.lastIndexOf("}");
+/** Dòng đánh dấu "=== CODE 1 ===" mà lời dặn yêu cầu; có lúc AI viết liền ngay sau dấu } của JSON. */
+const CODE_MARK = /={3,}[ \t]*CODE[ \t]+(\d+)[ \t]*={3,}[ \t]*$/im;
+const CODE_REF = /^\s*CODE\s+(\d+)\s*$/i;
+/** Có model vẫn bọc đoạn code trong ```. */
+const unfenced = (block: string) =>
+  /^\s*```[^\n]*\n([\s\S]*?)\n?[ \t]*```/.exec(block)?.[1] ??
+  block.replace(/^[ \t]*\n/, "").trimEnd();
+
+/** Lỗi nhỏ như thiếu dấu phẩy, thừa dấu phẩy, nối chuỗi bằng dấu + thì vá được. */
+function parseLoose(json: string): unknown {
   try {
-    return JSON.parse(escapeInStrings(reply.slice(from, to + 1)));
+    return JSON.parse(json);
+  } catch {
+    return JSON.parse(jsonrepair(json));
+  }
+}
+
+/** Phần JSON trong câu trả lời, với các đoạn code viết ở ngoài đã được đặt lại vào chỗ. */
+export function readJson(reply: string): unknown {
+  // split theo mẫu có nhóm: chữ trước dấu đầu tiên, rồi lần lượt số và đoạn code.
+  const [body = ""] = reply.replace(/\r\n?/g, "\n").split(/^[ \t]*={2,}[ \t]*END\b[^\n]*$/im);
+  const [head = "", ...rest] = body.split(CODE_MARK);
+  const codes = new Map<string, string>();
+  for (let i = 0; i + 1 < rest.length; i += 2)
+    codes.set(rest[i] ?? "", unfenced(rest[i + 1] ?? ""));
+  const fill = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(fill);
+    if (typeof value === "object" && value !== null) {
+      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fill(v)]));
+    }
+    const number = typeof value === "string" && CODE_REF.exec(value)?.[1];
+    if (!number) return value;
+    const found = codes.get(number);
+    if (found === undefined) throw new DraftUnreadable(`Thiếu đoạn CODE ${number}`);
+    return found;
+  };
+  const from = head.indexOf("{");
+  const to = head.lastIndexOf("}");
+  if (from < 0) throw new DraftUnreadable("Không có JSON");
+  try {
+    return fill(parseLoose(escapeInStrings(head.slice(from, to < from ? undefined : to + 1))));
   } catch (error) {
+    if (error instanceof DraftUnreadable) throw error;
     // Câu báo lỗi chỉ kèm một mẩu ngắn quanh chỗ hỏng, đủ để biết vì sao.
     throw new DraftUnreadable(`Không phải JSON: ${String(error)}`);
   }
 }
+
+/** Các phần của bài code trong lời dặn. GROUP kèm điểm và tên nhóm. */
+const PART_MARK =
+  /^[ \t*#]*={2,}[ \t]*(STORY|INPUT|OUTPUT|CONSTRAINTS|SAMPLE INPUT|SAMPLE OUTPUT|SAMPLE NOTE|GROUP|TEST|IDEA|CODE|END)\b[ \t]*([^\n]*?)[ \t]*={2,}[ \t*]*$/im;
+
+/**
+ * Bài code viết thành các phần chữ thường, không phải JSON: code và dữ liệu test giữ nguyên văn nên
+ * không có dấu nháy nào để viết sai. Trả về đúng khuôn mà readProblem nhận.
+ */
+export function readParts(reply: string): unknown {
+  const [, ...rest] = reply.replace(/\r\n?/g, "\n").split(PART_MARK);
+  // Model quen tay vẫn trả JSON thì đọc như JSON.
+  if (rest.length === 0) return readJson(reply);
+  const one: Record<string, string> = {};
+  const samples: { input: string; output: string; note: string }[] = [];
+  const groups: { name: string; points: string; inputs: string[] }[] = [];
+  for (let i = 0; i + 2 < rest.length; i += 3) {
+    const part = (rest[i] ?? "").toUpperCase();
+    const label = rest[i + 1] ?? "";
+    const body = unfenced(rest[i + 2] ?? "");
+    const sample = samples.at(-1);
+    if (part === "END") break;
+    else if (part === "SAMPLE INPUT") samples.push({ input: body, output: "", note: "" });
+    else if (part === "SAMPLE OUTPUT" && sample) sample.output = body;
+    else if (part === "SAMPLE NOTE" && sample) sample.note = body;
+    else if (part === "GROUP") {
+      const [, points = "", name = ""] =
+        /^(\d*)(?:\s*(?:điểm|points?))?\s*[|:-]?\s*(.*)$/i.exec(label) ?? [];
+      groups.push({ name, points, inputs: [] });
+    } else if (part === "TEST") {
+      if (groups.length === 0) groups.push({ name: "", points: "1", inputs: [] });
+      groups.at(-1)?.inputs.push(body);
+    } else one[part] ??= body;
+  }
+  return {
+    story: one.STORY,
+    inputFormat: one.INPUT,
+    outputFormat: one.OUTPUT,
+    constraints: one.CONSTRAINTS,
+    samples,
+    groups,
+    solutionText: one.IDEA,
+    solutionCode: one.CODE,
+  };
+}
+/** Test viết tắt như "1 " * 1000 hay "1 2 ... 100" không phải dữ liệu thật. */
+const SHORTHAND = /["')\]]\s*\*\s*\d|\d\s*\*\s*["'([]|\.repeat\(|\.join\(|\d\s*(?:\.{3}|…)/;
 
 // AI hay thiếu ô, dài quá hoặc sai kiểu. Đọc thật rộng tay rồi mới dựng lại theo đúng hợp đồng.
 const clip = (max: number) =>
@@ -276,13 +360,19 @@ export async function readProblem(
 ): Promise<Drafts["problem"]> {
   const raw = read(rawProblem, json);
   need(raw.story !== "", "Không có đề");
+  need(raw.solutionCode !== "", "Không có lời giải mẫu");
   const warnings: string[] = [];
+  let cut = 0;
+  for (const group of raw.groups) {
+    const real = group.inputs.filter((input) => !SHORTHAND.test(input));
+    cut += group.inputs.length - real.length;
+    group.inputs = real;
+  }
+  if (cut > 0) warnings.push(`Đã bỏ ${cut} test vì AI viết tắt, không ghi đủ dữ liệu.`);
   const results = new Map<string, string>();
   let ran = false;
 
-  if (raw.solutionCode === "")
-    warnings.push("AI không viết lời giải mẫu nên chưa có đáp án cho test.");
-  else if (!run)
+  if (!run)
     warnings.push("Máy chấm đang nghỉ nên chưa chạy được lời giải mẫu. Đáp án của test để trống.");
   else {
     const inputs = [

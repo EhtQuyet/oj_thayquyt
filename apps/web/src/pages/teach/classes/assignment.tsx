@@ -26,6 +26,7 @@ import { dueText } from "../../classes/parts.tsx";
 import { type Errors, Part, removeAt, replaceAt, useEditor } from "../use-editor.tsx";
 import { LibraryPicker, PICK_LABELS } from "./library.tsx";
 import { MomentField, useSection } from "./parts.tsx";
+import { Similarity } from "./similarity.tsx";
 import { WorkPanel } from "./work-panel.tsx";
 
 export function TeachAssignmentPage() {
@@ -47,7 +48,7 @@ export function TeachAssignmentPage() {
   );
 }
 
-const SECTIONS = { "theo-doi": "Theo dõi", "noi-dung": "Nội dung" };
+const SECTIONS = { "theo-doi": "Theo dõi", "so-code": "So code", "noi-dung": "Nội dung" };
 
 /** Mục đang soạn: mục mới chưa có mã, và giữ thêm tên để hiện. */
 type DraftItem = SaveAssignmentBody["items"][number] & Partial<Pick<TeacherItem, "title" | "used">>;
@@ -60,7 +61,13 @@ function View({ initial }: { initial: TeacherAssignment }) {
     send: (content) => classDesk.saveAssignment(initial.id, content),
   });
   const { item: assignment, setItem } = editor;
-  const { here, tabs } = useSection(SECTIONS, initial.status === "draft" ? "noi-dung" : "theo-doi");
+  const { here, tabs } = useSection(
+    SECTIONS,
+    initial.status === "draft" ? "noi-dung" : "theo-doi",
+    {
+      hidden: assignment.items.some((i) => i.type === "problem") ? [] : ["so-code"],
+    },
+  );
   const { classroom, status } = assignment;
   return (
     <>
@@ -80,6 +87,8 @@ function View({ initial }: { initial: TeacherAssignment }) {
       </DeskHead>
       {here === "theo-doi" ? (
         <Track assignment={assignment} onChange={setItem} />
+      ) : here === "so-code" ? (
+        <Similarity kind="assignments" id={assignment.id} />
       ) : (
         <form {...editor.formProps} className="max-w-4xl pt-4">
           {status === "archived" ? (

@@ -88,7 +88,7 @@ pnpm dev
 | `apps/judge-worker` | Tiến trình riêng, nhận job từ BullMQ và gọi máy chấm (Judge0 hoặc go-judge) |
 | `packages/contracts` | Schema Zod dùng chung giữa web, API và worker |
 | `packages/db` | Drizzle schema, migration, seed |
-| `packages/ui` | Token, hình bọ và component dùng chung |
+| `packages/ui` | Token, bộ hình quả quýt và component dùng chung |
 
 Trước khi mở PR: `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm ui:soi`. Đổi schema thì sửa `packages/db/src/schema.ts` rồi chạy `pnpm db:generate`.
 
@@ -398,6 +398,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-08.5 MVP cho phép nhập link Meet/Zoom thủ công; API tạo meeting là bước tích hợp tiếp theo.
 - FR-08.6 Học sinh bị đưa ra khỏi lớp không tự vào lại bằng mã; bài đã nộp vẫn được giữ.
 - FR-08.7 Tạo một lần nhiều buổi cùng giờ mỗi tuần (tối đa 40); huỷ riêng một buổi hoặc huỷ từ một buổi trở đi. Lớp chỉ nhận một thông báo.
+- FR-08.9 Giáo viên của lớp xem được các cặp bài code giống nhau trong một bài giao hoặc kỳ thi, đặt cạnh nhau với dòng trùng được đánh dấu. So ngay trong máy chủ, không gửi code ra ngoài. Kết quả chỉ để xem lại: không tự trừ điểm, không báo cho học sinh.
 - FR-08.8 Giáo viên điểm danh từng buổi: có mặt, đi trễ, có phép, vắng. Mở từ 30 phút trước giờ học, sửa lại được. Mỗi em chỉ thấy điểm danh của mình; báo cáo lớp có số buổi đi học.
 
 ### FR-09 Exam and contest
@@ -426,7 +427,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-11.5 Audit các thao tác quản trị và xuất bản.
 
 ### FR-12 Bot hỏi đáp
-- FR-12.1 Người đã đăng nhập hỏi bot về Tin học từ bất kỳ trang nào. Mở từ trang bài tập thì bot đọc được đề đang công khai, không đọc được test ẩn. Con bọ kéo được tới bất kỳ chỗ nào bằng chuột, ngón tay hoặc phím mũi tên, và nhớ chỗ trên máy đó.
+- FR-12.1 Người đã đăng nhập hỏi bot về Tin học từ bất kỳ trang nào. Mở từ trang bài tập thì bot đọc được đề đang công khai, không đọc được test ẩn. Quả quýt kéo được tới bất kỳ chỗ nào bằng chuột, ngón tay hoặc phím mũi tên, và nhớ chỗ trên máy đó.
 - FR-12.2 Bot được dặn chỉ gợi ý, không viết lời giải hoàn chỉnh. Lời dặn không phải là bảo đảm: mô hình vẫn có thể làm sai.
 - FR-12.3 Admin nhập khoá API OpenRouter, chọn model, đặt giới hạn mỗi người và cả trang trong một ngày, viết lời dặn thêm, bật hoặc tắt.
 - FR-12.4 Đang thi hoặc đang làm trắc nghiệm có tính giờ thì không hỏi được.
@@ -690,7 +691,7 @@ Mọi môi trường phải có cấu hình và secret riêng. Không sao chép 
 - education_level_id FK
 - grade nullable
 - public_nickname nullable
-- bug_color nullable (màu con bọ đại diện; null thì API lấy một màu cố định theo mã tài khoản)
+- bug_color nullable (màu quả quýt đại diện; tên cột có từ hồi dùng hình con bọ; null thì API lấy một màu cố định theo mã tài khoản)
 - age_group nullable (mã nhóm tuổi; ngưỡng TBD)
 - birth_year nullable (chỉ thu thập nếu chính sách bắt buộc)
 - profile_visibility
@@ -1178,6 +1179,18 @@ Trang `/quan-tri/may-cham` (chỉ `admin`, tự cập nhật mỗi 10 giây) đa
 - Job lặp: xử lý idempotent theo mã bài nộp.
 - DB update lỗi sau khi Judge0 hoàn tất: worker retry bước persist mà không chạy lại code nếu đã lưu kết quả an toàn.
 
+## 13. So code giống nhau
+
+Chạy ngay trong API khi giáo viên mở mục "So code" của bài giao hoặc kỳ thi (`apps/api/src/judge/similarity.ts`), không lưu kết quả và không gửi code ra ngoài.
+
+- Mỗi em lấy bài điểm cao nhất ở mỗi ngôn ngữ, chỉ so các bài cùng ngôn ngữ của học sinh còn trong lớp.
+- Code được tách thành từ, bỏ ghi chú, khoảng trắng và dòng `#include`; tên tự đặt, con số, chuỗi và kiểu dữ liệu quy về một dạng, nên đổi tên biến không giấu được.
+- Hai bài được coi là trùng ở những đoạn có ít nhất 12 từ liền nhau giống hệt. Tỉ lệ là phần trùng chia cho phần đáng kể của cả hai bài.
+- Lớp từ 4 bài trở lên thì đoạn mà quá nửa số bài cùng có không được tính. Vì vậy nếu gần cả lớp chép cùng một lời giải thì sẽ không cặp nào được nêu; trang nói rõ có bao nhiêu em không so được.
+- Bài còn dưới 50 từ đáng kể thì không so. Bài dài hơn 4.000 từ thì chỉ so phần đầu.
+
+Đổi thứ tự các hàm hoặc viết lại bằng cấu trúc khác vẫn có thể lọt. Kết quả là gợi ý để giáo viên đọc lại, không phải bằng chứng.
+
 
 ---
 
@@ -1459,6 +1472,7 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | GET | `/teacher/library` | Tìm bài để giao: `type` (problem, scratch, quiz), `q` |
 | POST | `/teacher/classrooms/:id/assignments` | Tạo bài giao nháp: `title` |
 | GET, PUT | `/teacher/assignments/:id` | Xem kèm bảng theo dõi, lưu cả bài |
+| GET | `/teacher/assignments/:id/similarity`, `/teacher/exams/:id/similarity` | Các cặp code giống nhau từ 60%, mỗi bài tối đa 20 cặp, kèm code và số dòng trùng. 30 lượt mỗi phút |
 | POST | `/teacher/assignments/:id/transition` | `action`: publish, archive |
 | GET | `/teacher/assignment-items/:itemId/work/:userId` | Mọi lần nộp của một em cho một mục |
 | PUT | `/teacher/assignment-items/:itemId/grades/:userId` | Chấm: `score` (null là dùng điểm tự chấm), `feedback` |
@@ -1502,7 +1516,7 @@ Lỗi riêng: `TOO_EARLY` (409, còn hơn 30 phút mới tới giờ), `CODE_NOT
 | GET | `/me/achievements` | Tổng XP, XP tuần này, huy hiệu, 10 dòng XP gần nhất |
 | GET | `/leaderboards` | 50 hạng đầu và hạng của người gọi. Lọc: `period` (`week`, `month`, `all`), `level` |
 
-Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `bugColor`, `level`, `xp`, `me`; không trả mã tài khoản. `me` ở ngoài danh sách có `rank`, `xp` và `next` là hạng gần nhất phía trên (null khi đứng đầu). Màu bọ đổi bằng `PATCH /me` với `bugColor` (`do`, `vang`, `la`, `troi`, `tim`, `hong`). Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
+Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `bugColor`, `level`, `xp`, `me`; không trả mã tài khoản. `me` ở ngoài danh sách có `rank`, `xp` và `next` là hạng gần nhất phía trên (null khi đứng đầu). Màu quả quýt đổi bằng `PATCH /me` với `bugColor` (`do`, `vang`, `la`, `troi`, `tim`, `hong`). Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
 
 Bảng theo mùa (`/leaderboards/:seasonId`) và hồ sơ công khai (`/users/:id/public-profile`) chưa làm.
 
@@ -1654,7 +1668,8 @@ Chỉ `admin`.
 | GET | `/admin/assistant/models` | `admin` | Danh sách model của OpenRouter kèm giá một triệu token |
 | POST | `/admin/assistant/test` | `admin` | Gửi một câu mẫu bằng cấu hình đã lưu, kể cả khi bot đang tắt |
 
-- Mã lỗi: `ASSISTANT_OFF` (503), `ASSISTANT_LIMIT` (429), `IN_EXAM` (409), `ASSISTANT_NO_KEY` (409), `ASSISTANT_FAILED` (502, chỉ admin thấy, kèm lý do), `DRAFT_UNREADABLE` (502, AI trả lời sai dạng; lượt vẫn bị tính vì tiền đã trừ).
+- Mã lỗi: `ASSISTANT_OFF` (503), `ASSISTANT_LIMIT` (429), `IN_EXAM` (409), `ASSISTANT_NO_KEY` (409), `ASSISTANT_FAILED` (502, chỉ admin thấy, kèm lý do), `DRAFT_UNREADABLE` (502, AI trả lời sai dạng cả hai lần; lượt được trả lại, token và tiền vẫn cộng vào số liệu).
+- Lời dặn không bắt AI đặt code vào chuỗi JSON, vì nó hay viết sai dấu nháy. `problem` trả về thành từng phần chữ thường (`=== STORY ===`, `=== TEST ===`, `=== CODE ===`...); `quiz` và `lesson` trả JSON, code viết ngoài dưới dòng `=== CODE 1 ===`. Lỗi JSON nhỏ được vá, không đọc được thì máy chủ tự hỏi lại một lần nếu còn giờ. Test viết tắt kiểu `"1 " * 1000` bị bỏ kèm lời nhắc.
 - `/teacher/drafts` có thể mất tới 160 giây. Máy chủ đọc câu trả lời rồi dựng lại theo đúng hợp đồng: phần hỏng bị bỏ, điểm chia lại cho đủ 100, đường dẫn AI tự nghĩ ra không được nhận. Với `problem`, lời giải mẫu chạy trên máy chấm (2 giây, 256 MB mỗi lượt) để lấy đáp án; `ran` là `false` khi còn đáp án chưa kiểm được, lý do nằm ở `warnings`.
 - Model có đuôi `:batch` chạy theo lô, không trả lời ngay, nên được ẩn khỏi danh sách và tự đổi về bản thường. Đuôi `:nitro`, `:floor` dùng được.
 - Mỗi người hỏi tối đa 6 câu một phút. Lượt được giữ chỗ trước khi gọi ra ngoài và trả lại nếu không có câu trả lời.
@@ -1698,7 +1713,7 @@ Thiết kế thân thiện, hiện đại, dễ học; phù hợp học sinh ti�
 Nguồn là `design.md` ở gốc dự án: bàn thí nghiệm robot, chữ rõ, mỗi khu một màu, một màu cam cho hành động chính.
 
 - **Mặt bàn**: khung trắng bo góc, cạnh dưới đậm như phím bấm, hoạ tiết nền rất mờ. Mỗi khu (khoá học, luyện tập, Scratch, lớp, xếp hạng) có màu, biểu tượng và hình riêng. Dễ đọc là ưu tiên đầu tiên.
-- **Lũ bọ**: mỗi verdict có một con bọ riêng, vẽ kiểu ma trận điểm. Giao diện trêu con bọ, không chê học sinh.
+- **Quả quýt**: nhận diện của ThayQuyt, giống logo kênh YouTube: quả cam tròn, lá xanh, trong ruột là `{ _ }`. Mỗi verdict là một nét mặt của nó; quả quýt nhăn mặt chứ giao diện không chê học sinh.
 - **Lộ trình**: bài học là dãy ô nối dây trên giấy kẻ ô, tiến độ là thanh chia vạch.
 - **Màn thiết bị**: vùng tối cho code và máy chấm, có đèn trạng thái và ô nhớ chạy bằng dữ liệu thật.
 - **Khối ghép**: nội dung bài học là các khối cắm vào nhau như khối lệnh Scratch.
@@ -1742,7 +1757,7 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Thành tích
 - Bài nộp (trên thanh menu; màn hẹp thì trong menu tên người dùng)
 - Bảng xếp hạng (trên thanh menu, trang chủ; màn hẹp thì trong menu tên người dùng)
-- Hỏi bot (con bọ máy nổi ở góc dưới phải; kéo được đi chỗ khác; ẩn khi bot tắt và trong phòng thi). Thanh nút nằm sát góc này phải có lớp `tq-tranh-bo` để bọ không che nút chính
+- Hỏi bot (quả quýt đeo màn hình nổi ở góc dưới phải; kéo được đi chỗ khác; ẩn khi bot tắt và trong phòng thi). Thanh nút nằm sát góc này phải có lớp `tq-tranh-quyt` để nó không che nút chính
 - Hồ sơ
 
 ### Teacher
@@ -1773,7 +1788,7 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 
 ### Home
 - Khách: máy chấm mô phỏng tự chạy một lần khi hiện ra trên màn hình, người xem đụng vào thì thôi tự chạy. Máy bật giảm chuyển động thì không tự chạy.
-- Tủ bọ: năm kiểu lỗi khi chấm, mỗi kiểu có đoạn code thật, dòng sai và cách sửa.
+- Năm nét mặt: năm kiểu lỗi khi chấm, mỗi kiểu có đoạn code thật, dòng sai và cách sửa.
 - Học sinh: bài tiếp theo và nút học tiếp, ba bạn dẫn đầu tuần, bài cần nộp.
 - Người dạy, quản trị: số việc đang chờ và nút vào khu quản lý.
 - Khách không thấy biệt danh hay điểm của học sinh.
@@ -1806,7 +1821,7 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Cột phải có hai thẻ: "Học sinh thấy" và "Soạn với AI". Màn hẹp thì cột này xuống dưới, mở AI thì khung AI lên trên.
 
 ### Soạn với AI
-- Khung AI là máy nền tối có con bọ, đèn trạng thái và số lượt còn lại. Màu vàng `--ai` và dấu "AI" chỉ dùng cho việc của AI.
+- Khung AI là máy nền tối có quả quýt bot, đèn trạng thái và số lượt còn lại. Màu vàng `--ai` và dấu "AI" chỉ dùng cho việc của AI.
 - Lúc chờ hiện số giây thật và những phần AI sẽ viết, không vẽ tiến độ giả.
 - Nói rõ AI sẽ nối thêm hay thay nội dung đang có. Xong thì ghi đã điền gì, chỗ nào phải xem lại, và có nút bỏ.
 - Phần nào AI vừa điền thì mang dấu "AI" cho tới khi người soạn lưu. Nút lưu vẫn là của người soạn.
@@ -1871,7 +1886,7 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Huy hiệu chưa đạt vẫn thấy tên, điều kiện và đang được bao nhiêu.
 - Ghi rõ cách tính XP. Không chuỗi ngày, không nhắc em đang thua bạn nào.
 - Bảng xếp hạng nói rõ em đang hiện hay ẩn tên, và người khác thấy những gì.
-- Ba hạng đầu đứng trên bục, mỗi em là một con bọ màu em tự chọn trong hồ sơ. Bằng điểm thì đứng bục cao bằng nhau.
+- Ba hạng đầu đứng trên bục, mỗi em là một quả quýt màu em tự chọn trong hồ sơ. Bằng điểm thì đứng bục cao bằng nhau.
 - Chỉ nói còn bao nhiêu XP để lên hạng kế tiếp, không báo tụt hạng.
 
 ### Submission review
@@ -1885,6 +1900,10 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 ### Admin accounts and audit
 - Đổi vai trò thành admin thì hỏi lại; khoá tài khoản thì phải ghi lý do.
 - Nhật ký viết thành câu đọc được, không hiện JSON thô.
+
+### So code
+
+Mục "So code" chỉ có khi bài giao hoặc kỳ thi có bài code. Câu đầu tiên nói giống nhau chưa chắc là chép. Mỗi cặp ghi rõ phần trăm bằng chữ, ai nộp trước, và có giống cả tên biến không. Mở cặp thì hai bài đứng cạnh nhau từ 1024px, xếp chồng ở màn hẹp hơn; dòng trùng có vạch bên trái chứ không chỉ đổi màu. Không dùng chữ "gian lận" hay "vi phạm".
 
 ## 4. Design system
 
@@ -2134,7 +2153,7 @@ Deliverables:
 - Security review, privacy review.
 - Production runbook and support process.
 
-Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (đã chạy thật với `openai/gpt-oss-120b:nitro`). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13; đã làm mục 1 (checker chuẩn) và mục 3 (lời giải). Xong AI soạn nháp cho kho nội dung, giao bài nhanh và bảng theo dõi trong trang lớp, trang làm bài và kết quả mới. Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
+Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (đã chạy thật với `openai/gpt-oss-120b:nitro`). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13; đã làm mục 1 (checker chuẩn), mục 2 (câu đúng/sai bốn ý), mục 3 (lời giải) và mục 4 (so code giống nhau). Xong AI soạn nháp cho kho nội dung, giao bài nhanh và bảng theo dõi trong trang lớp, trang làm bài và kết quả mới. Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
 
 Exit criteria:
 - UAT được ký xác nhận.
@@ -2632,7 +2651,7 @@ Nhận xét: các trang chấm bài trong nước mạnh về thi đấu nhưng 
 | 1 | **Xong 24/12/2026.** Checker chuẩn: số thực có sai số, không kể thứ tự, không kể hoa thường | Thiếu nó thì nhiều đề HSG không đưa lên được | Chỗ so đáp án trong worker | Nhỏ |
 | 2 | **Xong 24/12/2026.** Câu đúng/sai bốn ý theo đề tốt nghiệp THPT | Số thí sinh Tin học tăng mạnh, kho câu hỏi cùng dạng còn ít | Trắc nghiệm, kỳ thi, `true_false` một ý | Nhỏ |
 | 3 | **Xong 24/12/2026.** Lời giải mở sau khi giải được hoặc sau hạn | Em làm xong biết còn cách nào hay hơn | Khối nội dung bài học, trạng thái đã giải | Nhỏ |
-| 4 | So code giống nhau trong một bài giao hay kỳ thi | Giáo viên hỏi tới đầu tiên khi chấm bài về nhà | Danh sách bài nộp | Vừa |
+| 4 | **Xong 24/12/2026.** So code giống nhau trong một bài giao hay kỳ thi | Giáo viên hỏi tới đầu tiên khi chấm bài về nhà | Danh sách bài nộp | Vừa |
 | 5 | Contest có bảng điểm, mở cho nhiều lớp | Giữ học sinh quay lại, thu hút trường khác. Đã là P1 | Kỳ thi, chấm theo nhóm test | Lớn |
 | 6 | Lộ trình theo chủ đề: gắn chủ đề cho bài, gợi ý bài kế tiếp | Kho đề lớn lên thì em không biết làm gì tiếp | Danh sách luyện tập, độ khó | Vừa |
 | 7 | Tạo tài khoản cả lớp từ tệp Excel | Mở lớp 40 em trong vài phút | Trang lớp, mã vào lớp | Vừa, chờ tư vấn pháp lý về tài khoản trẻ em |

@@ -106,7 +106,7 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
             </div>
           )}
           <ul className="flex flex-wrap items-center gap-x-5 lg:ml-auto">
-            {/* Phòng thi không có bọ, và độ khó là gợi ý không cần thiết lúc đó. */}
+            {/* Phòng thi không có hình vui, và độ khó là gợi ý không cần thiết lúc đó. */}
             {origin?.kind !== "exam" && (
               <li>
                 <DifficultyMark difficulty={problem.difficulty} />
@@ -294,7 +294,7 @@ function CodePane({ ref, userId, problem, sending, pending, online, onStart }: C
         value={readDraft(key)}
         onChange={edit}
       />
-      <div className="tq-tranh-bo flex flex-wrap items-center gap-x-3 sm:gap-x-6 gap-y-3 border-t border-ke py-3 pl-3">
+      <div className="tq-tranh-quyt flex flex-wrap items-center gap-x-3 sm:gap-x-6 gap-y-3 border-t border-ke py-3 pl-3">
         {userId === null ? (
           <>
             <p className="min-w-0 flex-1 basis-56 text-sm text-muc-nhat">

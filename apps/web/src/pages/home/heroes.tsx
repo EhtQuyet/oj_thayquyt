@@ -22,11 +22,13 @@ export function GuestHero() {
         <div className="lg:self-center lg:pb-14">
           <h1 className="text-5xl sm:text-6xl 2xl:text-7xl">
             <span className="block">Viết code,</span> <span className="block">nộp thử,</span>{" "}
-            <span className="inline-block rounded-md bg-nang px-3 text-(--tren-quyt)">bắt bọ</span>
+            <span className="inline-block rounded-md bg-nang px-3 text-(--tren-quyt)">
+              sửa cho chín
+            </span>
           </h1>
           <p className="mt-6 max-w-prose text-lg">
             ThayQuyt là chỗ học Scratch, C++ và Python miễn phí cho học sinh từ tiểu học tới THPT.
-            Code sai thì có một con bọ ló ra và chỉ chỗ để em sửa.
+            Code sai thì quả quýt nhăn mặt và chỉ chỗ để em sửa.
           </p>
           <p className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
             <PrimaryLink to="/dang-ky">Tạo tài khoản</PrimaryLink>

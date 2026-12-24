@@ -5,8 +5,8 @@ import { clockAt } from "../../lib/time.ts";
 import { TestGrid } from "./test-grid.tsx";
 
 const HINTS: Record<Verdict, string> = {
-  ACCEPTED: "Bắt được bọ rồi. Thử tìm cách viết khác gọn hơn xem.",
-  WRONG_ANSWER: "Có con bọ đang trốn. Thử số nhỏ nhất, lớn nhất và số âm xem.",
+  ACCEPTED: "Quýt chín rồi. Thử tìm cách viết khác gọn hơn xem.",
+  WRONG_ANSWER: "Còn trường hợp chưa đúng. Thử số nhỏ nhất, lớn nhất và số âm xem.",
   TIME_LIMIT: "Xem lại vòng lặp: nó có dừng không, có chạy thừa lượt nào không.",
   MEMORY_LIMIT: "Xem lại mảng: có khai báo to quá, hay có hàm gọi chính nó mãi không.",
   RUNTIME_ERROR: "Hay gặp nhất: chia cho 0, đọc ra ngoài mảng, đọc thiếu dữ liệu vào.",
@@ -110,7 +110,7 @@ export function VerdictLamp({
   );
 }
 
-/** Chạy thử chỉ cho xem chương trình in ra gì, không phải một kết quả chấm nên không có con bọ. */
+/** Chạy thử chỉ cho xem chương trình in ra gì, không phải một kết quả chấm nên không có quả quýt. */
 export function RunResult({ run }: { run: Run }) {
   const { result } = run;
   if (!result) return <p>{run.status === "RUNNING" ? "Đang chạy" : "Đang chờ tới lượt"}</p>;

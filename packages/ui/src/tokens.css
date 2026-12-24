@@ -12,7 +12,7 @@
   --tren-quyt: #1a2138; /* chữ trên nền cam, nền khối và nền khu, giữ nguyên cả ở vùng tối */
   --quyt-toi: #c24e00; /* cạnh dưới của nút cam */
   --nang: #ffe2cc; /* tô dòng đang chạy, bài đang học */
-  --ai: #ffe29a; /* mọi thứ do AI làm: bọ máy, nút, dấu "AI" */
+  --ai: #ffe29a; /* mọi thứ do AI làm: bot, nút, dấu "AI" */
   --ai-canh: #c98a00;
   --la: #1c7343;
   --but-do: #b4232c;
@@ -122,22 +122,22 @@
 [data-khoi="thcs"] {
   --co-chu: 1rem;
   --cham: 44px;
-  --co-bo: 96px; /* bội của 16 để điểm ảnh vuông đều */
+  --co-hinh: 96px;
 }
 [data-khoi="tieu-hoc"] {
   --co-chu: 1.125rem;
   --cham: 56px;
-  --co-bo: 128px;
+  --co-hinh: 128px;
 }
 [data-khoi="thpt"] {
   --co-chu: 1rem;
   --cham: 44px;
-  --co-bo: 64px;
+  --co-hinh: 64px;
 }
 [data-khoi="nghe"] {
   --co-chu: 0.9375rem;
   --cham: 36px;
-  --co-bo: 0px;
+  --co-hinh: 0px;
 }
 @media (pointer: coarse) {
   [data-khoi="nghe"] {

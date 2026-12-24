@@ -22,4 +22,5 @@ export * from "./problems.ts";
 export * from "./quizzes.ts";
 export * from "./reports.ts";
 export * from "./scratch.ts";
+export * from "./similarity.ts";
 export * from "./submissions.ts";

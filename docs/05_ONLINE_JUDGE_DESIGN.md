@@ -210,3 +210,15 @@ Trang `/quan-tri/may-cham` (chỉ `admin`, tự cập nhật mỗi 10 giây) đa
 - Mất Redis: bài nộp vẫn ở PostgreSQL và được xếp hàng lại.
 - Job lặp: xử lý idempotent theo mã bài nộp.
 - DB update lỗi sau khi Judge0 hoàn tất: worker retry bước persist mà không chạy lại code nếu đã lưu kết quả an toàn.
+
+## 13. So code giống nhau
+
+Chạy ngay trong API khi giáo viên mở mục "So code" của bài giao hoặc kỳ thi (`apps/api/src/judge/similarity.ts`), không lưu kết quả và không gửi code ra ngoài.
+
+- Mỗi em lấy bài điểm cao nhất ở mỗi ngôn ngữ, chỉ so các bài cùng ngôn ngữ của học sinh còn trong lớp.
+- Code được tách thành từ, bỏ ghi chú, khoảng trắng và dòng `#include`; tên tự đặt, con số, chuỗi và kiểu dữ liệu quy về một dạng, nên đổi tên biến không giấu được.
+- Hai bài được coi là trùng ở những đoạn có ít nhất 12 từ liền nhau giống hệt. Tỉ lệ là phần trùng chia cho phần đáng kể của cả hai bài.
+- Lớp từ 4 bài trở lên thì đoạn mà quá nửa số bài cùng có không được tính. Vì vậy nếu gần cả lớp chép cùng một lời giải thì sẽ không cặp nào được nêu; trang nói rõ có bao nhiêu em không so được.
+- Bài còn dưới 50 từ đáng kể thì không so. Bài dài hơn 4.000 từ thì chỉ so phần đầu.
+
+Đổi thứ tự các hàm hoặc viết lại bằng cấu trúc khác vẫn có thể lọt. Kết quả là gợi ý để giáo viên đọc lại, không phải bằng chứng.

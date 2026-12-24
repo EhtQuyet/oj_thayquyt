@@ -66,9 +66,11 @@ function View({ initial }: { initial: TeacherClassroom }) {
   const [room, setRoom] = useState(initial);
   // Lớp chưa có ai thì việc đầu tiên là đưa mã cho học sinh.
   const { here, tabs } = useSection(SECTIONS, room.members.length > 0 ? "bai-giao" : "lop", {
-    "bai-giao": room.assignments.filter((a) => a.status === "published").length,
-    "ky-thi": room.exams.length,
-    lop: room.members.length,
+    counts: {
+      "bai-giao": room.assignments.filter((a) => a.status === "published").length,
+      "ky-thi": room.exams.length,
+      lop: room.members.length,
+    },
   });
   const [copied, copy] = useCopyLink(room.joinCode);
   const pane = { room, onChange: setRoom };

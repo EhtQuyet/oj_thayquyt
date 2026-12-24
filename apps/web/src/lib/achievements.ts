@@ -55,9 +55,9 @@ export const BADGE_TEXTS: Record<BadgeCode, { name: string; how: string; unit: s
   "bai-dau": { name: "Mở sách", how: "Học xong bài đầu tiên", unit: "bài" },
   "cham-doc": { name: "Chồng sách", how: "Học xong 20 bài", unit: "bài" },
   "tron-khoa": { name: "Trọn một khoá", how: "Học hết một khoá", unit: "khoá" },
-  "bo-dau": { name: "Con bọ đầu tiên", how: "Giải đúng bài code đầu tiên", unit: "bài" },
-  "tho-san": { name: "Thợ bắt bọ", how: "Giải đúng 10 bài code khác nhau", unit: "bài" },
-  "bo-khung": { name: "Bọ khủng", how: "Giải đúng một bài nâng cao", unit: "bài" },
+  "bo-dau": { name: "Quả đầu mùa", how: "Giải đúng bài code đầu tiên", unit: "bài" },
+  "tho-san": { name: "Giỏ mười quả", how: "Giải đúng 10 bài code khác nhau", unit: "bài" },
+  "bo-khung": { name: "Quả khủng", how: "Giải đúng một bài nâng cao", unit: "bài" },
   "nha-che-tao": {
     name: "Nhà chế tạo",
     how: `Có 3 dự án Scratch được từ ${SCRATCH_PASS} điểm`,

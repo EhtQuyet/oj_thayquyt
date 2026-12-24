@@ -1,5 +1,5 @@
 import { type Leaderboard, type Period, XP } from "@thayquyt/contracts";
-import { Bug } from "@thayquyt/ui";
+import { Quyt } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Band } from "../../band.tsx";
@@ -120,7 +120,7 @@ function Me({ me, listed }: { me: Leaderboard["me"]; listed: boolean }) {
   const tasks = Math.ceil(gap / XP.problem.intermediate);
   return (
     <section aria-label="Vị trí của em" className="tq-khung flex gap-4 p-5 lg:col-start-2">
-      <Bug color={bugColor} size={64} />
+      <Quyt color={bugColor} size={64} />
       <div className="min-w-0">
         {!showOnLeaderboard ? (
           <>

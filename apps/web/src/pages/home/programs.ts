@@ -69,7 +69,7 @@ export const PROGRAMS: Program[] = [
       "cout << dem;",
     ]),
     errorLine: 3,
-    hint: "Dòng 3 thiếu dấu ; ở cuối. Con bọ này chuyên gặm dấu chấm phẩy.",
+    hint: "Dòng 3 thiếu dấu ; ở cuối. Lỗi này ai mới học cũng gặp.",
   },
   {
     file: "ban2.cpp",

@@ -25,6 +25,7 @@ import { LibraryPicker } from "./library.tsx";
 import { MomentField, useSection } from "./parts.tsx";
 import { QuestionsEditor } from "./questions.tsx";
 import { QuestionsPreview, RevealField } from "./quiz.tsx";
+import { Similarity } from "./similarity.tsx";
 
 export function TeachExamPage() {
   const { id = "" } = useParams();
@@ -45,7 +46,7 @@ export function TeachExamPage() {
   );
 }
 
-const SECTIONS = { "theo-doi": "Theo dõi", "noi-dung": "Đề thi" };
+const SECTIONS = { "theo-doi": "Theo dõi", "so-code": "So code", "noi-dung": "Đề thi" };
 type Draft = Omit<SaveExamBody, "problems"> & {
   problems: (SaveExamBody["problems"][number] & { title?: string })[];
 };
@@ -58,7 +59,9 @@ function View({ initial }: { initial: TeacherExam }) {
   });
   const { item: exam, setItem } = editor;
   const live = exam.status === "published";
-  const { here, tabs } = useSection(SECTIONS, live ? "theo-doi" : "noi-dung");
+  const { here, tabs } = useSection(SECTIONS, live ? "theo-doi" : "noi-dung", {
+    hidden: exam.problems.length > 0 ? [] : ["so-code"],
+  });
   return (
     <>
       <title>{`${exam.title} - ThayQuyt`}</title>
@@ -80,6 +83,8 @@ function View({ initial }: { initial: TeacherExam }) {
       </DeskHead>
       {here === "theo-doi" ? (
         <Rows exam={exam} onChange={setItem} />
+      ) : here === "so-code" ? (
+        <Similarity kind="exams" id={exam.id} />
       ) : live ? (
         <div className="max-w-4xl pt-8">
           <p className="mb-6">Kỳ thi đã mở cho lớp nên đề không sửa được nữa.</p>

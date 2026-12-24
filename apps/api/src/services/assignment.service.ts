@@ -27,6 +27,7 @@ import {
   submitAnswer,
 } from "../classes/assignments.ts";
 import { CLASS_ROLES } from "../classes/shared.ts";
+import { assignmentSimilarity, COMPARES_PER_MINUTE } from "../classes/similarity.ts";
 import { enforceLimit } from "../rate-limit.ts";
 
 /** Bài giao cho lớp: học sinh nộp, giáo viên theo dõi và chấm. */
@@ -96,6 +97,15 @@ export function assignmentService(deps: Dependencies): ServiceSchema {
         access: CLASS_ROLES,
         input: idInputSchema,
         handler: ({ input, user }) => show(input.id, user),
+      }),
+
+      similarity: defineAction({
+        access: CLASS_ROLES,
+        input: idInputSchema,
+        async handler({ input, user }) {
+          await enforceLimit(limiter, `similar:${user.id}`, COMPARES_PER_MINUTE, 60);
+          return { data: await assignmentSimilarity(db, input.id, user) };
+        },
       }),
 
       save: defineAction({

@@ -6,7 +6,7 @@ import {
   type Drafts,
   MAX_BRIEF,
 } from "@thayquyt/contracts";
-import { BotBug, Button, Chips, Icon, TextAreaField } from "@thayquyt/ui";
+import { BotQuyt, Button, Chips, Icon, TextAreaField } from "@thayquyt/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { fieldErrors } from "../../lib/api.ts";
@@ -40,7 +40,7 @@ export const withAi = (path: string) => `${path}?ai=1`;
 export const AiTag = () => <span className="tq-ai-dau">AI</span>;
 
 /**
- * Máy soạn bằng AI: màn tối, bọ máy, đèn trạng thái, để biết ngay đang làm việc với AI.
+ * Máy soạn bằng AI: màn tối, quýt máy, đèn trạng thái, để biết ngay đang làm việc với AI.
  * AI chỉ điền vào bản nháp, không tự lưu.
  */
 export function AiDraft<K extends DraftKind>({
@@ -130,11 +130,11 @@ export function AiDraft<K extends DraftKind>({
     >
       <header>
         <span className="tq-hoi-mat">
-          <BotBug />
+          <BotQuyt />
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="flex items-center gap-2 text-lg">
-            Bọ soạn bài <AiTag />
+            Quýt soạn bài <AiTag />
           </h2>
           <p className="flex items-center gap-2 text-sm text-muc-nhat">
             <span className="tq-led" data-den={lamp} />

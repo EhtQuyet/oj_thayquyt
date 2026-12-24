@@ -1,15 +1,15 @@
-import laptop from "./bo/may-tinh.svg";
-import board from "./bo/bang-lop.svg";
-import bell from "./bo/chuong.svg";
-import books from "./bo/chong-sach.svg";
-import cup from "./bo/cup.svg";
-import flag from "./bo/co-dich.svg";
-import blocks from "./bo/khoi-ghep.svg";
-import net from "./bo/cai-vot.svg";
-import slip from "./bo/phieu-cham.svg";
-import toolbox from "./bo/hop-do.svg";
+import laptop from "./hinh/may-tinh.svg";
+import board from "./hinh/bang-lop.svg";
+import bell from "./hinh/chuong.svg";
+import books from "./hinh/chong-sach.svg";
+import cup from "./hinh/cup.svg";
+import flag from "./hinh/co-dich.svg";
+import blocks from "./hinh/khoi-ghep.svg";
+import basket from "./hinh/gio-qua.svg";
+import slip from "./hinh/phieu-cham.svg";
+import toolbox from "./hinh/hop-do.svg";
 
-/** Hình pixel của từng khu. Luôn đứng cạnh tên khu nên không cần đọc lên. */
+/** Hình của từng khu. Luôn đứng cạnh tên khu nên không cần đọc lên. */
 export const ART = {
   laptop,
   board,
@@ -18,13 +18,13 @@ export const ART = {
   cup,
   flag,
   blocks,
-  net,
+  basket,
   slip,
   toolbox,
 };
 export type ArtName = keyof typeof ART;
 
-/** Cỡ là bội của 16 để điểm ảnh vuông đều. */
+/** Các cỡ được dùng, để hình ở mọi màn cùng thang. */
 export function Art({ name, size = 64 }: { name: ArtName; size?: 32 | 48 | 64 | 80 | 96 | 128 }) {
   return <img src={ART[name]} alt="" width={size} height={size} className="shrink-0" />;
 }

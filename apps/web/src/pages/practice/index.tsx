@@ -38,7 +38,7 @@ export function PracticePage() {
       <title>Luyện tập - ThayQuyt</title>
       <PageHead
         title="Luyện tập"
-        lead="Chọn một bài, viết code, bắt cho hết bọ."
+        lead="Chọn một bài, viết code, sửa tới khi đúng hết."
         actions={tried && <Mine tried={tried} />}
       />
       <ListFrame

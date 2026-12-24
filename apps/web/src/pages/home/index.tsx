@@ -7,7 +7,7 @@ import { type Section, SECTIONS } from "../../lib/khu.ts";
 import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { Homework } from "../learn/dashboard.tsx";
-import { BugCabinet } from "./bug-cabinet.tsx";
+import { ErrorCabinet } from "./error-cabinet.tsx";
 import { GuestHero, StaffHero, StudentHero } from "./heroes.tsx";
 import { LEVEL_CONTENT } from "./samples.tsx";
 
@@ -46,7 +46,7 @@ export function HomePage() {
             </h2>
             <EducationLevels />
           </section>
-          <BugCabinet />
+          <ErrorCabinet />
           <section aria-labelledby="ben-trong" className="pt-14">
             <h2 id="ben-trong" className="text-3xl sm:text-4xl">
               Bấm Nộp bài rồi thì sao?

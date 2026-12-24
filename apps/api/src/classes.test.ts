@@ -11,6 +11,7 @@ import {
   type Question,
   quizResponseSchema,
   type RoleCode,
+  similarityResponseSchema,
   type SaveAssignmentBody,
   type SaveExamBody,
   studentWorkResponseSchema,
@@ -1041,4 +1042,53 @@ test("lời giải: mở khi giải đúng hoặc hết hạn, không mở khi c
   // Vào một kỳ thi khác thì lời giải đã mở cũng đóng lại.
   await enter(pupil, await newExam(classId));
   expect(await read(pupil)).toBeNull();
+});
+
+const LOOP = `int main() {
+  int n, s = 0;
+  cin >> n;
+  while (n > 0) { s += n % 10; n /= 10; }
+  if (s % 2 == 0) cout << "CHAN" << s; else cout << "LE" << s;
+  for (int i = 0; i < s; i++) cout << i * i << endl;
+}`;
+
+test("so code giống nhau: lấy bài điểm cao nhất của mỗi em, chỉ giáo viên của lớp xem được", async () => {
+  // Học sinh riêng: ở các test khác Khôi có thể còn đang trong phòng thi.
+  const mai = await signUp("Mai");
+  const tuan = await signUp("Tuấn");
+  const { id: classId } = await newClass(mai, tuan);
+  const { id, items } = await assign(classId, [codeItem(), textItem]);
+  const context = { assignmentItemId: items[0] };
+  await solve(tuan, 100, { ...context, sourceCode: LOOP });
+  await solve(mai, 100, { ...context, sourceCode: LOOP.replaceAll(/\bs\b/g, "tong") });
+  await solve(mai, 30, { ...context, sourceCode: "int main() { return 0; }" });
+  // Bài luyện tập tự do không thuộc bài giao này.
+  await solve(mai, 100, { sourceCode: LOOP });
+  const route = `GET /teacher/assignments/${id}/similarity`;
+  const { data } = similarityResponseSchema.parse(await done(teacher, route));
+  expect(data).toHaveLength(1);
+  expect(data[0]).toMatchObject({ id: problemId, students: 2, skipped: 0, total: 1 });
+  const pair = data[0]?.pairs[0];
+  expect(pair).toMatchObject({ percent: 100, identical: false, languageCode: "cpp17" });
+  expect(pair?.sides.map((s) => [s.student, s.score])).toEqual([
+    ["Tuấn", 100],
+    ["Mai", 100],
+  ]);
+  for (const who of [other, editor, mai]) {
+    expect((await send(who, route)).status).toBe(who === other ? 404 : 403);
+  }
+
+  const examId = await newExam(classId);
+  for (const who of [mai, tuan]) {
+    await solve(who, 100, { examAttemptId: await enter(who, examId), sourceCode: LOOP });
+  }
+  const exam = similarityResponseSchema.parse(
+    await done(teacher, `GET /teacher/exams/${examId}/similarity`),
+  ).data;
+  expect(exam[0]).toMatchObject({ students: 2, total: 1 });
+  expect(exam[0]?.pairs[0]).toMatchObject({ percent: 100, identical: true });
+  expect(await refused(other, `GET /teacher/exams/${examId}/similarity`)).toEqual([
+    404,
+    "NOT_FOUND",
+  ]);
 });

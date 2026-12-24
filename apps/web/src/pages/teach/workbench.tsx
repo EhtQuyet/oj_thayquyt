@@ -1,4 +1,4 @@
-import { BotBug, Button, Icon, type IconName } from "@thayquyt/ui";
+import { BotQuyt, Button, Icon, type IconName } from "@thayquyt/ui";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useAssistantStatus } from "../../lib/assistant.ts";
@@ -276,7 +276,7 @@ export function Workbench<Id extends string>({
                 data-ai
                 onClick={() => setChosen("ai")}
               >
-                <BotBug /> Soạn với AI
+                <BotQuyt /> Soạn với AI
               </button>
             </div>
           )}

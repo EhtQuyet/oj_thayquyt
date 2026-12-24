@@ -99,7 +99,7 @@ test("huy hiệu lấy ngày của việc đủ số, và có thể đòi đúng
   expect(of("tron-khoa")).toMatchObject({ done: 0, need: 1, earnedAt: null });
 });
 
-test("màu bọ: chưa chọn thì cố định theo tài khoản, chọn rồi thì hiện trên bảng; hạng kế tiếp tính đúng", async () => {
+test("màu quýt: chưa chọn thì cố định theo tài khoản, chọn rồi thì hiện trên bảng; hạng kế tiếp tính đúng", async () => {
   const [bi, tu, ly] = [
     await signUp("Bi", undefined, "tieu-hoc"),
     await signUp("Tú", undefined, "tieu-hoc"),

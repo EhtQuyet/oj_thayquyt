@@ -28,7 +28,7 @@ Trả lời bốn câu, viết ngắn trong phần trả lời cho người dùn
 - Ví dụ vào/ra có nút sao chép. Giới hạn thời gian và bộ nhớ luôn thấy.
 - Code tự lưu nháp trên máy; tải lại trang không mất bài.
 - Máy tính dùng Monaco, màn cảm ứng dưới 1024px dùng CodeMirror 6 (ADR-011) vì Monaco không hỗ trợ trình duyệt di động. Chuyển máy hay xoay màn hình không được mất bản nháp.
-- *Nghịch: con bọ ở kết quả chấm. Đề và code phải yên tĩnh.*
+- *Nghịch: nét mặt quả quýt ở kết quả chấm. Đề và code phải yên tĩnh.*
 
 **Danh sách bài luyện.** Bảng kẻ dòng: trạng thái, tên bài, chủ đề, độ khó, tỉ lệ đúng. Lọc theo chủ đề và độ khó nằm trên URL để giáo viên gửi link được. Màn hẹp: tên bài ở tầng một, thông tin phụ ở tầng hai.
 
@@ -40,11 +40,11 @@ Trả lời bốn câu, viết ngắn trong phần trả lời cho người dùn
 
 **Thành tích.** Tiến bộ của chính em đứng trước, xếp hạng đứng sau và chỉ khi em đã bật. Dùng nickname. Huy hiệu ghi rõ điều kiện, huy hiệu chưa đạt cũng xem được. *Nghịch: hình huy hiệu.*
 
-**Bảng xếp hạng.** Nền tối, bục ba hạng đầu đứng sát mép dưới, từ hạng 4 là danh sách có thanh XP. Cạnh đó là vị trí của em và cần bao nhiêu XP để lên một hạng. Không báo tụt hạng. *Nghịch: con bọ màu riêng của từng em.*
+**Bảng xếp hạng.** Nền tối, bục ba hạng đầu đứng sát mép dưới, từ hạng 4 là danh sách có thanh XP. Cạnh đó là vị trí của em và cần bao nhiêu XP để lên một hạng. Không báo tụt hạng. *Nghịch: quả quýt màu riêng của từng em.*
 
 ## Công khai
 
-**Trang chủ.** Nền tối, mở đầu bằng thứ thật của sản phẩm. Khách thấy máy chấm tự chạy một lượt rồi con bọ ló ra; học sinh thấy bài tiếp theo và bục tuần này; người dạy thấy số việc đang chờ. Kế đó là tủ bọ, rồi ba lối vào theo cấp học, nội dung khác nhau thật. Không dùng ảnh học sinh cười trước laptop, không có số học viên hay lời nhận xét nếu chưa có thật. Khách không thấy biệt danh của học sinh. *Nghịch: tủ bọ và con bọ ở máy chấm.*
+**Trang chủ.** Nền tối, mở đầu bằng thứ thật của sản phẩm. Khách thấy máy chấm tự chạy một lượt rồi quả quýt hiện nét mặt; học sinh thấy bài tiếp theo và bục tuần này; người dạy thấy số việc đang chờ. Kế đó là năm nét mặt của năm kiểu lỗi, rồi ba lối vào theo cấp học, nội dung khác nhau thật. Không dùng ảnh học sinh cười trước laptop, không có số học viên hay lời nhận xét nếu chưa có thật. Khách không thấy biệt danh của học sinh. *Nghịch: năm nét mặt và quả quýt ở máy chấm.*
 
 **Danh mục khoá.** Sách xếp như trên giá, lọc theo cấp học trước tiên.
 
@@ -54,7 +54,7 @@ Trả lời bốn câu, viết ngắn trong phần trả lời cho người dùn
 
 Mọi trang nằm trong khu quản lý có thanh bên (`DeskNav`); trang mới thì thêm một mục vào `GROUPS` ở `apps/web/src/desk-nav.tsx`, không tự vẽ menu riêng.
 
-Mật độ cao, không minh hoạ bọ, có phím tắt, thao tác hàng loạt. Vẫn cùng phong cách với trang học sinh, không phải bộ form xám.
+Mật độ cao, không hình vui, có phím tắt, thao tác hàng loạt. Vẫn cùng phong cách với trang học sinh, không phải bộ form xám.
 
 **Màn danh sách.** Đầu trang gọn, rồi một `ListFrame` chứa cả thanh lọc, bảng và phân trang. Không thả rời tiêu đề, nút, thanh lọc và bảng thành từng khối. Tạo mới bằng `CreateButton`.
 

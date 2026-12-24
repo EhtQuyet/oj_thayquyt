@@ -1,5 +1,5 @@
 import type { BugColor } from "@thayquyt/contracts";
-import { Bug, Icon, type IconName } from "@thayquyt/ui";
+import { Quyt, Icon, type IconName } from "@thayquyt/ui";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { CONTACT } from "./lib/contact.ts";
@@ -45,7 +45,7 @@ export function SiteFooter({ width }: { width: string }) {
             </p>
             <p className="mt-4 max-w-[36ch] text-muc-nhat">
               Học Scratch, C++ và Python miễn phí cho học sinh Việt Nam. Viết code, máy chấm ngay,
-              sai đâu bắt bọ ở đó.
+              sai đâu sửa ở đó.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-x-6 gap-y-8 max-xl:order-last max-xl:md:col-span-2 sm:grid-cols-3">
@@ -104,9 +104,9 @@ export function SiteFooter({ width }: { width: string }) {
           </button>
         </div>
       </div>
-      <div className="tq-dan-bo" aria-hidden="true">
+      <div className="tq-dan-quyt" aria-hidden="true">
         {MARCH.map((color) => (
-          <Bug key={color} color={color} />
+          <Quyt key={color} color={color} />
         ))}
       </div>
     </footer>

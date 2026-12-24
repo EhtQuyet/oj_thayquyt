@@ -27,6 +27,8 @@ interface Props {
   active?: number;
   /** Dòng có lỗi dịch, tính từ 1. */
   error?: number;
+  /** Các dòng cần chú ý, tính từ 1. */
+  marked?: number[];
 }
 
 /** Đoạn dài hơn khung thì phải tới được bằng phím để cuộn ngang. Đoạn trang trí thì không. */
@@ -45,7 +47,7 @@ function useScrolls() {
 }
 
 /** Đặt trong vùng .tq-dem: màu code được chọn cho nền tối. */
-export function CodeLines({ code, active, error }: Props) {
+export function CodeLines({ code, active, error, marked }: Props) {
   const [ref, scrolls] = useScrolls();
   return (
     <ol
@@ -55,7 +57,14 @@ export function CodeLines({ code, active, error }: Props) {
       aria-label={scrolls ? "Đoạn code, cuộn ngang được" : undefined}
     >
       {code.split("\n").map((line, i) => {
-        const mark = i + 1 === active ? "chay" : i + 1 === error ? "loi" : undefined;
+        const mark =
+          i + 1 === active
+            ? "chay"
+            : i + 1 === error
+              ? "loi"
+              : marked?.includes(i + 1)
+                ? "giong"
+                : undefined;
         return (
           <li key={i} data-dong={mark} aria-current={mark === "chay" ? "step" : undefined}>
             <span aria-hidden="true">{i + 1}</span>

@@ -863,3 +863,66 @@ test("AI đang tắt: giáo viên biết phải nhờ ai", async () => {
   expect(await screen.findByRole("button", { name: "Tạo và soạn" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Tạo rồi soạn bằng AI" })).toBeNull();
 });
+
+test("so code: nêu cặp giống nhau, mở ra thấy hai bài với dòng giống được đánh dấu", async () => {
+  const side = (n: number, student: string, sourceCode: string, lines: number[]) => ({
+    submissionId: uid(n),
+    student,
+    submittedAt: inHours(-n),
+    score: 100,
+    sourceCode,
+    lines,
+  });
+  const url = `/soan/bai-giao/${uid(72)}?muc=so-code`;
+  const coded = {
+    ...given,
+    items: [teacherItem, { ...teacherItem, id: uid(23), type: "problem" }],
+  };
+  await open(url, {
+    "POST /auth/refresh": teacher,
+    [`GET /teacher/assignments/${uid(72)}`]: () => ok(coded),
+    [`GET /teacher/assignments/${uid(72)}/similarity`]: () =>
+      ok([
+        {
+          id: uid(91),
+          title: "Tổng các chữ số",
+          students: 5,
+          skipped: 1,
+          total: 1,
+          pairs: [
+            {
+              languageCode: "cpp17",
+              percent: 92,
+              identical: false,
+              sides: [
+                side(81, "Lan", "// mở đầu\nint n;", [2]),
+                side(80, "Khôi", "int so;\n// hết", [1]),
+              ],
+            },
+          ],
+        },
+        { id: uid(92), title: "Đếm ước số", students: 3, skipped: 0, total: 0, pairs: [] },
+      ]),
+  });
+  expect(await screen.findByText("Lan và Khôi")).toBeTruthy();
+  expect(screen.getByText("Giống 92%")).toBeTruthy();
+  expect(screen.getByText("Đã so bài của 3 em, không có cặp nào giống nhau nhiều.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("link", { name: "So hai bài: Lan và Khôi" }));
+  const compare = within(await screen.findByRole("region", { name: "So bài của Lan và Khôi" }));
+  const marked = compare
+    .getAllByRole("listitem")
+    .filter((li) => li.dataset.dong === "giong")
+    .map((li) => li.textContent);
+  expect(marked).toEqual(["2int n;", "1int so;"]);
+  fireEvent.click(compare.getByRole("link", { name: "Về danh sách" }));
+  expect(await screen.findByText("Tổng các chữ số")).toBeTruthy();
+});
+
+test("bài giao không có bài code thì không có mục so code", async () => {
+  await open(`/soan/bai-giao/${uid(72)}`, {
+    "POST /auth/refresh": teacher,
+    [`GET /teacher/assignments/${uid(72)}`]: () => ok(given),
+  });
+  expect(await screen.findByRole("link", { name: "Theo dõi" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "So code" })).toBeNull();
+});

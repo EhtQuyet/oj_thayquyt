@@ -79,7 +79,7 @@ pnpm dev
 | `apps/judge-worker` | Tiến trình riêng, nhận job từ BullMQ và gọi máy chấm (Judge0 hoặc go-judge) |
 | `packages/contracts` | Schema Zod dùng chung giữa web, API và worker |
 | `packages/db` | Drizzle schema, migration, seed |
-| `packages/ui` | Token, hình bọ và component dùng chung |
+| `packages/ui` | Token, bộ hình quả quýt và component dùng chung |
 
 Trước khi mở PR: `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm ui:soi`. Đổi schema thì sửa `packages/db/src/schema.ts` rồi chạy `pnpm db:generate`.
 

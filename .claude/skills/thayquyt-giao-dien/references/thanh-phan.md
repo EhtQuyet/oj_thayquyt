@@ -15,22 +15,22 @@ Token ở `packages/ui/src/tokens.css` (bản sao trong [../assets/tokens.css](.
 
 ## Kết quả chấm
 
-Con bọ, tên tiếng Việt, mã viết tắt, một câu gợi ý bước tiếp theo. Mã viết tắt giữ lại vì các em sẽ gặp ở mọi OJ khác.
+Quả quýt với nét mặt riêng, tên tiếng Việt, mã viết tắt, một câu gợi ý bước tiếp theo. Mã viết tắt giữ lại vì các em sẽ gặp ở mọi OJ khác.
 
 | Verdict (`docs/05`) | Hình | Tên hiển thị | Mã |
 |---|---|---|---|
-| ACCEPTED | `bat-duoc.svg` | Đúng hết rồi | AC |
-| WRONG_ANSWER | `bo-lac.svg` | Chưa khớp đáp án | WA |
-| TIME_LIMIT | `oc-sen.svg` | Chạy quá lâu | TLE |
-| MEMORY_LIMIT | `bo-beo.svg` | Tốn bộ nhớ quá | MLE |
-| RUNTIME_ERROR | `bo-te.svg` | Đang chạy thì ngã | RE |
-| COMPILATION_ERROR | `bo-gam.svg` | Chưa dịch được | CE |
-| QUEUED, DISPATCHED, RUNNING | `bo-cho.svg` | Đang chờ chấm / Đang chấm | |
-| SYSTEM_ERROR | `rut-dien.svg` | Máy chấm trục trặc | |
+| ACCEPTED | `quyt-vui.svg` | Đúng hết rồi | AC |
+| WRONG_ANSWER | `quyt-ngo.svg` | Chưa khớp đáp án | WA |
+| TIME_LIMIT | `quyt-ngu.svg` | Chạy quá lâu | TLE |
+| MEMORY_LIMIT | `quyt-phinh.svg` | Tốn bộ nhớ quá | MLE |
+| RUNTIME_ERROR | `quyt-te.svg` | Đang chạy thì ngã | RE |
+| COMPILATION_ERROR | `quyt-thieu.svg` | Chưa dịch được | CE |
+| QUEUED, DISPATCHED, RUNNING | `quyt-cho.svg` | Đang chờ chấm / Đang chấm | |
+| SYSTEM_ERROR | `quyt-tat.svg` | Máy chấm trục trặc | |
 
 - Đang chờ thì không dùng màu đỏ. SYSTEM_ERROR phải nói rõ "không phải lỗi của em, bài vẫn được giữ".
-- Bọ đi kèm chữ thì `alt=""` vì chữ đã nói đủ. Vùng kết quả đặt `aria-live="polite"`.
-- Danh sách nhiều bài nộp: chỉ chữ và chấm màu, không lặp 20 con bọ.
+- Hình đi kèm chữ thì `alt=""` vì chữ đã nói đủ. Vùng kết quả đặt `aria-live="polite"`.
+- Danh sách nhiều bài nộp: chỉ chữ và chấm màu, không lặp 20 quả quýt.
 
 ## Sách (khoá học)
 
@@ -62,7 +62,7 @@ Con bọ, tên tiếng Việt, mã viết tắt, một câu gợi ý bước ti�
 | `SiteFooter` | Chân trang. Thông tin liên hệ khai ở `lib/contact.ts`, mục trống thì không hiện. |
 | `DeskNav` | Thanh bên của khu quản lý, có số việc đang chờ. |
 | `AccountMenu`, `.tq-chuong` | Menu dưới tên người dùng; chuông thông báo kèm số chưa đọc. |
-| `Bug`, `BugPicker` | Con bọ màu đại diện cho một học sinh, luôn đứng cạnh biệt danh. Trên nền tối thì đặt vào ô sáng. |
+| `Quyt`, `QuytPicker`, `BotQuyt` | Quả quýt màu đại diện cho một học sinh, luôn đứng cạnh biệt danh. Trên nền tối thì đặt vào ô sáng. |
 | `Podium`, `Ranks` | Bục ba hạng đầu trên nền tối; các hạng sau kèm thanh XP. |
 | `.tq-manh` | Khối ghép có mấu. Màu theo loại nội dung (`--manh-*`), chữ `--tren-quyt`, ruột `.tq-ruot`. |
 | `.tq-den` | Dãy đèn kiểm tra: test của bài nộp. |

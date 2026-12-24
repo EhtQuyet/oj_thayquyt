@@ -157,7 +157,7 @@ function AccountLinks() {
       </Link>
       <AccountMenu
         name={displayName}
-        bug={session.user.student?.bugColor}
+        quyt={session.user.student?.bugColor}
         links={[
           ["/ho-so", "Hồ sơ", "person"],
           ["/thanh-tich", "Thành tích", "trophy"],

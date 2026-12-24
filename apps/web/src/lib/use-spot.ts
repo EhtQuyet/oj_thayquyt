@@ -6,7 +6,7 @@ const spotSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).
 type Spot = z.infer<typeof spotSchema>;
 
 const KEY = "tq-cho-bo";
-/** Khớp với .tq-bo-noi trong styles.css. */
+/** Khớp với .tq-quyt-noi trong styles.css. */
 const SIZE = 60;
 const EDGE = 8;
 const BOTTOM_BAR = 60;

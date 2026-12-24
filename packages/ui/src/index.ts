@@ -1,5 +1,5 @@
 export * from "./art.tsx";
-export * from "./bug.tsx";
+export * from "./quyt.tsx";
 export * from "./button.tsx";
 export * from "./chips.tsx";
 export * from "./code.tsx";

@@ -1,5 +1,5 @@
 import type { Leaderboard } from "@thayquyt/contracts";
-import { Bug } from "@thayquyt/ui";
+import { Quyt } from "@thayquyt/ui";
 import { xpText } from "../../lib/achievements.ts";
 
 export type Row = Leaderboard["rows"][number];
@@ -12,8 +12,8 @@ export function Podium({ rows }: { rows: Row[] }) {
     <ol className="tq-buc" aria-label="Ba hạng đầu">
       {rows.slice(0, 3).map((row, i) => (
         <li key={i}>
-          <span className="tq-buc-bo">
-            <Bug color={row.bugColor} size={row.rank === 1 ? 80 : 64} />
+          <span className="tq-buc-hinh">
+            <Quyt color={row.bugColor} size={row.rank === 1 ? 80 : 64} />
           </span>
           <p className="mt-3 font-tieu text-lg leading-snug max-sm:min-h-[2lh] font-semibold wrap-anywhere">
             {nameOf(row)}
@@ -39,8 +39,8 @@ export function Ranks({ rows, top }: { rows: Row[]; top: number }) {
             <span className="sr-only">Hạng </span>
             {row.rank}
           </span>
-          <span className="tq-hang-bo">
-            <Bug color={row.bugColor} />
+          <span className="tq-hang-hinh">
+            <Quyt color={row.bugColor} />
           </span>
           <span className="min-w-0 wrap-anywhere">
             {nameOf(row)}

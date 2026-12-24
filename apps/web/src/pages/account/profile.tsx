@@ -1,5 +1,5 @@
 import { type EducationLevel, type Me, updateMeInputSchema } from "@thayquyt/contracts";
-import { BugPicker, Button, SelectField, TextField } from "@thayquyt/ui";
+import { QuytPicker, Button, SelectField, TextField } from "@thayquyt/ui";
 import { useState } from "react";
 import { useLocation } from "react-router";
 import { useLoad } from "../../lib/use-load.ts";
@@ -182,7 +182,7 @@ function ProfileForm({ user, levels }: { user: Me; levels: EducationLevel[] }) {
             hint="Hiện thay cho tên thật ở nơi công khai. Có thể để trống."
             error={errors.publicNickname}
           />
-          <BugPicker name="bugColor" defaultValue={student.bugColor} />
+          <QuytPicker name="bugColor" defaultValue={student.bugColor} />
           <div>
             <label className="inline-flex min-h-11 items-center gap-2">
               <input
@@ -195,7 +195,7 @@ function ProfileForm({ user, levels }: { user: Me; levels: EducationLevel[] }) {
               Hiện biệt danh cho mọi người
             </label>
             <p id="goi-y-xep-hang" className="text-sm text-muc-nhat">
-              Người đã đăng nhập sẽ thấy biệt danh của em ở bảng xếp hạng, kèm con bọ, cấp học và
+              Người đã đăng nhập sẽ thấy biệt danh của em ở bảng xếp hạng, kèm quả quýt, cấp học và
               XP, và ở danh sách bài nộp, kèm kết quả chấm. Không bạn nào thấy tên thật, email, lớp
               hay code của em. Tắt lúc nào cũng được.
             </p>

@@ -17,13 +17,13 @@ const row = (rank: number, nickname: string, xp: number) => ({
 });
 const board = (rows: unknown[]) => () => ok({ since: null, rows, me: null });
 
-test("khách thấy tủ bọ: chọn con nào hiện chỗ trốn của con đó", async () => {
+test("khách thấy năm kiểu lỗi: chọn kiểu nào hiện dòng sai của kiểu đó", async () => {
   await open("/", {});
   expect(screen.getByRole("link", { name: "Tạo tài khoản" })).toBeDefined();
   expect(screen.queryByText("Dẫn đầu tuần này")).toBeNull();
-  expect(screen.getByText("Bọ trốn ở dòng 1")).toBeDefined();
+  expect(screen.getByText("Lỗi nằm ở dòng 1")).toBeDefined();
   fireEvent.click(screen.getByRole("radio", { name: /Chạy quá lâu/ }));
-  expect(screen.getByText("Bọ trốn ở dòng 3")).toBeDefined();
+  expect(screen.getByText("Lỗi nằm ở dòng 3")).toBeDefined();
   expect(document.querySelector('[data-dong="loi"]')?.textContent).toContain("i <= n");
 });
 

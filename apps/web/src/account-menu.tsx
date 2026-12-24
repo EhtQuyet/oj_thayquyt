@@ -1,5 +1,5 @@
 import type { BugColor } from "@thayquyt/contracts";
-import { Bug, Icon, type IconName } from "@thayquyt/ui";
+import { Quyt, Icon, type IconName } from "@thayquyt/ui";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { logout } from "./lib/session.ts";
@@ -10,12 +10,12 @@ export type AccountLink = [to: string, label: string, icon: IconName];
 /** Tên người dùng, bấm vào thì mở các việc của riêng tài khoản. */
 export function AccountMenu({
   name,
-  bug,
+  quyt,
   links,
 }: {
   name: string;
-  /** Học sinh có con bọ của mình; người lớn thì dùng chữ cái đầu của tên. */
-  bug: BugColor | undefined;
+  /** Học sinh có quả quýt của mình; người lớn thì dùng chữ cái đầu của tên. */
+  quyt: BugColor | undefined;
   links: AccountLink[];
 }) {
   const [open, setOpen] = useState(false);
@@ -68,8 +68,8 @@ export function AccountMenu({
           setFailed(false);
         }}
       >
-        {bug ? (
-          <Bug color={bug} />
+        {quyt ? (
+          <Quyt color={quyt} />
         ) : (
           <span
             aria-hidden="true"

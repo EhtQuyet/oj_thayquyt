@@ -1,18 +1,18 @@
 import type { BadgeCode } from "@thayquyt/contracts";
-import caught from "./bo/bat-duoc.svg";
-import giant from "./bo/bo-khung.svg";
-import net from "./bo/cai-vot.svg";
-import stack from "./bo/chong-sach.svg";
-import closed from "./bo/gap-sach.svg";
-import blocks from "./bo/khoi-ghep.svg";
-import open from "./bo/mo-sach.svg";
+import first from "./hinh/quyt-dau-mua.svg";
+import giant from "./hinh/quyt-khung.svg";
+import basket from "./hinh/gio-qua.svg";
+import stack from "./hinh/chong-sach.svg";
+import closed from "./hinh/gap-sach.svg";
+import blocks from "./hinh/khoi-ghep.svg";
+import open from "./hinh/mo-sach.svg";
 
 const IMAGES: Record<BadgeCode, string> = {
   "bai-dau": open,
   "cham-doc": stack,
   "tron-khoa": closed,
-  "bo-dau": caught,
-  "tho-san": net,
+  "bo-dau": first,
+  "tho-san": basket,
   "bo-khung": giant,
   "nha-che-tao": blocks,
 };

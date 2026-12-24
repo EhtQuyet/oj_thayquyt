@@ -9,8 +9,8 @@ const MARKS: Record<Language, string> = {
 };
 const ARTS: Record<Language | "none", [ArtName, ...ArtName[]]> = {
   scratch: ["blocks", "flag"],
-  cpp: ["laptop", "net", "slip"],
-  python: ["laptop", "cup", "net"],
+  cpp: ["laptop", "basket", "slip"],
+  python: ["laptop", "cup", "basket"],
   none: ["board", "books", "toolbox"],
 };
 
@@ -20,7 +20,7 @@ const pick = <T,>(seed: string, list: readonly [T, ...T[]]): T => {
   return list[sum % list.length] ?? list[0];
 };
 
-const PLAY_ARTS = ["blocks", "flag", "cup", "net", "bell"] as const;
+const PLAY_ARTS = ["blocks", "flag", "cup", "basket", "bell"] as const;
 const PLAY_COLORS = ["mo-dau", "chu", "video", "tieu-de", "tai-lieu"] as const;
 
 /** Đầu thẻ của một dự án Scratch: mỗi dự án một màu khối lệnh và một hình cố định. */

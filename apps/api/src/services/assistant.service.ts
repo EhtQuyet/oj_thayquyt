@@ -17,6 +17,7 @@ import {
   DraftUnreadable,
   readDraft,
   readJson,
+  readParts,
   readProblem,
   type RunOnce,
 } from "../assistant/drafts.ts";
@@ -42,6 +43,9 @@ const MODELS_FRESH_MS = 3_600_000;
 /** Cả bộ test của bản nháp phải chạy xong trong khoảng này; phần chưa xong để trống đáp án. */
 const RUNS_MS = 40_000;
 const RUN_POLL_MS = 250;
+const DRAFT_ATTEMPTS = 2;
+/** Còn ít hơn chừng này thì không kịp hỏi lại. */
+const RETRY_NEEDS_MS = 20_000;
 const RUN_LIMITS = { timeLimitMs: 2000, memoryLimitMb: 256 };
 
 /** Câu cho quản trị viên, nói rõ phải làm gì. Học sinh chỉ thấy là bot đang nghỉ. */
@@ -163,30 +167,47 @@ export function assistantService(deps: Dependencies): ServiceSchema {
           await enforceLimit(limiter, `ask:${user.id}`, QUESTIONS_PER_MINUTE, 60);
           const remaining = await reserve(db, user.id, settings);
           const { system, content } = draftPrompt(input);
-          const answer = await assistant
-            .ask({ apiKey, model, system, messages: [{ role: "user", content }], draft: true })
-            .catch(async (error: unknown) => {
+          const until = Date.now() + DRAFT_TIMEOUT_MS - RUNS_MS - 5000;
+          for (let attempt = 1; ; attempt++) {
+            const answer = await assistant
+              .ask({
+                apiKey,
+                model,
+                system,
+                messages: [{ role: "user", content }],
+                draft: true,
+                withinMs: until - Date.now(),
+              })
+              .catch(async (error: unknown) => {
+                await settle(db, user.id, null);
+                if (!(error instanceof AssistantFailure)) throw error;
+                onError("AI không soạn được", error);
+                throw user.roles.includes("admin") ? explain(error) : resting();
+              });
+            await settle(db, user.id, answer);
+            try {
+              const draft =
+                input.kind === "problem"
+                  ? await readProblem(
+                      readParts(answer.text),
+                      input.language,
+                      await sampleRunner(input.language),
+                    )
+                  : readDraft(input.kind, readJson(answer.text));
+              return { data: { draft, remaining } };
+            } catch (error) {
+              if (!(error instanceof DraftUnreadable)) throw error;
+              onError("Bản nháp của AI không đọc được", error);
+              // Cùng một câu hỏi, lần sau AI thường viết đúng. Người soạn không phải bấm lại.
+              if (attempt < DRAFT_ATTEMPTS && until - Date.now() > RETRY_NEEDS_MS) continue;
+              // Không nhận được gì thì không mất lượt.
               await settle(db, user.id, null);
-              if (!(error instanceof AssistantFailure)) throw error;
-              onError("AI không soạn được", error);
-              throw user.roles.includes("admin") ? explain(error) : resting();
-            });
-          await settle(db, user.id, answer);
-          try {
-            const json = readJson(answer.text);
-            const draft =
-              input.kind === "problem"
-                ? await readProblem(json, input.language, await sampleRunner(input.language))
-                : readDraft(input.kind, json);
-            return { data: { draft, remaining } };
-          } catch (error) {
-            if (!(error instanceof DraftUnreadable)) throw error;
-            onError("Bản nháp của AI không đọc được", error);
-            throw new AppError(
-              502,
-              "DRAFT_UNREADABLE",
-              "AI trả lời chưa đúng dạng nên không dùng được. Bấm soạn lại, hoặc xin ít nội dung hơn.",
-            );
+              throw new AppError(
+                502,
+                "DRAFT_UNREADABLE",
+                "AI trả lời chưa đúng dạng nên không dùng được, lượt này không bị tính. Bấm soạn lại, hoặc xin ít nội dung hơn.",
+              );
+            }
           }
         },
       }),

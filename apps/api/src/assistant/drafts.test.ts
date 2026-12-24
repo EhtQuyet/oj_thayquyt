@@ -3,7 +3,14 @@ import { schema } from "@thayquyt/db";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { startTestApi, type TestApi } from "../testing.ts";
-import { DraftUnreadable, readDraft, readJson, readProblem, toHundred } from "./drafts.ts";
+import {
+  DraftUnreadable,
+  readDraft,
+  readJson,
+  readParts,
+  readProblem,
+  toHundred,
+} from "./drafts.ts";
 import { activeSettings, usedToday } from "./store.ts";
 
 const result = (stdout: string, outcome: RunResult["outcome"] = "COMPLETED"): RunResult => ({
@@ -36,6 +43,73 @@ const add = async (_: string, stdin: string) =>
 test("đọc JSON dù model bọc trong khối code; chữ thường thì báo không đọc được", () => {
   expect(readJson('Đây ạ:\n```json\n{"a":1}\n```')).toEqual({ a: 1 });
   expect(() => readJson("Xin lỗi, mình không làm được")).toThrow(DraftUnreadable);
+});
+
+test("code viết ngoài JSON được đặt lại nguyên văn, kể cả khi bọc trong ```", () => {
+  const program = 'int main() {\n    cout << "a\\n" << \'"\';\n}';
+  const json = '{"solutionCode":"CODE 1","blocks":[{"code":"CODE 2"}],"note":"xem CODE 1"}';
+  const want = { solutionCode: program, blocks: [{ code: "x = 1" }], note: "xem CODE 1" };
+  expect(readJson(`${json}=== CODE 1 ===\n${program}\n\n=== CODE 2 ===\nx = 1\n`)).toEqual(want);
+  const fenced = `\`\`\`json\n${json}\n\`\`\`\n=== CODE 1 ===\n\`\`\`cpp\n${program}\n\`\`\`\n=== CODE 2 ===\nx = 1`;
+  expect(readJson(fenced)).toEqual(want);
+  expect(() => readJson('{"solutionCode":"CODE 1"}')).toThrow(DraftUnreadable);
+});
+
+test("bài code viết thành từng phần: giữ nguyên code và dữ liệu, bỏ test viết tắt", async () => {
+  const reply = `Đây ạ:
+=== STORY ===
+Tính tổng "a" và b.
+=== INPUT ===
+Hai số.
+=== OUTPUT ===
+Tổng.
+=== CONSTRAINTS ===
+a ≤ 9
+=== SAMPLE INPUT ===
+1 2
+=== SAMPLE OUTPUT ===
+3
+=== SAMPLE NOTE ===
+1 + 2 = 3
+=== GROUP 40 | a - b ≤ 9 ===
+=== TEST ===
+1 1
+=== TEST ===
+"1 " * 1000
+=== GROUP 60 | Lớn ===
+=== TEST ===
+\`\`\`
+5 6
+\`\`\`
+=== IDEA ===
+Cộng.
+=== CODE ===
+\`\`\`python
+a, b = map(int, input().split())
+print(a + b)  # "\\n"
+\`\`\`
+=== END ===
+Chúc thầy cô dạy vui.`;
+  const draft = await readProblem(readParts(reply), "python3", add);
+  expect(draft.ran).toBe(true);
+  expect(draft.statement).toMatchObject({
+    story: 'Tính tổng "a" và b.',
+    samples: [{ input: "1 2", output: "3", note: "1 + 2 = 3" }],
+  });
+  expect(draft.solution.python3).toBe('a, b = map(int, input().split())\nprint(a + b)  # "\\n"');
+  expect(draft.groups).toEqual([
+    { name: "a - b ≤ 9", points: 40, tests: [{ input: "1 1", output: "2" }] },
+    { name: "Lớn", points: 60, tests: [{ input: "5 6", output: "11" }] },
+  ]);
+  expect(draft.warnings).toEqual(["Đã bỏ 1 test vì AI viết tắt, không ghi đủ dữ liệu."]);
+  expect(readParts(JSON.stringify(problem))).toEqual(problem);
+});
+
+test("vá được lỗi JSON nhỏ: thiếu phẩy, thừa phẩy, nối chuỗi", () => {
+  expect(readJson('{"inputs":["1 2" "3 4", "5\\n" + "6",],"points":40,}')).toEqual({
+    inputs: ["1 2", "3 4", "5\n6"],
+    points: 40,
+  });
 });
 
 test("chịu được dấu xuống dòng để nguyên trong chuỗi, code và dấu Markdown lẫn trong câu hỏi", () => {
@@ -240,13 +314,16 @@ test("soạn nháp: chỉ người soạn bài, tính một lượt, hỏng phí
   expect(JSON.stringify(api.assistant.asked)).not.toMatch(/Người Soạn|example\.test/);
 
   api.assistant.reply = "Mình chịu";
+  api.assistant.asked.length = 0;
   expect((await draft(teacher)).body.error.code).toBe("DRAFT_UNREADABLE");
-  expect(await usedToday(api.db, teacher.id)).toBe(2);
+  // Tự hỏi lại một lần rồi mới báo, và trả lại lượt.
+  expect(api.assistant.asked).toHaveLength(2);
+  expect(await usedToday(api.db, teacher.id)).toBe(1);
 
   api.assistant.fail = "credit";
   expect((await draft(teacher)).body.error.code).toBe("ASSISTANT_OFF");
   expect((await draft(boss)).body.error.code).toBe("ASSISTANT_FAILED");
-  expect(await usedToday(api.db, teacher.id)).toBe(2);
+  expect(await usedToday(api.db, teacher.id)).toBe(1);
 });
 
 test("bài code: chạy lời giải mẫu trên máy chấm bằng mã người riêng", async () => {

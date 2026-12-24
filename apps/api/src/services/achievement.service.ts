@@ -76,7 +76,7 @@ async function achievements(db: Database, userId: string): Promise<Achievements>
   };
 }
 
-/** Chỉ xếp những em đã tự bật hiện tên. Mỗi dòng chỉ có biệt danh, màu bọ, cấp học và điểm. */
+/** Chỉ xếp những em đã tự bật hiện tên. Mỗi dòng chỉ có biệt danh, màu quýt, cấp học và điểm. */
 async function leaderboard(
   db: Database,
   userId: string,

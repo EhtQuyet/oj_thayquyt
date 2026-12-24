@@ -65,7 +65,7 @@
   }
 
   body {
-    background: var(--nen) url("./bo/nen.svg");
+    background: var(--nen) url("./hinh/nen.svg");
     color: var(--muc);
     font-family: var(--font-chu);
     font-size: var(--co-chu);
@@ -445,7 +445,7 @@
     text-align: center;
   }
 
-  /* Bảng đầu trang: màu của khu, hình pixel bên phải, việc chính ngay bên dưới tên trang. */
+  /* Bảng đầu trang: màu của khu, hình bên phải, việc chính ngay bên dưới tên trang. */
   .tq-bang-dau {
     position: relative;
     display: grid;
@@ -705,7 +705,7 @@
   .tq-nut[data-kieu="primary"]:hover:not(:disabled) {
     background: color-mix(in srgb, var(--quyt) 88%, white);
   }
-  /* Nút giao việc cho AI: vàng của bọ máy, không lẫn với nút cam của người dùng. */
+  /* Nút giao việc cho AI: vàng của bot, không lẫn với nút cam của người dùng. */
   .tq-nut[data-kieu="ai"] {
     border-color: transparent;
     background: var(--ai);
@@ -785,6 +785,10 @@
   }
   .tq-code li[data-dong="chay"] * {
     color: inherit;
+  }
+  .tq-code li[data-dong="giong"] {
+    background: color-mix(in srgb, var(--nang) 18%, transparent);
+    box-shadow: inset 4px 0 0 var(--nang);
   }
   .tq-code li[data-dong="loi"] code {
     text-decoration: underline wavy var(--but-do);
@@ -1828,10 +1832,10 @@
   }
 
   /*
-   * Bọ máy nổi ở góc dưới phải, bấm vào thì khung hỏi đáp mở ra phía trên nó.
-   * Điện thoại: bọ đứng trên thanh mục ở đáy, khung phủ cả màn.
+   * Quả quýt nổi ở góc dưới phải, bấm vào thì khung hỏi đáp mở ra phía trên nó.
+   * Điện thoại: quả quýt đứng trên thanh mục ở đáy, khung phủ cả màn.
    */
-  .tq-bo-noi {
+  .tq-quyt-noi {
     --cach-day: calc(60px + env(safe-area-inset-bottom) + 0.75rem);
     position: fixed;
     z-index: 29;
@@ -1847,12 +1851,12 @@
     background: var(--manh-mo-dau);
     color: var(--muc);
     cursor: pointer;
-    /* Ngón tay đặt lên bọ là để kéo bọ, không cuộn trang. */
+    /* Ngón tay đặt lên quả quýt là để kéo nó, không cuộn trang. */
     touch-action: none;
     user-select: none;
   }
   /* Đã được kéo đi: --x và --y là phần quãng đường từ góc trên trái, 0 tới 1. Số đo khớp lib/use-spot.ts. */
-  .tq-bo-noi[data-doi] {
+  .tq-quyt-noi[data-doi] {
     --duoi: calc(8px + 60px + env(safe-area-inset-bottom));
     z-index: 39;
     top: calc(8px + var(--y) * (100% - 60px - 8px - var(--duoi)));
@@ -1860,29 +1864,29 @@
     bottom: auto;
     left: calc(8px + var(--x) * (100% - 60px - 16px));
   }
-  .tq-bo-noi[data-keo] {
+  .tq-quyt-noi[data-keo] {
     cursor: grabbing;
   }
-  .tq-bo-noi[data-keo] > span {
+  .tq-quyt-noi[data-keo] > span {
     display: none;
   }
-  .tq-bo-noi[data-doi="trai"] > span {
+  .tq-quyt-noi[data-doi="trai"] > span {
     right: auto;
     left: calc(100% + 0.625rem);
   }
-  .tq-bo-noi > img {
+  .tq-quyt-noi > img {
     pointer-events: none;
     transition: transform var(--nhip);
   }
-  .tq-bo-noi:is(:hover, :focus-visible) > img {
+  .tq-quyt-noi:is(:hover, :focus-visible) > img {
     transform: translateY(-6px);
   }
-  .tq-bo-noi:active {
+  .tq-quyt-noi:active {
     border-bottom-width: 2px;
     translate: 0 3px;
   }
   /* Tên nút, chỉ hiện khi rê chuột, đi tới bằng phím hoặc có câu trả lời mới. */
-  .tq-bo-noi > span {
+  .tq-quyt-noi > span {
     position: absolute;
     right: calc(100% + 0.625rem);
     padding: 0.375rem 0.75rem;
@@ -1895,10 +1899,10 @@
     opacity: 0;
     transition: opacity var(--nhip);
   }
-  .tq-bo-noi:not([aria-expanded="true"]):is(:hover, :focus-visible, :has(> i)) > span {
+  .tq-quyt-noi:not([aria-expanded="true"]):is(:hover, :focus-visible, :has(> i)) > span {
     opacity: 1;
   }
-  .tq-bo-noi > i {
+  .tq-quyt-noi > i {
     position: absolute;
     top: -7px;
     right: -7px;
@@ -1908,11 +1912,11 @@
     border-radius: 50%;
     background: var(--but-do);
   }
-  /* Thanh nút nằm sát góc dưới phải thì chừa chỗ cho bọ, để không che nút chính. */
-  .tq-tranh-bo {
+  /* Thanh nút nằm sát góc dưới phải thì chừa chỗ cho quả quýt, để không che nút chính. */
+  .tq-tranh-quyt {
     padding-right: 0.75rem;
   }
-  body:has(.tq-bo-noi:not([data-doi])) .tq-tranh-bo {
+  body:has(.tq-quyt-noi:not([data-doi])) .tq-tranh-quyt {
     padding-right: 5rem;
   }
   .tq-hoi-khung {
@@ -1944,7 +1948,7 @@
     }
   }
   @media (width >= 64rem) {
-    .tq-bo-noi {
+    .tq-quyt-noi {
       --cach-day: 1rem;
       right: 1rem;
     }
@@ -1956,17 +1960,17 @@
     .tq-hoi-khung[data-rong] {
       height: calc(100dvh - 60px - 60px - 2.5rem);
     }
-    .tq-bo-noi[data-doi] {
+    .tq-quyt-noi[data-doi] {
       --duoi: 8px;
     }
   }
-  /* Bọ đã đổi chỗ: khung đứng cạnh bọ, về phía còn nhiều chỗ hơn, và không ra khỏi màn. */
+  /* Quả quýt đã đổi chỗ: khung đứng cạnh nó, về phía còn nhiều chỗ hơn, và không ra khỏi màn. */
   @media (width >= 40rem) {
     .tq-hoi-khung[data-doi] {
       --duoi: calc(8px + 60px);
       --ngang: 26rem;
       --doc: min(42rem, 100dvh - 12px - var(--duoi));
-      --bo: calc(8px + var(--x) * (100% - 76px));
+      --quyt-x: calc(8px + var(--x) * (100% - 76px));
       top: calc(8px + var(--y) * (100% - var(--doc) - 8px - var(--duoi)));
       right: auto;
       bottom: auto;
@@ -1978,10 +1982,10 @@
       --ngang: min(46rem, 100vw - 1.5rem);
     }
     .tq-hoi-khung[data-doi="phai"] {
-      left: max(8px, var(--bo) - var(--ngang) - 12px);
+      left: max(8px, var(--quyt-x) - var(--ngang) - 12px);
     }
     .tq-hoi-khung[data-doi="trai"] {
-      left: min(100% - var(--ngang) - 8px, var(--bo) + 72px);
+      left: min(100% - var(--ngang) - 8px, var(--quyt-x) + 72px);
     }
   }
   @media (width >= 64rem) {
@@ -2020,7 +2024,7 @@
     color: var(--muc-nhat);
     font-size: 0.875rem;
   }
-  /* Ô hình của bọ máy, ở đầu khung và cạnh từng câu trả lời. */
+  /* Ô hình của bot, ở đầu khung và cạnh từng câu trả lời. */
   .tq-hoi-mat {
     display: grid;
     place-items: center;
@@ -2091,7 +2095,7 @@
     color: var(--giay);
     white-space: pre-wrap;
   }
-  /* Câu hỏi gợi sẵn, thẳng hàng với lời của bọ. */
+  /* Câu hỏi gợi sẵn, thẳng hàng với lời của bot. */
   .tq-hoi-goi {
     display: grid;
     gap: 0.5rem;
@@ -2661,8 +2665,8 @@
   .tq-buc > li:nth-child(3) {
     animation-delay: 160ms;
   }
-  /* Ô kính trắng: bọ viền đen cần nền sáng mới thấy rõ. */
-  .tq-buc-bo {
+  /* Ô kính trắng để quýt màu nào cũng nổi rõ. */
+  .tq-buc-hinh {
     display: inline-block;
     padding: 0.5rem;
     border-radius: var(--bo-lon);
@@ -2708,7 +2712,7 @@
     border-radius: var(--bo-nho);
     background: var(--la);
   }
-  .tq-dong-minh .tq-hang-bo {
+  .tq-dong-minh .tq-hang-hinh {
     border-radius: var(--bo-nho);
     background: var(--giay);
   }
@@ -2721,11 +2725,10 @@
     }
   }
 
-  .tq-chon-bo {
+  .tq-chon-quyt {
     display: grid;
     justify-items: center;
     gap: 0.25rem;
-    width: 5.75rem;
     padding: 0.5rem 0.25rem;
     border: 1px solid var(--vien);
     border-radius: var(--bo-vua);
@@ -2733,22 +2736,22 @@
     font-size: 0.875rem;
     cursor: pointer;
   }
-  .tq-chon-bo-lon {
+  .tq-chon-quyt-lon {
     align-content: center;
     width: auto;
     min-height: 9.5rem;
     line-height: 1.3;
     text-align: center;
   }
-  .tq-chon-bo:hover {
+  .tq-chon-quyt:hover {
     border-color: var(--muc);
   }
-  .tq-chon-bo:has(:checked) {
+  .tq-chon-quyt:has(:checked) {
     border-color: var(--muc);
     box-shadow: inset 0 0 0 1px var(--muc);
     font-weight: 600;
   }
-  .tq-chon-bo:has(:focus-visible) {
+  .tq-chon-quyt:has(:focus-visible) {
     outline: 2px solid var(--troi);
     outline-offset: 2px;
   }
@@ -3065,6 +3068,11 @@
     justify-self: end;
     padding-inline: 1rem;
   }
+  /* "Bỏ lọc" xuống hàng riêng, không đè lên nút Tìm. */
+  .tq-loc > a.tq-nut {
+    grid-area: auto / 1 / auto / -1;
+    justify-self: start;
+  }
   @media (width >= 48rem) {
     .tq-loc {
       display: flex;
@@ -3079,7 +3087,7 @@
     }
   }
 
-  /* Đầu thẻ tô màu, một hình pixel đứng giữa nền kẻ ô. */
+  /* Đầu thẻ tô màu, một hình đứng giữa nền kẻ ô. */
   .tq-dau-the {
     display: grid;
     place-items: center;
@@ -3223,8 +3231,8 @@
       padding-inline: 2rem;
     }
   }
-  /* Đàn bọ đi trên mép chân trang. */
-  .tq-dan-bo {
+  /* Hàng quýt đứng trên mép chân trang. */
+  .tq-dan-quyt {
     position: absolute;
     right: 1rem;
     bottom: 100%;
@@ -3340,8 +3348,8 @@
   }
 
   .tq-ket-qua img {
-    width: var(--co-bo);
-    height: var(--co-bo);
+    width: var(--co-hinh);
+    height: var(--co-hinh);
     animation: tq-lo-ra var(--nhip);
   }
   [data-khoi="nghe"] .tq-ket-qua img {

@@ -46,7 +46,7 @@ export function useAssistant(userId: string | null): AssistantStatus | null {
   }, [userId]);
   return useAssistantStatus();
 }
-/** Chỉ đọc, không tự hỏi máy chủ: con bọ nổi đã hỏi rồi. */
+/** Chỉ đọc, không tự hỏi máy chủ: quả quýt nổi đã hỏi rồi. */
 export const useAssistantStatus = () => useSyncExternalStore(subscribe, () => status);
 
 /** AI soạn nháp. Kết quả chưa lưu ở đâu. */

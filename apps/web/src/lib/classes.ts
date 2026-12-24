@@ -21,6 +21,7 @@ import {
   type RoleCode,
   type SaveAssignmentBody,
   savedResponseSchema,
+  similarityResponseSchema,
   type SaveExamBody,
   type SaveQuizBody,
   type AddScheduleBody,
@@ -137,6 +138,8 @@ export const classDesk = {
     assignment("PUT", `/assignments/${id}`, body),
   moveAssignment: (id: string, action: AssignmentAction) =>
     assignment("POST", `/assignments/${id}/transition`, { action }),
+  similarity: (of: "assignments" | "exams", id: string) =>
+    call("GET", `/teacher/${of}/${at(id)}/similarity`, similarityResponseSchema),
   work: (itemId: string, userId: string) =>
     find(workPath(itemId, userId, "work"), studentWorkResponseSchema),
   grade: (itemId: string, userId: string, body: GradeBody) =>

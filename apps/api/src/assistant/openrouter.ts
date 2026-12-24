@@ -33,8 +33,10 @@ export interface AssistantClient {
     model: string;
     system: string;
     messages: ChatMessage[];
-    /** Soạn nháp: câu trả lời dài và là JSON. */
+    /** Soạn nháp: câu trả lời dài, là JSON kèm các đoạn code. */
     draft?: boolean;
+    /** Chờ tối đa bao lâu, khi cần ngắn hơn mức thường. */
+    withinMs?: number;
   }): Promise<Answer>;
   models(): Promise<AssistantModel[]>;
 }
@@ -88,17 +90,15 @@ export function openRouter(baseUrl: string): AssistantClient {
   }
 
   return {
-    async ask({ apiKey, model, system, messages, draft = false }) {
+    async ask({ apiKey, model, system, messages, draft = false, withinMs = Infinity }) {
       const reply = answerSchema.safeParse(
-        await call("/chat/completions", draft ? DRAFT_MS : ANSWER_MS, {
+        await call("/chat/completions", Math.min(withinMs, draft ? DRAFT_MS : ANSWER_MS), {
           method: "POST",
           headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({
             model,
             messages: [{ role: "system", content: system }, ...messages],
             max_tokens: draft ? DRAFT_TOKENS : MAX_TOKENS,
-            // Model không hỗ trợ thì OpenRouter bỏ qua; dạng JSON đã dặn sẵn trong lời nhắc.
-            ...(draft && { response_format: { type: "json_object" } }),
             reasoning: { effort: "low", exclude: true },
             // Người hỏi là trẻ em: chỉ dùng nơi cam kết không giữ lại nội dung để dùng vào việc khác.
             provider: { data_collection: "deny" },
