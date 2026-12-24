@@ -2,6 +2,13 @@ import { z } from "zod";
 
 const SAMPLE_SECRET = "chi-dung-tren-may-phat-trien";
 
+/** Dòng để trống trong .env cũng là chưa cấu hình. */
+const optionalText = z
+  .string()
+  .trim()
+  .transform((v) => v || undefined)
+  .optional();
+
 const configSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "staging", "production"]).default("development"),
@@ -16,7 +23,12 @@ const configSchema = z
     REGISTRATION_ENABLED: z.stringbool().default(false),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
     SMTP_URL: z.string().min(1),
+    SMTP_USER: optionalText,
+    SMTP_PASSWORD: optionalText,
     MAIL_FROM: z.string().min(1),
+    /** Đăng nhập Google: phải có đủ cả hai, thiếu cả hai thì nút Google tự ẩn. */
+    GOOGLE_CLIENT_ID: optionalText,
+    GOOGLE_CLIENT_SECRET: optionalText,
     /** Khoá API và model của bot nhập ở trang quản trị, không nằm trong env. */
     OPENROUTER_BASE_URL: z.url().default("https://openrouter.ai/api/v1"),
   })
@@ -25,7 +37,10 @@ const configSchema = z
       !["staging", "production"].includes(c.NODE_ENV) ||
       !c.AUTH_TOKEN_SECRET.startsWith(SAMPLE_SECRET),
     { path: ["AUTH_TOKEN_SECRET"] },
-  );
+  )
+  .refine((c) => (c.GOOGLE_CLIENT_ID === undefined) === (c.GOOGLE_CLIENT_SECRET === undefined), {
+    path: ["GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET"],
+  });
 export type Config = z.infer<typeof configSchema>;
 
 export function loadConfig(env: NodeJS.ProcessEnv): Config {

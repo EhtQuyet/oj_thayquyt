@@ -34,12 +34,14 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 
 ### FR-01 Identity and access
 - FR-01.1 Người dùng đăng ký bằng email và mật khẩu.
-- FR-01.2 Mỗi email chỉ có một tài khoản, không phân biệt hoa thường. Không gửi thư kích hoạt; `email_verified_at` chỉ có giá trị khi người dùng đã mở thư đặt lại mật khẩu.
+- FR-01.2 Mỗi email chỉ có một tài khoản, không phân biệt hoa thường. Không gửi thư kích hoạt; `email_verified_at` chỉ có giá trị khi người dùng đã mở thư đặt lại mật khẩu, bấm liên kết xác nhận email, hoặc vào bằng Google.
 - FR-01.3 Người dùng có thể yêu cầu reset mật khẩu bằng token hết hạn.
 - FR-01.4 Backend áp dụng RBAC và kiểm tra ownership.
 - FR-01.5 Admin có thể khóa/mở khóa tài khoản và xem audit.
 - FR-01.6 Session sử dụng access token ngắn hạn và refresh token bảo vệ bằng cookie httpOnly, Secure, SameSite phù hợp.
 - FR-01.7 Hệ thống ghi nhận nhóm tuổi và, khi chính sách yêu cầu, trạng thái đồng ý của người giám hộ kèm phiên bản chính sách, thời điểm cấp và thu hồi. Ngưỡng tuổi và cách xác minh: TBD.
+- FR-01.8 Đăng nhập bằng Google. Email chưa có tài khoản thì tự tạo tài khoản học sinh (cấp THCS, mời em sửa ở hồ sơ); đã có thì vào đúng tài khoản đó. Nút tự ẩn khi chưa cấu hình.
+- FR-01.9 Thông báo của lớp (bài giao, kỳ thi, lịch học, điểm) được gửi thêm qua email cho người đã xác nhận email và chưa tắt ở hồ sơ. Đã đọc trên trang trước khi thư đi thì không gửi.
 
 ### FR-02 Public catalog
 - FR-02.1 Khách xem danh mục chương trình, môn, cấp học và khóa học công khai.
@@ -134,7 +136,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-11.5 Audit các thao tác quản trị và xuất bản.
 
 ### FR-12 Bot hỏi đáp
-- FR-12.1 Người đã đăng nhập hỏi bot về Tin học từ bất kỳ trang nào. Mở từ trang bài tập thì bot đọc được đề đang công khai, không đọc được test ẩn.
+- FR-12.1 Người đã đăng nhập hỏi bot về Tin học từ bất kỳ trang nào. Mở từ trang bài tập thì bot đọc được đề đang công khai, không đọc được test ẩn. Con bọ kéo được tới bất kỳ chỗ nào bằng chuột, ngón tay hoặc phím mũi tên, và nhớ chỗ trên máy đó.
 - FR-12.2 Bot được dặn chỉ gợi ý, không viết lời giải hoàn chỉnh. Lời dặn không phải là bảo đảm: mô hình vẫn có thể làm sai.
 - FR-12.3 Admin nhập khoá API OpenRouter, chọn model, đặt giới hạn mỗi người và cả trang trong một ngày, viết lời dặn thêm, bật hoặc tắt.
 - FR-12.4 Đang thi hoặc đang làm trắc nghiệm có tính giờ thì không hỏi được.

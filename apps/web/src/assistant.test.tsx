@@ -1,7 +1,12 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
 import { recent, Reply } from "./assistant.tsx";
 import { calls, fail, ok, open, press, session, type } from "./testing.tsx";
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const ready = { ready: true, dailyLimit: 20, remaining: 20 };
 const settings = {
@@ -106,4 +111,37 @@ test("cấu hình bot: lưu khoá xong thì ô khoá trống, không hiện lạ
   const field = screen.getByLabelText<HTMLInputElement>("Khoá API của OpenRouter");
   expect(field.value).toBe("");
   expect(field.placeholder).toContain("1234");
+});
+
+test("kéo bọ đi chỗ khác: nhớ chỗ, không mở khung; bấm thì vẫn mở", async () => {
+  localStorage.removeItem("tq-cho-bo");
+  const handlers = {
+    "POST /auth/refresh": () => session("student"),
+    "GET /assistant": () => ok(ready),
+  };
+  await open("/khong-co-trang-nay", handlers);
+  const bug = await screen.findByRole("button", { name: "Hỏi bot" });
+  vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1000);
+  vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(800);
+  const at = (clientX: number, clientY: number) => ({ clientX, clientY, button: 0, pointerId: 1 });
+  fireEvent.pointerDown(bug, at(20, 20));
+  fireEvent.pointerMove(bug, at(120, 90));
+  fireEvent.pointerUp(bug, at(120, 90));
+  fireEvent.click(bug);
+  expect(bug.getAttribute("aria-expanded")).toBe("false");
+  expect(bug.hasAttribute("data-doi")).toBe(true);
+  const saved = localStorage.getItem("tq-cho-bo");
+  expect(saved).not.toBeNull();
+
+  // Run tay vài điểm ảnh vẫn là bấm.
+  fireEvent.pointerDown(bug, at(20, 20));
+  fireEvent.pointerMove(bug, at(22, 21));
+  fireEvent.pointerUp(bug, at(22, 21));
+  fireEvent.click(bug);
+  expect(bug.getAttribute("aria-expanded")).toBe("true");
+  expect(localStorage.getItem("tq-cho-bo")).toBe(saved);
+
+  fireEvent.keyDown(bug, { key: "ArrowRight" });
+  expect(localStorage.getItem("tq-cho-bo")).not.toBe(saved);
+  localStorage.removeItem("tq-cho-bo");
 });

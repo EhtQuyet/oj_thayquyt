@@ -5,6 +5,7 @@ import {
   courseListResponseSchema,
   educationLevelsResponseSchema,
   fieldIssueSchema,
+  signInOptionsResponseSchema,
 } from "@thayquyt/contracts";
 import type { z } from "zod";
 
@@ -108,6 +109,9 @@ export const api = {
     const path = `/catalog/courses/${encodeURIComponent(slug)}`;
     return (await orNull(request(path, courseDetailResponseSchema, { signal })))?.data ?? null;
   },
+  googleClientId: async (signal?: AbortSignal) =>
+    (await request("/auth/options", signInOptionsResponseSchema, { signal })).data.googleClientId,
+  verifyEmail: post("/auth/verify-email"),
   forgotPassword: post("/auth/forgot-password"),
   resetPassword: post("/auth/reset-password"),
 };

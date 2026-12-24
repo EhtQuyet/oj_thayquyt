@@ -30,12 +30,16 @@
 |---|---|---|
 | POST | `/auth/register` | Đăng ký và đăng nhập luôn |
 | POST | `/auth/login` | Đăng nhập |
+| GET | `/auth/options` | Cách đăng nhập đang bật: `googleClientId`, null khi chưa cấu hình |
+| POST | `/auth/google` | Đăng nhập Google: `code`, `codeVerifier`. Trả như `login`, thêm `created` khi vừa tạo tài khoản |
 | POST | `/auth/refresh` | Refresh session |
 | POST | `/auth/logout` | Đăng xuất |
 | POST | `/auth/forgot-password` | Yêu cầu reset |
 | POST | `/auth/reset-password` | Đặt mật khẩu mới |
+| POST | `/auth/verify-email` | Xác nhận email bằng `token` trong thư |
 | GET | `/me` | Hồ sơ hiện tại |
 | PATCH | `/me` | Cập nhật hồ sơ |
+| POST | `/me/verify-email` | Gửi thư xác nhận email (202) |
 | GET | `/me/data` | Bản sao dữ liệu của chính mình, tối đa 5 lần mỗi giờ. Không kèm điểm thi và trắc nghiệm vì có thể chưa tới lúc công bố |
 
 Quy ước:
@@ -43,6 +47,7 @@ Quy ước:
 - `register` (201), `login` và `refresh` trả `{ data: { accessToken, user } }`. Access token sống 15 phút, gửi qua header `Authorization: Bearer`. Refresh token sống 30 ngày, chỉ nằm trong cookie `tq_refresh` (httpOnly, SameSite=Strict, Path=/api/v1/auth, Secure ở staging và production).
 - `refresh` đổi refresh token mỗi lần gọi. Dùng lại token đã đổi sau hơn 10 giây thì cả phiên bị thu hồi; trong 10 giây được coi là hai tab cùng làm mới và chỉ nhận access token.
 - `register` trả 409 `EMAIL_TAKEN` kèm `details` ở ô email khi email đã có tài khoản. `forgot-password` luôn trả 202 giống nhau.
+- Đăng nhập Google theo luồng mã uỷ quyền có PKCE. Trang web giữ `state` và `codeVerifier` trong tab, Google đưa về `/dang-nhap/google`, API đổi mã bằng client secret. Tìm tài khoản theo mã Google trước, rồi tới email.
 - Liên kết đặt lại mật khẩu dùng một lần trong 30 phút. Token nằm sau dấu `#` của URL. Đặt lại mật khẩu thu hồi mọi phiên.
 - Vai trò và trạng thái tài khoản được đọc lại từ database ở mỗi request, nên khoá tài khoản có hiệu lực ngay.
 - Mỗi action phải khai báo `access`: `public`, `user` hoặc danh sách vai trò. Kiểm tra quyền chạy trước kiểm tra dữ liệu.
@@ -52,6 +57,11 @@ Quy ước:
 | `VALIDATION_ERROR` | 422 | `details` là danh sách `{ path, message }` theo từng ô |
 | `UNAUTHENTICATED` | 401 | Chưa đăng nhập hoặc phiên hết hiệu lực |
 | `INVALID_CREDENTIALS` | 401 | Email hoặc mật khẩu sai, không nói rõ cái nào |
+| `GOOGLE_EXPIRED` | 400 | Mã Google đã dùng hoặc hết hạn |
+| `GOOGLE_EMAIL_UNVERIFIED` | 403 | Google chưa xác nhận email đó |
+| `GOOGLE_MISMATCH` | 409 | Email đang gắn với một tài khoản Google khác |
+| `GOOGLE_DISABLED` | 404 | Chưa cấu hình đăng nhập Google |
+| `GOOGLE_FAILED` | 502 | Không hỏi được Google hoặc cấu hình sai, lý do nằm trong log |
 | `EMAIL_TAKEN` | 409 | Đăng ký bằng email đã có tài khoản |
 | `ACCOUNT_SUSPENDED` | 403 | Chỉ trả khi mật khẩu đúng |
 | `FORBIDDEN` | 403 | Thiếu vai trò, hoặc origin lạ ở endpoint dùng cookie |

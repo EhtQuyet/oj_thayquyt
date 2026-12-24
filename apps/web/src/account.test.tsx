@@ -11,6 +11,8 @@ const levels = [
 const user = {
   id: "0b8f6f0e-3c43-4c3b-9d53-0a4b2f7f1f12",
   email: "an@example.test",
+  emailVerified: false,
+  emailNotices: true,
   displayName: "An",
   roles: ["student"],
   student: {
@@ -41,6 +43,7 @@ async function open(path: string, handlers: Record<string, Handler> = {}) {
   const all: Record<string, Handler> = {
     "POST /auth/refresh": () => fail(401, "UNAUTHENTICATED"),
     "GET /catalog/education-levels": () => ok(levels),
+    "GET /auth/options": () => ok({ googleClientId: "ung-dung" }),
     ...handlers,
   };
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
@@ -178,4 +181,79 @@ test("mất kết nối thì trang riêng tư cho thử lại, không đẩy ra 
   reply = () => signedIn();
   press("Tải lại");
   expect(await screen.findByRole("heading", { name: "Hồ sơ" })).toBeDefined();
+});
+
+test("nút Google: mở đúng trang Google, quay về thì vào trang đang cần", async () => {
+  const assign = vi.spyOn(location, "assign").mockImplementation(() => undefined);
+  await open("/ho-so");
+  fireEvent.click(await screen.findByRole("button", { name: "Tiếp tục với Google" }));
+  await waitFor(() => expect(assign).toHaveBeenCalled());
+  const url = new URL(String(assign.mock.calls[0]?.[0]));
+  assign.mockRestore();
+  expect(url.origin + url.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth");
+  expect(url.searchParams.get("client_id")).toBe("ung-dung");
+  expect(url.searchParams.get("redirect_uri")).toMatch(/\/dang-nhap\/google$/);
+  expect(url.searchParams.get("code_challenge_method")).toBe("S256");
+  cleanup();
+
+  const back = `/dang-nhap/google?code=ma&state=${url.searchParams.get("state")}`;
+  const google = { "POST /auth/google": () => signedIn() };
+  const router = await open(back, google);
+  expect(await screen.findByRole("heading", { name: "Hồ sơ" })).toBeDefined();
+  expect(router.state.location.pathname).toBe("/ho-so");
+  expect(sent("POST /auth/google")[0]?.body).toEqual({
+    code: "ma",
+    codeVerifier: expect.stringMatching(/^[\w-]{43}$/),
+  });
+  cleanup();
+
+  // Mở lại đúng liên kết đó, hay liên kết của người khác gửi, thì không đăng nhập.
+  await open(back, google);
+  expect(await screen.findByText(/không còn dùng được/)).toBeDefined();
+  expect(sent("POST /auth/google")).toHaveLength(0);
+});
+
+test("Google mở tài khoản mới thì mời xem lại cấp học; bấm huỷ ở Google thì báo nhẹ", async () => {
+  sessionStorage.setItem("tq-google", JSON.stringify({ state: "s", codeVerifier: "v" }));
+  await open("/dang-nhap/google?code=ma&state=s", {
+    "POST /auth/google": () => ok({ accessToken: "t1", user, created: true }),
+  });
+  expect(await screen.findByText(/Tài khoản đã mở xong/)).toBeDefined();
+  cleanup();
+  await open("/dang-nhap/google?error=access_denied&state=s");
+  expect(await screen.findByText(/dừng giữa chừng/)).toBeDefined();
+});
+
+test("chưa cấu hình Google thì không có nút", async () => {
+  await open("/dang-nhap", { "GET /auth/options": () => ok({ googleClientId: null }) });
+  await waitFor(() => expect(sent("GET /auth/options")).toHaveLength(1));
+  expect(screen.queryByRole("button", { name: /Google/ })).toBeNull();
+});
+
+test("xác nhận email rồi mới bật tắt được thư báo", async () => {
+  await open("/ho-so", {
+    "POST /auth/refresh": () => signedIn(),
+    "POST /me/verify-email": () => ok({ status: "VERIFY_SENT" }),
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Gửi thư xác nhận" }));
+  expect(await screen.findByText(/Đã gửi thư xác nhận/)).toBeDefined();
+  cleanup();
+
+  await open("/xac-nhan-email#token=abcdefghijklmnopqrstuvwxyz", {
+    "POST /auth/verify-email": () => ok({ status: "EMAIL_VERIFIED" }),
+  });
+  expect(sent("POST /auth/verify-email")).toHaveLength(0);
+  press("Xác nhận email");
+  expect(await screen.findByRole("heading", { name: "Email đã xác nhận" })).toBeDefined();
+  cleanup();
+
+  const verified = { ...user, emailVerified: true };
+  await open("/ho-so", {
+    "POST /auth/refresh": () => ok({ accessToken: "t1", user: verified }),
+    "PATCH /me": () => ok({ ...verified, emailNotices: false }),
+  });
+  fireEvent.click(await screen.findByLabelText("Gửi thông báo của lớp vào email"));
+  press("Lưu hồ sơ");
+  expect(await screen.findByText("Đã lưu")).toBeDefined();
+  expect(sent("PATCH /me")[0]?.body).toMatchObject({ emailNotices: false });
 });

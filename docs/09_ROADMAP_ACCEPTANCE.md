@@ -76,7 +76,7 @@ Deliverables:
 - Basic exam with server-side timing.
 - Notifications.
 
-Tiến độ (23/12/2026): xong lớp học (mã vào lớp, thêm và đưa ra, cất lớp), lịch học kèm link Meet/Zoom chỉ thành viên thấy, bài giao gồm bài code, Scratch, trắc nghiệm, câu trả lời và link, bảng theo dõi và chấm tay kèm lời phê, bộ trắc nghiệm, kỳ thi của lớp theo giờ máy chủ, thông báo trong trang. Cập nhật 24/12/2026: thêm nộp tệp, lịch hằng tuần và điểm danh. Còn lại: giao bài theo khoá học (chưa rõ ai chấm, xem tài liệu 04) và thông báo qua email (chưa chọn dịch vụ gửi). Bài code trong kỳ thi phải là bài đã xuất bản, xem giới hạn ở tài liệu 08 mục 5.
+Tiến độ (23/12/2026): xong lớp học (mã vào lớp, thêm và đưa ra, cất lớp), lịch học kèm link Meet/Zoom chỉ thành viên thấy, bài giao gồm bài code, Scratch, trắc nghiệm, câu trả lời và link, bảng theo dõi và chấm tay kèm lời phê, bộ trắc nghiệm, kỳ thi của lớp theo giờ máy chủ, thông báo trong trang. Cập nhật 24/12/2026: thêm nộp tệp, lịch hằng tuần và điểm danh. Còn lại: giao bài theo khoá học (chưa rõ ai chấm, xem tài liệu 04). Thông báo qua email gửi bằng SMTP, và đăng nhập Google đã xong phần mã, chờ khoá thật để thử. Bài code trong kỳ thi phải là bài đã xuất bản, xem giới hạn ở tài liệu 08 mục 5.
 
 Exit criteria:
 - Giáo viên giao bài và theo dõi được.

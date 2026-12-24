@@ -52,11 +52,16 @@ export const users = pgTable(
   {
     id: id(),
     email: citext("email").notNull().unique(),
-    passwordHash: text("password_hash").notNull(),
+    /** null: chỉ vào bằng Google, chưa từng đặt mật khẩu. */
+    passwordHash: text("password_hash"),
+    /** Mã cố định của tài khoản Google. Email Google đổi được, mã này thì không. */
+    googleSubject: text("google_subject").unique(),
     displayName: text("display_name").notNull(),
     avatarUrl: text("avatar_url"),
     status: text("status").notNull().default("active"),
     emailVerifiedAt: at("email_verified_at"),
+    /** Có gửi thông báo của lớp qua email không. Email chưa xác nhận thì không gửi. */
+    emailNotices: boolean("email_notices").notNull().default(true),
     lastLoginAt: at("last_login_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -168,7 +173,10 @@ export const userActionTokens = pgTable(
   },
   (t) => [
     index().on(t.userId, t.purpose),
-    check("user_action_tokens_purpose_check", sql`${t.purpose} in ('reset_password')`),
+    check(
+      "user_action_tokens_purpose_check",
+      sql`${t.purpose} in ('reset_password', 'verify_email')`,
+    ),
   ],
 );
 

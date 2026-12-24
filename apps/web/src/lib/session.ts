@@ -1,5 +1,6 @@
 import {
   acceptedResponseSchema,
+  type GoogleLoginInput,
   type LoginInput,
   type Me,
   meResponseSchema,
@@ -44,14 +45,18 @@ export function restoreSession(): Promise<void> {
   return restoring;
 }
 
-async function start(path: string, body: unknown): Promise<void> {
+async function start(path: string, body: unknown) {
   // Đợi lần khôi phục đang chạy, để kết quả của nó không đè lên phiên mới.
   await restoring;
   const { data } = await request(path, sessionResponseSchema, { method: "POST", body });
   set({ status: "user", user: data.user }, data.accessToken);
+  return data;
 }
 
 export const login = (input: LoginInput) => start("/auth/login", input);
+/** Trả true khi Google vừa mở tài khoản mới. */
+export const loginWithGoogle = async (input: GoogleLoginInput) =>
+  (await start("/auth/google", input)).created === true;
 /** Đăng ký xong là đã đăng nhập. */
 export const register = (input: RegisterInput) => start("/auth/register", input);
 
@@ -81,6 +86,10 @@ export async function updateMe(input: UpdateMeInput): Promise<void> {
   const { data } = await authorized("/me", meResponseSchema, { method: "PATCH", body: input });
   set({ status: "user", user: data }, accessToken);
 }
+
+/** Gửi thư xác nhận tới email của người đang đăng nhập. */
+export const sendVerification = () =>
+  authorized("/me/verify-email", acceptedResponseSchema, { method: "POST" });
 
 /** Mọi thứ ThayQuyt giữ về người đang đăng nhập. */
 export const myData = async () =>

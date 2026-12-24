@@ -19,6 +19,8 @@ export async function loadMe(db: Database, userId: string): Promise<Me> {
       id: users.id,
       email: users.email,
       displayName: users.displayName,
+      emailVerifiedAt: users.emailVerifiedAt,
+      emailNotices: users.emailNotices,
       profile: studentProfiles,
       level: { code: educationLevels.code, name: educationLevels.name },
     })
@@ -33,11 +35,13 @@ export async function loadMe(db: Database, userId: string): Promise<Me> {
     .innerJoin(roles, eq(roles.id, userRoles.roleId))
     .where(eq(userRoles.userId, userId));
 
-  const { profile, level, id, email, displayName } = row;
+  const { profile, level, id, email, displayName, emailVerifiedAt, emailNotices } = row;
   return {
     id,
     email,
     displayName,
+    emailVerified: emailVerifiedAt !== null,
+    emailNotices,
     roles: owned.map((r) => r.code as RoleCode),
     student:
       profile && level

@@ -1,8 +1,10 @@
+import { GOOGLE_RETURN_PATH } from "@thayquyt/contracts";
 import { connect } from "@thayquyt/db";
 import { storageFromEnv } from "@thayquyt/db/storage";
 import { Redis } from "ioredis";
 import { createApp } from "./app.ts";
 import { openRouter } from "./assistant/openrouter.ts";
+import { googleClient } from "./auth/google.ts";
 import { sendNextMail } from "./auth/account-mail.ts";
 import { loadConfig } from "./config.ts";
 import { toLogError } from "./errors.ts";
@@ -23,10 +25,14 @@ const judge = redisJudgeGateway(redis);
 const storage = storageFromEnv(process.env);
 const limiter = redisRateLimiter(redis);
 const assistant = openRouter(config.OPENROUTER_BASE_URL);
-const app = createApp({ config, db, redis, limiter, judge, storage, assistant, onError });
+const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret } = config;
+const redirectUri = `${config.WEB_ORIGIN}${GOOGLE_RETURN_PATH}`;
+const google =
+  clientId && clientSecret ? googleClient({ clientId, clientSecret, redirectUri }) : null;
+const app = createApp({ config, db, redis, limiter, judge, storage, assistant, google, onError });
 redis.on("error", (error: Error) => onError("Mất kết nối Redis", error));
 
-const mailer = smtpMailer(config.SMTP_URL, config.MAIL_FROM);
+const mailer = smtpMailer(config);
 let stopping = false;
 let mailTimer: NodeJS.Timeout | undefined;
 let mailRun = Promise.resolve();
@@ -52,6 +58,7 @@ async function stop() {
   clearTimeout(mailTimer);
   await app.stop();
   await mailRun;
+  mailer.close();
   await judge.close();
   redis.disconnect();
   await close();

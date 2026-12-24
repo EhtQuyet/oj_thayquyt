@@ -14,7 +14,7 @@ test("chân trang chỉ hiện mục liên hệ đã điền", async () => {
   Object.assign(CONTACT, { emails: [], phones: ["0900 000 000"], address: "", pages: [] });
   await open("/dang-nhap", {});
   const contact = within(await screen.findByRole("region", { name: "Liên hệ" }));
-  const phone = contact.getByRole("link", { name: "0900 000 000" });
+  const phone = contact.getByRole("link", { name: /0900 000 000/ });
   expect(phone.getAttribute("href")).toBe("tel:0900000000");
   expect(contact.getAllByRole("listitem")).toHaveLength(1);
 });

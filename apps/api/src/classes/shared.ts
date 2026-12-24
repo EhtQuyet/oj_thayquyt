@@ -1,6 +1,7 @@
 import { type RoleCode, TIME_ZONE } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import { and, asc, eq, type SQL } from "drizzle-orm";
+import { enqueueNotices } from "../auth/account-mail.ts";
 import type { AuthUser } from "../auth/sessions.ts";
 import { AppError } from "../errors.ts";
 
@@ -52,7 +53,14 @@ interface Message {
 /** Ghi trong cùng transaction với việc được báo, nên không báo về thứ chưa xảy ra. */
 export async function notify(tx: Database, userIds: string[], message: Message) {
   if (userIds.length === 0) return;
-  await tx.insert(notifications).values(userIds.map((userId) => ({ userId, ...message })));
+  const written = await tx
+    .insert(notifications)
+    .values(userIds.map((userId) => ({ userId, ...message })))
+    .returning({ id: notifications.id });
+  await enqueueNotices(
+    tx,
+    written.map((n) => n.id),
+  );
 }
 
 export async function notifyClass(tx: Database, classroomId: string, message: Message) {

@@ -26,6 +26,7 @@
     "db:drill": "pnpm --filter @thayquyt/db drill",
     "db:clean": "pnpm --filter @thayquyt/db clean",
     "load:test": "pnpm --filter @thayquyt/api load",
+    "mail:thu": "pnpm --filter @thayquyt/api mail:thu",
     "user:role": "pnpm --filter @thayquyt/db role",
     "judge:up": "docker compose --env-file .env -f infra/go-judge/compose.yml up -d --build",
     "judge:down": "docker compose --env-file .env -f infra/go-judge/compose.yml down",

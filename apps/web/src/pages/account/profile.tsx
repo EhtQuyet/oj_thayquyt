@@ -1,10 +1,11 @@
 import { type EducationLevel, type Me, updateMeInputSchema } from "@thayquyt/contracts";
 import { BugPicker, Button, SelectField, TextField } from "@thayquyt/ui";
 import { useState } from "react";
+import { useLocation } from "react-router";
 import { useLoad } from "../../lib/use-load.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
 import { api } from "../../lib/api.ts";
-import { myData, updateMe, useSession } from "../../lib/session.ts";
+import { myData, sendVerification, updateMe, useSession } from "../../lib/session.ts";
 import { saveFile } from "../../lib/sheet.ts";
 import { TaskFailure, useTask } from "../../task.tsx";
 import { AccountPage, FormFailure, LevelField } from "./parts.tsx";
@@ -18,6 +19,7 @@ const GRADES: Record<string, number[]> = {
 export function ProfilePage() {
   const session = useSession();
   const { state, retry } = useLoad(api.educationLevels);
+  const justCreated = (useLocation().state as { justCreated?: true } | null)?.justCreated;
   if (session.status !== "user") return null;
   const { user } = session;
 
@@ -31,6 +33,11 @@ export function ProfilePage() {
           </>
         }
       >
+        {justCreated && (
+          <p role="status" className="mb-6 rounded-md bg-khu-nhat p-4">
+            Tài khoản đã mở xong. Xem lại tên và chọn đúng cấp học rồi lưu nhé.
+          </p>
+        )}
         {state.status === "loading" && <p role="status">Đang tải</p>}
         {state.status === "error" && (
           <div role="alert">
@@ -72,20 +79,74 @@ function OwnData() {
   );
 }
 
+function EmailNotices({ user }: { user: Me }) {
+  const { busy, failure, run } = useTask();
+  const [sent, setSent] = useState(false);
+  if (user.emailVerified) {
+    return (
+      <div>
+        <label className="inline-flex min-h-11 items-center gap-2">
+          <input
+            type="checkbox"
+            name="emailNotices"
+            className="size-5 shrink-0"
+            defaultChecked={user.emailNotices}
+            aria-describedby="goi-y-thu"
+          />
+          Gửi thông báo của lớp vào email
+        </label>
+        <p id="goi-y-thu" className="text-sm text-muc-nhat">
+          Bài mới giao, lịch học đổi, có điểm. Thông báo trên trang thì luôn có.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <section aria-labelledby="xac-nhan">
+      <h2 id="xac-nhan" className="font-chinh text-base font-semibold">
+        Nhận thông báo của lớp qua email
+      </h2>
+      <p className="mt-1 mb-3 text-sm text-muc-nhat">
+        Xác nhận email trước, để thư không gửi nhầm sang người khác.
+      </p>
+      {sent ? (
+        <p role="status">Đã gửi thư xác nhận. Không thấy thì xem mục Thư rác.</p>
+      ) : (
+        <Button
+          variant="secondary"
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              await sendVerification();
+              setSent(true);
+            })
+          }
+        >
+          {busy ? "Đang gửi" : "Gửi thư xác nhận"}
+        </Button>
+      )}
+      <TaskFailure failure={failure} />
+    </section>
+  );
+}
+
 function ProfileForm({ user, levels }: { user: Me; levels: EducationLevel[] }) {
   const { student } = user;
   const [level, setLevel] = useState(student?.educationLevel.code ?? "");
   const [edited, setEdited] = useState(false);
   const { errors, failure, pending, status, onSubmit } = useSubmit({
     schema: updateMeInputSchema,
-    read: (values) =>
-      student
+    read: ({ emailNotices, ...rest }) => {
+      // Email chưa xác nhận thì chưa có ô này, và lựa chọn cũ được giữ nguyên.
+      const values = user.emailVerified ? { ...rest, emailNotices: emailNotices === "on" } : rest;
+      return student
         ? {
             ...values,
-            grade: values.grade ? Number(values.grade) : null,
-            showOnLeaderboard: values.showOnLeaderboard === "on",
+            grade: rest.grade ? Number(rest.grade) : null,
+            showOnLeaderboard: rest.showOnLeaderboard === "on",
           }
-        : values,
+        : values;
+    },
     async send(input) {
       await updateMe(input);
       setEdited(false);
@@ -168,6 +229,7 @@ function ProfileForm({ user, levels }: { user: Me; levels: EducationLevel[] }) {
           />
         </>
       )}
+      <EmailNotices user={user} />
       {failure && <FormFailure>{failure.message}</FormFailure>}
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" disabled={pending}>

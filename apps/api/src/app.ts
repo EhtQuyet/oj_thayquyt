@@ -2,6 +2,7 @@ import type { Database } from "@thayquyt/db";
 import type { FileStorage } from "@thayquyt/db/storage";
 import { ServiceBroker } from "moleculer";
 import type { AssistantClient } from "./assistant/openrouter.ts";
+import type { GoogleClient } from "./auth/google.ts";
 import type { Config } from "./config.ts";
 import type { JudgeGateway } from "./judge/gateway.ts";
 import type { RateLimiter } from "./rate-limit.ts";
@@ -34,6 +35,8 @@ export interface Dependencies {
   storage: FileStorage | null;
   /** Nơi bot hỏi đáp gọi tới. */
   assistant: AssistantClient;
+  /** null khi chưa cấu hình đăng nhập Google. */
+  google: GoogleClient | null;
   /** Ghi lỗi đã lọc dữ liệu cá nhân. */
   onError(message: string, error: unknown): void;
 }

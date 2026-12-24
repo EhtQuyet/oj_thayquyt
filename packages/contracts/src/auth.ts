@@ -39,7 +39,20 @@ export const loginInputSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginInputSchema>;
 
+/** Trang mà Google đưa người dùng về. Phải khai đúng địa chỉ này trong Google Cloud. */
+export const GOOGLE_RETURN_PATH = "/dang-nhap/google";
+export const googleLoginInputSchema = z.object({
+  code: z.string().min(1).max(2000),
+  codeVerifier: z.string().min(43).max(128),
+});
+export type GoogleLoginInput = z.infer<typeof googleLoginInputSchema>;
+/** Các cách đăng nhập ngoài mật khẩu đang bật. */
+export const signInOptionsResponseSchema = z.object({
+  data: z.object({ googleClientId: z.string().nullable() }),
+});
+
 export const emailInputSchema = z.object({ email });
+export const verifyEmailInputSchema = z.object({ token });
 export const resetPasswordInputSchema = z.object({ token, password });
 
 /** Chuỗi rỗng nghĩa là xoá giá trị. */
@@ -54,6 +67,7 @@ const optionalText = (max: number, message: string) =>
 export const updateMeInputSchema = z
   .object({
     displayName,
+    emailNotices: z.boolean(),
     publicNickname: optionalText(30, "Biệt danh dài tối đa 30 ký tự"),
     /** Có tên trên bảng xếp hạng hay không. Mặc định là không. */
     showOnLeaderboard: z.boolean(),
@@ -68,6 +82,9 @@ export type UpdateMeInput = z.input<typeof updateMeInputSchema>;
 export const meSchema = z.object({
   id: z.uuid(),
   email: z.string(),
+  emailVerified: z.boolean(),
+  /** Có gửi thông báo của lớp qua email không. Chỉ gửi khi email đã xác nhận. */
+  emailNotices: z.boolean(),
   displayName: z.string(),
   roles: z.array(roleCodeSchema),
   student: z
@@ -85,7 +102,12 @@ export type Me = z.infer<typeof meSchema>;
 export const meResponseSchema = z.object({ data: meSchema });
 
 export const sessionResponseSchema = z.object({
-  data: z.object({ accessToken: z.string(), user: meSchema }),
+  data: z.object({
+    accessToken: z.string(),
+    user: meSchema,
+    /** Đăng nhập Google vừa tạo tài khoản mới. */
+    created: z.boolean().optional(),
+  }),
 });
 export const acceptedResponseSchema = z.object({ data: z.object({ status: z.string() }) });
 

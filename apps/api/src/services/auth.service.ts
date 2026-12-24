@@ -1,8 +1,10 @@
 import {
   emailInputSchema,
+  googleLoginInputSchema,
   loginInputSchema,
   registerInputSchema,
   resetPasswordInputSchema,
+  verifyEmailInputSchema,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import { and, eq, gt, isNull } from "drizzle-orm";
@@ -11,6 +13,8 @@ import { actionFactory, type ClientInfo, type Meta } from "../action.ts";
 import type { Dependencies } from "../app.ts";
 import { accessTokens } from "../auth/access-token.ts";
 import { enqueueMail } from "../auth/account-mail.ts";
+import { createStudent, enterWithGoogle, revokeAllSessions } from "../auth/accounts.ts";
+import { GoogleFailure } from "../auth/google.ts";
 import { hashPassword, hashToken, verifyPassword } from "../auth/crypto.ts";
 import { educationLevelId, loadMe } from "../auth/me.ts";
 import {
@@ -23,7 +27,7 @@ import {
 import { AppError } from "../errors.ts";
 import { enforceLimit } from "../rate-limit.ts";
 
-const { refreshSessions, roles, studentProfiles, userActionTokens, userRoles, users } = schema;
+const { userActionTokens, users } = schema;
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -33,7 +37,7 @@ const PER_IP = { login: 300, register: 150, mail: 150, token: 300 };
 export const REFRESH_COOKIE = "tq_refresh";
 
 export function authService(deps: Dependencies): ServiceSchema {
-  const { config, db, limiter } = deps;
+  const { config, db, google, limiter, onError } = deps;
   const defineAction = actionFactory(deps);
   const tokens = accessTokens(config.AUTH_TOKEN_SECRET);
   const secure = config.NODE_ENV === "development" || config.NODE_ENV === "test" ? "" : "; Secure";
@@ -79,6 +83,22 @@ export function authService(deps: Dependencies): ServiceSchema {
     throw new AppError(400, "TOKEN_INVALID", "Liên kết đã hết hạn hoặc đã được dùng");
   }
 
+  function googleError(error: unknown): unknown {
+    if (!(error instanceof GoogleFailure)) return error;
+    if (error.kind === "code") {
+      return new AppError(400, "GOOGLE_EXPIRED", "Lượt đăng nhập Google đã hết hạn. Làm lại nhé.");
+    }
+    if (error.kind === "email") {
+      return new AppError(
+        403,
+        "GOOGLE_EMAIL_UNVERIFIED",
+        "Google chưa xác nhận email của tài khoản này, nên chưa dùng để đăng nhập được",
+      );
+    }
+    onError("Đăng nhập Google hỏng", error);
+    return new AppError(502, "GOOGLE_FAILED", "Chưa hỏi được Google. Thử lại sau ít phút.");
+  }
+
   const findByEmail = async (email: string) =>
     (await db.select().from(users).where(eq(users.email, email)))[0];
 
@@ -100,24 +120,13 @@ export function authService(deps: Dependencies): ServiceSchema {
           const passwordHash = await hashPassword(password);
 
           const session = await db.transaction(async (tx) => {
-            // Để ràng buộc unique quyết định, nên hai người đăng ký cùng lúc chỉ một người thành công.
-            const [created] = await tx
-              .insert(users)
-              .values({ email, displayName, passwordHash, lastLoginAt: new Date() })
-              .onConflictDoNothing({ target: users.email })
-              .returning({ id: users.id });
-            if (!created) {
+            const userId = await createStudent(tx, { email, displayName, passwordHash }, levelId);
+            if (!userId) {
               throw new AppError(409, "EMAIL_TAKEN", "Email này đã có tài khoản", [
                 { path: "email", message: "Email này đã có tài khoản" },
               ]);
             }
-            await tx
-              .insert(studentProfiles)
-              .values({ userId: created.id, educationLevelId: levelId });
-            const [role] = await tx.select().from(roles).where(eq(roles.code, "student"));
-            if (!role) throw new Error("Chưa seed vai trò student");
-            await tx.insert(userRoles).values({ userId: created.id, roleId: role.id });
-            return createSession(tx, created.id);
+            return createSession(tx, userId);
           });
           setCookie(meta, session.refreshToken, REFRESH_TTL_SECONDS);
           meta.$statusCode = 201;
@@ -135,11 +144,10 @@ export function authService(deps: Dependencies): ServiceSchema {
           // Kèm IP để người lạ không khoá được tài khoản của học sinh từ nơi khác.
           await enforceLimit(limiter, `login:${email}:${client.ip}`, 10, 15 * MINUTE);
           const user = await findByEmail(input.email);
-          const matches = await verifyPassword(
-            input.password,
-            user?.passwordHash ?? (await dummyHash),
-          );
-          if (!user || !matches || user.status === "deleted") {
+          const hash = user?.passwordHash ?? null;
+          const matches = await verifyPassword(input.password, hash ?? (await dummyHash));
+          // hash null là tài khoản chỉ vào bằng Google: khớp với hash giả không có nghĩa gì.
+          if (!user || hash === null || !matches || user.status === "deleted") {
             throw new AppError(401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu chưa đúng");
           }
           // Chỉ nói trạng thái tài khoản cho người biết đúng mật khẩu.
@@ -150,6 +158,56 @@ export function authService(deps: Dependencies): ServiceSchema {
           await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
           setCookie(meta, session.refreshToken, REFRESH_TTL_SECONDS);
           return sessionBody(session);
+        },
+      }),
+
+      options: defineAction({
+        access: "public",
+        handler: async () => ({
+          data: { googleClientId: google ? (config.GOOGLE_CLIENT_ID ?? null) : null },
+        }),
+      }),
+
+      /** Trang web tự kiểm state; ở đây đổi mã lấy danh tính rồi mở phiên như đăng nhập thường. */
+      google: defineAction({
+        access: "public",
+        input: googleLoginInputSchema,
+        async handler({ input, client, meta }) {
+          assertSameOrigin(client);
+          if (!google) {
+            throw new AppError(404, "GOOGLE_DISABLED", "ThayQuyt chưa bật đăng nhập Google");
+          }
+          await enforceLimit(limiter, `login:ip:${client.ip}`, PER_IP.login, 15 * MINUTE);
+          const identity = await google.identify(input).catch((error: unknown) => {
+            throw googleError(error);
+          });
+          const { session, created } = await db.transaction(async (tx) => {
+            const entered = await enterWithGoogle(tx, identity, config.REGISTRATION_ENABLED);
+            await tx
+              .update(users)
+              .set({ lastLoginAt: new Date() })
+              .where(eq(users.id, entered.userId));
+            return {
+              session: await createSession(tx, entered.userId),
+              created: entered.created,
+            };
+          });
+          setCookie(meta, session.refreshToken, REFRESH_TTL_SECONDS);
+          const { data } = await sessionBody(session);
+          return { data: { ...data, created } };
+        },
+      }),
+
+      verifyEmail: defineAction({
+        access: "public",
+        input: verifyEmailInputSchema,
+        async handler({ input, client }) {
+          await enforceLimit(limiter, `token:ip:${client.ip}`, PER_IP.token, HOUR);
+          await db.transaction(async (tx) => {
+            const userId = await consumeToken(tx, input.token, "verify_email");
+            await tx.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.id, userId));
+          });
+          return { data: { status: "EMAIL_VERIFIED" } };
         },
       }),
 
@@ -202,10 +260,7 @@ export function authService(deps: Dependencies): ServiceSchema {
               .update(users)
               .set({ passwordHash, emailVerifiedAt: new Date() })
               .where(eq(users.id, userId));
-            await tx
-              .update(refreshSessions)
-              .set({ revokedAt: new Date() })
-              .where(and(eq(refreshSessions.userId, userId), isNull(refreshSessions.revokedAt)));
+            await revokeAllSessions(tx, userId);
           });
           return { data: { status: "PASSWORD_CHANGED" } };
         },

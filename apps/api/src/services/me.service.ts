@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
+import { enqueueMail } from "../auth/account-mail.ts";
 import { educationLevelId, loadMe } from "../auth/me.ts";
 import { personalData } from "../auth/personal-data.ts";
 import { invalid } from "../classes/shared.ts";
@@ -60,12 +61,26 @@ export function meService(deps: Dependencies): ServiceSchema {
         },
       }),
 
+      /** Gửi thư có liên kết xác nhận email. Đã xác nhận rồi thì không gửi nữa. */
+      sendVerification: defineAction({
+        access: "user",
+        async handler({ user, meta }) {
+          const me = await loadMe(db, user.id);
+          if (!me.emailVerified) {
+            await enforceLimit(limiter, `mail:${me.email.toLowerCase()}`, 5, 3600);
+            await enqueueMail(db, user.id, "user.verify_email");
+          }
+          meta.$statusCode = 202;
+          return { data: { status: me.emailVerified ? "ALREADY_VERIFIED" : "VERIFY_SENT" } };
+        },
+      }),
+
       update: defineAction({
         access: "user",
         input: updateMeInputSchema,
         async handler({ input, user }) {
           const { displayName, educationLevel, publicNickname, learningGoal, grade } = input;
-          const { showOnLeaderboard } = input;
+          const { showOnLeaderboard, emailNotices } = input;
           const profile = {
             publicNickname,
             learningGoal,
@@ -74,8 +89,11 @@ export function meService(deps: Dependencies): ServiceSchema {
             educationLevelId: educationLevel && (await educationLevelId(db, educationLevel)),
           };
           await db.transaction(async (tx) => {
-            if (displayName !== undefined) {
-              await tx.update(users).set({ displayName }).where(eq(users.id, user.id));
+            if (displayName !== undefined || emailNotices !== undefined) {
+              await tx
+                .update(users)
+                .set({ displayName, emailNotices })
+                .where(eq(users.id, user.id));
             }
             if (Object.values(profile).some((v) => v !== undefined)) {
               await tx

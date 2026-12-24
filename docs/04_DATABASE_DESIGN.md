@@ -15,11 +15,13 @@
 ### users
 - id UUID PK
 - email CITEXT UNIQUE
-- password_hash
+- password_hash nullable: null khi chỉ vào bằng Google
+- google_subject UNIQUE nullable: mã cố định của tài khoản Google
 - display_name
 - avatar_url nullable
 - status: active (mặc định), suspended, deleted
 - email_verified_at nullable
+- email_notices: có gửi thông báo của lớp qua email không, mặc định có
 - last_login_at nullable
 - created_at, updated_at
 
@@ -48,7 +50,7 @@ Không lưu refresh token plaintext. `previous_token_hash` giữ hash ngay trư�
 
 ### user_action_tokens
 `id, user_id, purpose, token_hash UNIQUE, expires_at, used_at, created_at`
-`purpose`: reset_password. Dùng một lần; không lưu token plaintext.
+`purpose`: reset_password, verify_email. Dùng một lần; không lưu token plaintext.
 
 ### guardian_consents (bản nháp, chờ rà soát pháp lý)
 `id, student_user_id, guardian_email, relationship, policy_version, status, token_hash, requested_at, granted_at, revoked_at`

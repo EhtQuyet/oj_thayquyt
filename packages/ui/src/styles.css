@@ -1152,8 +1152,31 @@
     background: var(--manh-mo-dau);
     color: var(--muc);
     cursor: pointer;
+    /* Ngón tay đặt lên bọ là để kéo bọ, không cuộn trang. */
+    touch-action: none;
+    user-select: none;
+  }
+  /* Đã được kéo đi: --x và --y là phần quãng đường từ góc trên trái, 0 tới 1. Số đo khớp lib/use-spot.ts. */
+  .tq-bo-noi[data-doi] {
+    --duoi: calc(8px + 60px + env(safe-area-inset-bottom));
+    z-index: 39;
+    top: calc(8px + var(--y) * (100% - 60px - 8px - var(--duoi)));
+    right: auto;
+    bottom: auto;
+    left: calc(8px + var(--x) * (100% - 60px - 16px));
+  }
+  .tq-bo-noi[data-keo] {
+    cursor: grabbing;
+  }
+  .tq-bo-noi[data-keo] > span {
+    display: none;
+  }
+  .tq-bo-noi[data-doi="trai"] > span {
+    right: auto;
+    left: calc(100% + 0.625rem);
   }
   .tq-bo-noi > img {
+    pointer-events: none;
     transition: transform var(--nhip);
   }
   .tq-bo-noi:is(:hover, :focus-visible) > img {
@@ -1194,7 +1217,7 @@
   .tq-tranh-bo {
     padding-right: 0.75rem;
   }
-  body:has(.tq-bo-noi) .tq-tranh-bo {
+  body:has(.tq-bo-noi:not([data-doi])) .tq-tranh-bo {
     padding-right: 5rem;
   }
   .tq-hoi-khung {
@@ -1238,6 +1261,52 @@
     .tq-hoi-khung[data-rong] {
       height: calc(100dvh - 60px - 60px - 2.5rem);
     }
+    .tq-bo-noi[data-doi] {
+      --duoi: 8px;
+    }
+  }
+  /* Bọ đã đổi chỗ: khung đứng cạnh bọ, về phía còn nhiều chỗ hơn, và không ra khỏi màn. */
+  @media (width >= 40rem) {
+    .tq-hoi-khung[data-doi] {
+      --duoi: calc(8px + 60px);
+      --ngang: 26rem;
+      --doc: min(42rem, 100dvh - 12px - var(--duoi));
+      --bo: calc(8px + var(--x) * (100% - 76px));
+      top: calc(8px + var(--y) * (100% - var(--doc) - 8px - var(--duoi)));
+      right: auto;
+      bottom: auto;
+      width: var(--ngang);
+      height: var(--doc);
+      transform-origin: center;
+    }
+    .tq-hoi-khung[data-doi][data-rong] {
+      --ngang: min(46rem, 100vw - 1.5rem);
+    }
+    .tq-hoi-khung[data-doi="phai"] {
+      left: max(8px, var(--bo) - var(--ngang) - 12px);
+    }
+    .tq-hoi-khung[data-doi="trai"] {
+      left: min(100% - var(--ngang) - 8px, var(--bo) + 72px);
+    }
+  }
+  @media (width >= 64rem) {
+    .tq-hoi-khung[data-doi] {
+      --duoi: 8px;
+    }
+  }
+  /* Dòng ngăn giữa nút Google và form. */
+  .tq-hoac {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    color: var(--muc-nhat);
+  }
+  .tq-hoac::before,
+  .tq-hoac::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--ke);
   }
   .tq-hoi-dau {
     display: flex;
@@ -2253,35 +2322,58 @@
     background: var(--khu-nhat);
   }
 
-  /* Chân trang: thông tin và lối đi phụ, mỗi liên kết đủ cao để bấm bằng ngón tay. */
+  /* Chân trang tối, khép trang lại. Mỗi liên kết đủ cao để bấm bằng ngón tay. */
   .tq-chan-trang {
-    padding: 2.5rem 1rem 1.25rem;
-    border-top: 1px solid var(--ke);
-    background: var(--giay);
+    position: relative;
+    margin-top: 3rem;
+    padding: 3rem 1rem 0.5rem;
   }
   @media (width >= 40rem) {
     .tq-chan-trang {
       padding-inline: 2rem;
     }
   }
+  /* Đàn bọ đi trên mép chân trang. */
+  .tq-dan-bo {
+    position: absolute;
+    right: 1rem;
+    bottom: 100%;
+    display: flex;
+    gap: 0.75rem;
+  }
+  .tq-chan-trang h2 {
+    font-size: 1rem;
+  }
   .tq-chan-trang a {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
+    color: var(--muc-nhat);
     text-decoration: none;
   }
   .tq-chan-trang a:hover {
+    color: var(--muc);
     text-decoration: underline;
   }
-  .tq-chan-trang .tq-nut-tron {
-    justify-content: center;
-    width: 2.75rem;
-    border: 1px solid var(--vien);
-    border-radius: 50%; /* soi-bo-qua: nút mạng xã hội tròn */
-    color: var(--khu-chu);
+  .tq-chan-trang a.tq-lien-he {
+    gap: 0.75rem;
+    min-height: 3.25rem;
+    color: var(--muc);
   }
-  .tq-chan-trang .tq-nut-tron:hover {
-    background: var(--khu-nhat);
+  .tq-lien-he > span:first-child {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--bo-vua);
+    background: var(--nen);
+  }
+  .tq-lien-he small {
+    display: block;
+    color: var(--muc-nhat);
+    font-size: 0.8125rem;
+    line-height: 1.3;
   }
 
   /* Đường về trang cha. */

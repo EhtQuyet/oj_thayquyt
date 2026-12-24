@@ -37,6 +37,7 @@ Biến môi trường xem `.env.example`. Ở production phải khác bản mẫ
 - `REGISTRATION_ENABLED=false` tới khi xong phần pháp lý ở [tài liệu 08](08_SECURITY_PRIVACY.md) mục 4.
 - `STORAGE_*`: kho tệp và khoá riêng, khoá chỉ có quyền trên bucket này. `STORAGE_PUBLIC_URL` là địa chỉ https mà trình duyệt mở được. Đặt cùng địa chỉ đó vào `STORAGE_ORIGIN` của image web, nếu không trình duyệt sẽ chặn ảnh.
 - Bot hỏi đáp: khoá và model nhập ở `/quan-tri/bot`, không nằm trong env. API cần ra được `openrouter.ai`. Đặt hạn mức tiền cho khoá ngay trên OpenRouter.
+- `SMTP_*`, `MAIL_FROM`, `GOOGLE_*`: xem mục 3.1 và 3.2.
 - `JUDGE_ENGINE=judge0`. Không dùng go-judge cho code của học sinh.
 
 ## 3. Triển khai
@@ -51,6 +52,26 @@ Trước khi bắt đầu: CI của commit đó xanh, không có kỳ thi nào �
 6. Kiểm tra sau triển khai: đăng nhập, mở một bài học, nộp một bài và thấy kết quả, trang `/quan-tri/may-cham` báo máy chấm đang chạy.
 
 API và worker nhận `SIGTERM` thì làm xong việc dở rồi mới tắt. Cho chúng ít nhất 30 giây trước khi buộc dừng.
+
+### 3.1 Gửi email bằng SMTP
+
+Máy phát triển dùng Mailpit: thư không ra ngoài, xem tại `http://localhost:8025`. Muốn gửi thật thì đổi trong `.env`, ví dụ với Gmail:
+
+1. Bật xác minh hai bước cho tài khoản Google, rồi tạo mật khẩu ứng dụng tại `https://myaccount.google.com/apppasswords`.
+2. Đặt `SMTP_URL=smtps://smtp.gmail.com:465`, `SMTP_USER` là địa chỉ Gmail, `SMTP_PASSWORD` là mật khẩu ứng dụng, `MAIL_FROM` là `ThayQuyt <địa chỉ Gmail đó>`.
+3. Chạy `pnpm mail:thu <email nhận>`. Lệnh báo rõ sai ở đăng nhập, tên máy hay cổng.
+4. Khởi động lại API.
+
+Gmail cá nhân giới hạn khoảng 500 thư mỗi ngày. Một lớp 40 em, mỗi việc một thư, nên nhiều lớp thì chuyển sang dịch vụ gửi thư có tên miền riêng (SPF, DKIM, DMARC); chỉ cần đổi các biến trên.
+
+### 3.2 Đăng nhập bằng Google
+
+1. Vào `https://console.cloud.google.com`, tạo dự án, mở Google Auth Platform và điền tên ứng dụng, email hỗ trợ, đối tượng External.
+2. Tạo OAuth client loại Web application. Ở Authorized redirect URIs khai đúng `WEB_ORIGIN` cộng `/dang-nhap/google`, ví dụ `http://localhost:5173/dang-nhap/google`. Mỗi môi trường một dòng.
+3. Đặt `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET` trong `.env`, rồi khởi động lại API. Thiếu một trong hai thì API không chạy; thiếu cả hai thì nút Google tự ẩn.
+4. Khi còn ở trạng thái Testing, chỉ các email có trong danh sách test user vào được. Muốn mở cho mọi người thì bấm Publish app.
+
+Tài khoản Google do trường cấp có thể bị quản trị của trường chặn ứng dụng ngoài. Các em đó đăng ký bằng email và mật khẩu.
 
 ## 4. Quay lui
 
@@ -162,6 +183,7 @@ Kênh tiếp nhận: email, điện thoại và mạng xã hội ở chân trang
 | Xin bản sao dữ liệu | Người dùng tự làm | Nút tải dữ liệu ở trang tài khoản |
 | Xoá tài khoản | Admin | Xác minh người yêu cầu, ghi sổ, rồi xoá ở trang của tài khoản đó. Không lấy lại được. Dữ liệu còn trong bản sao lưu tới khi bản đó hết hạn |
 | Bot không trả lời | Admin | Vào `/quan-tri/bot`, bấm "Gửi câu mẫu" để xem lý do: sai khoá, hết tiền hay model hỏng |
+| Không vào được bằng Google | Log "Đăng nhập Google hỏng" | `invalid_client`: sai khoá. Google báo `redirect_uri_mismatch`: khai lại địa chỉ theo mục 3.2 |
 | Bot viết luôn lời giải | Admin | Thêm lời dặn ở `/quan-tri/bot` hoặc đổi model. Đổi model nào cũng nên hỏi thử vài câu xin lời giải trước khi cho học sinh dùng |
 | Quấy rối, nội dung hại trẻ | Admin | Khoá tài khoản trước, giữ chứng cứ, báo người trực và phụ huynh hoặc nhà trường |
 

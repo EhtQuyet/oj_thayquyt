@@ -10,13 +10,15 @@ import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
 import { ApiRequestError } from "./lib/api.ts";
 import { askAssistant, useAssistant } from "./lib/assistant.ts";
+import { useSpot } from "./lib/use-spot.ts";
 
-/** Con bọ nổi ở góc dưới phải và khung hỏi đáp. Cuộc trò chuyện chỉ nằm trên trang, tải lại là hết. */
+/** Con bọ nổi, ban đầu ở góc dưới phải và kéo đi đâu cũng được, cùng khung hỏi đáp. Cuộc trò chuyện chỉ nằm trên trang, tải lại là hết. */
 export function Assistant({ userId }: { userId: string }) {
   const status = useAssistant(userId);
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [fresh, setFresh] = useState(false);
+  const { attributes, handlers, wasDragged } = useSpot();
   const button = useRef<HTMLButtonElement>(null);
   if (!status?.ready || pathname.startsWith("/lam-bai/")) return null;
   const show = (next: boolean) => {
@@ -36,7 +38,11 @@ export function Assistant({ userId }: { userId: string }) {
         className="tq-bo-noi"
         aria-expanded={open}
         aria-label={news ? "Hỏi bot, có câu trả lời mới" : "Hỏi bot"}
-        onClick={() => show(!open)}
+        {...attributes}
+        {...handlers}
+        onClick={() => {
+          if (!wasDragged()) show(!open);
+        }}
       >
         <BotBug size={48} />
         <span aria-hidden="true">{news ? "Có câu trả lời" : "Hỏi bot"}</span>
@@ -45,6 +51,7 @@ export function Assistant({ userId }: { userId: string }) {
       {/* Luôn dựng sẵn để đóng rồi mở lại vẫn còn câu cũ. */}
       <Panel
         open={open}
+        spot={attributes}
         onClose={close}
         onReply={() => setFresh(true)}
         remaining={status.remaining}
@@ -75,12 +82,15 @@ const STARTERS = {
 
 function Panel({
   open,
+  spot,
   onClose,
   onReply,
   remaining,
   pathname,
 }: {
   open: boolean;
+  /** Bọ đang đứng đâu thì khung mở cạnh đó. */
+  spot: ReturnType<typeof useSpot>["attributes"];
   onClose: () => void;
   /** Có câu trả lời mới, kể cả khi khung đang đóng. */
   onReply: () => void;
@@ -143,6 +153,7 @@ function Panel({
     <aside
       aria-label="Hỏi bot"
       className="tq-hoi-khung"
+      {...spot}
       data-rong={wide || undefined}
       hidden={!open}
       onKeyDown={(e) => {

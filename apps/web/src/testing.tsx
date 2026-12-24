@@ -15,6 +15,8 @@ export const session = (role: string) =>
     user: {
       id: uid(10),
       email: "gv@example.test",
+      emailVerified: true,
+      emailNotices: true,
       displayName: "Cô An",
       roles: [role],
       student: null,
@@ -29,6 +31,7 @@ export async function open(path: string, handlers: Record<string, Handler>) {
   const all: Record<string, Handler> = {
     "POST /auth/refresh": () => fail(401, "UNAUTHENTICATED"),
     "GET /catalog/education-levels": () => ok([{ id: uid(11), ...level }]),
+    "GET /auth/options": () => ok({ googleClientId: null }),
     "GET /judge/status": () => ok({ online: true }),
     "GET /teacher/desk": () => ok({ grading: 0, courses: 0, problems: 0, scratch: 0 }),
     "GET /assistant": () => ok({ ready: false, dailyLimit: 0, remaining: 0 }),

@@ -6,7 +6,14 @@ import { api } from "../../lib/api.ts";
 import { register, useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
-import { AccountPage, FormFailure, LevelField, PasswordField, returnPath } from "./parts.tsx";
+import {
+  AccountPage,
+  FormFailure,
+  GoogleEntry,
+  LevelField,
+  PasswordField,
+  returnPath,
+} from "./parts.tsx";
 
 export function RegisterPage() {
   const session = useSession();
@@ -75,6 +82,7 @@ function RegisterForm({ levels }: { levels: EducationLevel[] }) {
         </>
       }
     >
+      <GoogleEntry from={returnPath(state)} />
       <form noValidate onSubmit={(e) => void onSubmit(e)} onChange={mirror} className="grid gap-5">
         <TextField
           name="displayName"

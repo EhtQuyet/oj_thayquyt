@@ -201,7 +201,7 @@ RBAC phải kiểm tra ở backend. Ẩn nút trên giao diện không được 
 
 ### 5.1 Đăng ký và bắt đầu học
 1. Người dùng truy cập website.
-2. Đăng ký bằng email và mật khẩu; email không được trùng. Đăng ký xong vào học luôn, không có bước kích hoạt.
+2. Đăng ký bằng email và mật khẩu, hoặc bằng tài khoản Google; email không được trùng. Đăng ký xong vào học luôn, không có bước kích hoạt.
 3. Khai báo tên hiển thị, nhóm tuổi (chỉ hỏi năm sinh nếu chính sách bắt buộc), cấp học và mục tiêu. Nếu nhóm tuổi cần người giám hộ đồng ý thì chuyển sang bước xin đồng ý trước khi kích hoạt đầy đủ (luồng TBD).
 4. Hệ thống tạo hồ sơ Student.
 5. Học sinh chọn khóa học và đăng ký miễn phí.
@@ -268,7 +268,6 @@ Không lưu link họp ở nơi công khai; chỉ thành viên lớp được ph
 ## 7. Giả định và câu hỏi còn mở
 
 - TBD (chặn public beta, cần chốt ở Phase 0): độ tuổi tối thiểu, ngưỡng tuổi cần người giám hộ đồng ý, cách xác minh người giám hộ và phạm vi được dùng khi chưa có đồng ý.
-- TBD: có cho phép đăng ký bằng Google không.
 - TBD: quy mô tải ban đầu và mục tiêu concurrent users.
 - TBD: chính sách công khai profile, ranking và nickname.
 - Tạm chọn, chờ xác nhận: giáo viên gửi duyệt, biên tập viên hoặc quản trị xuất bản. Người duyệt được xuất bản cả khoá mình soạn.
@@ -319,12 +318,14 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 
 ### FR-01 Identity and access
 - FR-01.1 Người dùng đăng ký bằng email và mật khẩu.
-- FR-01.2 Mỗi email chỉ có một tài khoản, không phân biệt hoa thường. Không gửi thư kích hoạt; `email_verified_at` chỉ có giá trị khi người dùng đã mở thư đặt lại mật khẩu.
+- FR-01.2 Mỗi email chỉ có một tài khoản, không phân biệt hoa thường. Không gửi thư kích hoạt; `email_verified_at` chỉ có giá trị khi người dùng đã mở thư đặt lại mật khẩu, bấm liên kết xác nhận email, hoặc vào bằng Google.
 - FR-01.3 Người dùng có thể yêu cầu reset mật khẩu bằng token hết hạn.
 - FR-01.4 Backend áp dụng RBAC và kiểm tra ownership.
 - FR-01.5 Admin có thể khóa/mở khóa tài khoản và xem audit.
 - FR-01.6 Session sử dụng access token ngắn hạn và refresh token bảo vệ bằng cookie httpOnly, Secure, SameSite phù hợp.
 - FR-01.7 Hệ thống ghi nhận nhóm tuổi và, khi chính sách yêu cầu, trạng thái đồng ý của người giám hộ kèm phiên bản chính sách, thời điểm cấp và thu hồi. Ngưỡng tuổi và cách xác minh: TBD.
+- FR-01.8 Đăng nhập bằng Google. Email chưa có tài khoản thì tự tạo tài khoản học sinh (cấp THCS, mời em sửa ở hồ sơ); đã có thì vào đúng tài khoản đó. Nút tự ẩn khi chưa cấu hình.
+- FR-01.9 Thông báo của lớp (bài giao, kỳ thi, lịch học, điểm) được gửi thêm qua email cho người đã xác nhận email và chưa tắt ở hồ sơ. Đã đọc trên trang trước khi thư đi thì không gửi.
 
 ### FR-02 Public catalog
 - FR-02.1 Khách xem danh mục chương trình, môn, cấp học và khóa học công khai.
@@ -419,7 +420,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-11.5 Audit các thao tác quản trị và xuất bản.
 
 ### FR-12 Bot hỏi đáp
-- FR-12.1 Người đã đăng nhập hỏi bot về Tin học từ bất kỳ trang nào. Mở từ trang bài tập thì bot đọc được đề đang công khai, không đọc được test ẩn.
+- FR-12.1 Người đã đăng nhập hỏi bot về Tin học từ bất kỳ trang nào. Mở từ trang bài tập thì bot đọc được đề đang công khai, không đọc được test ẩn. Con bọ kéo được tới bất kỳ chỗ nào bằng chuột, ngón tay hoặc phím mũi tên, và nhớ chỗ trên máy đó.
 - FR-12.2 Bot được dặn chỉ gợi ý, không viết lời giải hoàn chỉnh. Lời dặn không phải là bảo đảm: mô hình vẫn có thể làm sai.
 - FR-12.3 Admin nhập khoá API OpenRouter, chọn model, đặt giới hạn mỗi người và cả trang trong một ngày, viết lời dặn thêm, bật hoặc tắt.
 - FR-12.4 Đang thi hoặc đang làm trắc nghiệm có tính giờ thì không hỏi được.
@@ -667,11 +668,13 @@ Mọi môi trường phải có cấu hình và secret riêng. Không sao chép 
 ### users
 - id UUID PK
 - email CITEXT UNIQUE
-- password_hash
+- password_hash nullable: null khi chỉ vào bằng Google
+- google_subject UNIQUE nullable: mã cố định của tài khoản Google
 - display_name
 - avatar_url nullable
 - status: active (mặc định), suspended, deleted
 - email_verified_at nullable
+- email_notices: có gửi thông báo của lớp qua email không, mặc định có
 - last_login_at nullable
 - created_at, updated_at
 
@@ -700,7 +703,7 @@ Không lưu refresh token plaintext. `previous_token_hash` giữ hash ngay trư�
 
 ### user_action_tokens
 `id, user_id, purpose, token_hash UNIQUE, expires_at, used_at, created_at`
-`purpose`: reset_password. Dùng một lần; không lưu token plaintext.
+`purpose`: reset_password, verify_email. Dùng một lần; không lưu token plaintext.
 
 ### guardian_consents (bản nháp, chờ rà soát pháp lý)
 `id, student_user_id, guardian_email, relationship, policy_version, status, token_hash, requested_at, granted_at, revoked_at`
@@ -1199,12 +1202,16 @@ Trang `/quan-tri/may-cham` (chỉ `admin`, tự cập nhật mỗi 10 giây) đa
 |---|---|---|
 | POST | `/auth/register` | Đăng ký và đăng nhập luôn |
 | POST | `/auth/login` | Đăng nhập |
+| GET | `/auth/options` | Cách đăng nhập đang bật: `googleClientId`, null khi chưa cấu hình |
+| POST | `/auth/google` | Đăng nhập Google: `code`, `codeVerifier`. Trả như `login`, thêm `created` khi vừa tạo tài khoản |
 | POST | `/auth/refresh` | Refresh session |
 | POST | `/auth/logout` | Đăng xuất |
 | POST | `/auth/forgot-password` | Yêu cầu reset |
 | POST | `/auth/reset-password` | Đặt mật khẩu mới |
+| POST | `/auth/verify-email` | Xác nhận email bằng `token` trong thư |
 | GET | `/me` | Hồ sơ hiện tại |
 | PATCH | `/me` | Cập nhật hồ sơ |
+| POST | `/me/verify-email` | Gửi thư xác nhận email (202) |
 | GET | `/me/data` | Bản sao dữ liệu của chính mình, tối đa 5 lần mỗi giờ. Không kèm điểm thi và trắc nghiệm vì có thể chưa tới lúc công bố |
 
 Quy ước:
@@ -1212,6 +1219,7 @@ Quy ước:
 - `register` (201), `login` và `refresh` trả `{ data: { accessToken, user } }`. Access token sống 15 phút, gửi qua header `Authorization: Bearer`. Refresh token sống 30 ngày, chỉ nằm trong cookie `tq_refresh` (httpOnly, SameSite=Strict, Path=/api/v1/auth, Secure ở staging và production).
 - `refresh` đổi refresh token mỗi lần gọi. Dùng lại token đã đổi sau hơn 10 giây thì cả phiên bị thu hồi; trong 10 giây được coi là hai tab cùng làm mới và chỉ nhận access token.
 - `register` trả 409 `EMAIL_TAKEN` kèm `details` ở ô email khi email đã có tài khoản. `forgot-password` luôn trả 202 giống nhau.
+- Đăng nhập Google theo luồng mã uỷ quyền có PKCE. Trang web giữ `state` và `codeVerifier` trong tab, Google đưa về `/dang-nhap/google`, API đổi mã bằng client secret. Tìm tài khoản theo mã Google trước, rồi tới email.
 - Liên kết đặt lại mật khẩu dùng một lần trong 30 phút. Token nằm sau dấu `#` của URL. Đặt lại mật khẩu thu hồi mọi phiên.
 - Vai trò và trạng thái tài khoản được đọc lại từ database ở mỗi request, nên khoá tài khoản có hiệu lực ngay.
 - Mỗi action phải khai báo `access`: `public`, `user` hoặc danh sách vai trò. Kiểm tra quyền chạy trước kiểm tra dữ liệu.
@@ -1221,6 +1229,11 @@ Quy ước:
 | `VALIDATION_ERROR` | 422 | `details` là danh sách `{ path, message }` theo từng ô |
 | `UNAUTHENTICATED` | 401 | Chưa đăng nhập hoặc phiên hết hiệu lực |
 | `INVALID_CREDENTIALS` | 401 | Email hoặc mật khẩu sai, không nói rõ cái nào |
+| `GOOGLE_EXPIRED` | 400 | Mã Google đã dùng hoặc hết hạn |
+| `GOOGLE_EMAIL_UNVERIFIED` | 403 | Google chưa xác nhận email đó |
+| `GOOGLE_MISMATCH` | 409 | Email đang gắn với một tài khoản Google khác |
+| `GOOGLE_DISABLED` | 404 | Chưa cấu hình đăng nhập Google |
+| `GOOGLE_FAILED` | 502 | Không hỏi được Google hoặc cấu hình sai, lý do nằm trong log |
 | `EMAIL_TAKEN` | 409 | Đăng ký bằng email đã có tài khoản |
 | `ACCOUNT_SUSPENDED` | 403 | Chỉ trả khi mật khẩu đúng |
 | `FORBIDDEN` | 403 | Thiếu vai trò, hoặc origin lạ ở endpoint dùng cookie |
@@ -1711,7 +1724,7 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Thành tích
 - Bài nộp (trên thanh menu; màn hẹp thì trong menu tên người dùng)
 - Bảng xếp hạng (trên thanh menu, trang chủ; màn hẹp thì trong menu tên người dùng)
-- Hỏi bot (con bọ máy nổi ở góc dưới phải; ẩn khi bot tắt và trong phòng thi). Thanh nút nằm sát góc này phải có lớp `tq-tranh-bo` để bọ không che nút chính
+- Hỏi bot (con bọ máy nổi ở góc dưới phải; kéo được đi chỗ khác; ẩn khi bot tắt và trong phòng thi). Thanh nút nằm sát góc này phải có lớp `tq-tranh-bo` để bọ không che nút chính
 - Hồ sơ
 
 ### Teacher
@@ -1872,6 +1885,9 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Vai trò `admin` là quản trị cao nhất, luôn qua kiểm tra vai trò ở mọi endpoint. Chỉ gán cho ít người; mỗi lần gán hoặc gỡ đều ghi audit.
 - Rate limit đăng nhập, reset password, submit code, upload. Đăng nhập: 10 lần/15 phút theo cặp email và IP. Hạn mức chỉ theo IP để rộng (300 lần/15 phút) vì cả phòng máy của trường thường dùng chung một IP. Redis lỗi thì từ chối.
 - Không xác minh email khi đăng ký (quyết định 23/12/2026). Chấp nhận: người khác có thể biết một email đã có tài khoản hay chưa, và có thể đăng ký bằng email không phải của mình. Vì vậy không coi email là danh tính đã xác thực, không gửi dữ liệu học tập tới email có `email_verified_at` rỗng. Chủ email lấy lại tài khoản bằng quên mật khẩu, thao tác này thu hồi mọi phiên cũ.
+- Vào bằng Google với email có tài khoản mà chưa từng xác nhận: mật khẩu và mọi phiên cũ bị tắt, vì có thể người khác đã đăng ký hộ bằng email này. Chủ tài khoản nhận thông báo trên trang và đặt lại được mật khẩu qua thư. Chỉ nhận tài khoản Google có `email_verified`.
+- Từ Google chỉ lấy email, tên và mã tài khoản. Không lấy ảnh, không lưu token của Google.
+- Thư của lớp chỉ gửi tới email đã xác nhận, không có ảnh hay mã theo dõi, và cuối thư có chỗ tắt.
 - Nội dung bài học là khối dữ liệu có kiểu, không nhận HTML. Video chỉ nhúng từ `www.youtube-nocookie.com`, dự án Scratch chỉ từ `scratch.mit.edu` (CSP `frame-src`), liên kết tài liệu chỉ nhận https.
 - Dự án Scratch chạy trong iframe có `sandbox`, không gửi referrer, và chỉ tải khi giáo viên bấm nút. Trang nộp nhắc học sinh không ghi họ tên thật, tên trường hay số điện thoại vào dự án, vì dự án đã chia sẻ thì ai cũng xem được.
 - Đăng ký công khai mặc định đóng (`REGISTRATION_ENABLED`). Không bật ở production trước khi chốt mục 4.
@@ -2049,7 +2065,7 @@ Deliverables:
 - Basic exam with server-side timing.
 - Notifications.
 
-Tiến độ (23/12/2026): xong lớp học (mã vào lớp, thêm và đưa ra, cất lớp), lịch học kèm link Meet/Zoom chỉ thành viên thấy, bài giao gồm bài code, Scratch, trắc nghiệm, câu trả lời và link, bảng theo dõi và chấm tay kèm lời phê, bộ trắc nghiệm, kỳ thi của lớp theo giờ máy chủ, thông báo trong trang. Cập nhật 24/12/2026: thêm nộp tệp, lịch hằng tuần và điểm danh. Còn lại: giao bài theo khoá học (chưa rõ ai chấm, xem tài liệu 04) và thông báo qua email (chưa chọn dịch vụ gửi). Bài code trong kỳ thi phải là bài đã xuất bản, xem giới hạn ở tài liệu 08 mục 5.
+Tiến độ (23/12/2026): xong lớp học (mã vào lớp, thêm và đưa ra, cất lớp), lịch học kèm link Meet/Zoom chỉ thành viên thấy, bài giao gồm bài code, Scratch, trắc nghiệm, câu trả lời và link, bảng theo dõi và chấm tay kèm lời phê, bộ trắc nghiệm, kỳ thi của lớp theo giờ máy chủ, thông báo trong trang. Cập nhật 24/12/2026: thêm nộp tệp, lịch hằng tuần và điểm danh. Còn lại: giao bài theo khoá học (chưa rõ ai chấm, xem tài liệu 04). Thông báo qua email gửi bằng SMTP, và đăng nhập Google đã xong phần mã, chờ khoá thật để thử. Bài code trong kỳ thi phải là bài đã xuất bản, xem giới hạn ở tài liệu 08 mục 5.
 
 Exit criteria:
 - Giáo viên giao bài và theo dõi được.
@@ -2369,6 +2385,7 @@ Biến môi trường xem `.env.example`. Ở production phải khác bản mẫ
 - `REGISTRATION_ENABLED=false` tới khi xong phần pháp lý ở [tài liệu 08](08_SECURITY_PRIVACY.md) mục 4.
 - `STORAGE_*`: kho tệp và khoá riêng, khoá chỉ có quyền trên bucket này. `STORAGE_PUBLIC_URL` là địa chỉ https mà trình duyệt mở được. Đặt cùng địa chỉ đó vào `STORAGE_ORIGIN` của image web, nếu không trình duyệt sẽ chặn ảnh.
 - Bot hỏi đáp: khoá và model nhập ở `/quan-tri/bot`, không nằm trong env. API cần ra được `openrouter.ai`. Đặt hạn mức tiền cho khoá ngay trên OpenRouter.
+- `SMTP_*`, `MAIL_FROM`, `GOOGLE_*`: xem mục 3.1 và 3.2.
 - `JUDGE_ENGINE=judge0`. Không dùng go-judge cho code của học sinh.
 
 ## 3. Triển khai
@@ -2383,6 +2400,26 @@ Trước khi bắt đầu: CI của commit đó xanh, không có kỳ thi nào �
 6. Kiểm tra sau triển khai: đăng nhập, mở một bài học, nộp một bài và thấy kết quả, trang `/quan-tri/may-cham` báo máy chấm đang chạy.
 
 API và worker nhận `SIGTERM` thì làm xong việc dở rồi mới tắt. Cho chúng ít nhất 30 giây trước khi buộc dừng.
+
+### 3.1 Gửi email bằng SMTP
+
+Máy phát triển dùng Mailpit: thư không ra ngoài, xem tại `http://localhost:8025`. Muốn gửi thật thì đổi trong `.env`, ví dụ với Gmail:
+
+1. Bật xác minh hai bước cho tài khoản Google, rồi tạo mật khẩu ứng dụng tại `https://myaccount.google.com/apppasswords`.
+2. Đặt `SMTP_URL=smtps://smtp.gmail.com:465`, `SMTP_USER` là địa chỉ Gmail, `SMTP_PASSWORD` là mật khẩu ứng dụng, `MAIL_FROM` là `ThayQuyt <địa chỉ Gmail đó>`.
+3. Chạy `pnpm mail:thu <email nhận>`. Lệnh báo rõ sai ở đăng nhập, tên máy hay cổng.
+4. Khởi động lại API.
+
+Gmail cá nhân giới hạn khoảng 500 thư mỗi ngày. Một lớp 40 em, mỗi việc một thư, nên nhiều lớp thì chuyển sang dịch vụ gửi thư có tên miền riêng (SPF, DKIM, DMARC); chỉ cần đổi các biến trên.
+
+### 3.2 Đăng nhập bằng Google
+
+1. Vào `https://console.cloud.google.com`, tạo dự án, mở Google Auth Platform và điền tên ứng dụng, email hỗ trợ, đối tượng External.
+2. Tạo OAuth client loại Web application. Ở Authorized redirect URIs khai đúng `WEB_ORIGIN` cộng `/dang-nhap/google`, ví dụ `http://localhost:5173/dang-nhap/google`. Mỗi môi trường một dòng.
+3. Đặt `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET` trong `.env`, rồi khởi động lại API. Thiếu một trong hai thì API không chạy; thiếu cả hai thì nút Google tự ẩn.
+4. Khi còn ở trạng thái Testing, chỉ các email có trong danh sách test user vào được. Muốn mở cho mọi người thì bấm Publish app.
+
+Tài khoản Google do trường cấp có thể bị quản trị của trường chặn ứng dụng ngoài. Các em đó đăng ký bằng email và mật khẩu.
 
 ## 4. Quay lui
 
@@ -2494,6 +2531,7 @@ Kênh tiếp nhận: email, điện thoại và mạng xã hội ở chân trang
 | Xin bản sao dữ liệu | Người dùng tự làm | Nút tải dữ liệu ở trang tài khoản |
 | Xoá tài khoản | Admin | Xác minh người yêu cầu, ghi sổ, rồi xoá ở trang của tài khoản đó. Không lấy lại được. Dữ liệu còn trong bản sao lưu tới khi bản đó hết hạn |
 | Bot không trả lời | Admin | Vào `/quan-tri/bot`, bấm "Gửi câu mẫu" để xem lý do: sai khoá, hết tiền hay model hỏng |
+| Không vào được bằng Google | Log "Đăng nhập Google hỏng" | `invalid_client`: sai khoá. Google báo `redirect_uri_mismatch`: khai lại địa chỉ theo mục 3.2 |
 | Bot viết luôn lời giải | Admin | Thêm lời dặn ở `/quan-tri/bot` hoặc đổi model. Đổi model nào cũng nên hỏi thử vài câu xin lời giải trước khi cho học sinh dùng |
 | Quấy rối, nội dung hại trẻ | Admin | Khoá tài khoản trước, giữ chứng cứ, báo người trực và phụ huynh hoặc nhà trường |
 

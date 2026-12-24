@@ -1,6 +1,10 @@
 import type { EducationLevel } from "@thayquyt/contracts";
-import { Art, Chips, CodeLines, TextField } from "@thayquyt/ui";
+import { Art, Button, Chips, CodeLines, TextField } from "@thayquyt/ui";
 import { type ReactNode, useState } from "react";
+import googleLogo from "../../google.svg";
+import { api } from "../../lib/api.ts";
+import { googleUrl } from "../../lib/google.ts";
+import { useLoad } from "../../lib/use-load.ts";
 
 export function AccountPage({
   title,
@@ -32,6 +36,46 @@ export function AccountPage({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Nút Google và dòng ngăn với form bên dưới. Chưa cấu hình hoặc không hỏi được thì không hiện gì. */
+export function GoogleEntry({ from }: { from?: string }) {
+  const { state } = useLoad(api.googleClientId);
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const clientId = state.status === "ready" ? state.data : null;
+  if (!clientId) return null;
+
+  async function open(id: string) {
+    setPending(true);
+    setFailed(false);
+    try {
+      location.assign(await googleUrl(id, from));
+    } catch {
+      // Trình duyệt chặn bộ nhớ tạm thì không đối chiếu được lúc Google đưa về.
+      setPending(false);
+      setFailed(true);
+    }
+  }
+  return (
+    <div className="mb-6">
+      <Button
+        variant="secondary"
+        className="w-full gap-3"
+        disabled={pending}
+        onClick={() => void open(clientId)}
+      >
+        <img src={googleLogo} alt="" width="20" height="20" />
+        {pending ? "Đang mở Google" : "Tiếp tục với Google"}
+      </Button>
+      {failed && (
+        <FormFailure>
+          Trình duyệt đang chặn lưu dữ liệu nên chưa mở được Google. Dùng email và mật khẩu nhé.
+        </FormFailure>
+      )}
+      <p className="tq-hoac">hoặc dùng email</p>
     </div>
   );
 }

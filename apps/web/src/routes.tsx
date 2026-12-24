@@ -1,9 +1,11 @@
 import { type RouteObject } from "react-router";
 import { type PageWidth, PublicLayout } from "./layout.tsx";
+import { GoogleReturnPage } from "./pages/account/google.tsx";
 import { LoginPage } from "./pages/account/login.tsx";
 import { ForgotPasswordPage, ResetPasswordPage } from "./pages/account/password.tsx";
 import { ProfilePage } from "./pages/account/profile.tsx";
 import { RegisterPage } from "./pages/account/register.tsx";
+import { VerifyEmailPage } from "./pages/account/verify-email.tsx";
 import { CoursePage } from "./pages/catalog/detail.tsx";
 import { CatalogPage } from "./pages/catalog/index.tsx";
 import { DesignPage } from "./pages/design.tsx";
@@ -68,6 +70,8 @@ export const routes: RouteObject[] = [
       { path: "scratch/:slug", element: <ScratchActivityPage /> },
       { path: "dang-ky", element: <RegisterPage /> },
       { path: "dang-nhap", element: <LoginPage /> },
+      { path: "dang-nhap/google", element: <GoogleReturnPage /> },
+      { path: "xac-nhan-email", element: <VerifyEmailPage /> },
       { path: "quen-mat-khau", element: <ForgotPasswordPage /> },
       { path: "dat-lai-mat-khau", element: <ResetPasswordPage /> },
       {

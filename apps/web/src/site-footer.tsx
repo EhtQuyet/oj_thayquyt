@@ -1,4 +1,5 @@
-import { Icon, type IconName } from "@thayquyt/ui";
+import type { BugColor } from "@thayquyt/contracts";
+import { Bug, Icon, type IconName } from "@thayquyt/ui";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { CONTACT } from "./lib/contact.ts";
@@ -10,8 +11,14 @@ const LEARN = [
   { to: "/luyen-tap", label: "Kho bài luyện code" },
   { to: "/scratch", label: "Dự án Scratch" },
 ];
+const LEVELS = [
+  { to: "/khoa-hoc?level=tieu-hoc", label: "Tiểu học" },
+  { to: "/khoa-hoc?level=thcs", label: "THCS" },
+  { to: "/khoa-hoc?level=thpt", label: "THPT" },
+];
 const GUEST = [
   { to: "/dang-ky", label: "Mở tài khoản mới" },
+  { to: "/dang-nhap", label: "Vào tài khoản đã có" },
   { to: "/quen-mat-khau", label: "Lấy lại mật khẩu" },
 ];
 const MEMBER = [
@@ -19,70 +26,88 @@ const MEMBER = [
   { to: "/bai-nop", label: "Bài nộp" },
   { to: "/thong-bao", label: "Xem thông báo" },
 ];
+const MARCH: BugColor[] = ["do", "vang", "la", "troi"];
 
 export function SiteFooter({ width }: { width: string }) {
   const signedIn = useSession().status === "user";
   const { emails, phones, address, pages } = CONTACT;
-  const reachable = emails.length + phones.length > 0 || address !== "";
+  const reachable = emails.length + phones.length + pages.length > 0 || address !== "";
   return (
-    <footer className="tq-chan-trang">
-      <div className={`mx-auto ${width}`}>
-        <div
-          className={`grid gap-x-10 gap-y-8 sm:grid-cols-2 ${reachable ? "lg:grid-cols-[1.6fr_1fr_1fr_1.4fr]" : "lg:grid-cols-[2fr_1fr_1fr]"}`}
-        >
+    <footer className="tq-chan-trang tq-dem">
+      <div className={`relative mx-auto ${width}`}>
+        <div className="grid gap-x-10 gap-y-10 md:grid-cols-2 xl:grid-cols-[1.3fr_1.7fr_1.2fr]">
           <div>
-            <p className="flex items-center gap-2 font-tieu text-xl font-bold">
-              <img src="/favicon.svg" alt="" width="32" height="32" />
+            <p className="flex items-center gap-3 font-tieu text-2xl font-bold">
+              <span className="tq-giay rounded-md bg-giay p-1">
+                <img src="/favicon.svg" alt="" width="32" height="32" />
+              </span>
               ThayQuyt
             </p>
-            <p className="mt-3 max-w-prose text-muc-nhat">
-              Học Scratch, C++ và Python miễn phí cho học sinh Việt Nam. Viết code, nộp thử, bắt bọ.
+            <p className="mt-4 max-w-[36ch] text-muc-nhat">
+              Học Scratch, C++ và Python miễn phí cho học sinh Việt Nam. Viết code, máy chấm ngay,
+              sai đâu bắt bọ ở đó.
             </p>
-            {pages.length > 0 && (
-              <ul className="mt-4 flex flex-wrap gap-3">
-                {pages.map(({ label, url, icon }) => (
-                  <li key={url}>
-                    <a
-                      href={url}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`${label} (mở tab mới)`}
-                      title={label}
-                      className="tq-nut-tron"
-                    >
-                      <Icon name={icon} />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
-          <Links title="Học và luyện" items={LEARN} />
-          <Links title="Tài khoản" items={signedIn ? MEMBER : GUEST} />
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 max-xl:order-last max-xl:md:col-span-2 sm:grid-cols-3">
+            <Links title="Học và luyện" items={LEARN} />
+            <Links title="Khoá theo cấp học" items={LEVELS} />
+            <Links title="Tài khoản" items={signedIn ? MEMBER : GUEST} />
+          </div>
           {reachable && (
             <section aria-labelledby="lien-he">
-              <h2 id="lien-he" className="text-lg">
-                Liên hệ
-              </h2>
-              <ul className="mt-2">
-                {emails.map((email) => (
-                  <Line key={email} icon="mail">
-                    <a href={`mailto:${email}`}>{email}</a>
-                  </Line>
-                ))}
+              <h2 id="lien-he">Liên hệ</h2>
+              <ul className="mt-2 grid gap-x-6 sm:grid-cols-2 md:grid-cols-1">
                 {phones.map((phone) => (
-                  <Line key={phone} icon="phone">
-                    <a href={`tel:${phone.replaceAll(" ", "")}`}>{phone}</a>
-                  </Line>
+                  <Way
+                    key={phone}
+                    icon="phone"
+                    kind="Điện thoại"
+                    href={`tel:${phone.replaceAll(" ", "")}`}
+                  >
+                    {phone}
+                  </Way>
                 ))}
-                {address && <Line icon="pin">{address}</Line>}
+                {emails.map((email) => (
+                  <Way key={email} icon="mail" kind="Email" href={`mailto:${email}`}>
+                    {email}
+                  </Way>
+                ))}
+                {pages.map(({ label, url, icon, name }) => (
+                  <Way key={url} icon={icon} kind={label} href={url} outside>
+                    {name}
+                  </Way>
+                ))}
+                {address && (
+                  <li className="tq-lien-he flex items-center gap-3">
+                    <span>
+                      <Icon name="pin" />
+                    </span>
+                    <span>
+                      <small>Địa chỉ</small>
+                      {address}
+                    </span>
+                  </li>
+                )}
               </ul>
             </section>
           )}
         </div>
-        <p className="mt-8 border-t border-ke pt-4 text-sm text-muc-nhat">
-          © {new Date().getFullYear()} ThayQuyt. Trang đang được xây dựng.
-        </p>
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 border-t border-ke py-2 text-sm text-muc-nhat">
+          <p>© {new Date().getFullYear()} ThayQuyt</p>
+          <button
+            type="button"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 hover:underline"
+            onClick={() => window.scrollTo({ top: 0 })}
+          >
+            <Icon name="up" />
+            Lên đầu trang
+          </button>
+        </div>
+      </div>
+      <div className="tq-dan-bo" aria-hidden="true">
+        {MARCH.map((color) => (
+          <Bug key={color} color={color} />
+        ))}
       </div>
     </footer>
   );
@@ -91,7 +116,7 @@ export function SiteFooter({ width }: { width: string }) {
 function Links({ title, items }: { title: string; items: { to: string; label: string }[] }) {
   return (
     <nav aria-label={title}>
-      <h2 className="text-lg">{title}</h2>
+      <h2>{title}</h2>
       <ul className="mt-2">
         {items.map(({ to, label }) => (
           <li key={to}>
@@ -103,13 +128,38 @@ function Links({ title, items }: { title: string; items: { to: string; label: st
   );
 }
 
-function Line({ icon, children }: { icon: IconName; children: ReactNode }) {
+/** Một cách liên hệ: hình, tên kênh, và chính số hay địa chỉ để đọc được mà không phải bấm. */
+function Way({
+  icon,
+  kind,
+  href,
+  outside = false,
+  children,
+}: {
+  icon: IconName;
+  kind: string;
+  href: string;
+  outside?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <li className="flex min-h-11 items-center gap-3 wrap-anywhere">
-      <span className="shrink-0 text-khu-chu">
-        <Icon name={icon} />
-      </span>
-      {children}
+    <li>
+      <a
+        href={href}
+        className="tq-lien-he"
+        {...(outside ? { target: "_blank", rel: "noreferrer" } : {})}
+      >
+        <span>
+          <Icon name={icon} />
+        </span>
+        <span className="min-w-0 wrap-anywhere">
+          <small>
+            {kind}
+            {outside && <span className="sr-only"> (mở tab mới)</span>}
+          </small>
+          {children}
+        </span>
+      </a>
     </li>
   );
 }

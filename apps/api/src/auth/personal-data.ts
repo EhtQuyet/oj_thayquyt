@@ -1,6 +1,5 @@
 import { type Database, schema } from "@thayquyt/db";
-import { and, asc, eq, inArray, or } from "drizzle-orm";
-import { hashPassword, newToken } from "./crypto.ts";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { loadMe } from "./me.ts";
 
 const {
@@ -66,6 +65,8 @@ export async function personalData(db: Database, userId: string) {
         createdAt: users.createdAt,
         lastLoginAt: users.lastLoginAt,
         emailVerifiedAt: users.emailVerifiedAt,
+        emailNotices: users.emailNotices,
+        googleLinked: sql<boolean>`${users.googleSubject} is not null`,
         ageGroup: studentProfiles.ageGroup,
         birthYear: studentProfiles.birthYear,
       })
@@ -279,7 +280,8 @@ export async function eraseUser(tx: Database, userId: string) {
       email: `da-xoa-${userId}@thayquyt.invalid`,
       displayName: "Tài khoản đã xoá",
       avatarUrl: null,
-      passwordHash: await hashPassword(newToken()),
+      passwordHash: null,
+      googleSubject: null,
       emailVerifiedAt: null,
       lastLoginAt: null,
       status: "deleted",

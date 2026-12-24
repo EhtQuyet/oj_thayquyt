@@ -3,7 +3,7 @@ import { Button, TextField } from "@thayquyt/ui";
 import { Link, Navigate, useLocation } from "react-router";
 import { login, useSession } from "../../lib/session.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
-import { AccountPage, FormFailure, PasswordField, returnPath } from "./parts.tsx";
+import { AccountPage, FormFailure, GoogleEntry, PasswordField, returnPath } from "./parts.tsx";
 
 const CODE = {
   file: "mot_buoi_hoc.cpp",
@@ -43,6 +43,7 @@ export function LoginPage() {
         </>
       }
     >
+      <GoogleEntry from={returnPath(state)} />
       <form noValidate onSubmit={(e) => void onSubmit(e)} className="grid gap-5">
         <TextField
           name="email"

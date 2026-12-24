@@ -10,6 +10,8 @@ afterEach(() => {
 const me = (change: object = {}) => ({
   id: uid(10),
   email: "hs@example.test",
+  emailVerified: true,
+  emailNotices: true,
   displayName: "Lê Mai",
   roles: ["student"],
   student: {

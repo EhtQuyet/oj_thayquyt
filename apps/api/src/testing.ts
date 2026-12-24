@@ -13,6 +13,7 @@ import {
   type FailureKind,
 } from "./assistant/openrouter.ts";
 import { sendNextMail } from "./auth/account-mail.ts";
+import { GoogleFailure, type GoogleClient, type GoogleIdentity } from "./auth/google.ts";
 import type { JudgeGateway } from "./judge/gateway.ts";
 import { loadConfig } from "./config.ts";
 import type { Mail } from "./mailer.ts";
@@ -28,6 +29,8 @@ export const TEST_ENV = {
   REGISTRATION_ENABLED: "true",
   SMTP_URL: "khong-dung",
   MAIL_FROM: "khong-dung",
+  GOOGLE_CLIENT_ID: "id-trong-test",
+  GOOGLE_CLIENT_SECRET: "bi-mat-trong-test",
 };
 
 export interface Reply {
@@ -50,6 +53,8 @@ export interface TestApi {
   files: Map<string, Uint8Array>;
   /** OpenRouter giả: các lần bot đã gọi, và lỗi muốn nó trả. */
   assistant: { asked: Parameters<AssistantClient["ask"]>[0][]; fail: FailureKind | null };
+  /** Google giả: mã uỷ quyền nào ứng với ai. */
+  google: Map<string, GoogleIdentity>;
   /** Gửi hết thư đang chờ và trả về các thư đó. */
   mails(send?: (mail: Mail) => Promise<void>): Promise<Mail[]>;
   call(
@@ -123,6 +128,14 @@ export async function startTestApi(
     },
     models: async () => [{ id: "hang/nho", name: "Nhỏ", inputPrice: 0.1, outputPrice: 0.5 }],
   };
+  const people: TestApi["google"] = new Map();
+  const google: GoogleClient = {
+    async identify({ code }) {
+      const found = people.get(code);
+      if (!found) throw new GoogleFailure("code");
+      return found;
+    },
+  };
   const broker = createApp({
     config: loadConfig({ ...TEST_ENV, ...env }),
     db,
@@ -131,6 +144,7 @@ export async function startTestApi(
     judge: gatewayToJudge,
     storage,
     assistant,
+    google: env.GOOGLE_CLIENT_ID === "" ? null : google,
     onError: () => undefined,
   });
   await broker.start();
@@ -148,9 +162,12 @@ export async function startTestApi(
     judge,
     files,
     assistant: bot,
+    google: people,
     async mails(send) {
       const sent: Mail[] = [];
       const mailer = {
+        verify: async () => undefined,
+        close: () => undefined,
         send: async (mail: Mail) => {
           await send?.(mail);
           sent.push(mail);
