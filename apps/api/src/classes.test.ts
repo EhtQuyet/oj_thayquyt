@@ -635,6 +635,37 @@ const begin = async (who: Person, item = "") =>
 const attempt = async (who: Person, id: string) =>
   attemptResponseSchema.parse(await done(who, `GET /attempts/${id}`)).data;
 
+test("câu đúng/sai bốn ý: điểm theo số ý đúng, không lộ đáp án, câu trả lời lạ bị từ chối", async () => {
+  const [q] = questions;
+  const statements = {
+    ...q,
+    type: "statements",
+    points: 1,
+    options: [option("a", true), option("b", false), option("c", false), option("d", true)],
+  };
+  const { id: classId } = await newClass(khoi);
+  const { items } = await assign(classId, [quizItem(await newQuiz({ questions: [statements] }))]);
+  const three = { [Q[0]]: ["+a", "-b", "-c", "-d"] };
+  const cases: [Answers, number][] = [
+    [{ [Q[0]]: ["+a"] }, 0.1],
+    [{ [Q[0]]: ["+a", "-b"] }, 0.25],
+    [three, 0.5],
+    [{ [Q[0]]: ["+a", "-b", "-c", "+d"] }, 1],
+    [{}, 0],
+  ];
+  for (const [answers, score] of cases) {
+    const id = await begin(khoi, items[0]);
+    expect(JSON.stringify((await attempt(khoi, id)).questions)).not.toContain("correct");
+    for (const odd of [["a"], ["+z"], ["+a", "-a"]]) {
+      expect(
+        await refused(khoi, `PUT /attempts/${id}/answers`, { answers: { [Q[0]]: odd } }),
+      ).toEqual([422, "VALIDATION_ERROR"]);
+    }
+    const reply = await done(khoi, `POST /attempts/${id}/submit`, { answers });
+    expect(attemptResponseSchema.parse(reply).data.result).toMatchObject({ score, total: 1 });
+  }
+});
+
 test("trắc nghiệm: không lộ đáp án khi đang làm, lưu từng phần, nộp thì chấm đúng", async () => {
   const { id: classId } = await newClass(khoi);
   const { id, items } = await assign(classId, [quizItem(await newQuiz())]);

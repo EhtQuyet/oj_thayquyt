@@ -250,7 +250,7 @@ Trắc nghiệm được giao và kỳ thi dùng chung một loại lượt làm
 
 - Giờ do server quyết định. Bài gửi tới trong 15 giây sau khi hết giờ vẫn được nhận, để bù cho mạng chậm. Sau đó trả 409 `TIME_UP`, và phần đã lưu trước đó được tính.
 - Đáp án đúng và lời giải chỉ có trong `result`. `result` là null khi đang làm hoặc chưa tới lúc công bố.
-- Câu nhiều đáp án phải chọn đúng hết mới có điểm. Câu trả lời ngắn không phân biệt hoa thường và khoảng trắng thừa.
+- Câu nhiều đáp án phải chọn đúng hết mới có điểm. Câu `statements` gửi mỗi ý một mục: `+id` là chọn Đúng, `-id` là chọn Sai; điểm theo số ý đúng, xem FR-07.1. Câu trả lời ngắn không phân biệt hoa thường và khoảng trắng thừa.
 - Tối đa 120 lần lưu mỗi phút mỗi user.
 
 ### Bài giao

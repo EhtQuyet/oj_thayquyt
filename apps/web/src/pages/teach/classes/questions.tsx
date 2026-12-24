@@ -1,10 +1,11 @@
 import {
   MAX_OPTIONS,
   MAX_QUESTIONS,
+  STATEMENT_COUNT,
   type QuestionType,
   type SaveQuizBody,
 } from "@thayquyt/contracts";
-import { Button, IconButton, SelectField, TextAreaField, TextField } from "@thayquyt/ui";
+import { Button, Icon, IconButton, SelectField, TextAreaField, TextField } from "@thayquyt/ui";
 import { useState } from "react";
 import { QUESTION_TYPES } from "../../../lib/class-labels.ts";
 import { options as toOptions } from "../../../lib/course-labels.ts";
@@ -18,6 +19,11 @@ const newOption = (text = "", correct = false) => ({
   correct,
 });
 const TRUE_FALSE = () => [newOption("Đúng", true), newOption("Sai")];
+/** Đủ bốn ý cho câu đúng/sai: thừa thì bỏ bớt, thiếu thì thêm ý trống. */
+const fourStatements = (options: DraftQuestion["options"]) => [
+  ...options.slice(0, STATEMENT_COUNT),
+  ...Array.from({ length: Math.max(0, STATEMENT_COUNT - options.length) }, () => newOption()),
+];
 const newQuestion = (): DraftQuestion => ({
   id: crypto.randomUUID(),
   type: "single",
@@ -37,8 +43,15 @@ function retype(question: DraftQuestion, type: QuestionType): DraftQuestion {
   }
   if (type === "true_false") return { ...question, type, options: TRUE_FALSE(), accepted: [] };
   const kept = question.type === "short" || question.type === "true_false" ? [] : question.options;
+  if (type === "statements") {
+    return { ...question, type, options: fourStatements(kept), accepted: [] };
+  }
   const options = kept.length > 0 ? kept : [newOption("", true), newOption()];
-  const first = options.findIndex((o) => o.correct);
+  // Từ câu bốn ý đổi sang có thể chưa ý nào đúng.
+  const first = Math.max(
+    0,
+    options.findIndex((o) => o.correct),
+  );
   return {
     ...question,
     type,
@@ -52,13 +65,26 @@ export function QuestionsEditor({
   questions,
   errors,
   onChange,
+  onOpen,
 }: {
   questions: DraftQuestion[];
   errors: Errors;
   onChange: (questions: DraftQuestion[]) => void;
+  /** Vừa mở một câu ra sửa. */
+  onOpen?: (id: string) => void;
 }) {
   const [openId, setOpenId] = useState<string | null>(questions[0]?.id ?? null);
   const total = questions.reduce((sum, q) => sum + (Number(q.points) || 0), 0);
+  const show = (id: string | null) => {
+    setOpenId(id);
+    if (id) onOpen?.(id);
+  };
+  /** Bấm một kiểu là có ngay câu mới đúng kiểu đó. */
+  const add = (type: QuestionType) => {
+    const question = retype(newQuestion(), type);
+    onChange([...questions, question]);
+    show(question.id);
+  };
   const move = (from: number, to: number) => {
     const next = [...questions];
     next.splice(to, 0, ...next.splice(from, 1));
@@ -70,27 +96,35 @@ export function QuestionsEditor({
       note={questions.length > 0 ? `${questions.length} câu, tổng ${total} điểm.` : undefined}
     >
       {errors.questions && <p className="text-but-do">{errors.questions}</p>}
-      <ol className={questions.length > 0 ? "tq-ds" : ""}>
+      <ol className="grid min-w-0 grid-cols-1 gap-3">
         {questions.map((q, i) => {
           const wrong = Object.keys(errors).some((key) => key.startsWith(`questions.${i}.`));
           // Câu có lỗi thì tự mở, để ô cần sửa không bị giấu.
           const open = q.id === openId || wrong;
           return (
-            <li key={q.id}>
-              <div className="flex items-center justify-between gap-3">
+            <li key={q.id} className="tq-cau-soan" data-mo={open || undefined}>
+              <div className="flex flex-wrap items-center gap-x-2">
                 <button
                   type="button"
                   aria-expanded={open}
-                  className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center text-left text-xl"
-                  onClick={() => setOpenId(q.id === openId ? null : q.id)}
+                  className="flex min-h-14 min-w-0 flex-1 basis-56 cursor-pointer items-center gap-3 py-2 text-left"
+                  onClick={() => show(q.id === openId ? null : q.id)}
                 >
-                  <span className="min-w-0 truncate">
-                    Câu {i + 1}
-                    {!open && `. ${q.prompt.split("\n")[0] || "Chưa có câu hỏi"}`}
-                    {wrong && <span className="text-but-do"> (cần sửa)</span>}
+                  <span className="tq-so-de shrink-0">
+                    <span className="sr-only">Câu </span>
+                    {i + 1}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">
+                      {q.prompt.split("\n")[0] || "Chưa có câu hỏi"}
+                    </span>
+                    <span className="block text-sm text-muc-nhat">
+                      {QUESTION_TYPES[q.type]}, {q.points} điểm
+                      {wrong && <span className="text-but-do">, cần sửa</span>}
+                    </span>
                   </span>
                 </button>
-                <span className="flex shrink-0">
+                <span className={`flex shrink-0 ${open ? "" : "max-sm:hidden"}`}>
                   <IconButton
                     icon="up"
                     label={`Đưa câu ${i + 1} lên`}
@@ -123,17 +157,24 @@ export function QuestionsEditor({
         })}
       </ol>
       {questions.length < MAX_QUESTIONS && (
-        <Button
-          variant="secondary"
-          className="justify-self-start"
-          onClick={() => {
-            const question = newQuestion();
-            onChange([...questions, question]);
-            setOpenId(question.id);
-          }}
-        >
-          Thêm câu hỏi
-        </Button>
+        <div role="group" aria-labelledby="them-cau">
+          <p id="them-cau" className="mb-2 font-semibold">
+            Thêm câu hỏi
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {toOptions(QUESTION_TYPES).map((o) => (
+              <Button
+                key={o.value}
+                variant="secondary"
+                className="gap-1.5"
+                onClick={() => add(o.value as QuestionType)}
+              >
+                <Icon name="plus" />
+                {o.label}
+              </Button>
+            ))}
+          </div>
+        </div>
       )}
     </Part>
   );
@@ -155,7 +196,7 @@ function OneQuestion({
   const edit = (change: Partial<DraftQuestion>) => onChange({ ...question, ...change });
   const many = type === "multiple";
   return (
-    <div className="grid grid-cols-1 gap-5 pt-2 pb-5">
+    <div className="grid grid-cols-1 gap-5 border-t border-ke pt-4 pb-5">
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_6rem]">
         <SelectField
           name={`${at}.type`}
@@ -214,6 +255,13 @@ function OneQuestion({
             errors[`${at}.accepted`] ??
             Object.entries(errors).find(([key]) => key.startsWith(`${at}.accepted.`))?.[1]
           }
+        />
+      ) : type === "statements" ? (
+        <Statements
+          at={at}
+          options={options}
+          errors={errors}
+          onChange={(next) => edit({ options: next })}
         />
       ) : (
         <fieldset className="grid gap-3">
@@ -278,7 +326,7 @@ function OneQuestion({
       )}
       <TextAreaField
         name={`${at}.explanation`}
-        label="Vì sao đáp án này đúng"
+        label={type === "statements" ? "Vì sao từng ý đúng hay sai" : "Vì sao đáp án này đúng"}
         hint="Học sinh đọc được khi đáp án được công bố. Có thể bỏ trống."
         rows={2}
         maxLength={2000}
@@ -288,5 +336,71 @@ function OneQuestion({
         error={errors[`${at}.explanation`]}
       />
     </div>
+  );
+}
+
+/** Bốn ý a, b, c, d của câu đúng/sai, mỗi ý chọn đúng hay sai. */
+function Statements({
+  at,
+  options,
+  errors,
+  onChange,
+}: {
+  at: string;
+  options: DraftQuestion["options"];
+  errors: Errors;
+  onChange: (options: DraftQuestion["options"]) => void;
+}) {
+  return (
+    <fieldset className="grid gap-3">
+      <legend className="mb-1">Bốn ý, chọn ý đó đúng hay sai</legend>
+      {options.map((o, i) => {
+        const letter = "abcd"[i];
+        return (
+          <div
+            key={o.id}
+            className="grid grid-cols-[1.5rem_minmax(0,1fr)] items-start gap-x-2 gap-y-1 sm:grid-cols-[1.5rem_minmax(0,1fr)_auto]"
+          >
+            <span aria-hidden="true" className="pt-2.5 font-semibold">
+              {letter})
+            </span>
+            <TextAreaField
+              name={`${at}.options.${i}.text`}
+              label={`Ý ${letter}`}
+              hideLabel
+              placeholder={`Ý ${letter}`}
+              rows={1}
+              maxLength={500}
+              className="tq-tu-gian"
+              value={o.text}
+              onChange={(e) => onChange(replaceAt(options, i, { text: e.target.value }))}
+              error={errors[`${at}.options.${i}.text`]}
+            />
+            <div
+              role="radiogroup"
+              aria-label={`Ý ${letter} đúng hay sai`}
+              className="tq-dung-sai max-sm:col-start-2"
+            >
+              {[true, false].map((correct) => (
+                <label key={String(correct)}>
+                  <input
+                    type="radio"
+                    name={`${at}.y.${i}`}
+                    className="sr-only"
+                    checked={o.correct === correct}
+                    onChange={() => onChange(replaceAt(options, i, { correct }))}
+                  />
+                  {correct ? "Đúng" : "Sai"}
+                </label>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+      {errors[`${at}.options`] && <p className="text-sm text-but-do">{errors[`${at}.options`]}</p>}
+      <p className="text-sm text-muc-nhat">
+        Tính như đề tốt nghiệp: đúng 1, 2, 3, 4 ý được 10%, 25%, 50%, 100% điểm của câu.
+      </p>
+    </fieldset>
   );
 }

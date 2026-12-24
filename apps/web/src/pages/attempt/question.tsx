@@ -4,6 +4,10 @@ import {
   MAX_ANSWER_LENGTH,
   type PublicQuestion,
   type Question,
+  rightStatements,
+  saidOf,
+  say,
+  shareOf,
 } from "@thayquyt/contracts";
 import { CodeLines, TextField } from "@thayquyt/ui";
 import type { ReactNode } from "react";
@@ -15,6 +19,8 @@ const SHORT_CHARS = 42;
 const optionGrid = (options: { text: string }[]) =>
   `mt-4 grid gap-2.5 ${options.every((o) => o.text.length <= SHORT_CHARS && !o.text.includes("\n")) ? "sm:grid-cols-2" : ""}`;
 const letter = (index: number) => String.fromCharCode(65 + index);
+/** Ý của câu đúng/sai đánh a, b, c, d như đề thi. */
+const smallLetter = (index: number) => String.fromCharCode(97 + index);
 
 /** Đề của một câu: số thứ tự, cách trả lời, câu hỏi và đoạn code đi kèm. */
 export function QuestionHead({
@@ -77,6 +83,40 @@ export function AnswerInput({
       </div>
     );
   }
+  if (type === "statements") {
+    return (
+      <div className="tq-khung mt-4">
+        <div aria-hidden="true" className="tq-y tq-y-dau">
+          <span>Mỗi ý chọn Đúng hoặc Sai</span>
+          <span>Đúng</span>
+          <span>Sai</span>
+        </div>
+        {options.map((o, i) => (
+          <fieldset key={o.id} className="tq-y" disabled={disabled}>
+            <legend className="sr-only">
+              Ý {smallLetter(i)}: {o.text}
+            </legend>
+            <span aria-hidden="true" className="tq-doc min-w-0 whitespace-pre-line wrap-anywhere">
+              <b>{smallLetter(i)})</b> {o.text}
+            </span>
+            {[true, false].map((said) => (
+              <label key={String(said)}>
+                <input
+                  type="radio"
+                  name={`${id}-${o.id}`}
+                  className="sr-only"
+                  checked={saidOf(value, o.id) === said}
+                  onChange={() => onChange(say(value, o.id, said))}
+                />
+                <span className="tq-dau" />
+                <span className="sr-only">{said ? "Đúng" : "Sai"}</span>
+              </label>
+            ))}
+          </fieldset>
+        ))}
+      </div>
+    );
+  }
   const many = type === "multiple";
   return (
     <fieldset className={optionGrid(options)} disabled={disabled}>
@@ -108,14 +148,22 @@ export function AnswerInput({
   );
 }
 
-export type Mark = "right" | "wrong" | "blank";
+export type Mark = "right" | "part" | "wrong" | "blank";
 export const MARKS = {
   right: { den: "xanh", text: "Đúng" },
+  part: { den: "vang", text: "Đúng một phần" },
   wrong: { den: "do", text: "Chưa đúng" },
   blank: { den: undefined, text: "Bỏ trống" },
 } as const;
+export const MARK_ORDER = ["right", "part", "wrong", "blank"] as const satisfies Mark[];
 export const markOf = (question: Question, answer: string[] | undefined): Mark =>
-  isCorrect(question, answer) ? "right" : isAnswered(answer) ? "wrong" : "blank";
+  isCorrect(question, answer)
+    ? "right"
+    : shareOf(question, answer) > 0
+      ? "part"
+      : isAnswered(answer)
+        ? "wrong"
+        : "blank";
 
 /** Một câu sau khi công bố: em chọn gì, đáp án nào đúng, vì sao. */
 export function JudgedQuestion({
@@ -137,7 +185,15 @@ export function JudgedQuestion({
       <QuestionHead
         number={number}
         question={question}
-        extra={<Lamp den={den}>{state === "right" ? `Đúng, ${num(points)} điểm` : text}</Lamp>}
+        extra={
+          <Lamp den={den}>
+            {state === "right"
+              ? `Đúng, ${num(points)} điểm`
+              : state === "part"
+                ? `Đúng ${rightStatements(question, answer)} ý, ${num(points * shareOf(question, answer))} trên ${num(points)} điểm`
+                : text}
+          </Lamp>
+        }
       />
       {type === "short" ? (
         <dl className="mt-4 grid gap-2.5 sm:grid-cols-2">
@@ -150,6 +206,27 @@ export function JudgedQuestion({
             <dd className="font-medium wrap-anywhere">{accepted.join(" hoặc ")}</dd>
           </div>
         </dl>
+      ) : type === "statements" ? (
+        <ul className="mt-4 grid gap-2.5">
+          {options.map((o, i) => {
+            const said = saidOf(answer, o.id);
+            const picked = said === null ? "bỏ trống" : `chọn ${said ? "Đúng" : "Sai"}`;
+            return (
+              <li
+                key={o.id}
+                className="tq-dap-an flex-wrap"
+                data-ket={said === o.correct ? "dung" : said === null ? undefined : "sai"}
+              >
+                <span className="tq-doc min-w-0 flex-1 basis-48 whitespace-pre-line wrap-anywhere">
+                  <b>{smallLetter(i)})</b> {o.text}
+                </span>
+                <span className="text-sm font-medium">
+                  Ý này {o.correct ? "đúng" : "sai"}, {who.toLowerCase()} {picked}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       ) : (
         <ul className={optionGrid(options)}>
           {options.map((o, i) => {

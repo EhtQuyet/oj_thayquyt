@@ -25,8 +25,9 @@ function task(input: DraftRequest): string {
   switch (input.kind) {
     case "quiz":
       return `Soạn đúng ${input.count} câu hỏi trắc nghiệm. Trộn các loại câu nếu giáo viên không nói rõ, phần lớn là "single".
-{"questions":[{"type":"single|multiple|true_false|short","prompt":"câu hỏi","code":"đoạn code đi kèm, không có thì để chuỗi rỗng","options":[{"text":"đáp án","correct":true}],"accepted":["cách viết được tính đúng"],"points":1,"explanation":"vì sao đáp án đó đúng, một hai câu"}]}
+{"questions":[{"type":"single|multiple|true_false|statements|short","prompt":"câu hỏi","code":"đoạn code đi kèm, không có thì để chuỗi rỗng","options":[{"text":"đáp án","correct":true}],"accepted":["cách viết được tính đúng"],"points":1,"explanation":"vì sao đáp án đó đúng, một hai câu"}]}
 - single: 4 đáp án, đúng một. multiple: 4 tới 5 đáp án, ít nhất hai đáp án đúng. true_false: hai đáp án "Đúng" và "Sai". Ba loại này để accepted rỗng.
+- statements: câu đúng/sai bốn ý như đề tốt nghiệp THPT. prompt là tình huống hoặc đoạn dẫn, options là đúng 4 ý, mỗi ý một nhận định trọn câu, correct là true nếu nhận định đó đúng. Có cả ý đúng lẫn ý sai, xếp từ dễ tới khó. Chỉ dùng cho THPT hoặc khi giáo viên yêu cầu.
 - short: options rỗng, accepted ghi mọi cách viết đúng, câu trả lời thật ngắn như một số hay một từ khoá.
 - Đáp án sai phải là lỗi học sinh hay mắc. Không dùng "cả A và B" hay "tất cả các đáp án trên" vì thứ tự đáp án sẽ được trộn.
 - Code của câu hỏi đặt ở ô code, không đặt trong prompt.

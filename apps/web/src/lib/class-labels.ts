@@ -19,6 +19,7 @@ export const QUESTION_TYPES: Record<QuestionType, string> = {
   single: "Chọn một đáp án",
   multiple: "Chọn nhiều đáp án",
   true_false: "Đúng hay sai",
+  statements: "Đúng/sai bốn ý",
   short: "Trả lời ngắn",
 };
 export const MEETINGS: Record<MeetingProvider, string> = {

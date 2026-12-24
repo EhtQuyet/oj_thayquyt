@@ -95,7 +95,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-06.7 Dự án được chấm theo tiêu chí của phiên bản bài lúc nộp, kể cả khi giáo viên sửa bài sau đó.
 
 ### FR-07 Quiz and assignments
-- FR-07.1 Hỗ trợ câu hỏi single choice, multiple choice, true/false và short answer cơ bản.
+- FR-07.1 Hỗ trợ câu hỏi single choice, multiple choice, true/false, đúng/sai bốn ý và short answer cơ bản. Câu bốn ý tính điểm như đề tốt nghiệp THPT: đúng 1, 2, 3, 4 ý được 10%, 25%, 50%, 100% điểm của câu.
 - FR-07.2 Quiz có thời lượng, số lần làm và đáp án giải thích tùy cấu hình.
 - FR-07.3 Assignment gắn với lớp, có deadline và hướng dẫn. Giao theo khoá học làm sau.
 - FR-07.4 Hỗ trợ bài nộp code, dự án Scratch, trắc nghiệm, URL, câu trả lời hoặc tệp.

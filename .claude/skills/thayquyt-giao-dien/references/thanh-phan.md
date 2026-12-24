@@ -61,12 +61,14 @@ Con bọ, tên tiếng Việt, mã viết tắt, một câu gợi ý bước ti�
 | `Bug`, `BugPicker` | Con bọ màu đại diện cho một học sinh, luôn đứng cạnh biệt danh. Trên nền tối thì đặt vào ô sáng. |
 | `Podium`, `Ranks` | Bục ba hạng đầu trên nền tối; các hạng sau kèm thanh XP. |
 | `.tq-manh` | Khối ghép có mấu. Màu theo loại nội dung (`--manh-*`), chữ `--tren-quyt`, ruột `.tq-ruot`. |
-| `.tq-den` | Dãy đèn kiểm tra: test của bài nộp, điều kiện xuất bản khoá. |
+| `.tq-den` | Dãy đèn kiểm tra: test của bài nộp. |
 | `.tq-led` | Một đèn trạng thái, luôn kèm chữ: xanh là xong, cam là đang dở, đỏ là cần sửa. |
 | `.tq-khung .tq-o-nho` | Bảng chỉ số ngắn: tên ở trên, giá trị ở dưới. Ô cuối tự giãn hết hàng. |
 | `VerdictPanel plain` | Kết quả không do máy chấm code đưa ra (dự án Scratch): bỏ mã AC/WA. |
 | `Shelf` | Kệ của giáo viên: lọc theo trạng thái, danh sách, nút tạo mới. Dùng chung cho bài tập và Scratch. |
-| `useEditor`, `Part`, `StudentPreview` | Khung trang soạn: thanh lưu, báo lỗi, chặn rời trang, cột xem trước. |
+| `Workbench`, `usePanes` | Khung chung của mọi màn soạn: đầu trang, thanh các phần có đèn, nút lưu, cột học sinh thấy hoặc AI. |
+| `useEditor`, `Part`, `StudentPreview` | Bản nháp của bài đang soạn: lưu, báo lỗi, chặn rời trang; một khối ô nhập; cột xem trước. |
+| `AiDraft`, `AiTag`, `data-kieu="ai"` | Khung soạn bằng AI, dấu "AI" và nút vàng. Chỉ dùng cho việc của AI. |
 | `.tq-khung` | Khung trắng, viền 1px, cạnh dưới dày, bo 18px. |
 | `HealthBar` | Tiến độ, mỗi vạch một bài. Luôn có chữ "Xong 3 trên 8 bài" đi kèm. |
 | `.tq-doc` | Đoạn đọc dài. |

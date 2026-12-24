@@ -295,7 +295,7 @@ test("làm bài: tự lưu câu vừa sửa, nhắc câu trống trước khi n�
 
   press("Nộp bài");
   const dialog = await screen.findByRole("dialog", { hidden: true });
-  expect(dialog.textContent).toContain("Còn trống câu 2.");
+  expect(dialog.textContent).toContain("Chưa làm xong câu 2.");
   expect(dialog.textContent).toContain("Chưa nộp code bài Tổng hai số.");
   fireEvent.click(within(dialog).getByText("Nộp bài"));
   expect(await screen.findByText("0 trên 15 điểm")).toBeTruthy();
@@ -626,7 +626,7 @@ test("soạn trắc nghiệm: câu thiếu đáp án tự mở ra với lỗi; �
     [`GET ${path}`]: () => ok(quiz),
     [`PUT ${path}`]: () => ok({ ...quiz, questions: full }),
   });
-  press(((await screen.findByRole("button", { name: "Thêm câu hỏi" })).textContent ?? "").trim());
+  fireEvent.click(await screen.findByRole("button", { name: "Chọn một đáp án" }));
   type("Câu hỏi", "Vòng lặp nào có đếm?");
   type("Đáp án 1", "for");
   press("Lưu bài");
@@ -640,6 +640,95 @@ test("soạn trắc nghiệm: câu thiếu đáp án tự mở ra với lỗi; �
       questions: [expect.objectContaining({ type: "short", accepted: ["for"], options: [] })],
     }),
   ]);
+});
+
+const bonY: Attempt["questions"][number] = {
+  id: Q[0],
+  type: "statements",
+  prompt: "Nói về mạng",
+  code: "",
+  options: ["a", "b", "c", "d"].map((id) => ({ id, text: `Nhận định ${id}` })),
+  points: 1,
+};
+
+test("soạn câu đúng/sai bốn ý: có sẵn bốn ý, chọn được nhiều ý đúng, lưu hỏng thì mở đúng phần", async () => {
+  const path = `/teacher/quizzes/${uid(79)}`;
+  const quiz = {
+    id: uid(79),
+    title: "Mạng",
+    durationMinutes: null,
+    reveal: "submit",
+    usedCount: 0,
+    questions: [],
+  };
+  await open(`/soan/trac-nghiem/${uid(79)}`, {
+    "POST /auth/refresh": teacher,
+    [`GET ${path}`]: () => ok(quiz),
+    [`PUT ${path}`]: () => ok(quiz),
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Đúng/sai bốn ý" }));
+  type("Câu hỏi", "Nói về mạng");
+  for (const y of ["a", "b", "c", "d"]) type(`Ý ${y}`, `Nhận định ${y}`);
+  for (const y of ["a", "c"]) {
+    const row = screen.getByRole("radiogroup", { name: `Ý ${y} đúng hay sai` });
+    fireEvent.click(within(row).getByLabelText("Đúng"));
+  }
+  fireEvent.click(screen.getByRole("tab", { name: /Cách làm/ }));
+  type("Thời gian làm (phút)", "abc");
+  fireEvent.click(screen.getByRole("tab", { name: /Câu hỏi/ }));
+  press("Lưu bài");
+  expect(screen.getByRole("tab", { name: /Cách làm/ }).getAttribute("aria-selected")).toBe("true");
+  expect(sent(`PUT ${path}`)).toEqual([]);
+  type("Thời gian làm (phút)", "15");
+  press("Lưu bài");
+  await screen.findByText("Đã lưu");
+  const body = sent(`PUT ${path}`)[0] as { questions: (typeof full)[number][] };
+  expect(body.questions[0]).toMatchObject({ type: "statements", accepted: [] });
+  expect(body.questions[0]?.options.map((o) => o.correct)).toEqual([true, false, true, false]);
+});
+
+test("làm câu bốn ý: chọn đủ bốn ý mới tính là làm xong; kết quả nói rõ đúng mấy ý", async () => {
+  const all = { questions: [bonY], problems: [] };
+  await open(`/lam-bai/${ATTEMPT}`, {
+    "POST /auth/refresh": student,
+    [`GET /attempts/${ATTEMPT}`]: () => ok(attempt(all)),
+    [SAVE]: () => ok({ savedAt: inHours(0) }),
+    [`POST /attempts/${ATTEMPT}/submit`]: () =>
+      ok(
+        submitted({
+          ...all,
+          answers: { [Q[0]]: ["+a", "-b", "+c", "+d"] },
+          result: {
+            score: 0.5,
+            total: 1,
+            judging: false,
+            questions: [
+              {
+                ...bonY,
+                options: bonY.options.map((o) => ({ ...o, correct: o.id === "a" || o.id === "c" })),
+                accepted: [],
+                explanation: "",
+              },
+            ],
+          },
+        }),
+      ),
+  });
+  const right = await screen.findAllByRole("radio", { name: /Đúng/ });
+  for (const input of right.slice(0, 3)) fireEvent.click(input);
+  expect(screen.getByRole("link", { name: "Câu 1, chưa làm" })).toBeTruthy();
+  fireEvent.click(right[3] as HTMLElement);
+  expect(screen.getByRole("link", { name: "Câu 1, đã làm" })).toBeTruthy();
+  await waitFor(
+    () => expect(sent(SAVE)).toEqual([{ answers: { [Q[0]]: ["+a", "+b", "+c", "+d"] } }]),
+    {
+      timeout: 3000,
+    },
+  );
+  press("Nộp bài");
+  fireEvent.click(within(await screen.findByRole("dialog", { hidden: true })).getByText("Nộp bài"));
+  expect(await screen.findByText(/Đúng 3 ý/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Câu 1, đúng một phần/ })).toBeTruthy();
 });
 
 test("báo cáo lớp: nêu em cần giúp kèm lý do, chưa có điểm thì nói chưa có", async () => {
@@ -758,7 +847,8 @@ test("AI soạn trắc nghiệm: nối vào bản nháp, chưa lưu gì, bỏ đ
     count: 5,
   });
   expect(screen.getByText("Chưa lưu")).toBeTruthy();
-  expect(screen.getByText("In ra gì?")).toBeTruthy();
+  expect(screen.getAllByText("In ra gì?").length).toBeGreaterThan(0);
+  expect(screen.getByText(/AI vừa soạn phần này/)).toBeTruthy();
   press("Bỏ bản AI soạn");
   expect(screen.queryByText("In ra gì?")).toBeNull();
   expect(screen.getAllByText("Vòng lặp nào có đếm?").length).toBeGreaterThan(0);

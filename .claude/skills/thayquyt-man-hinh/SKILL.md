@@ -58,7 +58,7 @@ Mật độ cao, không minh hoạ bọ, có phím tắt, thao tác hàng loạt
 
 **Kệ khoá.** Sách kèm đèn trạng thái, lọc theo trạng thái. Tạo khoá thì bìa đổi theo lúc gõ.
 
-**Trang khoá.** Trên là phần mở đầu: bìa, chặng (soạn, duyệt, trên kệ), dãy đèn kiểm tra và nút xuất bản. Dưới là mục lục kéo thả và nhãn vở.
+**Trang khoá.** Dùng `Workbench` như mọi màn soạn khác (bài code, Scratch, trắc nghiệm): đầu trang gọn, thanh các phần kèm nút lưu, cột phải là màn học sinh hoặc khung AI. Hai phần: mục lục kéo thả và giới thiệu.
 
 **Soạn bài.** Ba cột: khay khối, chồng khối ghép, màn hình học sinh. Xem trước đổi ngay khi gõ; khối đang sửa được đánh dấu ở màn hình. Bỏ khối thì lấy lại được. Dưới 1024px khay nằm ở đáy, xem trước là một nút.
 

@@ -250,23 +250,28 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
       <title>{`${draft.title} - Soạn bài`}</title>
       <h1 className="sr-only">Soạn bài học</h1>
       {leaveDialog}
-      <AiDraft
-        kind="lesson"
-        title={draft.title}
-        about="AI viết đoạn văn, tiêu đề nhỏ và đoạn code, ghép vào cuối bài. Ảnh và video thì thầy cô tự thêm."
-        placeholder="Giải thích biến là gì bằng hình ảnh chiếc hộp có nhãn, cách khai báo int, một lỗi hay gặp là quên gán giá trị."
-        options={{}}
-        onDraft={({ blocks }) => {
-          const added = blocks.map(toPiece);
-          const keys = new Set(added.map((p) => p.key));
-          arrange([...pieces, ...added]);
-          return {
-            text: `Đã ghép thêm ${added.length} khối vào cuối bài. Đọc lại, chạy thử các đoạn code rồi bấm Lưu bài.`,
-            undo: () =>
-              setDraft((d) => ({ ...d, pieces: d.pieces.filter((p) => !keys.has(p.key)) })),
-          };
-        }}
-      />
+      <div className="my-3">
+        <AiDraft
+          fold
+          kind="lesson"
+          title={draft.title}
+          about="AI ghép thêm vào cuối bài. Ảnh và video thì thầy cô tự thêm."
+          makes={["Tiêu đề nhỏ", "Đoạn văn", "Đoạn code"]}
+          ideas={["Biến là gì, khai báo int, lỗi hay gặp là quên gán giá trị."]}
+          placeholder="Giải thích biến là gì bằng hình ảnh chiếc hộp có nhãn, cách khai báo int, một lỗi hay gặp là quên gán giá trị."
+          options={{}}
+          onDraft={({ blocks }) => {
+            const added = blocks.map(toPiece);
+            const keys = new Set(added.map((p) => p.key));
+            arrange([...pieces, ...added]);
+            return {
+              text: `Đã ghép thêm ${added.length} khối vào cuối bài. Đọc lại, chạy thử các đoạn code rồi bấm Lưu bài.`,
+              undo: () =>
+                setDraft((d) => ({ ...d, pieces: d.pieces.filter((p) => !keys.has(p.key)) })),
+            };
+          }}
+        />
+      </div>
       <form
         noValidate
         className="tq-rong"

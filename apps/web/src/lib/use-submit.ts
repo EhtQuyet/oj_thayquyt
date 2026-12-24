@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import { flushSync } from "react-dom";
 import type { z } from "zod";
 import { ApiRequestError, fieldErrors } from "./api.ts";
 
@@ -9,10 +10,17 @@ interface Options<S extends z.ZodType> {
   send: (input: z.output<S>) => Promise<unknown>;
   /** Đổi giá trị trong form (toàn chuỗi) sang dạng schema cần. */
   read?: (values: Values) => Values;
+  /** Mở phần chứa form ra, để đặt con trỏ vào ô sai được. */
+  onInvalid?: () => void;
 }
 
 /** Kiểm tra form bằng đúng schema của API, gửi một lần mỗi lượt và đưa con trỏ tới ô sai đầu tiên. */
-export function useSubmit<S extends z.ZodType>({ schema, send, read = (v) => v }: Options<S>) {
+export function useSubmit<S extends z.ZodType>({
+  schema,
+  send,
+  read = (v) => v,
+  onInvalid,
+}: Options<S>) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<{ code: string; message: string } | null>(null);
   const [status, setStatus] = useState<"idle" | "pending" | "done">("idle");
@@ -24,6 +32,7 @@ export function useSubmit<S extends z.ZodType>({ schema, send, read = (v) => v }
     const showErrors = (next: Record<string, string>) => {
       setErrors(next);
       const first = [...form.elements].find((el) => (el.getAttribute("name") ?? "") in next);
+      if (onInvalid) flushSync(onInvalid);
       if (first instanceof HTMLElement) first.focus();
     };
 

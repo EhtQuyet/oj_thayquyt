@@ -9,27 +9,27 @@ import {
   type TeacherActivity,
   TOTAL_POINTS,
 } from "@thayquyt/contracts";
-import { Button, Chips, IconButton, TextAreaField, TextField } from "@thayquyt/ui";
+import { Button, Chips, Icon, IconButton, TextAreaField, TextField } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { Link, useParams } from "react-router";
-import { DeskHead } from "../../page-head.tsx";
 import { DIFFICULTIES, options } from "../../lib/course-labels.ts";
 import { scratchBench } from "../../lib/scratch.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { Criteria, StepStack } from "../scratch/parts.tsx";
 import { AiDraft } from "./ai-draft.tsx";
-import { Launch, Track } from "./launch.tsx";
-import type { Check } from "./readiness.ts";
+import { Standing, usePublish } from "./launch.tsx";
 import { Shelf } from "./shelf.tsx";
 import {
   type Errors,
   Part,
+  PointsBar,
   removeAt,
   replaceAt,
   StudentPreview,
   useEditor,
 } from "./use-editor.tsx";
+import { usePanes, Workbench } from "./workbench.tsx";
 
 export function TeachScratchListPage() {
   return (
@@ -65,139 +65,183 @@ export function TeachScratchPage() {
   );
 }
 
-const LIGHTS: Record<ActivityGap["part"], string> = {
-  goal: "Mục tiêu",
-  steps: "Các bước",
-  criteria: "Tiêu chí",
-  points: "Đủ điểm",
+type Section = "gioi-thieu" | "buoc" | "diem" | "do-dung";
+const FIELDS: Record<Section, string[]> = {
+  "gioi-thieu": ["title", "goal", "difficulty"],
+  buoc: ["steps"],
+  diem: ["criteria"],
+  "do-dung": ["starterUrl", "resources"],
 };
-
-function checksOf(activity: TeacherActivity): Check[] {
-  const gaps = activityGaps(activity);
-  return Object.entries(LIGHTS).map(([part, name]) => {
-    const gap = gaps.find((g) => g.part === part);
-    return { name, ok: !gap, todo: gap?.message ?? "" };
-  });
-}
+const GAP_PARTS: Record<ActivityGap["part"], Section> = {
+  goal: "gioi-thieu",
+  steps: "buoc",
+  criteria: "diem",
+  points: "diem",
+};
 
 type Edit = (change: Partial<SaveActivityBody>) => void;
 
 function Editor({ initial }: { initial: TeacherActivity }) {
+  const panes = usePanes<Section>(FIELDS, "gioi-thieu");
   const editor = useEditor<TeacherActivity, SaveActivityBody, typeof saveActivityBodySchema>({
     initial,
     schema: saveActivityBodySchema,
-    send: (content) => scratchBench.save(initial.id, content),
+    send: async (content) => {
+      const next = await scratchBench.save(initial.id, content);
+      panes.markAi([]);
+      return next;
+    },
+    onInvalid: panes.reveal,
   });
   const { item: activity, content, errors, edit } = editor;
+  const publish = usePublish({
+    status: activity.status,
+    actions: activity.actions,
+    reviewNote: activity.reviewNote,
+    unsaved: editor.unsaved,
+    archive: {
+      title: `Cất dự án "${activity.title}"?`,
+      text:
+        activity.liveVersion === null
+          ? "Dự án rời khỏi danh sách đang soạn. Bạn lấy ra soạn tiếp được."
+          : "Học sinh sẽ không mở được dự án này nữa. Bài đã nộp vẫn còn và vẫn chấm được.",
+    },
+    send: async (action, note) =>
+      editor.setItem(await scratchBench.transition(activity.id, action, note)),
+  });
+  // Đọc theo bản đang gõ; bản đang gõ có ô sai thì tạm theo bản đã lưu.
+  const gaps = activityGaps(saveActivityBodySchema.safeParse(content).data ?? activity);
   return (
     <>
       <title>{`${activity.title} - Soạn dự án Scratch`}</title>
       {editor.leaveDialog}
-      <DeskHead
+      <Workbench
         title={activity.title}
         back={{ to: "/soan/scratch", label: "Xưởng Scratch" }}
-        lead={<Track status={activity.status} liveVersion={activity.liveVersion} />}
-      />
-      <Launch
-        status={activity.status}
-        actions={activity.actions}
-        reviewNote={activity.reviewNote}
-        checks={checksOf(activity)}
-        unsaved={editor.unsaved ? "Lưu bài trước rồi mới gửi đi được." : undefined}
-        ready="Đèn xanh hết. Dự án sẵn sàng cho học sinh làm."
-        archive={{
-          title: `Cất dự án "${activity.title}"?`,
-          text:
-            activity.liveVersion === null
-              ? "Dự án rời khỏi danh sách đang soạn. Bạn lấy ra soạn tiếp được."
-              : "Học sinh sẽ không mở được dự án này nữa. Bài đã nộp vẫn còn và vẫn chấm được.",
-        }}
-        send={async (action, note) =>
-          editor.setItem(await scratchBench.transition(activity.id, action, note))
-        }
-      >
-        {(activity.liveVersion !== null || activity.waitingCount > 0) && (
-          <p className="flex flex-wrap gap-x-6">
+        lead={
+          <Standing status={activity.status} liveVersion={activity.liveVersion}>
             {activity.liveVersion !== null && (
               <Link to={`/scratch/${activity.slug}`}>Xem trang học sinh thấy</Link>
             )}
             {activity.waitingCount > 0 && (
               <Link to={`/soan/cham?bai=${activity.id}`}>{activity.waitingCount} bài chờ chấm</Link>
             )}
-          </p>
+          </Standing>
+        }
+        actions={publish.buttons}
+        notices={publish.notices}
+        panes={panes}
+        todos={
+          publish.checking
+            ? gaps.map(({ part, message }) => ({ pane: GAP_PARTS[part], message }))
+            : []
+        }
+        errors={errors}
+        save={activity.editable ? editor.save : null}
+        frame={(body) => (
+          <form {...editor.formProps}>
+            <fieldset disabled={!activity.editable} className="min-w-0">
+              {body}
+            </fieldset>
+          </form>
         )}
-      </Launch>
-      {activity.editable && (
-        <AiDraft
-          kind="scratch"
-          title={content.title}
-          about="AI viết mục tiêu, các bước và cách cho điểm, thay cho nội dung đang có."
-          placeholder="Trò chơi mèo hứng táo: mèo chạy bằng phím mũi tên, táo rơi từ trên xuống, có tính điểm. Các em mới học khối lặp."
-          options={{ difficulty: content.difficulty }}
-          onDraft={(draft) => {
-            const { goal, steps, criteria } = content;
-            edit(draft);
-            return {
-              text: `Đã điền mục tiêu, ${draft.steps.length} bước và ${draft.criteria.length} tiêu chí. Làm thử trên Scratch theo các bước rồi bấm Lưu bài.`,
-              undo: () => editor.update(() => ({ goal, steps, criteria })),
-            };
-          }}
-        />
-      )}
-      <div className="mt-5 grid gap-6 lg:grid-cols-2">
-        <form {...editor.formProps} className="min-w-0">
-          {activity.editable && editor.saveBar}
-          <fieldset disabled={!activity.editable} className="grid min-w-0 gap-10 pt-6">
-            <Part title="Dự án">
-              <TextField
-                name="title"
-                label="Tên dự án"
-                maxLength={120}
-                value={content.title}
-                onChange={(e) => edit({ title: e.target.value })}
-                error={errors.title}
-              />
-              <TextAreaField
-                name="goal"
-                label="Làm ra cái gì"
-                hint="Hiện ngay dưới tên bài. Ví dụ: Một chú mèo chạy qua lại hứng táo rơi."
-                rows={2}
-                maxLength={1000}
-                className="tq-tu-gian"
-                value={content.goal}
-                onChange={(e) => edit({ goal: e.target.value })}
-                error={errors.goal}
-              />
-              <Chips
-                name="difficulty"
-                legend="Độ khó"
-                options={options(DIFFICULTIES)}
-                value={content.difficulty}
-                onChange={(difficulty) =>
-                  edit({ difficulty: difficulty as SaveActivityBody["difficulty"] })
-                }
-              />
-            </Part>
-            <Steps steps={content.steps} errors={errors} edit={edit} />
-            <Rubric criteria={content.criteria} errors={errors} edit={edit} />
-            <Extras content={content} errors={errors} edit={edit} />
-          </fieldset>
-        </form>
-        <StudentPreview title={content.title}>
-          <div className="grid gap-6">
-            <p className="whitespace-pre-line wrap-anywhere">
-              {content.goal || "Chưa có mục tiêu"}
-            </p>
-            <StepStack steps={content.steps} />
-            <div>
-              <h3 className="mb-2 text-2xl">Thầy cô sẽ xem</h3>
-              <Criteria
-                criteria={content.criteria.map((c) => ({ ...c, points: Number(c.points) || 0 }))}
-              />
+        ai={
+          activity.editable ? (
+            <AiDraft
+              kind="scratch"
+              title={content.title}
+              about="Bản AI viết thay cho nội dung đang có."
+              makes={["Mục tiêu", "Các bước", "Cách cho điểm"]}
+              ideas={[
+                "Trò chơi mèo hứng táo: mèo chạy bằng phím mũi tên, táo rơi từ trên xuống, có tính điểm.",
+                "Truyện tranh động có hai nhân vật nói chuyện, đổi phông nền một lần.",
+              ]}
+              placeholder="Các em làm ra cái gì, đã học những khối lệnh nào."
+              options={{ difficulty: content.difficulty }}
+              onDraft={(draft) => {
+                const { goal, steps, criteria } = content;
+                edit(draft);
+                panes.markAi(["gioi-thieu", "buoc", "diem"]);
+                return {
+                  text: `${draft.steps.length} bước và ${draft.criteria.length} tiêu chí. Làm thử trên Scratch theo các bước rồi bấm Lưu bài.`,
+                  undo: () => {
+                    editor.update(() => ({ goal, steps, criteria }));
+                    panes.markAi([]);
+                  },
+                };
+              }}
+            />
+          ) : null
+        }
+        preview={
+          <StudentPreview title={content.title}>
+            <div className="grid gap-6">
+              <p className="whitespace-pre-line wrap-anywhere">
+                {content.goal || "Chưa có mục tiêu"}
+              </p>
+              <StepStack steps={content.steps} />
+              <div>
+                <h3 className="mb-2 text-xl">Thầy cô sẽ xem</h3>
+                <Criteria
+                  criteria={content.criteria.map((c) => ({ ...c, points: Number(c.points) || 0 }))}
+                />
+              </div>
             </div>
-          </div>
-        </StudentPreview>
-      </div>
+          </StudentPreview>
+        }
+        parts={{
+          "gioi-thieu": {
+            label: "Giới thiệu",
+            body: (
+              <Part title="Dự án">
+                <TextField
+                  name="title"
+                  label="Tên dự án"
+                  maxLength={120}
+                  value={content.title}
+                  onChange={(e) => edit({ title: e.target.value })}
+                  error={errors.title}
+                />
+                <TextAreaField
+                  name="goal"
+                  label="Làm ra cái gì"
+                  hint="Hiện ngay dưới tên bài. Ví dụ: Một chú mèo chạy qua lại hứng táo rơi."
+                  rows={3}
+                  maxLength={1000}
+                  className="tq-tu-gian"
+                  value={content.goal}
+                  onChange={(e) => edit({ goal: e.target.value })}
+                  error={errors.goal}
+                />
+                <Chips
+                  name="difficulty"
+                  legend="Độ khó"
+                  options={options(DIFFICULTIES)}
+                  value={content.difficulty}
+                  onChange={(difficulty) =>
+                    edit({ difficulty: difficulty as SaveActivityBody["difficulty"] })
+                  }
+                />
+              </Part>
+            ),
+          },
+          buoc: {
+            label: "Các bước",
+            count: content.steps.length,
+            body: <Steps steps={content.steps} errors={errors} edit={edit} />,
+          },
+          diem: {
+            label: "Cách cho điểm",
+            count: content.criteria.length,
+            body: <Rubric criteria={content.criteria} errors={errors} edit={edit} />,
+          },
+          "do-dung": {
+            label: "Đồ dùng",
+            optional: true,
+            body: <Extras content={content} errors={errors} edit={edit} />,
+          },
+        }}
+      />
     </>
   );
 }
@@ -210,45 +254,53 @@ function Steps({ steps, errors, edit }: { steps: string[]; errors: Errors; edit:
   };
   return (
     <Part title="Các bước" note="Học sinh xem mỗi lần một bước. Mỗi bước chỉ nên có một việc.">
-      {steps.map((step, i) => (
-        <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-          <TextAreaField
-            name={`steps.${i}`}
-            label={`Bước ${i + 1}`}
-            rows={2}
-            maxLength={1000}
-            className="tq-tu-gian"
-            value={step}
-            onChange={(e) => edit({ steps: steps.map((s, j) => (j === i ? e.target.value : s)) })}
-            error={errors[`steps.${i}`]}
-          />
-          <div className="flex pt-8">
-            <IconButton
-              icon="up"
-              label={`Đưa bước ${i + 1} lên`}
-              disabled={i === 0}
-              onClick={() => move(i, i - 1)}
+      <ol className="grid gap-3">
+        {steps.map((step, i) => (
+          <li key={i} className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-start gap-2">
+            <span aria-hidden="true" className="tq-so-de mt-1.5 justify-self-start">
+              {i + 1}
+            </span>
+            <TextAreaField
+              name={`steps.${i}`}
+              label={`Bước ${i + 1}`}
+              hideLabel
+              placeholder={`Bước ${i + 1} làm gì?`}
+              rows={1}
+              maxLength={1000}
+              className="tq-tu-gian"
+              value={step}
+              onChange={(e) => edit({ steps: steps.map((s, j) => (j === i ? e.target.value : s)) })}
+              error={errors[`steps.${i}`]}
             />
-            <IconButton
-              icon="down"
-              label={`Đưa bước ${i + 1} xuống`}
-              disabled={i === steps.length - 1}
-              onClick={() => move(i, i + 1)}
-            />
-            <IconButton
-              icon="trash"
-              label={`Bỏ bước ${i + 1}`}
-              onClick={() => edit({ steps: removeAt(steps, i) })}
-            />
-          </div>
-        </div>
-      ))}
+            <div className="flex text-muc-nhat max-sm:col-start-2">
+              <IconButton
+                icon="up"
+                label={`Đưa bước ${i + 1} lên`}
+                disabled={i === 0}
+                onClick={() => move(i, i - 1)}
+              />
+              <IconButton
+                icon="down"
+                label={`Đưa bước ${i + 1} xuống`}
+                disabled={i === steps.length - 1}
+                onClick={() => move(i, i + 1)}
+              />
+              <IconButton
+                icon="trash"
+                label={`Bỏ bước ${i + 1}`}
+                onClick={() => edit({ steps: removeAt(steps, i) })}
+              />
+            </div>
+          </li>
+        ))}
+      </ol>
       {steps.length < MAX_STEPS && (
         <Button
           variant="secondary"
-          className="justify-self-start"
+          className="gap-2 justify-self-start"
           onClick={() => edit({ steps: [...steps, ""] })}
         >
+          <Icon name="plus" />
           Thêm bước
         </Button>
       )}
@@ -271,6 +323,7 @@ function Rubric({
       title="Cách cho điểm"
       note="Viết thành câu học sinh hiểu được, ví dụ: Mèo đi được bằng phím mũi tên."
     >
+      {criteria.length > 0 && <PointsBar total={TOTAL_POINTS - left} />}
       {criteria.map((criterion, i) => (
         <div key={i} className="grid grid-cols-[minmax(0,1fr)_5.5rem_auto] items-start gap-3">
           <TextField
@@ -297,24 +350,16 @@ function Rubric({
           />
         </div>
       ))}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        {criteria.length < MAX_CRITERIA && (
-          <Button
-            variant="secondary"
-            onClick={() =>
-              edit({ criteria: [...criteria, { text: "", points: Math.max(1, left) }] })
-            }
-          >
-            Thêm tiêu chí
-          </Button>
-        )}
-        {criteria.length > 0 && (
-          <p>
-            Tổng {TOTAL_POINTS - left} trên {TOTAL_POINTS} điểm.
-            {left !== 0 && ` ${left > 0 ? `Còn thiếu ${left}` : `Dư ${-left}`}.`}
-          </p>
-        )}
-      </div>
+      {criteria.length < MAX_CRITERIA && (
+        <Button
+          variant="secondary"
+          className="gap-2 justify-self-start"
+          onClick={() => edit({ criteria: [...criteria, { text: "", points: Math.max(1, left) }] })}
+        >
+          <Icon name="plus" />
+          Thêm tiêu chí
+        </Button>
+      )}
     </Part>
   );
 }

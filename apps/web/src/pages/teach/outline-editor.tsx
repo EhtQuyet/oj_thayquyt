@@ -141,7 +141,7 @@ export function OutlineEditor({
                   )}
                   <span
                     aria-hidden="true"
-                    className="tq-o shrink-0"
+                    className="tq-o shrink-0 max-sm:hidden"
                     data-trang-thai={lesson.blockCount === 0 ? "locked" : undefined}
                   >
                     {(starts[m] ?? 1) + l}

@@ -810,7 +810,7 @@ export const attempts = pgTable(
     savedAt: at("saved_at"),
     submittedAt: at("submitted_at"),
     /** Điểm phần câu hỏi. Điểm bài code tính từ submissions. */
-    questionScore: integer("question_score"),
+    questionScore: numeric("question_score", { precision: 7, scale: 2, mode: "number" }),
   },
   (t) => [
     index().on(t.assignmentItemId, t.userId),

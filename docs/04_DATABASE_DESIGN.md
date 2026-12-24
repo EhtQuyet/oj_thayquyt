@@ -172,7 +172,7 @@ Unique `(activity_id, version)`. Bản chụp bất biến, tạo mỗi lần xu
 
 Câu hỏi nằm trong JSON của bộ trắc nghiệm hoặc kỳ thi, chưa có ngân hàng câu hỏi dùng chung. Lý do: mỗi lượt làm phải giữ nguyên đề như lúc bắt đầu, kể cả khi giáo viên sửa sau đó, nên đằng nào cũng cần bản chụp; tách bảng câu hỏi lúc này chỉ thêm bước ghép. Khi cần chọn lại câu cũ, trộn đề hay thống kê theo câu thì thêm bảng ngân hàng.
 
-Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation`. `type`: single, multiple, true_false, short. API bỏ `correct`, `accepted` và `explanation` khi trả đề cho người đang làm.
+Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation`. `type`: single, multiple, true_false, statements, short. Câu `statements` có đúng bốn `options`, `correct` cho biết ý đó đúng hay sai. API bỏ `correct`, `accepted` và `explanation` khi trả đề cho người đang làm.
 
 ### quizzes
 `id, title, questions_json, duration_minutes nullable, reveal, created_by, created_at, updated_at`
@@ -195,7 +195,7 @@ PK `(exam_id, problem_id)`. Chỉ nhận bài đang xuất bản.
 - Unique `(exam_id, user_id)`: mỗi em thi một lượt. Trắc nghiệm chỉ có một lượt đang mở cho mỗi mục.
 - `deadline_at` chốt lúc bắt đầu: giờ bắt đầu cộng thời gian làm, không quá giờ đóng.
 - Quá giờ mà chưa nộp thì lượt làm được chốt bằng phần đã lưu ở lần đọc kế tiếp, không cần tác vụ nền.
-- `question_score` chỉ là điểm phần câu hỏi. Điểm bài code tính từ `submissions.exam_attempt_id`, lấy lần cao nhất.
+- `question_score` chỉ là điểm phần câu hỏi, kiểu `numeric(7,2)` vì câu bốn ý có điểm lẻ. Điểm bài code tính từ `submissions.exam_attempt_id`, lấy lần cao nhất.
 
 ### assignments
 `id, classroom_id, title, instructions, opens_at nullable, due_at nullable, late_policy, max_attempts nullable, scoring_policy, status, published_at, created_by, created_at, updated_at`

@@ -1,4 +1,4 @@
-import { isAnswered, totalPoints } from "@thayquyt/contracts";
+import { isComplete, totalPoints } from "@thayquyt/contracts";
 import { Button, Icon, useConfirm } from "@thayquyt/ui";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -89,11 +89,11 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
   const [marked, toggleMark] = useMarks(attempt.id);
   const [ask, dialog] = useConfirm();
   const [over, setOver] = useState(false);
-  const blank = questions.flatMap((q, i) => (isAnswered(answers[q.id]) ? [] : [i + 1]));
+  const blank = questions.flatMap((q, i) => (isComplete(q, answers[q.id]) ? [] : [i + 1]));
   const unsent = problems.filter((p) => p.submissionCount === 0);
 
   const left = [
-    blank.length > 0 ? `Còn trống câu ${joined(blank)}.` : "",
+    blank.length > 0 ? `Chưa làm xong câu ${joined(blank)}.` : "",
     unsent.length > 0 ? `Chưa nộp code bài ${unsent.map((p) => p.title).join(", ")}.` : "",
   ].filter(Boolean);
 
@@ -174,7 +174,7 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
           )}
           <ol className="tq-luoi-cau">
             {questions.map((q, i) => {
-              const filled = isAnswered(answers[q.id]);
+              const filled = isComplete(q, answers[q.id]);
               const mark = marked.includes(q.id);
               const state = [filled ? "đã làm" : "chưa làm", mark ? "đang đánh dấu" : ""];
               return (

@@ -1,5 +1,14 @@
+import { TOTAL_POINTS } from "@thayquyt/contracts";
 import { Button } from "@thayquyt/ui";
-import { type KeyboardEvent, type ReactNode, type SubmitEvent, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type SubmitEvent,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { flushSync } from "react-dom";
 import type { z } from "zod";
 import { fieldErrors } from "../../lib/api.ts";
 import { useLeaveGuard } from "../../lib/use-leave-guard.tsx";
@@ -16,10 +25,13 @@ export function useEditor<Item extends Draft, Draft extends object, S extends z.
   initial,
   schema,
   send,
+  onInvalid,
 }: {
   initial: Item;
   schema: S;
   send: (content: z.output<S>) => Promise<Item>;
+  /** Mở phần chứa ô sai đầu tiên, để đặt con trỏ vào đó được. */
+  onInvalid?: (path: string) => void;
 }) {
   const [item, setItem] = useState(initial);
   /** Nội dung đang sửa; null khi mọi thứ đã lưu. */
@@ -37,10 +49,12 @@ export function useEditor<Item extends Draft, Draft extends object, S extends z.
       const next = fieldErrors(
         parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
       );
-      setErrors(next);
+      // Vẽ lỗi ra trước: câu hỏi có lỗi tự mở lúc này, ô của nó mới có trên trang.
+      flushSync(() => setErrors(next));
       const first = [...(form.current?.elements ?? [])].find(
         (el) => (el.getAttribute("name") ?? "") in next,
       );
+      flushSync(() => onInvalid?.(first?.getAttribute("name") ?? Object.keys(next)[0] ?? ""));
       if (first instanceof HTMLElement) first.focus();
       return;
     }
@@ -52,7 +66,9 @@ export function useEditor<Item extends Draft, Draft extends object, S extends z.
     });
   }
 
+  const formId = useId();
   const formProps = {
+    id: formId,
     ref: form,
     noValidate: true,
     onSubmit(e: SubmitEvent) {
@@ -90,6 +106,8 @@ export function useEditor<Item extends Draft, Draft extends object, S extends z.
     leaveDialog,
     formProps,
     saveBar,
+    /** Cho nút lưu nằm ngoài form. */
+    save: { form: formId, label: "Lưu bài", busy, unsaved: draft !== null, failure },
   };
 }
 
@@ -105,26 +123,42 @@ export function Part({
   return (
     <section className="tq-khung grid min-w-0 grid-cols-1 gap-5 p-5">
       <div>
-        <h2 className="text-2xl">{title}</h2>
-        {note && <p className="mt-1 text-muc-nhat">{note}</p>}
+        <h2 className="text-xl">{title}</h2>
+        {note && <p className="mt-0.5 text-sm text-muc-nhat">{note}</p>}
       </div>
       {children}
     </section>
   );
 }
 
+/** Tổng điểm đã chia trên 100, kèm chữ nói còn thiếu hay dư. */
+export function PointsBar({ total }: { total: number }) {
+  const left = TOTAL_POINTS - total;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <div
+        aria-hidden="true"
+        className="tq-thanh flex-1 basis-40"
+        data-lech={left !== 0 || undefined}
+      >
+        <span style={{ width: `${Math.min(100, (total / TOTAL_POINTS) * 100)}%` }} />
+      </div>
+      <p className="text-sm">
+        Đã chia {total} trên {TOTAL_POINTS} điểm.
+        {left !== 0 && ` ${left > 0 ? `Còn thiếu ${left}` : `Dư ${-left}`}.`}
+      </p>
+    </div>
+  );
+}
+
 /** Cột bên phải: đúng thứ học sinh sẽ đọc, đổi theo từng chữ đang gõ. */
 export function StudentPreview({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section
-      aria-labelledby="xem-thu"
-      tabIndex={0}
-      className="tq-khung min-w-0 self-start px-5 pb-5 lg:sticky lg:top-[calc(var(--dau)+1rem)] lg:max-h-[calc(100dvh-var(--dau)-2rem)] lg:overflow-y-auto"
-    >
-      <p id="xem-thu" className="border-b border-ke py-3 text-muc-nhat">
-        Học sinh sẽ thấy
+    <section aria-labelledby="xem-thu" className="tq-khung min-w-0 px-5 pb-5">
+      <p id="xem-thu" className="border-b border-ke py-2.5 text-sm text-muc-nhat">
+        Học sinh sẽ thấy, đổi ngay khi gõ
       </p>
-      <h2 className="my-5 text-3xl wrap-anywhere">{title || "Chưa có tên"}</h2>
+      <h2 className="mt-4 mb-4 text-2xl wrap-anywhere">{title || "Chưa có tên"}</h2>
       {children}
     </section>
   );

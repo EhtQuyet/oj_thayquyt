@@ -1,0 +1,1 @@
+ALTER TABLE "attempts" ALTER COLUMN "question_score" SET DATA TYPE numeric(7, 2);

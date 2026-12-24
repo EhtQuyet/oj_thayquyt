@@ -71,6 +71,15 @@ function checkAnswers(questions: Question[], answers: Answers) {
       if (answer.length > 1) throw invalid("answers", "Câu này chỉ có một ô trả lời");
       continue;
     }
+    if (question.type === "statements") {
+      const said = answer.map((v) => v.slice(1));
+      const fits =
+        answer.every((v) => /^[+-]/.test(v)) &&
+        new Set(said).size === said.length &&
+        said.every((v) => question.options.some((o) => o.id === v));
+      if (!fits) throw invalid("answers", "Đáp án đã chọn không khớp đề");
+      continue;
+    }
     const known = answer.every((v) => question.options.some((o) => o.id === v));
     if (!known || (question.type !== "multiple" && answer.length > 1)) {
       throw invalid("answers", "Đáp án đã chọn không khớp đề");

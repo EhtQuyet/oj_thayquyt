@@ -12,6 +12,8 @@
   --tren-quyt: #1a2138; /* chữ trên nền cam, nền khối và nền khu, giữ nguyên cả ở vùng tối */
   --quyt-toi: #c24e00; /* cạnh dưới của nút cam */
   --nang: #ffe2cc; /* tô dòng đang chạy, bài đang học */
+  --ai: #ffe29a; /* mọi thứ do AI làm: bọ máy, nút, dấu "AI" */
+  --ai-canh: #c98a00;
   --la: #1c7343;
   --but-do: #b4232c;
   --troi: var(--muc); /* liên kết và viền focus: mực, không thêm màu nhấn thứ hai */

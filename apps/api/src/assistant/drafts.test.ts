@@ -91,6 +91,24 @@ test("trắc nghiệm: câu hỏng bị bỏ, câu dùng được có đủ mã 
   expect(() => readDraft("quiz", { questions: [] })).toThrow(DraftUnreadable);
 });
 
+test("trắc nghiệm: câu bốn ý giữ nguyên thứ tự ý; thiếu ý thì bỏ câu đó", () => {
+  const ideas = ["a", "b", "c", "d"].map((text, i) => ({ text, correct: i === 1 }));
+  const raw = { type: "statements", prompt: "Xét đoạn code", points: 1 };
+  const { questions } = readDraft("quiz", {
+    questions: [
+      { ...raw, options: ideas },
+      { ...raw, options: ideas.slice(0, 3) },
+    ],
+  });
+  expect(questions).toHaveLength(1);
+  expect(questions[0]?.options.map((o) => [o.text, o.correct])).toEqual([
+    ["a", false],
+    ["b", true],
+    ["c", false],
+    ["d", false],
+  ]);
+});
+
 test("Scratch: nhận cả bước viết thành đối tượng, bỏ số thứ tự thừa, điểm chia lại đủ 100", () => {
   const draft = readDraft("scratch", {
     goal: "Mèo hứng táo",

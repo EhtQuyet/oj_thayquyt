@@ -379,7 +379,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-06.7 Dự án được chấm theo tiêu chí của phiên bản bài lúc nộp, kể cả khi giáo viên sửa bài sau đó.
 
 ### FR-07 Quiz and assignments
-- FR-07.1 Hỗ trợ câu hỏi single choice, multiple choice, true/false và short answer cơ bản.
+- FR-07.1 Hỗ trợ câu hỏi single choice, multiple choice, true/false, đúng/sai bốn ý và short answer cơ bản. Câu bốn ý tính điểm như đề tốt nghiệp THPT: đúng 1, 2, 3, 4 ý được 10%, 25%, 50%, 100% điểm của câu.
 - FR-07.2 Quiz có thời lượng, số lần làm và đáp án giải thích tùy cấu hình.
 - FR-07.3 Assignment gắn với lớp, có deadline và hướng dẫn. Giao theo khoá học làm sau.
 - FR-07.4 Hỗ trợ bài nộp code, dự án Scratch, trắc nghiệm, URL, câu trả lời hoặc tệp.
@@ -832,7 +832,7 @@ Unique `(activity_id, version)`. Bản chụp bất biến, tạo mỗi lần xu
 
 Câu hỏi nằm trong JSON của bộ trắc nghiệm hoặc kỳ thi, chưa có ngân hàng câu hỏi dùng chung. Lý do: mỗi lượt làm phải giữ nguyên đề như lúc bắt đầu, kể cả khi giáo viên sửa sau đó, nên đằng nào cũng cần bản chụp; tách bảng câu hỏi lúc này chỉ thêm bước ghép. Khi cần chọn lại câu cũ, trộn đề hay thống kê theo câu thì thêm bảng ngân hàng.
 
-Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation`. `type`: single, multiple, true_false, short. API bỏ `correct`, `accepted` và `explanation` khi trả đề cho người đang làm.
+Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation`. `type`: single, multiple, true_false, statements, short. Câu `statements` có đúng bốn `options`, `correct` cho biết ý đó đúng hay sai. API bỏ `correct`, `accepted` và `explanation` khi trả đề cho người đang làm.
 
 ### quizzes
 `id, title, questions_json, duration_minutes nullable, reveal, created_by, created_at, updated_at`
@@ -855,7 +855,7 @@ PK `(exam_id, problem_id)`. Chỉ nhận bài đang xuất bản.
 - Unique `(exam_id, user_id)`: mỗi em thi một lượt. Trắc nghiệm chỉ có một lượt đang mở cho mỗi mục.
 - `deadline_at` chốt lúc bắt đầu: giờ bắt đầu cộng thời gian làm, không quá giờ đóng.
 - Quá giờ mà chưa nộp thì lượt làm được chốt bằng phần đã lưu ở lần đọc kế tiếp, không cần tác vụ nền.
-- `question_score` chỉ là điểm phần câu hỏi. Điểm bài code tính từ `submissions.exam_attempt_id`, lấy lần cao nhất.
+- `question_score` chỉ là điểm phần câu hỏi, kiểu `numeric(7,2)` vì câu bốn ý có điểm lẻ. Điểm bài code tính từ `submissions.exam_attempt_id`, lấy lần cao nhất.
 
 ### assignments
 `id, classroom_id, title, instructions, opens_at nullable, due_at nullable, late_policy, max_attempts nullable, scoring_policy, status, published_at, created_by, created_at, updated_at`
@@ -1437,7 +1437,7 @@ Trắc nghiệm được giao và kỳ thi dùng chung một loại lượt làm
 
 - Giờ do server quyết định. Bài gửi tới trong 15 giây sau khi hết giờ vẫn được nhận, để bù cho mạng chậm. Sau đó trả 409 `TIME_UP`, và phần đã lưu trước đó được tính.
 - Đáp án đúng và lời giải chỉ có trong `result`. `result` là null khi đang làm hoặc chưa tới lúc công bố.
-- Câu nhiều đáp án phải chọn đúng hết mới có điểm. Câu trả lời ngắn không phân biệt hoa thường và khoảng trắng thừa.
+- Câu nhiều đáp án phải chọn đúng hết mới có điểm. Câu `statements` gửi mỗi ý một mục: `+id` là chọn Đúng, `-id` là chọn Sai; điểm theo số ý đúng, xem FR-07.1. Câu trả lời ngắn không phân biệt hoa thường và khoảng trắng thừa.
 - Tối đa 120 lần lưu mỗi phút mỗi user.
 
 ### Bài giao
@@ -1785,8 +1785,19 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 ### Trang lớp của giáo viên
 - "Cần chú ý" đứng đầu, mỗi dòng có nút đi thẳng tới việc. Sau đó là bảng bài đang giao, rồi bảng từng em; lọc được các em thiếu bài quá hạn. Bấm một ô là mở bài của em đó.
 
-### Soạn nhanh bằng AI
-- Khung nằm trên đầu trang soạn, mặc định thu gọn. Nói rõ AI sẽ nối thêm hay thay nội dung đang có. Xong thì ghi đã điền gì, chỗ nào phải xem lại, và có nút bỏ. Nút lưu vẫn là của người soạn.
+### Bàn soạn
+Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một khung.
+- Đầu trang gọn một hàng: tên, trạng thái, liên kết và nút xuất bản. Còn thiếu gì thì ghi thành một dòng, bấm vào là tới đúng phần.
+- Dưới đó là thanh các phần, luôn ở trong tầm mắt cùng nút lưu. Mỗi lúc mở một phần. Mỗi thẻ có đèn: xanh là đủ, trống là còn thiếu, đỏ là có ô cần sửa. Lưu hỏng thì tự mở phần có ô sai.
+- Chỉ một nút cam mỗi lúc: chưa lưu thì là nút lưu, lưu rồi thì là nút xuất bản.
+- Cột phải có hai thẻ: "Học sinh thấy" và "Soạn với AI". Màn hẹp thì cột này xuống dưới, mở AI thì khung AI lên trên.
+
+### Soạn với AI
+- Khung AI là máy nền tối có con bọ, đèn trạng thái và số lượt còn lại. Màu vàng `--ai` và dấu "AI" chỉ dùng cho việc của AI.
+- Lúc chờ hiện số giây thật và những phần AI sẽ viết, không vẽ tiến độ giả.
+- Nói rõ AI sẽ nối thêm hay thay nội dung đang có. Xong thì ghi đã điền gì, chỗ nào phải xem lại, và có nút bỏ.
+- Phần nào AI vừa điền thì mang dấu "AI" cho tới khi người soạn lưu. Nút lưu vẫn là của người soạn.
+- Trang soạn bài học có ba cột sẵn nên khung AI nằm trên đầu trang và thu gọn được.
 
 ### Student dashboard
 - Tiếp tục học.
@@ -2094,7 +2105,7 @@ Deliverables:
 - Basic exam with server-side timing.
 - Notifications.
 
-Tiến độ (23/12/2026): xong lớp học (mã vào lớp, thêm và đưa ra, cất lớp), lịch học kèm link Meet/Zoom chỉ thành viên thấy, bài giao gồm bài code, Scratch, trắc nghiệm, câu trả lời và link, bảng theo dõi và chấm tay kèm lời phê, bộ trắc nghiệm, kỳ thi của lớp theo giờ máy chủ, thông báo trong trang. Cập nhật 24/12/2026: thêm nộp tệp, lịch hằng tuần và điểm danh. Còn lại: giao bài theo khoá học (chưa rõ ai chấm, xem tài liệu 04). Thông báo qua email gửi bằng SMTP, và đăng nhập Google đã xong phần mã, chờ khoá thật để thử. Bài code trong kỳ thi phải là bài đã xuất bản, xem giới hạn ở tài liệu 08 mục 5.
+Tiến độ (23/12/2026): xong lớp học (mã vào lớp, thêm và đưa ra, cất lớp), lịch học kèm link Meet/Zoom chỉ thành viên thấy, bài giao gồm bài code, Scratch, trắc nghiệm, câu trả lời và link, bảng theo dõi và chấm tay kèm lời phê, bộ trắc nghiệm, kỳ thi của lớp theo giờ máy chủ, thông báo trong trang. Cập nhật 24/12/2026: thêm nộp tệp, lịch hằng tuần, điểm danh và câu đúng/sai bốn ý. Còn lại: giao bài theo khoá học (chưa rõ ai chấm, xem tài liệu 04). Thông báo qua email gửi bằng SMTP, và đăng nhập Google đã xong phần mã, chờ khoá thật để thử. Bài code trong kỳ thi phải là bài đã xuất bản, xem giới hạn ở tài liệu 08 mục 5.
 
 Exit criteria:
 - Giáo viên giao bài và theo dõi được.
@@ -2606,7 +2617,7 @@ Nhận xét: các trang chấm bài trong nước mạnh về thi đấu nhưng 
 | # | Tính năng | Vì sao | Đã có sẵn gì | Công |
 |---|---|---|---|---|
 | 1 | **Xong 24/12/2026.** Checker chuẩn: số thực có sai số, không kể thứ tự, không kể hoa thường | Thiếu nó thì nhiều đề HSG không đưa lên được | Chỗ so đáp án trong worker | Nhỏ |
-| 2 | Câu đúng/sai bốn ý theo đề tốt nghiệp THPT | Số thí sinh Tin học tăng mạnh, kho câu hỏi cùng dạng còn ít | Trắc nghiệm, kỳ thi, `true_false` một ý | Nhỏ |
+| 2 | **Xong 24/12/2026.** Câu đúng/sai bốn ý theo đề tốt nghiệp THPT | Số thí sinh Tin học tăng mạnh, kho câu hỏi cùng dạng còn ít | Trắc nghiệm, kỳ thi, `true_false` một ý | Nhỏ |
 | 3 | **Xong 24/12/2026.** Lời giải mở sau khi giải được hoặc sau hạn | Em làm xong biết còn cách nào hay hơn | Khối nội dung bài học, trạng thái đã giải | Nhỏ |
 | 4 | So code giống nhau trong một bài giao hay kỳ thi | Giáo viên hỏi tới đầu tiên khi chấm bài về nhà | Danh sách bài nộp | Vừa |
 | 5 | Contest có bảng điểm, mở cho nhiều lớp | Giữ học sinh quay lại, thu hút trường khác. Đã là P1 | Kỳ thi, chấm theo nhóm test | Lớn |

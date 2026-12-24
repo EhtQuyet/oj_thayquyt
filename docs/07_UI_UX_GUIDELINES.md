@@ -102,8 +102,19 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 ### Trang lớp của giáo viên
 - "Cần chú ý" đứng đầu, mỗi dòng có nút đi thẳng tới việc. Sau đó là bảng bài đang giao, rồi bảng từng em; lọc được các em thiếu bài quá hạn. Bấm một ô là mở bài của em đó.
 
-### Soạn nhanh bằng AI
-- Khung nằm trên đầu trang soạn, mặc định thu gọn. Nói rõ AI sẽ nối thêm hay thay nội dung đang có. Xong thì ghi đã điền gì, chỗ nào phải xem lại, và có nút bỏ. Nút lưu vẫn là của người soạn.
+### Bàn soạn
+Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một khung.
+- Đầu trang gọn một hàng: tên, trạng thái, liên kết và nút xuất bản. Còn thiếu gì thì ghi thành một dòng, bấm vào là tới đúng phần.
+- Dưới đó là thanh các phần, luôn ở trong tầm mắt cùng nút lưu. Mỗi lúc mở một phần. Mỗi thẻ có đèn: xanh là đủ, trống là còn thiếu, đỏ là có ô cần sửa. Lưu hỏng thì tự mở phần có ô sai.
+- Chỉ một nút cam mỗi lúc: chưa lưu thì là nút lưu, lưu rồi thì là nút xuất bản.
+- Cột phải có hai thẻ: "Học sinh thấy" và "Soạn với AI". Màn hẹp thì cột này xuống dưới, mở AI thì khung AI lên trên.
+
+### Soạn với AI
+- Khung AI là máy nền tối có con bọ, đèn trạng thái và số lượt còn lại. Màu vàng `--ai` và dấu "AI" chỉ dùng cho việc của AI.
+- Lúc chờ hiện số giây thật và những phần AI sẽ viết, không vẽ tiến độ giả.
+- Nói rõ AI sẽ nối thêm hay thay nội dung đang có. Xong thì ghi đã điền gì, chỗ nào phải xem lại, và có nút bỏ.
+- Phần nào AI vừa điền thì mang dấu "AI" cho tới khi người soạn lưu. Nút lưu vẫn là của người soạn.
+- Trang soạn bài học có ba cột sẵn nên khung AI nằm trên đầu trang và thu gọn được.
 
 ### Student dashboard
 - Tiếp tục học.

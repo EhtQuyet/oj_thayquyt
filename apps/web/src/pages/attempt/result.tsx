@@ -6,7 +6,7 @@ import { classes, type LiveAttempt } from "../../lib/classes.ts";
 import { duration } from "../../lib/course-labels.ts";
 import { submittedAt } from "../../lib/time.ts";
 import { PageHead } from "../../page-head.tsx";
-import { JudgedQuestion, type Mark, markOf, MARKS } from "./question.tsx";
+import { JudgedQuestion, type Mark, MARK_ORDER, markOf, MARKS } from "./question.tsx";
 
 const JUDGING_MS = 5000;
 
@@ -104,7 +104,7 @@ export function Judged({
     mark: markOf(question, answers[question.id]),
   }));
   const count = (mark: Mark) => questions.filter((q) => q.mark === mark).length;
-  const marks = (["right", "wrong", "blank"] as const).filter((m) => count(m) > 0);
+  const marks = MARK_ORDER.filter((m) => count(m) > 0);
   return (
     <div className="mt-5 grid items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <aside
@@ -114,7 +114,7 @@ export function Judged({
         <Score result={result} />
         <dl className="tq-doi-dong">
           {questions.length > 0 &&
-            (["right", "wrong", "blank"] as const).map((mark) => (
+            MARK_ORDER.filter((mark) => mark !== "part" || count(mark) > 0).map((mark) => (
               <div key={mark}>
                 <dt>
                   <span className="tq-led" data-den={MARKS[mark].den} />

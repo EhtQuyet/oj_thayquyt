@@ -3,16 +3,27 @@ import { id, text, whole } from "./fields.ts";
 
 export const MAX_QUESTIONS = 60;
 export const MAX_OPTIONS = 8;
+/** Câu đúng/sai của đề tốt nghiệp THPT: một phần dẫn và đúng bốn ý, em xét từng ý. */
+export const STATEMENT_COUNT = 4;
+/** Phần điểm theo số ý trả lời đúng, theo Quyết định 764/QĐ-BGDĐT năm 2024. */
+export const STATEMENT_SHARES = [0, 0.1, 0.25, 0.5, 1] as const;
 export const MAX_ACCEPTED = 10;
 export const MAX_ANSWER_LENGTH = 200;
 
-export const questionTypeSchema = z.enum(["single", "multiple", "true_false", "short"]);
+export const questionTypeSchema = z.enum([
+  "single",
+  "multiple",
+  "true_false",
+  "statements",
+  "short",
+]);
 export type QuestionType = z.infer<typeof questionTypeSchema>;
 
 const key = z.string().min(1).max(40);
 const optionSchema = z.object({
   id: key,
   text: text(500).min(1, "Nhập đáp án"),
+  /** Đáp án đúng. Với câu bốn ý thì là ý này đúng hay sai. */
   correct: z.boolean(),
 });
 export type QuestionOption = z.infer<typeof optionSchema>;
@@ -44,6 +55,13 @@ export const questionSchema = z
       return;
     }
     const correct = options.filter((o) => o.correct).length;
+    if (type === "statements") {
+      if (options.length !== STATEMENT_COUNT) issue("options", `Cần đúng ${STATEMENT_COUNT} ý`);
+      else if (new Set(options.map((o) => o.id)).size < options.length) {
+        issue("options", "Hai ý trùng mã");
+      }
+      return;
+    }
     if (options.length < 2) issue("options", "Cần ít nhất hai đáp án");
     else if (new Set(options.map((o) => o.id)).size < options.length) {
       issue("options", "Hai đáp án trùng mã");
@@ -69,7 +87,10 @@ export type PublicQuestion = z.infer<typeof publicQuestionSchema>;
 /** Bỏ đáp án đúng và lời giải. Cách duy nhất để đưa câu hỏi cho người đang làm bài. */
 export const publicQuestion = (q: Question): PublicQuestion => publicQuestionSchema.parse(q);
 
-/** Câu trả lời theo mã câu hỏi: mã các đáp án đã chọn, hoặc một chuỗi với câu trả lời ngắn. */
+/**
+ * Câu trả lời theo mã câu hỏi: mã các đáp án đã chọn, một chuỗi với câu trả lời ngắn,
+ * hoặc với câu bốn ý là "+mã" cho ý em chọn Đúng và "-mã" cho ý em chọn Sai.
+ */
 export const answersSchema = z.record(
   id,
   z
@@ -89,12 +110,40 @@ const tidy = (value: string) =>
 export const isAnswered = (answer: string[] | undefined) =>
   answer !== undefined && answer.some((v) => v.trim() !== "");
 
-/** Đúng hết mới được điểm, kể cả câu chọn nhiều đáp án. */
+/** Em chọn Đúng hay Sai cho một ý; null khi chưa chọn. */
+export const saidOf = (answer: string[] | undefined, optionId: string): boolean | null =>
+  answer?.includes(`+${optionId}`) ? true : answer?.includes(`-${optionId}`) ? false : null;
+export const say = (answer: string[], optionId: string, value: boolean): string[] => [
+  ...answer.filter((v) => v.slice(1) !== optionId),
+  `${value ? "+" : "-"}${optionId}`,
+];
+/** Đã trả lời đủ; câu bốn ý phải chọn cho mọi ý. */
+export const isComplete = (
+  { type, options }: Pick<PublicQuestion, "type" | "options">,
+  answer: string[] | undefined,
+) =>
+  type === "statements" ? options.every((o) => saidOf(answer, o.id) !== null) : isAnswered(answer);
+/** Số ý trả lời đúng của câu bốn ý. */
+export const rightStatements = ({ options }: Question, answer: string[] | undefined) =>
+  options.filter((o) => saidOf(answer, o.id) === o.correct).length;
+
+/** Phần điểm được hưởng, từ 0 tới 1. Chỉ câu bốn ý mới có điểm từng phần. */
+export const shareOf = (question: Question, answer: string[] | undefined): number =>
+  question.type === "statements"
+    ? (STATEMENT_SHARES[rightStatements(question, answer)] ?? 0)
+    : isCorrect(question, answer)
+      ? 1
+      : 0;
+
+/** Đúng trọn câu, kể cả câu chọn nhiều đáp án. */
 export function isCorrect(question: Question, answer: string[] | undefined): boolean {
   if (!isAnswered(answer)) return false;
   if (question.type === "short") {
     const given = tidy(answer?.[0] ?? "");
     return question.accepted.some((a) => tidy(a) === given);
+  }
+  if (question.type === "statements") {
+    return rightStatements(question, answer) === question.options.length;
   }
   const chosen = new Set(answer);
   return question.options.every((o) => o.correct === chosen.has(o.id));
@@ -103,7 +152,9 @@ export function isCorrect(question: Question, answer: string[] | undefined): boo
 export const totalPoints = (items: { points: number }[]) =>
   items.reduce((sum, { points }) => sum + points, 0);
 export const earnedPoints = (questions: Question[], answers: Answers) =>
-  totalPoints(questions.filter((q) => isCorrect(q, answers[q.id])));
+  // Làm tròn từng câu tới hai số lẻ để tổng không dính sai số của số thực.
+  questions.reduce((sum, q) => sum + Math.round(q.points * shareOf(q, answers[q.id]) * 100), 0) /
+  100;
 
 /** Khi nào học sinh xem được điểm và đáp án. "closed": sau hạn nộp, hoặc sau giờ kết thúc kỳ thi. */
 export const revealSchema = z.enum(["submit", "closed", "never"]);

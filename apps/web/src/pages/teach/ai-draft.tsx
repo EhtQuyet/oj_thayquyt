@@ -6,7 +6,7 @@ import {
   type Drafts,
   MAX_BRIEF,
 } from "@thayquyt/contracts";
-import { Button, Chips, Icon, TextAreaField } from "@thayquyt/ui";
+import { BotBug, Button, Chips, Icon, TextAreaField } from "@thayquyt/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { fieldErrors } from "../../lib/api.ts";
@@ -36,29 +36,48 @@ interface Done {
 /** Đường dẫn mở trang soạn với khung AI đã bật sẵn. */
 export const withAi = (path: string) => `${path}?ai=1`;
 
-/** Khung "Soạn nhanh bằng AI" đứng trên đầu mỗi trang soạn. AI chỉ điền vào bản nháp, không tự lưu. */
+/** Dấu gắn vào mọi thứ do AI làm ra, ở đâu cũng một kiểu. */
+export const AiTag = () => <span className="tq-ai-dau">AI</span>;
+
+/**
+ * Máy soạn bằng AI: màn tối, bọ máy, đèn trạng thái, để biết ngay đang làm việc với AI.
+ * AI chỉ điền vào bản nháp, không tự lưu.
+ */
 export function AiDraft<K extends DraftKind>({
   kind,
   title,
   about,
+  makes,
+  ideas,
   placeholder,
   options,
   children,
+  result,
+  fold = false,
   onDraft,
 }: {
   kind: K;
   title: string;
-  /** Nói rõ AI sẽ điền những gì. */
+  /** AI thay hay nối thêm vào nội dung đang có. */
   about: string;
+  /** Những phần AI sẽ viết. */
+  makes: string[];
+  /** Yêu cầu mẫu, bấm là điền vào ô. */
+  ideas: string[];
   placeholder: string;
   options: Options<K>;
   /** Các lựa chọn riêng của loại này. */
   children?: ReactNode;
+  /** Kết quả cần xem trước, nằm ngay trong khung. */
+  result?: ReactNode;
+  /** Thu gọn được, dùng khi khung đứng trên đầu trang chứ không ở cột bên. */
+  fold?: boolean;
   onDraft: (draft: Drafts[K]) => Done;
 }) {
   const status = useAssistantStatus();
   const session = useSession();
-  const [open, setOpen] = useState(useSearchParams()[0].has("ai"));
+  const wanted = useSearchParams()[0].has("ai");
+  const [open, setOpen] = useState(!fold || wanted);
   const [brief, setBrief] = useState("");
   const [level, setLevel] = useState(lastLevel);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -67,6 +86,7 @@ export function AiDraft<K extends DraftKind>({
   // Thầy cô có thể sửa tiếp trong lúc AI đang soạn, nên khi xong phải điền vào bản mới nhất.
   const latest = useRef(onDraft);
   const here = useRef(true);
+  const answer = useRef<HTMLDivElement>(null);
   useEffect(() => {
     latest.current = onDraft;
   });
@@ -75,20 +95,12 @@ export function AiDraft<K extends DraftKind>({
     return () => void (here.current = false);
   }, []);
 
+  // Kết quả nằm dưới các lựa chọn, kéo ra cho thấy ngay khi AI viết xong.
+  useEffect(() => {
+    if (done) answer.current?.scrollIntoView?.({ block: "nearest" });
+  }, [done]);
+
   if (!status) return null;
-  if (!status.ready) {
-    const boss = session.status === "user" && session.user.roles.includes("admin");
-    return (
-      <p className="mt-5 text-sm text-muc-nhat">
-        AI soạn nhanh đang tắt.{" "}
-        {boss ? (
-          <Link to="/quan-tri/bot">Bật ở trang Bot hỏi đáp</Link>
-        ) : (
-          "Muốn dùng thì nhờ quản trị viên bật bot hỏi đáp."
-        )}
-      </p>
-    );
-  }
 
   async function send() {
     const parsed = draftBodySchema.safeParse({ kind, title, brief, level, ...options });
@@ -107,92 +119,145 @@ export function AiDraft<K extends DraftKind>({
     });
   }
 
+  const boss = session.status === "user" && session.user.roles.includes("admin");
+  const lamp = !status.ready || failure ? "do" : busy ? "vang" : "xanh";
+  const stage = busy ? "chay" : done ? "xong" : undefined;
   return (
-    <section aria-label="Soạn nhanh bằng AI" className="tq-khung mt-5 px-5 py-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <div className="min-w-0 flex-1 basis-60">
-          <h2 className="text-lg">Soạn nhanh bằng AI</h2>
-          <p className="text-sm text-muc-nhat">{about}</p>
+    <section
+      aria-label="Soạn với AI"
+      className="tq-ai tq-dem tq-khung"
+      data-chay={busy || undefined}
+    >
+      <header>
+        <span className="tq-hoi-mat">
+          <BotBug />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="flex items-center gap-2 text-lg">
+            Bọ soạn bài <AiTag />
+          </h2>
+          <p className="flex items-center gap-2 text-sm text-muc-nhat">
+            <span className="tq-led" data-den={lamp} />
+            {!status.ready
+              ? "Đang tắt"
+              : busy
+                ? "Đang soạn"
+                : `Sẵn sàng, còn ${status.remaining} lượt hôm nay`}
+          </p>
         </div>
-        <Button
-          variant="secondary"
-          className="gap-2"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          {!open && <Icon name="bolt" />}
-          {open ? "Thu gọn" : "Mở khung soạn"}
-        </Button>
-      </div>
-      {open && (
-        <form
-          noValidate
-          aria-label="Yêu cầu cho AI"
-          className="mt-4 grid gap-5 border-t border-ke pt-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send();
-          }}
-        >
-          <TextAreaField
-            name="brief"
-            label="Muốn soạn gì"
-            hint="Càng rõ càng đúng ý: chủ đề, các em đã học tới đâu, cần nhấn vào chỗ nào."
-            placeholder={placeholder}
-            rows={3}
-            maxLength={MAX_BRIEF}
-            className="tq-tu-gian"
-            value={brief}
-            onChange={(e) => setBrief(e.target.value)}
-            error={errors.brief}
-          />
-          <div className="flex flex-wrap items-start gap-x-8 gap-y-5">
-            <Chips
-              name="ai-level"
-              legend="Dành cho"
-              options={LEVELS}
-              value={level}
-              onChange={(v) => setLevel(v as DraftLevel)}
-            />
-            {children}
-          </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Button type="submit" variant="secondary" disabled={busy || status.remaining === 0}>
-              {busy ? "Đang soạn" : done ? "Soạn lại" : "Soạn nháp"}
-            </Button>
-            <p className="min-w-0 flex-1 basis-60 text-sm text-muc-nhat">
-              {busy ? (
-                <Waiting />
-              ) : (
-                `Còn ${status.remaining} lượt hôm nay. Đừng ghi tên hay thông tin riêng của học sinh.`
-              )}
-            </p>
-          </div>
-          <TaskFailure failure={failure} />
-        </form>
+        {fold && (
+          <Button variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? "Thu gọn" : "Soạn với AI"}
+          </Button>
+        )}
+      </header>
+      {open && !status.ready && (
+        <p className="px-5 pb-5">
+          {boss ? (
+            <Link to="/quan-tri/bot">Bật AI ở trang Bot hỏi đáp</Link>
+          ) : (
+            "Muốn dùng thì nhờ quản trị viên bật bot hỏi đáp."
+          )}
+        </p>
       )}
-      {done && (
-        <div role="status" className="mt-4 grid gap-3 border-t border-ke pt-4">
-          <p className="font-medium">{done.text}</p>
-          {done.warnings && done.warnings.length > 0 && (
-            <ul className="tq-bao">
-              {done.warnings.map((w) => (
-                <li key={w}>{w}</li>
+      {open && status.ready && (
+        <div className="grid min-w-0 grid-cols-1 gap-5 px-5 pb-5">
+          <form
+            noValidate
+            aria-label="Yêu cầu cho AI"
+            className="grid min-w-0 grid-cols-1 gap-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send();
+            }}
+          >
+            <div>
+              <TextAreaField
+                name="brief"
+                label="Muốn soạn gì"
+                placeholder={placeholder}
+                rows={4}
+                maxLength={MAX_BRIEF}
+                className="tq-tu-gian"
+                value={brief}
+                onChange={(e) => setBrief(e.target.value)}
+                error={errors.brief}
+              />
+              {brief === "" && (
+                <ul aria-label="Yêu cầu mẫu" className="tq-ai-mau">
+                  {ideas.map((idea) => (
+                    <li key={idea}>
+                      <button type="button" title={idea} onClick={() => setBrief(idea)}>
+                        {idea}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+              <Chips
+                name="ai-level"
+                legend="Dành cho"
+                options={LEVELS}
+                value={level}
+                onChange={(v) => setLevel(v as DraftLevel)}
+              />
+              {children}
+            </div>
+            <button
+              type="submit"
+              className="tq-nut gap-2"
+              data-kieu="ai"
+              disabled={busy || status.remaining === 0}
+            >
+              <Icon name="bolt" />
+              {busy ? "Đang soạn" : done ? "Soạn bản khác" : "Soạn nháp"}
+            </button>
+          </form>
+          <div>
+            <p className="text-sm text-muc-nhat">
+              {busy ? <Waiting /> : done ? "AI đã viết xong:" : about}
+            </p>
+            <ul className="tq-ai-viec" data-luc={stage}>
+              {makes.map((name) => (
+                <li key={name}>
+                  <span aria-hidden="true">{done && <Icon name="check" />}</span>
+                  {name}
+                </li>
               ))}
             </ul>
+          </div>
+          <TaskFailure failure={failure} />
+          {done && (
+            <div ref={answer} role="status" className="grid gap-3 border-t border-ke pt-4">
+              <p>{done.text}</p>
+              {done.warnings && done.warnings.length > 0 && (
+                <ul className="tq-giay tq-bao">
+                  {done.warnings.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
+              )}
+              {done.undo && (
+                <Button
+                  variant="secondary"
+                  className="justify-self-start"
+                  onClick={() => {
+                    done.undo?.();
+                    setDone(null);
+                  }}
+                >
+                  Bỏ bản AI soạn
+                </Button>
+              )}
+            </div>
           )}
-          {done.undo && (
-            <Button
-              variant="secondary"
-              className="justify-self-start"
-              onClick={() => {
-                done.undo?.();
-                setDone(null);
-              }}
-            >
-              Bỏ bản AI soạn
-            </Button>
-          )}
+          {result}
+          <p className="border-t border-ke pt-3 text-sm text-muc-nhat">
+            AI có thể sai. Chưa có gì được lưu cho tới khi thầy cô bấm lưu. Đừng ghi tên hay thông
+            tin riêng của học sinh.
+          </p>
         </div>
       )}
     </section>
@@ -205,7 +270,7 @@ function Waiting() {
     const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => clearInterval(timer);
   }, []);
-  return <>Đã {seconds} giây. Thường mất dưới hai phút, thầy cô cứ làm việc khác trên trang này.</>;
+  return <>Đã {seconds} giây, có khi mất tới một phút. Thầy cô cứ sửa tiếp phần khác.</>;
 }
 
 /** Hai nút ở form tạo mới: tạo thường, hoặc tạo rồi mở luôn khung AI. */
@@ -218,14 +283,16 @@ export function useCreateWithAi() {
     plain: () => void (chosen.current = false),
     aiButton: (pending: boolean) =>
       ready && (
-        <Button
+        <button
           type="submit"
-          variant="secondary"
+          className="tq-nut gap-2"
+          data-kieu="ai"
           disabled={pending}
           onClick={() => void (chosen.current = true)}
         >
+          <Icon name="bolt" />
           Tạo rồi soạn bằng AI
-        </Button>
+        </button>
       ),
   };
 }

@@ -16,14 +16,14 @@ import {
   Button,
   Chips,
   CodeEditor,
+  Icon,
   IconButton,
   SelectField,
   TextAreaField,
   TextField,
 } from "@thayquyt/ui";
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
-import { DeskHead } from "../../page-head.tsx";
 import { DIFFICULTIES, options } from "../../lib/course-labels.ts";
 import {
   CHECKERS,
@@ -37,17 +37,18 @@ import { LoadView } from "../../load-view.tsx";
 import { SolutionView } from "../practice/solution.tsx";
 import { StatementView } from "../practice/statement.tsx";
 import { AiDraft } from "./ai-draft.tsx";
-import { Launch, Track } from "./launch.tsx";
-import type { Check } from "./readiness.ts";
+import { Standing, usePublish } from "./launch.tsx";
 import { TestPackBox } from "./test-pack.tsx";
 import {
   type Errors,
   Part,
+  PointsBar,
   removeAt,
   replaceAt,
   StudentPreview,
   useEditor,
 } from "./use-editor.tsx";
+import { usePanes, Workbench } from "./workbench.tsx";
 
 export function TeachProblemPage() {
   const { id = "" } = useParams();
@@ -60,181 +61,241 @@ export function TeachProblemPage() {
   );
 }
 
-const LIGHTS: Record<ProblemGap["part"], string> = {
-  statement: "Đề bài",
-  samples: "Ví dụ",
-  languages: "Ngôn ngữ",
-  tests: "Bộ test",
-  points: "Đủ điểm",
+type Section = "de" | "vi-du" | "test" | "luat" | "loi-giai";
+const FIELDS: Record<Section, string[]> = {
+  de: ["title", "statement"],
+  "vi-du": ["statement.samples"],
+  test: ["groups"],
+  luat: ["difficulty", "languages", "timeLimitMs", "memoryLimitMb", "checker"],
+  "loi-giai": ["solution"],
 };
-
-function checksOf(problem: TeacherProblem): Check[] {
-  const gaps = problemGaps(problem);
-  return Object.entries(LIGHTS).map(([part, name]) => {
-    const gap = gaps.find((g) => g.part === part);
-    return { name, ok: !gap, todo: gap?.message ?? "" };
-  });
-}
+const GAP_PARTS: Record<ProblemGap["part"], Section> = {
+  statement: "de",
+  samples: "vi-du",
+  languages: "luat",
+  tests: "test",
+  points: "test",
+};
 
 type Group = SaveProblemBody["groups"][number];
 type Sample = SaveProblemBody["statement"]["samples"][number];
 function Editor({ initial }: { initial: TeacherProblem }) {
+  const panes = usePanes<Section>(FIELDS, "de");
   const editor = useEditor<TeacherProblem, SaveProblemBody, typeof saveProblemBodySchema>({
     initial,
     schema: saveProblemBodySchema,
-    send: (content) => problemBank.save(initial.id, content),
+    send: async (content) => {
+      const next = await problemBank.save(initial.id, content);
+      panes.markAi([]);
+      return next;
+    },
+    onInvalid: panes.reveal,
   });
   const { item: problem, content, errors, edit } = editor;
-  const { statement, groups } = content;
+  const { statement, groups, solution } = content;
   const editStatement = (change: Partial<typeof statement>) =>
     edit({ statement: { ...statement, ...change } });
   const [language, setLanguage] = useState<LanguageCode>("cpp17");
+  const publish = usePublish({
+    status: problem.status,
+    actions: problem.actions,
+    reviewNote: problem.reviewNote,
+    unsaved: editor.unsaved,
+    archive: {
+      title: `Cất bài "${problem.title}"?`,
+      text:
+        problem.liveVersion === null
+          ? "Bài rời khỏi danh sách đang soạn. Bạn lấy ra soạn tiếp được."
+          : "Học sinh sẽ không mở được bài này nữa. Bạn lấy ra soạn tiếp được.",
+    },
+    send: async (action, note) =>
+      editor.setItem(await problemBank.transition(problem.id, action, note)),
+  });
+  // Đọc theo bản đang gõ; bản đang gõ có ô sai thì tạm theo bản đã lưu.
+  const gaps = useMemo(
+    () => problemGaps(saveProblemBodySchema.safeParse(content).data ?? problem),
+    [content, problem],
+  );
 
   return (
     <>
       <title>{`${problem.title} - Soạn bài tập`}</title>
       {editor.leaveDialog}
-      <DeskHead
+      <Workbench
         title={problem.title}
         back={{ to: "/soan/bai-tap", label: "Xưởng bài tập" }}
-        lead={<Track status={problem.status} liveVersion={problem.liveVersion} />}
-      />
-      <Launch
-        status={problem.status}
-        actions={problem.actions}
-        reviewNote={problem.reviewNote}
-        checks={checksOf(problem)}
-        unsaved={editor.unsaved ? "Lưu bài trước rồi mới gửi đi được." : undefined}
-        ready="Đèn xanh hết. Bài sẵn sàng cho học sinh làm."
-        archive={{
-          title: `Cất bài "${problem.title}"?`,
-          text:
-            problem.liveVersion === null
-              ? "Bài rời khỏi danh sách đang soạn. Bạn lấy ra soạn tiếp được."
-              : "Học sinh sẽ không mở được bài này nữa. Bạn lấy ra soạn tiếp được.",
-        }}
-        send={async (action, note) =>
-          editor.setItem(await problemBank.transition(problem.id, action, note))
+        lead={
+          <Standing status={problem.status} liveVersion={problem.liveVersion}>
+            {problem.liveVersion !== null && (
+              <>
+                <Link to={`/luyen-tap/${problem.slug}`}>Xem trang học sinh thấy</Link>
+                <Link to={`/bai-nop?problem=${problem.slug}`}>Các bài đã nộp</Link>
+              </>
+            )}
+          </Standing>
         }
-      >
-        {problem.liveVersion !== null && (
-          <p>
-            <Link to={`/luyen-tap/${problem.slug}`}>Xem trang học sinh thấy</Link>
-            {", "}
-            <Link to={`/bai-nop?problem=${problem.slug}`}>xem các bài đã nộp</Link>
-          </p>
+        actions={publish.buttons}
+        notices={publish.notices}
+        panes={panes}
+        todos={
+          publish.checking
+            ? gaps.map(({ part, message }) => ({ pane: GAP_PARTS[part], message }))
+            : []
+        }
+        errors={errors}
+        save={problem.editable ? editor.save : null}
+        ai={
+          problem.editable ? (
+            <AiDraft
+              kind="problem"
+              title={content.title}
+              about="Bản AI viết thay cho nội dung đang có. Đáp án của test là kết quả máy chấm chạy lời giải mẫu."
+              makes={["Đề bài", "Ví dụ", "Bộ test", "Lời giải mẫu"]}
+              ideas={[
+                "Đếm số cặp kề nhau có tổng chẵn trong dãy n số. Các em đã học vòng lặp và mảng.",
+                "Bài về chuỗi: đếm số từ trong một câu, có trường hợp nhiều dấu cách liền nhau.",
+              ]}
+              placeholder="Bài nói về gì, các em đã học tới đâu, giới hạn n lớn cỡ nào."
+              options={{ difficulty: content.difficulty, language }}
+              onDraft={({ statement: next, solution: answer, groups: tests, ran, warnings }) => {
+                const before = { statement, solution, groups };
+                edit({ statement: next, solution: answer, groups: tests });
+                panes.markAi(["de", "vi-du", "test", "loi-giai"]);
+                const count = tests.reduce((sum, g) => sum + g.tests.length, 0);
+                return {
+                  text: ran
+                    ? `${tests.length} nhóm với ${count} test, đáp án đều là kết quả chạy thật. Đọc lại đề và lời giải rồi bấm Lưu bài. Test AI soạn đều nhỏ, bài cần đo tốc độ thì thêm test lớn.`
+                    : `${tests.length} nhóm với ${count} test. Chưa kiểm được hết đáp án, xem các dòng dưới đây trước khi lưu.`,
+                  warnings,
+                  undo: () => {
+                    editor.update(() => before);
+                    panes.markAi([]);
+                  },
+                };
+              }}
+            >
+              <Chips
+                name="ai-language"
+                legend="Lời giải mẫu"
+                options={[
+                  { value: "cpp17", label: "C++" },
+                  { value: "python3", label: "Python" },
+                ]}
+                value={language}
+                onChange={(v) => setLanguage(v as LanguageCode)}
+              />
+            </AiDraft>
+          ) : null
+        }
+        preview={
+          <StudentPreview title={content.title}>
+            <StatementView
+              statement={statement}
+              checker={{ ...content.checker, digits: Number(content.checker.digits) }}
+              scoring={groups.map((g) => ({ name: g.name, points: Number(g.points) || 0 }))}
+            />
+            {Object.values(solution).some((part) => part.trim() !== "") && (
+              <section className="mt-8 border-t border-ke pt-6">
+                <h2 className="mb-2 text-xl">Lời giải</h2>
+                <SolutionView solution={solution} />
+              </section>
+            )}
+          </StudentPreview>
+        }
+        // Không khoá ô trong lúc lưu, để người soạn gõ tiếp được.
+        frame={(body) => (
+          <form {...editor.formProps}>
+            <fieldset disabled={!problem.editable} className="min-w-0">
+              {body}
+            </fieldset>
+          </form>
         )}
-      </Launch>
-      {problem.editable && (
-        <AiDraft
-          kind="problem"
-          title={content.title}
-          about="AI viết đề, ví dụ, bộ test và lời giải mẫu, thay cho nội dung đang có. Đáp án của test lấy từ máy chấm chạy lời giải mẫu."
-          placeholder="Cho dãy n số nguyên, đếm số cặp kề nhau có tổng chẵn. Các em đã học vòng lặp và mảng. Nhóm cuối cần n tới 100."
-          options={{ difficulty: content.difficulty, language }}
-          onDraft={({ statement: next, solution, groups: tests, ran, warnings }) => {
-            const before = { statement, solution: content.solution, groups };
-            edit({ statement: next, solution, groups: tests });
-            const count = tests.reduce((sum, g) => sum + g.tests.length, 0);
-            return {
-              text: ran
-                ? `Đã điền đề, ${tests.length} nhóm với ${count} test và lời giải mẫu. Mọi đáp án là kết quả chạy thật của lời giải mẫu. Đọc lại đề và lời giải rồi bấm Lưu bài. Test AI soạn đều nhỏ, bài cần đo tốc độ thì thêm test lớn.`
-                : `Đã điền đề và ${tests.length} nhóm với ${count} test. Chưa kiểm được hết đáp án, xem các dòng dưới đây trước khi lưu.`,
-              warnings,
-              undo: () => editor.update(() => before),
-            };
-          }}
-        >
-          <Chips
-            name="ai-language"
-            legend="Lời giải mẫu viết bằng"
-            options={[
-              { value: "cpp17", label: "C++" },
-              { value: "python3", label: "Python" },
-            ]}
-            value={language}
-            onChange={(v) => setLanguage(v as LanguageCode)}
-          />
-        </AiDraft>
-      )}
-      <div className="mt-5 grid gap-6 lg:grid-cols-2">
-        <form {...editor.formProps} className="min-w-0">
-          {problem.editable && editor.saveBar}
-          {/* Không khoá ô trong lúc lưu, để người soạn gõ tiếp được. */}
-          <fieldset disabled={!problem.editable} className="grid min-w-0 gap-10 pt-6">
-            <Part title="Đề bài">
-              <TextField
-                name="title"
-                label="Tên bài"
-                maxLength={120}
-                value={content.title}
-                onChange={(e) => edit({ title: e.target.value })}
-                error={errors.title}
-              />
-              {(
-                [
-                  ["story", "Đề", 5, 10_000, "Kể câu chuyện và nói rõ cần tính gì."],
-                  ["inputFormat", "Dữ liệu vào", 2, 2000, "Ví dụ: Một dòng gồm hai số a và b."],
-                  ["outputFormat", "Kết quả", 2, 2000, "Ví dụ: In ra tổng của a và b."],
-                  ["constraints", "Ràng buộc", 2, 2000, "Có thể bỏ trống. Ví dụ: 1 ≤ a, b ≤ 1000."],
-                ] as const
-              ).map(([name, label, rows, max, hint]) => (
-                <TextAreaField
-                  key={name}
-                  name={`statement.${name}`}
-                  label={label}
-                  hint={hint}
-                  rows={rows}
-                  maxLength={max}
-                  className="tq-tu-gian tq-doc text-[1.0625rem] leading-relaxed"
-                  value={statement[name]}
-                  onChange={(e) => editStatement({ [name]: e.target.value })}
-                  error={errors[`statement.${name}`]}
+        parts={{
+          de: {
+            label: "Đề bài",
+            body: (
+              <Part title="Đề bài">
+                <TextField
+                  name="title"
+                  label="Tên bài"
+                  maxLength={120}
+                  value={content.title}
+                  onChange={(e) => edit({ title: e.target.value })}
+                  error={errors.title}
                 />
-              ))}
-            </Part>
-            <Samples
-              samples={statement.samples}
-              errors={errors}
-              onChange={(samples) => editStatement({ samples })}
-            />
-            <Groups groups={groups} errors={errors} onChange={(next) => edit({ groups: next })}>
-              <TestPackBox
-                slug={problem.slug}
-                groups={groups}
+                {(
+                  [
+                    ["story", "Đề", 6, 10_000, "Kể câu chuyện và nói rõ cần tính gì."],
+                    ["inputFormat", "Dữ liệu vào", 2, 2000, "Ví dụ: Một dòng gồm hai số a và b."],
+                    ["outputFormat", "Kết quả", 2, 2000, "Ví dụ: In ra tổng của a và b."],
+                    ["constraints", "Ràng buộc", 2, 2000, "Có thể bỏ trống. Ví dụ: 1 ≤ a ≤ 1000."],
+                  ] as const
+                ).map(([name, label, rows, max, hint]) => (
+                  <TextAreaField
+                    key={name}
+                    name={`statement.${name}`}
+                    label={label}
+                    placeholder={hint}
+                    rows={rows}
+                    maxLength={max}
+                    className="tq-tu-gian leading-relaxed"
+                    value={statement[name]}
+                    onChange={(e) => editStatement({ [name]: e.target.value })}
+                    error={errors[`statement.${name}`]}
+                  />
+                ))}
+              </Part>
+            ),
+          },
+          "vi-du": {
+            label: "Ví dụ",
+            count: statement.samples.length,
+            body: (
+              <Samples
                 samples={statement.samples}
-                onUse={(pack) =>
-                  edit({
-                    groups: pack.groups,
-                    ...(pack.samples.length > 0 && {
-                      statement: { ...statement, samples: pack.samples },
-                    }),
-                  })
-                }
+                errors={errors}
+                onChange={(samples) => editStatement({ samples })}
               />
-            </Groups>
-            <Settings content={content} errors={errors} onChange={edit} />
-            <SolutionPart
-              solution={content.solution}
-              errors={errors}
-              onChange={(change) => edit({ solution: { ...content.solution, ...change } })}
-            />
-          </fieldset>
-        </form>
-        <StudentPreview title={content.title}>
-          <StatementView
-            statement={statement}
-            checker={{ ...content.checker, digits: Number(content.checker.digits) }}
-            scoring={groups.map((g) => ({ name: g.name, points: Number(g.points) || 0 }))}
-          />
-          {Object.values(content.solution).some((part) => part.trim() !== "") && (
-            <section className="mt-8 border-t border-ke pt-6">
-              <h2 className="mb-2 text-xl">Lời giải</h2>
-              <SolutionView solution={content.solution} />
-            </section>
-          )}
-        </StudentPreview>
-      </div>
+            ),
+          },
+          test: {
+            label: "Bộ test",
+            count: groups.reduce((sum, g) => sum + g.tests.length, 0),
+            body: (
+              <Groups groups={groups} errors={errors} onChange={(next) => edit({ groups: next })}>
+                <TestPackBox
+                  slug={problem.slug}
+                  groups={groups}
+                  samples={statement.samples}
+                  onUse={(pack) =>
+                    edit({
+                      groups: pack.groups,
+                      ...(pack.samples.length > 0 && {
+                        statement: { ...statement, samples: pack.samples },
+                      }),
+                    })
+                  }
+                />
+              </Groups>
+            ),
+          },
+          luat: {
+            label: "Luật chấm",
+            body: <Settings content={content} errors={errors} onChange={edit} />,
+          },
+          "loi-giai": {
+            label: "Lời giải",
+            optional: true,
+            body: (
+              <SolutionPart
+                solution={solution}
+                errors={errors}
+                onChange={(change) => edit({ solution: { ...solution, ...change } })}
+              />
+            ),
+          },
+        }}
+      />
     </>
   );
 }
@@ -251,25 +312,31 @@ function Pair({
   errors: Errors;
   onChange: (change: { input?: string; output?: string }) => void;
 }) {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {(["input", "output"] as const).map((side) => (
-        <TextAreaField
-          key={side}
-          name={`${path}.${side}`}
-          label={side === "input" ? "Vào" : "Ra"}
-          rows={2}
-          wrap="off"
-          spellCheck={false}
-          className="tq-tu-gian font-ma max-h-60 text-[0.9375rem]"
-          value={test[side]}
-          onChange={(e) => onChange({ [side]: e.target.value })}
-          error={errors[`${path}.${side}`]}
-        />
-      ))}
-    </div>
-  );
+  return (["input", "output"] as const).map((side) => (
+    <TextAreaField
+      key={side}
+      name={`${path}.${side}`}
+      label={side === "input" ? "Vào" : "Ra"}
+      hideLabel
+      placeholder={side === "input" ? "Vào" : "Ra"}
+      rows={1}
+      wrap="off"
+      spellCheck={false}
+      className="tq-tu-gian font-ma max-h-60 text-[0.9375rem]"
+      value={test[side]}
+      onChange={(e) => onChange({ [side]: e.target.value })}
+      error={errors[`${path}.${side}`]}
+    />
+  ));
 }
+/** Tên hai cột, chỉ ghi một lần ở đầu bảng. */
+const PairHead = ({ first }: { first: string }) => (
+  <div aria-hidden="true" className="tq-cap tq-cap-dau">
+    <span>{first}</span>
+    <span>Vào</span>
+    <span>Ra</span>
+  </div>
+);
 
 function Samples({
   samples,
@@ -282,42 +349,49 @@ function Samples({
 }) {
   return (
     <Part title="Ví dụ" note="Học sinh đọc được các ví dụ này. Chúng không tính điểm.">
-      {samples.map((sample, i) => (
-        <fieldset key={i} className="tq-khung grid min-w-0 gap-4 p-4">
-          <legend className="sr-only">Ví dụ {i + 1}</legend>
-          <div className="flex items-center justify-between">
-            <span aria-hidden="true">Ví dụ {i + 1}</span>
-            <IconButton
-              icon="trash"
-              label={`Bỏ ví dụ ${i + 1}`}
-              onClick={() => onChange(removeAt(samples, i))}
-            />
-          </div>
-          <Pair
-            path={`statement.samples.${i}`}
-            test={sample}
-            errors={errors}
-            onChange={(change) => onChange(replaceAt(samples, i, change))}
-          />
-          <TextAreaField
-            name={`statement.samples.${i}.note`}
-            label="Giải thích"
-            hint="Có thể bỏ trống."
-            rows={1}
-            maxLength={1000}
-            className="tq-tu-gian"
-            value={sample.note}
-            onChange={(e) => onChange(replaceAt(samples, i, { note: e.target.value }))}
-            error={errors[`statement.samples.${i}.note`]}
-          />
-        </fieldset>
-      ))}
+      {samples.length > 0 && (
+        <div>
+          <PairHead first="Số" />
+          {samples.map((sample, i) => (
+            <fieldset key={i} className="tq-cap">
+              <legend className="sr-only">Ví dụ {i + 1}</legend>
+              <span aria-hidden="true">{i + 1}</span>
+              <Pair
+                path={`statement.samples.${i}`}
+                test={sample}
+                errors={errors}
+                onChange={(change) => onChange(replaceAt(samples, i, change))}
+              />
+              <IconButton
+                icon="trash"
+                label={`Bỏ ví dụ ${i + 1}`}
+                onClick={() => onChange(removeAt(samples, i))}
+              />
+              <div className="tq-cap-duoi">
+                <TextAreaField
+                  name={`statement.samples.${i}.note`}
+                  label={`Giải thích ví dụ ${i + 1}`}
+                  hideLabel
+                  placeholder="Giải thích, có thể bỏ trống"
+                  rows={1}
+                  maxLength={1000}
+                  className="tq-tu-gian"
+                  value={sample.note}
+                  onChange={(e) => onChange(replaceAt(samples, i, { note: e.target.value }))}
+                  error={errors[`statement.samples.${i}.note`]}
+                />
+              </div>
+            </fieldset>
+          ))}
+        </div>
+      )}
       {samples.length < MAX_SAMPLES && (
         <Button
           variant="secondary"
-          className="justify-self-start"
+          className="gap-2 justify-self-start"
           onClick={() => onChange([...samples, { input: "", output: "", note: "" }])}
         >
+          <Icon name="plus" />
           Thêm ví dụ
         </Button>
       )}
@@ -345,12 +419,14 @@ function Groups({
       note="Học sinh chỉ thấy tên nhóm và số điểm. Đúng hết test trong nhóm mới được điểm nhóm đó."
     >
       {children}
+      {groups.length > 0 && <PointsBar total={total} />}
+      {errors.groups && <p className="text-but-do">{errors.groups}</p>}
       {groups.map((group, g) => {
         const setTests = (tests: Group["tests"]) => onChange(replaceAt(groups, g, { tests }));
         return (
-          <fieldset key={g} className="tq-khung grid min-w-0 gap-4 p-4">
+          <fieldset key={g} className="tq-khung min-w-0">
             <legend className="sr-only">Nhóm {g + 1}</legend>
-            <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_auto] items-start gap-3">
+            <div className="grid grid-cols-[minmax(0,1fr)_5rem_auto] items-end gap-3 bg-nen p-3">
               <TextField
                 name={`groups.${g}.name`}
                 label="Tên nhóm"
@@ -373,64 +449,59 @@ function Groups({
                 onClick={() => onChange(removeAt(groups, g))}
               />
             </div>
-            <ol className="grid gap-4">
-              {group.tests.map((test, t) => (
-                <li key={t} className="border-t border-ke pt-2">
-                  <div className="flex items-center justify-between">
-                    <span>Test {t + 1}</span>
+            <div className="p-3">
+              {group.tests.length > 0 && <PairHead first="Test" />}
+              <ol>
+                {group.tests.map((test, t) => (
+                  <li key={t} className="tq-cap">
+                    <span aria-label={`Test ${t + 1}`}>{t + 1}</span>
+                    <Pair
+                      path={`groups.${g}.tests.${t}`}
+                      test={test}
+                      errors={errors}
+                      onChange={(change) => setTests(replaceAt(group.tests, t, change))}
+                    />
                     <IconButton
                       icon="trash"
                       label={`Bỏ test ${t + 1}`}
                       onClick={() => setTests(removeAt(group.tests, t))}
                     />
-                  </div>
-                  <Pair
-                    path={`groups.${g}.tests.${t}`}
-                    test={test}
-                    errors={errors}
-                    onChange={(change) => setTests(replaceAt(group.tests, t, change))}
-                  />
-                </li>
-              ))}
-            </ol>
-            {group.tests.length < MAX_TESTS_PER_GROUP && (
-              <Button
-                variant="secondary"
-                className="justify-self-start"
-                onClick={() => setTests([...group.tests, { input: "", output: "" }])}
-              >
-                Thêm test
-              </Button>
-            )}
+                  </li>
+                ))}
+              </ol>
+              {group.tests.length < MAX_TESTS_PER_GROUP && (
+                <button
+                  type="button"
+                  className="tq-them"
+                  onClick={() => setTests([...group.tests, { input: "", output: "" }])}
+                >
+                  <Icon name="plus" />
+                  Thêm test
+                </button>
+              )}
+            </div>
           </fieldset>
         );
       })}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        {groups.length < MAX_GROUPS && (
-          <Button
-            variant="secondary"
-            onClick={() =>
-              onChange([
-                ...groups,
-                {
-                  name: `Phần ${groups.length + 1}`,
-                  points: Math.max(1, left),
-                  tests: [{ input: "", output: "" }],
-                },
-              ])
-            }
-          >
-            Thêm nhóm
-          </Button>
-        )}
-        {groups.length > 0 && (
-          <p>
-            Tổng {total} trên {TOTAL_POINTS} điểm.
-            {left !== 0 && ` ${left > 0 ? `Còn thiếu ${left}` : `Dư ${-left}`}.`}
-          </p>
-        )}
-      </div>
-      {errors.groups && <p className="text-but-do">{errors.groups}</p>}
+      {groups.length < MAX_GROUPS && (
+        <Button
+          variant="secondary"
+          className="gap-2 justify-self-start"
+          onClick={() =>
+            onChange([
+              ...groups,
+              {
+                name: `Phần ${groups.length + 1}`,
+                points: Math.max(1, left),
+                tests: [{ input: "", output: "" }],
+              },
+            ])
+          }
+        >
+          <Icon name="plus" />
+          Thêm nhóm
+        </Button>
+      )}
     </Part>
   );
 }
@@ -537,6 +608,10 @@ function SolutionPart({
   errors: Errors;
   onChange: (change: Partial<SaveProblemBody["solution"]>) => void;
 }) {
+  const [tab, setTab] = useState<LanguageCode | null>(null);
+  // Chưa chọn thì mở ngôn ngữ đã có code, để không tưởng lời giải còn trống.
+  const shown =
+    tab ?? languageCodeSchema.options.find((code) => solution[code].trim() !== "") ?? "cpp17";
   return (
     <Part
       title="Lời giải"
@@ -553,22 +628,43 @@ function SolutionPart({
         onChange={(e) => onChange({ text: e.target.value })}
         error={errors["solution.text"]}
       />
-      {languageCodeSchema.options.map((code) => (
-        <div key={code} className="min-w-0">
-          <p className="mb-1">Code mẫu {LANGUAGE_CODES[code]}</p>
-          <div className="tq-dem tq-khung">
-            <CodeEditor
-              label={`Code mẫu ${LANGUAGE_CODES[code]}, tệp ${FILE_NAMES[code]}`}
-              name={`solution.${code}`}
-              value={solution[code]}
-              onChange={(e) => onChange({ [code]: e.target.value })}
-            />
+      <div className="min-w-0">
+        <div className="tq-dem tq-khung overflow-clip">
+          <div role="radiogroup" aria-label="Code mẫu" className="flex border-b border-ke">
+            {languageCodeSchema.options.map((code) => (
+              <label key={code} className="tq-tab">
+                <input
+                  type="radio"
+                  name="soan-code-mau"
+                  className="sr-only"
+                  checked={shown === code}
+                  onChange={() => setTab(code)}
+                />
+                {LANGUAGE_CODES[code]}
+                {solution[code].trim() !== "" && <span className="sr-only">, đã có code</span>}
+              </label>
+            ))}
           </div>
-          {errors[`solution.${code}`] && (
-            <p className="mt-1 text-sm text-but-do">{errors[`solution.${code}`]}</p>
-          )}
+          {languageCodeSchema.options.map((code) => (
+            <div key={code} hidden={shown !== code}>
+              <CodeEditor
+                label={`Code mẫu ${LANGUAGE_CODES[code]}, tệp ${FILE_NAMES[code]}`}
+                name={`solution.${code}`}
+                value={solution[code]}
+                onChange={(e) => onChange({ [code]: e.target.value })}
+              />
+            </div>
+          ))}
         </div>
-      ))}
+        {languageCodeSchema.options.map(
+          (code) =>
+            errors[`solution.${code}`] && (
+              <p key={code} className="mt-1 text-sm text-but-do">
+                {LANGUAGE_CODES[code]}: {errors[`solution.${code}`]}
+              </p>
+            ),
+        )}
+      </div>
     </Part>
   );
 }

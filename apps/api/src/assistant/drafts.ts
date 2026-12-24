@@ -12,8 +12,10 @@ import {
   NO_SOLUTION,
   type Question,
   questionSchema,
+  questionTypeSchema,
   type RunResult,
   solutionSchema,
+  STATEMENT_COUNT,
   statementSchema,
   testGroupSchema,
   TOTAL_POINTS,
@@ -108,7 +110,7 @@ function spread<T extends { points: number }>(items: T[]): T[] {
 }
 
 const rawQuestion = z.object({
-  type: z.enum(["single", "multiple", "true_false", "short"]).catch("single"),
+  type: questionTypeSchema.catch("single"),
   prompt: plain(3000),
   code: code(4000),
   options: listOf(z.object({ text: plain(500), correct: z.boolean().catch(false) }), MAX_OPTIONS),
@@ -145,7 +147,8 @@ function toQuestion(question: z.output<typeof rawQuestion>): Question[] {
       text,
       correct: text.toLocaleLowerCase("vi") === right,
     }));
-  } else options = shuffled(options);
+  } else if (raw.type === "statements") options = options.slice(0, STATEMENT_COUNT);
+  else options = shuffled(options);
   const parsed = questionSchema.safeParse({
     ...raw,
     id: randomUUID(),

@@ -9,7 +9,6 @@ import {
 import { Chips, TextField } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
-import { DeskHead } from "../../../page-head.tsx";
 import { classDesk } from "../../../lib/classes.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { LoadView } from "../../../load-view.tsx";
@@ -17,6 +16,7 @@ import { NotHere } from "../../../not-here.tsx";
 import { AnswerInput, QuestionHead } from "../../attempt/question.tsx";
 import { AiDraft } from "../ai-draft.tsx";
 import { Part, StudentPreview, useEditor } from "../use-editor.tsx";
+import { usePanes, Workbench } from "../workbench.tsx";
 import { type DraftQuestion, QuestionsEditor } from "./questions.tsx";
 
 export function TeachQuizPage() {
@@ -66,11 +66,32 @@ export function RevealField({
   );
 }
 
+type Section = "cau-hoi" | "cach-lam";
+const FIELDS: Record<Section, string[]> = {
+  "cau-hoi": ["questions"],
+  "cach-lam": ["title", "durationMinutes", "reveal"],
+};
+
+/** Đưa câu đang sửa ra trước mắt ở cột bên, không làm cuộn trang. */
+const showPreview = (id: string) =>
+  requestAnimationFrame(() => {
+    const row = document.getElementById(`xem-cau-${id}`);
+    const box = row?.closest(".tq-soan-ben");
+    if (!row || !box) return;
+    box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - 64;
+  });
+
 function Editor({ initial }: { initial: Quiz }) {
+  const panes = usePanes<Section>(FIELDS, "cau-hoi");
   const editor = useEditor<Quiz, SaveQuizBody, typeof saveQuizBodySchema>({
     initial,
     schema: saveQuizBodySchema,
-    send: (content) => classDesk.saveQuiz(initial.id, content),
+    send: async (content) => {
+      const next = await classDesk.saveQuiz(initial.id, content);
+      panes.markAi([]);
+      return next;
+    },
+    onInvalid: panes.reveal,
   });
   const { item: quiz, content, errors, edit } = editor;
   const [count, setCount] = useState("5");
@@ -78,7 +99,7 @@ function Editor({ initial }: { initial: Quiz }) {
     <>
       <title>{`${quiz.title} - Soạn trắc nghiệm`}</title>
       {editor.leaveDialog}
-      <DeskHead
+      <Workbench
         icon="quiz"
         title={quiz.title}
         back={{ to: "/soan/trac-nghiem", label: "Trắc nghiệm" }}
@@ -87,75 +108,102 @@ function Editor({ initial }: { initial: Quiz }) {
             ? `Đang nằm trong ${quiz.usedCount} bài giao. Sửa ở đây chỉ đổi đề cho lượt làm mới.`
             : "Soạn xong thì vào lớp, tạo bài giao và thêm bộ này vào."
         }
-      />
-      <AiDraft
-        kind="quiz"
-        title={content.title}
-        about="AI viết câu hỏi, đáp án và phần giải thích, nối vào cuối bộ này."
-        placeholder="Vòng lặp for trong C++: đếm số lần lặp, tìm lỗi chạy thừa một vòng. Có vài câu đọc code."
-        options={{ count }}
-        onDraft={({ questions }) => {
-          const room = MAX_QUESTIONS - content.questions.length;
-          const added = questions.slice(0, room);
-          const ids = new Set(added.map((q) => q.id));
-          edit({ questions: [...content.questions, ...added] });
-          return {
-            text: `Đã thêm ${added.length} câu vào cuối bộ. Đọc lại từng câu rồi bấm Lưu bài.`,
-            undo: () =>
-              editor.update((now) => ({ questions: now.questions.filter((q) => !ids.has(q.id)) })),
-          };
-        }}
-      >
-        <Chips
-          name="ai-count"
-          legend="Số câu"
-          options={["5", "10", "15", String(MAX_DRAFT_QUESTIONS)].map((v) => ({
-            value: v,
-            label: `${v} câu`,
-          }))}
-          value={count}
-          onChange={setCount}
-        />
-      </AiDraft>
-      <div className="mt-5 grid gap-6 lg:grid-cols-2">
-        <form {...editor.formProps} className="min-w-0">
-          {editor.saveBar}
-          <div className="grid gap-10 pt-6">
-            <Part title="Cách làm">
-              <TextField
-                name="title"
-                label="Tên bộ câu hỏi"
-                maxLength={120}
-                value={content.title}
-                onChange={(e) => edit({ title: e.target.value })}
-                error={errors.title}
-              />
-              <TextField
-                name="durationMinutes"
-                label="Thời gian làm (phút)"
-                hint="Bỏ trống thì không giới hạn."
-                inputMode="numeric"
-                value={content.durationMinutes === null ? "" : String(content.durationMinutes)}
-                onChange={(e) => edit({ durationMinutes: e.target.value.trim() || null })}
-                error={errors.durationMinutes}
-              />
-              <RevealField
-                value={content.reveal}
-                closed="Sau hạn nộp"
-                onChange={(reveal) => edit({ reveal })}
-              />
-            </Part>
-            <QuestionsEditor
-              questions={content.questions}
-              errors={errors}
-              onChange={(questions) => edit({ questions })}
+        panes={panes}
+        errors={errors}
+        save={editor.save}
+        frame={(body) => <form {...editor.formProps}>{body}</form>}
+        ai={
+          <AiDraft
+            kind="quiz"
+            title={content.title}
+            about="Câu AI viết được nối vào cuối bộ này."
+            makes={["Câu hỏi", "Đáp án", "Lời giải thích"]}
+            ideas={[
+              "Vòng lặp for trong C++: đếm số lần lặp, tìm lỗi chạy thừa một vòng. Có vài câu đọc code.",
+              "Câu đúng/sai bốn ý theo dạng đề tốt nghiệp về mạng máy tính và Internet.",
+            ]}
+            placeholder="Chủ đề gì, muốn kiểu câu nào, các em hay nhầm chỗ nào."
+            options={{ count }}
+            onDraft={({ questions }) => {
+              const room = MAX_QUESTIONS - content.questions.length;
+              const added = questions.slice(0, room);
+              const ids = new Set(added.map((q) => q.id));
+              edit({ questions: [...content.questions, ...added] });
+              panes.markAi(["cau-hoi"]);
+              return {
+                text: `Đã thêm ${added.length} câu vào cuối bộ. Đọc lại từng câu rồi bấm Lưu bài.`,
+                undo: () => {
+                  editor.update((now) => ({
+                    questions: now.questions.filter((q) => !ids.has(q.id)),
+                  }));
+                  panes.markAi([]);
+                },
+              };
+            }}
+          >
+            <Chips
+              name="ai-count"
+              legend="Số câu"
+              options={["5", "10", "15", String(MAX_DRAFT_QUESTIONS)].map((v) => ({
+                value: v,
+                label: `${v} câu`,
+              }))}
+              value={count}
+              onChange={setCount}
             />
-          </div>
-        </form>
-        <StudentPreview title={content.title}>
-          <QuestionsPreview questions={content.questions} />
-        </StudentPreview>
-      </div>
+          </AiDraft>
+        }
+        preview={
+          <StudentPreview title={content.title}>
+            <QuestionsPreview questions={content.questions} />
+          </StudentPreview>
+        }
+        parts={{
+          "cau-hoi": {
+            label: "Câu hỏi",
+            count: content.questions.length,
+            optional: true,
+            body: (
+              <QuestionsEditor
+                questions={content.questions}
+                errors={errors}
+                onChange={(questions) => edit({ questions })}
+                onOpen={showPreview}
+              />
+            ),
+          },
+          "cach-lam": {
+            label: "Cách làm",
+            optional: true,
+            body: (
+              <Part title="Cách làm">
+                <TextField
+                  name="title"
+                  label="Tên bộ câu hỏi"
+                  maxLength={120}
+                  value={content.title}
+                  onChange={(e) => edit({ title: e.target.value })}
+                  error={errors.title}
+                />
+                <TextField
+                  name="durationMinutes"
+                  label="Thời gian làm (phút)"
+                  hint="Bỏ trống thì không giới hạn."
+                  inputMode="numeric"
+                  value={content.durationMinutes === null ? "" : String(content.durationMinutes)}
+                  onChange={(e) => edit({ durationMinutes: e.target.value.trim() || null })}
+                  error={errors.durationMinutes}
+                />
+                <RevealField
+                  value={content.reveal}
+                  closed="Sau hạn nộp"
+                  onChange={(reveal) => edit({ reveal })}
+                />
+              </Part>
+            ),
+          },
+        }}
+      />
     </>
   );
 }
@@ -166,7 +214,7 @@ export function QuestionsPreview({ questions }: { questions: DraftQuestion[] }) 
   return (
     <ol>
       {questions.map((q, i) => (
-        <li key={q.id} className="border-t border-ke pt-4 pb-6">
+        <li key={q.id} id={`xem-cau-${q.id}`} className="border-t border-ke pt-4 pb-6">
           <QuestionHead number={i + 1} question={{ ...q, prompt: q.prompt || "Chưa có câu hỏi" }} />
           <AnswerInput
             disabled
