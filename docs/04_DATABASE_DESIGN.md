@@ -131,7 +131,7 @@ Checker riêng (nhiều đáp án đúng, sai số thực) chưa có. Cách so h
 - `execution_time_ms` và `memory_kb` là giá trị lớn nhất trong các test.
 - `queued_at` là lần vào hàng chờ gần nhất, khác `submitted_at` khi quản trị viên cho chấm lại. Thời gian chờ ở trang theo dõi tính từ cột này.
 - `updated_at` dùng để worker tìm bài đứng yên quá lâu và xếp hàng lại.
-- Index `(user_id, submitted_at DESC)`, `(problem_id, verdict)`, và index riêng cho các bài chưa FINAL.
+- Index `(user_id, submitted_at DESC)`, `(problem_id, user_id, verdict)` cho bài nộp ngoài kỳ thi để đếm số người đã thử và đã giải được, và index riêng cho các bài chưa FINAL.
 - Ngữ cảnh: `assignment_item_id` (bài giao) hoặc `exam_attempt_id` (kỳ thi), không có cả hai (CHECK). Cả hai trống là luyện tập tự do.
 
 Cân nhắc lưu source code sang object storage khi quy mô lớn.

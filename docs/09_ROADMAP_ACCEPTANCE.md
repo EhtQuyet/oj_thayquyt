@@ -92,7 +92,7 @@ Deliverables:
 - Security review, privacy review.
 - Production runbook and support process.
 
-Tiến độ (23/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Còn lại: báo cáo, rà soát accessibility toàn trang, load test, diễn tập backup/restore, security review, privacy review, runbook và quy trình hỗ trợ.
+Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
 
 Exit criteria:
 - UAT được ký xác nhận.
@@ -122,11 +122,11 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 - [ ] Error tracking và structured logs.
 - [ ] Metrics API/DB/Redis/Judge queue.
 - [ ] Rate limit.
-- [ ] Backup và restore drill.
+- [ ] Backup và restore drill (đã đạt trên máy phát triển, chưa làm trên máy chủ thật).
 - [ ] Secrets không nằm trong repo.
 - [ ] Dependency/container scan.
-- [ ] Load test theo target đã chốt.
-- [ ] Runbook và rollback.
+- [ ] Load test theo target đã chốt (đã có số đo, chưa chốt target).
+- [ ] Runbook và rollback (đã viết, còn chỗ TBD).
 
 ### Legal and operations
 - [ ] Terms of Service.

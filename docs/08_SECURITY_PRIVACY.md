@@ -15,7 +15,7 @@
 - Đăng ký công khai mặc định đóng (`REGISTRATION_ENABLED`). Không bật ở production trước khi chốt mục 4.
 - Validate và sanitize input; output encode chống XSS.
 - ORM parameterization; không ghép SQL tùy tiện.
-- CSP, security headers, CORS allowlist.
+- CSP, HSTS, security headers, CORS allowlist.
 - Secrets chỉ qua secret manager/environment; không commit.
 - Dependency scanning, container image scanning.
 - Audit log cho admin, thay đổi role, xuất bản nội dung, thay đổi đề/test.
@@ -58,7 +58,8 @@ Yêu cầu thiết kế:
 - Có quy trình xác minh và lấy sự đồng ý của cha mẹ/người giám hộ khi pháp luật yêu cầu.
 - Công bố chính sách quyền riêng tư dễ hiểu, phù hợp độ tuổi.
 - Quy định mục đích, thời hạn lưu trữ và quyền truy cập dữ liệu.
-- Có quy trình tiếp nhận yêu cầu truy cập, chỉnh sửa, xóa dữ liệu.
+- Có quy trình tiếp nhận yêu cầu truy cập, chỉnh sửa, xóa dữ liệu (tài liệu 12 mục 9). Người dùng tự tải dữ liệu của mình ở trang tài khoản. Admin xoá được tài khoản học sinh: bài nộp, điểm, hồ sơ bị xoá hẳn, dòng tài khoản ở lại dưới dạng vô danh để nhật ký còn chỗ trỏ tới.
+- Dữ liệu đã xoá còn trong bản sao lưu tới khi bản đó hết hạn. Khôi phục thì phải xoá lại (tài liệu 12 mục 5).
 - Không dùng dữ liệu học sinh để quảng cáo hành vi hoặc chia sẻ trái phép.
 - Không mặc định ghi hình lớp học; nếu ghi hình cần thông báo, căn cứ và quyền truy cập rõ.
 - Giáo viên thấy tên học sinh trong lớp mình, không thấy email. Học sinh không thấy danh sách bạn cùng lớp.
@@ -89,9 +90,10 @@ Cần luật sư/đơn vị tư vấn rà soát quy định Việt Nam hiện h�
 
 ## 6. Operational security
 
-- Backup mã hóa.
-- Restore drill định kỳ.
-- Alert bất thường.
+- Backup mã hóa trước khi ghi ra đĩa, khoá cất tách khỏi bản sao lưu. CI sao lưu và khôi phục thử ở mỗi commit.
+- Restore drill mỗi tháng (tài liệu 12 mục 5).
+- Phiên đăng nhập, liên kết đặt lại mật khẩu và thư đã gửi bị xoá sau 30 ngày bằng `pnpm db:clean`. Thời hạn giữ log, bài nộp và dữ liệu thi: TBD.
+- Alert bất thường: mốc ở tài liệu 12 mục 6, chưa có hệ thống gửi.
 - Log không chứa mật khẩu, token, source code nhạy cảm hoặc thông tin trẻ em không cần thiết.
-- Incident response: phát hiện, cô lập, đánh giá ảnh hưởng, thông báo theo nghĩa vụ, khắc phục và hậu kiểm.
+- Incident response theo tài liệu 12 mục 7: phát hiện, cô lập, đánh giá ảnh hưởng, thông báo theo nghĩa vụ, khắc phục và hậu kiểm.
 - Phân quyền production theo nguyên tắc least privilege.

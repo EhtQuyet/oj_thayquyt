@@ -1,0 +1,172 @@
+# 12. Operations Runbook
+
+Dành cho người vận hành bản chạy thật. Chạy trên máy cá nhân: README mục 5. Chỗ ghi `TBD` phải điền xong trước khi mở cho học sinh.
+
+## 1. Thông tin phải có
+
+| Việc | Giá trị |
+|---|---|
+| Nơi đặt máy chủ, tên miền | TBD |
+| Người trực chính, người thay (điện thoại, giờ trực) | TBD |
+| Người quyết định thông báo khi lộ dữ liệu | TBD |
+| Nơi cất khoá sao lưu (hai chỗ, khác nơi đặt bản sao lưu) | TBD |
+| Kênh nhận cảnh báo | TBD |
+| Số người học cùng lúc cần đáp ứng | TBD, số đo hiện có ở mục 8 |
+| Mất tối đa bao nhiêu dữ liệu, ngừng tối đa bao lâu | TBD. Sao lưu mỗi ngày một lần nghĩa là mất tối đa một ngày |
+
+## 2. Các phần của hệ thống
+
+| Phần | Image | Ghi chú |
+|---|---|---|
+| Web | `infra/docker/web.Dockerfile` | nginx cổng 8080, chuyển `/api/` tới `API_URL`. TLS kết thúc ở lớp phía trước |
+| API | `infra/docker/node.Dockerfile`, `APP=api` | Không giữ trạng thái, chạy được nhiều bản |
+| Judge worker | `infra/docker/node.Dockerfile`, `APP=judge-worker` | Chạy riêng với API |
+| PostgreSQL 17 | | Nguồn dữ liệu duy nhất. Không mở ra Internet |
+| Redis 7 | | Hàng đợi, giới hạn tần suất, lượt chạy thử |
+| Judge0 | [infra/judge0](../infra/judge0/README.md) | Máy ảo riêng, bắt buộc (ADR-012) |
+
+Mất Redis: đăng nhập, nộp bài và chạy thử bị từ chối tới khi Redis trở lại. Bài đã nhận nằm trong PostgreSQL và tự vào lại hàng đợi. Lượt chạy thử thì mất.
+
+Biến môi trường xem `.env.example`. Ở production phải khác bản mẫu:
+
+- `NODE_ENV=production`, `API_HOST=0.0.0.0` trong container.
+- `AUTH_TOKEN_SECRET` tự sinh. Đổi khoá thì access token cũ hết dùng được, trình duyệt tự xin lại bằng refresh token.
+- `WEB_ORIGIN` là địa chỉ https thật.
+- `TRUST_PROXY_HOPS` bằng đúng số lớp proxy trước API: nginx của web tính một, mỗi CDN hoặc proxy phía trước thêm một. Đặt sai thì mọi người dùng chung một giới hạn đăng nhập, hoặc kẻ xấu giả được IP.
+- `REGISTRATION_ENABLED=false` tới khi xong phần pháp lý ở [tài liệu 08](08_SECURITY_PRIVACY.md) mục 4.
+- `JUDGE_ENGINE=judge0`. Không dùng go-judge cho code của học sinh.
+
+## 3. Triển khai
+
+Trước khi bắt đầu: CI của commit đó xanh, không có kỳ thi nào đang mở, đã thử trên staging.
+
+1. Build ba image, gắn tag bằng mã commit. Không dùng `latest`.
+2. Sao lưu: `pnpm db:backup`.
+3. Migration: `pnpm db:migrate`, chạy từ bản mã nguồn đúng commit với `DATABASE_URL` của production. Image không kèm migration.
+4. Lần đầu tiên: `pnpm db:seed`, rồi tạo admin bằng `pnpm user:role <email> +admin`.
+5. Thay API, đợi `GET /api/v1/health/ready` trả 200, rồi thay worker, rồi web.
+6. Kiểm tra sau triển khai: đăng nhập, mở một bài học, nộp một bài và thấy kết quả, trang `/quan-tri/may-cham` báo máy chấm đang chạy.
+
+API và worker nhận `SIGTERM` thì làm xong việc dở rồi mới tắt. Cho chúng ít nhất 30 giây trước khi buộc dừng.
+
+## 4. Quay lui
+
+- **Lỗi ở mã:** chạy lại image có tag trước đó. Làm được ngay vì migration phải giữ cho bản mã liền trước vẫn chạy: thêm cột trước, bỏ cột cũ ở lần phát hành sau.
+- **Lỗi ở migration:** không có lệnh lùi migration. Viết migration mới để sửa. Chỉ khôi phục bản sao lưu khi dữ liệu đã hỏng, vì mọi thứ ghi sau lúc sao lưu sẽ mất.
+- Quá 15 phút chưa rõ nguyên nhân thì quay lui trước, tìm hiểu sau.
+
+## 5. Sao lưu và khôi phục
+
+| Lệnh | Khi nào | Việc |
+|---|---|---|
+| `pnpm db:backup` | Mỗi đêm, và trước mỗi lần triển khai | Tạo một tệp `.tqsl` đã mã hoá, giữ `BACKUP_KEEP` bản mới nhất |
+| `pnpm db:drill` | Mỗi tháng, và sau khi đổi máy hay đổi khoá | Khôi phục bản mới nhất vào một PostgreSQL tạm, so số dòng từng bảng |
+| `pnpm db:clean` | Mỗi tuần | Xoá phiên, liên kết đặt lại mật khẩu và thư đã gửi quá 30 ngày |
+
+- Tạo khoá bằng `pnpm db:backup:key`. **Mất khoá là mất mọi bản sao lưu.** Đổi khoá thì giữ khoá cũ tới khi bản cũ cuối cùng hết hạn.
+- Chép tệp sao lưu sang nơi khác máy chủ. Lịch chạy và việc chép đi: TBD theo nơi đặt máy chủ.
+- Lệnh thất bại trả mã khác 0. Lịch chạy phải báo động khi gặp mã đó, và khi 26 giờ chưa có tệp mới.
+
+Khôi phục thật:
+
+1. Tắt API và worker để không ai ghi thêm. Giữ nguyên database đang hỏng để điều tra.
+2. Tạo database trống mới.
+3. `RESTORE_DATABASE_URL=<database mới> pnpm db:restore <tệp>`. Lệnh tự so số dòng.
+4. Xoá sạch Redis, vì hàng đợi trong đó thuộc về dữ liệu cũ.
+5. **Xoá lại các tài khoản đã xoá sau lúc sao lưu.** Bản sao lưu mang dữ liệu của các em đó trở lại. Lấy danh sách từ nhật ký `user.erase` của database cũ, hoặc từ sổ yêu cầu ở mục 9.
+6. Trỏ `DATABASE_URL` sang database mới, chạy `pnpm db:migrate`, mở lại theo mục 3 bước 5 và 6.
+7. Báo cho giáo viên khoảng thời gian bài nộp bị mất.
+
+Diễn tập gần nhất: 24/12/2026 trên dữ liệu của máy phát triển, 40 bảng, 2.454 dòng, khớp hết, 3,6 giây. Chưa diễn tập trên máy chủ thật.
+
+## 6. Theo dõi và cảnh báo
+
+Đang có: `/api/v1/health/live` (tiến trình sống), `/api/v1/health/ready` (gọi được PostgreSQL và Redis), log JSON ra stdout có `requestId`, và trang `/quan-tri/may-cham`. **Chưa có** hệ thống gom log, metrics và gửi cảnh báo: chọn cùng lúc với nơi đặt máy chủ.
+
+| Cảnh báo | Mốc | Mức |
+|---|---|---|
+| `/health/ready` không trả 200 | 3 lần liền, mỗi 30 giây | Gọi ngay |
+| Máy chấm nghỉ (không có khoá Redis `judge:online`) | 5 phút | Gọi ngay nếu đang có kỳ thi |
+| Bài chờ chấm lâu nhất | Hơn 5 phút | Trong giờ |
+| Bài SYSTEM_ERROR | Hơn 5 bài mỗi giờ | Trong giờ |
+| Tỉ lệ trả 5xx | Hơn 1% trong 5 phút | Gọi ngay |
+| p95 của API | Hơn 500 ms trong 10 phút | Trong giờ |
+| Ổ đĩa của PostgreSQL | Đầy hơn 80% | Trong giờ |
+| Sao lưu | Thất bại, hoặc 26 giờ chưa có tệp mới | Trong ngày |
+| Chứng chỉ TLS | Còn dưới 14 ngày | Trong ngày |
+
+Các mốc này là điểm khởi đầu, chỉnh lại sau tháng đầu chạy thật.
+
+## 7. Khi có sự cố
+
+Thứ tự: ghi giờ bắt đầu, xem vừa đổi gì, chặn thiệt hại, báo người trực, rồi mới sửa.
+
+| Hiện tượng | Xem gì | Làm gì |
+|---|---|---|
+| Không vào được trang | `/health/ready`, log API tìm "Phụ thuộc không sẵn sàng" | Khởi động lại phần hỏng. Vừa triển khai thì quay lui |
+| Không ai đăng nhập được | Redis; `TRUST_PROXY_HOPS` | Redis lỗi thì API từ chối đăng nhập có chủ ý. Sửa Redis |
+| Bài nộp chờ mãi | `/quan-tri/may-cham`, log worker | Bật lại Judge0 hoặc worker. Bài tự được chấm tiếp, học sinh không cần nộp lại |
+| Nhiều SYSTEM_ERROR | Log worker "Chấm thất bại" | Sửa máy chấm trước, rồi bấm chấm lại ở `/quan-tri/may-cham` |
+| Trang chậm | Truy vấn lâu trong `pg_stat_activity`, CPU của API | Thêm một bản API. Chạy `pnpm load:test` để tìm chỗ chậm |
+| Thư không tới | Log "Chưa gửi được thư", bảng `outbox_events` | Sửa SMTP. Thư còn trong bảng sẽ được gửi lại |
+| Sự cố giữa kỳ thi | Giờ bắt đầu và kết thúc sự cố | Câu trả lời đã lưu vẫn còn. Giờ thi không tự bù: giáo viên quyết định thi lại hay mở kỳ thi khác |
+
+Nghi lộ dữ liệu hoặc bị chiếm quyền:
+
+1. Cô lập: ngắt phần bị nghi, khoá tài khoản liên quan ở `/quan-tri/nguoi-dung` (thu hồi mọi phiên).
+2. Giữ chứng cứ: chép log, nhật ký quản trị và một bản sao lưu trước khi sửa. Không xoá máy.
+3. Đổi secret theo thứ tự: mật khẩu PostgreSQL và Redis, `AUTH_TOKEN_SECRET`, token Judge0, SMTP. Cần đăng xuất tất cả mọi người thì đặt `revoked_at` cho mọi dòng `refresh_sessions`.
+4. Xác định dữ liệu của ai, loại gì, từ lúc nào. Có dữ liệu trẻ em thì báo ngay người quyết định ở mục 1.
+5. Thông báo cho cơ quan quản lý và người bị ảnh hưởng: nghĩa vụ và thời hạn cụ thể TBD theo tư vấn pháp lý (tài liệu 08 mục 4).
+
+Trong một tuần sau sự cố, viết một trang: diễn biến theo giờ, nguyên nhân, việc phải làm, ai làm. Không ghi tên hay dữ liệu học sinh vào đó.
+
+## 8. Sức chịu tải
+
+`pnpm load:test [các mức người] [số giây]` dựng PostgreSQL và Redis tạm, nạp 5.000 học sinh và khoảng 260.000 bài nộp giả, rồi cho người giả dùng web. Lệnh không đọc `.env` và không chạm database đang có. Cứ 20 người thì có 1 giáo viên và 3 em đang thi, mỗi người mở một trang khoảng 4 giây một lần.
+
+Đo ngày 24/12/2026, một bản API, mỗi mức 15 giây, không lượt nào lỗi:
+
+| Cùng lúc | Lượt gọi/giây | p95 chung | p95 nộp bài | Mục tiêu (500 ms và 1 giây) |
+|--:|--:|--:|--:|---|
+| 100 | 43 | 27 ms | 41 ms | Đạt |
+| 300 | 121 | 37 ms | 94 ms | Đạt |
+| 450 | 195 | 321 ms | 608 ms | Đạt |
+| 600 | 255 | 834 ms | 1.188 ms | Không đạt |
+| 600 (đo lần hai) | 241 | 1.238 ms | 1.610 ms | Không đạt |
+
+Cách đọc:
+
+- API, database, Redis và cả bộ tạo tải chạy chung một máy cá nhân, nên máy chủ thật sẽ cho số khác. Phải đo lại ở đó.
+- Ở mức 600, một nhân CPU của API đã đầy. Cách xử lý trước tiên là chạy thêm bản API.
+- 40 em bấm đăng nhập cùng lúc thì mỗi em chờ 0,7 tới 1,3 giây, vì băm mật khẩu cố ý chậm.
+- Chưa đo tốc độ chấm bài. Việc này cần máy ảo Judge0 thật.
+
+Lần đo này tìm ra và đã sửa một chỗ chậm: danh sách bài tập mất 1 tới 2 giây khi có 200.000 bài nộp, do đếm số người giải cho cả các trang đã lật qua và do PostgreSQL biên dịch JIT.
+
+## 9. Hỗ trợ người dùng
+
+Kênh tiếp nhận: email, điện thoại và mạng xã hội ở chân trang. Mục tiêu trả lời: TBD, đề xuất một ngày làm việc; việc liên quan an toàn của trẻ thì trong ngày.
+
+| Yêu cầu | Ai làm | Cách làm |
+|---|---|---|
+| Quên mật khẩu | Support | Gửi thư đặt lại từ `/quan-tri/nguoi-dung`. Không bao giờ hỏi hay đặt mật khẩu hộ |
+| Mất cả email | Admin | Xác minh qua giáo viên của lớp. Chưa có chức năng đổi email |
+| Nickname xấu | Support | Gỡ nickname, em tự đặt lại |
+| Khiếu nại kết quả chấm | Giáo viên | Xem bài nộp. Chỉ bài SYSTEM_ERROR mới chấm lại được |
+| Phúc khảo bài thi | Giáo viên của lớp | Chấm tay kèm lời phê, có nhật ký |
+| Xin bản sao dữ liệu | Người dùng tự làm | Nút tải dữ liệu ở trang tài khoản |
+| Xoá tài khoản | Admin | Xác minh người yêu cầu, ghi sổ, rồi xoá ở trang của tài khoản đó. Không lấy lại được. Dữ liệu còn trong bản sao lưu tới khi bản đó hết hạn |
+| Quấy rối, nội dung hại trẻ | Admin | Khoá tài khoản trước, giữ chứng cứ, báo người trực và phụ huynh hoặc nhà trường |
+
+Sổ yêu cầu ghi ngày, loại, cách xác minh, người xử lý và kết quả. Sổ xoá tài khoản cần có mã tài khoản để dùng ở mục 5 bước 5.
+
+## 10. Việc định kỳ
+
+| Nhịp | Việc |
+|---|---|
+| Hằng ngày | Xem cảnh báo sao lưu, bài SYSTEM_ERROR |
+| Hằng tuần | `pnpm db:clean`, xem nhật ký quản trị |
+| Hằng tháng | `pnpm db:drill`, cập nhật thư viện và image nền, rà người có vai trò `admin` và `support` |
+| Trước kỳ thi lớn | Không triển khai trong 24 giờ, kiểm tra máy chấm, sao lưu |
+| Mỗi quý | `pnpm load:test`, đọc lại tài liệu này |

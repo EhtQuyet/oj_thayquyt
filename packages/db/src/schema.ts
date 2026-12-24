@@ -462,7 +462,10 @@ export const submissions = pgTable(
   (t) => [
     unique().on(t.userId, t.clientRequestId),
     index().on(t.userId, t.submittedAt.desc()),
-    index().on(t.problemId, t.verdict),
+    // Đếm số người đã thử và đã giải được của từng bài mà không phải mở bảng bài nộp.
+    index("submissions_people_index")
+      .on(t.problemId, t.userId, t.verdict)
+      .where(sql`${t.examAttemptId} is null`),
     index("submissions_waiting_index")
       .on(t.submittedAt)
       .where(sql`${t.status} <> 'FINAL'`),

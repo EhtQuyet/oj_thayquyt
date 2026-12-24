@@ -33,7 +33,7 @@ Máy Judge0 được coi là có thể bị chiếm. Dữ liệu nó trả về 
 | T3 | Vòng lặp vô hạn, fork bomb, ăn bộ nhớ | Giới hạn CPU, wall time, bộ nhớ gửi theo từng lượt; giới hạn process và file ở cấu hình Judge0 | Một phần đã có |
 | T4 | Mã học sinh gọi mạng để lộ đề hoặc test | `enable_network: false` và chặn egress | Một phần đã có |
 | T5 | In test ẩn ra output | Test ẩn chỉ trả verdict, không trả output; chạy thử không nạp test ẩn, đáp án không gửi sang Judge0 | Đã làm, có test |
-| T6 | Ngập hàng đợi | Rate limit theo user, một lượt chạy thử mỗi user, hai hàng đợi riêng và chạy thử được ít chỗ hơn | Đã làm; ngưỡng cần đo tải |
+| T6 | Ngập hàng đợi | Rate limit theo user, một lượt chạy thử mỗi user, hai hàng đợi riêng và chạy thử được ít chỗ hơn | Đã làm; API đã đo tải, ngưỡng của máy chấm chờ máy Judge0 thật |
 | T7 | Xem kết quả của người khác | Kiểm tra chủ sở hữu ở API, ID ngẫu nhiên, trả 404 | Đã làm, có test |
 | T8 | Judge0 bị chiếm và trả kết quả giả | Kiểm tra schema phản hồi; với kỳ thi, cho phép chấm lại | Một phần đã có |
 | T9 | Mã nguồn lọt vào log hoặc queue | Job chỉ mang `runId`; lỗi không kèm nội dung phản hồi | Đã có |

@@ -1,0 +1,2 @@
+DROP INDEX "submissions_problem_id_verdict_index";--> statement-breakpoint
+CREATE INDEX "submissions_people_index" ON "submissions" USING btree ("problem_id","user_id","verdict") WHERE "submissions"."exam_attempt_id" is null;

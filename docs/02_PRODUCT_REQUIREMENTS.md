@@ -126,7 +126,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-11.1 Quản lý user, role, permission.
 - FR-11.2 Quản lý chương trình, khóa học, bài học, bài tập.
 - FR-11.3 Quản lý Judge0 configuration và trạng thái tích hợp; không hiển thị secret.
-- FR-11.4 Quản lý kỳ thi và nội dung báo cáo.
+- FR-11.4 Quản lý kỳ thi và nội dung báo cáo. Giáo viên có báo cáo từng lớp kèm danh sách em cần giúp; admin có số liệu toàn nền tảng, chỉ là số đếm, không có tên ai.
 - FR-11.5 Audit các thao tác quản trị và xuất bản.
 
 ## 4. User stories và acceptance criteria
@@ -171,7 +171,7 @@ Là học sinh, tôi muốn nộp code và nhận kết quả.
 ## 5. Non-functional requirements (baseline)
 
 - Responsive từ mobile 360px tới desktop.
-- API p95 mục tiêu dưới 500ms cho request CRUD thông thường ở tải mục tiêu TBD, không tính tác vụ Judge.
+- API p95 mục tiêu dưới 500ms cho request CRUD thông thường ở tải mục tiêu TBD, không tính tác vụ Judge. Số đo hiện có: tài liệu 12 mục 8.
 - Judge submit API p95 dưới 1 giây để tạo job (không phải thời gian chấm).
 - Không mất submission đã được xác nhận nhận bởi API.
 - Có backup tự động và kiểm thử restore.

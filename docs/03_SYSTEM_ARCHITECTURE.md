@@ -134,7 +134,7 @@ Giai đoạn sau: OAuth, tạo meeting qua API, đồng bộ lịch, webhook và
 1. Scale API stateless theo chiều ngang.
 2. Tách Judge worker và scale theo queue depth.
 3. Cache catalog/public content.
-4. Dùng pagination và index cho submission, activity, leaderboard.
+4. Dùng pagination và index cho submission, activity, leaderboard. Tắt JIT của PostgreSQL ở kết nối ứng dụng, vì truy vấn đều ngắn và thời gian biên dịch lâu hơn thời gian chạy.
 5. Tách reporting workload khỏi request path khi dữ liệu tăng.
 6. Dùng read replica khi có nhu cầu.
 7. Chỉ tách service độc lập khi có bottleneck hoặc yêu cầu ownership rõ ràng.

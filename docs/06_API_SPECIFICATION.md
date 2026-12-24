@@ -36,6 +36,7 @@
 | POST | `/auth/reset-password` | Đặt mật khẩu mới |
 | GET | `/me` | Hồ sơ hiện tại |
 | PATCH | `/me` | Cập nhật hồ sơ |
+| GET | `/me/data` | Bản sao dữ liệu của chính mình, tối đa 5 lần mỗi giờ. Không kèm điểm thi và trắc nghiệm vì có thể chưa tới lúc công bố |
 
 Quy ước:
 
@@ -385,9 +386,17 @@ Lỗi riêng: `ACTIVITY_NOT_READY` (422, `details` liệt kê chỗ thiếu), `A
 | PUT | `/admin/users/:id/status` | admin | `status` (`active`, `suspended`), `reason`. Khoá thì thu hồi mọi phiên |
 | PUT | `/admin/users/:id/roles` | admin | `roles` là danh sách đầy đủ, ít nhất một vai trò |
 | POST | `/admin/users/:id/xp` | admin | Điều chỉnh XP: `points` âm hoặc dương, `reason`, `clientRequestId` |
+| POST | `/admin/users/:id/erase` | admin | Xoá hẳn một tài khoản chỉ có vai trò học sinh: `email` gõ lại cho khớp, `reason`. Không lấy lại được |
 | GET | `/admin/audit-logs` | admin | Lọc: `group` (loại bị tác động), `user`, `page` |
 
 Không ai khoá hay đổi vai trò của chính mình (409 `OWN_ACCOUNT`), nên luôn còn ít nhất một admin. Tài khoản đã xoá chỉ xem được (409 `ACCOUNT_DELETED`). Mỗi thay đổi ghi một dòng audit.
+
+### Báo cáo
+
+| Method | Endpoint | Vai trò | Mô tả |
+|---|---|---|---|
+| GET | `/teacher/classrooms/:id/report` | giáo viên của lớp, admin | Tiến độ từng em, từng bài giao, từng kỳ thi. `help` là lý do em cần giúp: `missing`, `low`, `quiet` |
+| GET | `/admin/report` | admin | `days` là 7, 30 hoặc 90. Số liệu kỳ này và kỳ liền trước, chỉ có số đếm |
 
 ### Máy chấm
 

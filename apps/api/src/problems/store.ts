@@ -9,7 +9,7 @@ import {
   testGroupSchema,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
-import { and, countDistinct, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, countDistinct, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import type { AuthUser } from "../auth/sessions.ts";
 import { plain } from "../courses/text.ts";
 import { allowedActions, isEditable, isPublisher } from "../courses/workflow.ts";
@@ -153,29 +153,42 @@ const publicColumns = {
   languages: problemVersions.languages,
 };
 
-/** Kết quả thi có thể chưa công bố nên bài nộp trong phòng thi không được lộ ra qua số đếm. */
-const people = (db: Database, solved: boolean) =>
-  db
-    .select({ n: countDistinct(submissions.userId) })
-    .from(submissions)
-    .where(
-      and(
-        eq(submissions.problemId, problems.id),
-        isNull(submissions.examAttemptId),
-        solved ? eq(submissions.verdict, "ACCEPTED") : undefined,
-      ),
-    );
-
-/** Học sinh chỉ đọc từ bản đã xuất bản, không bao giờ từ bản đang soạn. */
-export const publicProblems = (db: Database) =>
-  db
-    .select({
-      ...publicColumns,
-      triers: sql`(${people(db, false)})`.mapWith(Number),
-      solvers: sql`(${people(db, true)})`.mapWith(Number),
-    })
+/** Một trang danh sách. Học sinh chỉ đọc từ bản đã xuất bản, không bao giờ từ bản đang soạn. */
+export async function publicProblems(
+  db: Database,
+  where: SQL | undefined,
+  { limit, offset }: { limit: number; offset: number },
+) {
+  const rows = await db
+    .select({ ...publicColumns, id: problems.id })
     .from(problems)
-    .innerJoin(problemVersions, eq(problemVersions.id, problems.publishedVersionId));
+    .innerJoin(problemVersions, eq(problemVersions.id, problems.publishedVersionId))
+    .where(where)
+    .orderBy(desc(problemVersions.createdAt), asc(problems.id))
+    .limit(limit)
+    .offset(offset);
+  const ids = rows.map((r) => r.id);
+  // Đếm riêng cho đúng các bài của trang này; gộp vào truy vấn trên thì đếm cả các trang đã lật qua.
+  const people = await db
+    .select({
+      problemId: submissions.problemId,
+      triers: countDistinct(submissions.userId),
+      solvers:
+        sql`count(distinct ${submissions.userId}) filter (where ${submissions.verdict} = 'ACCEPTED')`.mapWith(
+          Number,
+        ),
+    })
+    .from(submissions)
+    // Kết quả thi có thể chưa công bố nên bài nộp trong phòng thi không được lộ ra qua số đếm.
+    .where(and(inArray(submissions.problemId, ids), isNull(submissions.examAttemptId)))
+    .groupBy(submissions.problemId);
+  const byProblem = new Map(people.map((p) => [p.problemId, p]));
+  return rows.map(({ id, ...row }) => ({
+    ...row,
+    triers: byProblem.get(id)?.triers ?? 0,
+    solvers: byProblem.get(id)?.solvers ?? 0,
+  }));
+}
 
 export async function publicProblem(db: Database, slug: string) {
   const [row] = await db

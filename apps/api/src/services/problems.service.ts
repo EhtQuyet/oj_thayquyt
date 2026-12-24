@@ -6,7 +6,7 @@ import {
   transitionInputSchema,
 } from "@thayquyt/contracts";
 import { schema } from "@thayquyt/db";
-import { and, arrayContains, asc, count, desc, eq, like, type SQL } from "drizzle-orm";
+import { and, arrayContains, count, eq, like, type SQL } from "drizzle-orm";
 import type { ServiceSchema } from "moleculer";
 import { z } from "zod";
 import { actionFactory } from "../action.ts";
@@ -49,11 +49,10 @@ export function problemsService(deps: Dependencies): ServiceSchema {
             .from(problems)
             .innerJoin(problemVersions, eq(problemVersions.id, problems.publishedVersionId))
             .where(where);
-          const data = await publicProblems(db)
-            .where(where)
-            .orderBy(desc(problemVersions.createdAt), asc(problems.id))
-            .limit(PAGE_SIZE)
-            .offset((page - 1) * PAGE_SIZE);
+          const data = await publicProblems(db, where, {
+            limit: PAGE_SIZE,
+            offset: (page - 1) * PAGE_SIZE,
+          });
           return { data, meta: { page, pageSize: PAGE_SIZE, total: counted?.total ?? 0 } };
         },
       }),

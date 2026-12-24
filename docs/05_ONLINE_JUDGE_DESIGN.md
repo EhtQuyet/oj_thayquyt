@@ -55,7 +55,7 @@ Chạy thử giúp học sinh xem chương trình in ra gì với input tự nh�
 Quy tắc:
 - Kết quả không có ACCEPTED hay WRONG_ANSWER vì không so với đáp án. Kết quả là một trong: COMPLETED, COMPILATION_ERROR, RUNTIME_ERROR, TIME_LIMIT, MEMORY_LIMIT, SYSTEM_ERROR.
 - Queue nộp bài được ưu tiên; khi quá tải thì hạn chế chạy thử trước.
-- Giới hạn mặc định (chỉnh sau khi đo tải): input 64 KB, stdout và stderr mỗi loại 64 KB, 10 lượt mỗi phút mỗi user, một lượt đang chạy mỗi user. Output dài hơn bị cắt và đánh dấu.
+- Giới hạn mặc định (chỉnh sau khi đo tốc độ chấm trên máy Judge0 thật): input 64 KB, stdout và stderr mỗi loại 64 KB, 10 lượt mỗi phút mỗi user, một lượt đang chạy mỗi user. Output dài hơn bị cắt và đánh dấu.
 - Máy chấm đang nghỉ thì trả 503 `JUDGE_OFFLINE` ngay, không xếp hàng.
 - Không log source code, input hay output.
 

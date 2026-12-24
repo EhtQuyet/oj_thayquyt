@@ -37,6 +37,7 @@ Phiên bản: 1.1 | Ngày: 23/12/2026 | Trạng thái: Baseline để phát tri�
 - `docs/09_ROADMAP_ACCEPTANCE.md`: Phân kỳ triển khai, milestone, nghiệm thu và rủi ro.
 - `docs/10_AI_CODING_RULES.md`: Quy tắc dành cho AI coding agent / vibe coding.
 - `docs/11_THREAT_MODEL_JUDGE0.md`: Threat model cho luồng chạy code.
+- `docs/12_OPERATIONS_RUNBOOK.md`: Triển khai, quay lui, sao lưu, sự cố, sức chịu tải và hỗ trợ người dùng.
 - `docs/adr/`: Ghi chép quyết định kiến trúc chi tiết.
 
 ## 3. Nguyên tắc đọc tài liệu
@@ -408,7 +409,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-11.1 Quản lý user, role, permission.
 - FR-11.2 Quản lý chương trình, khóa học, bài học, bài tập.
 - FR-11.3 Quản lý Judge0 configuration và trạng thái tích hợp; không hiển thị secret.
-- FR-11.4 Quản lý kỳ thi và nội dung báo cáo.
+- FR-11.4 Quản lý kỳ thi và nội dung báo cáo. Giáo viên có báo cáo từng lớp kèm danh sách em cần giúp; admin có số liệu toàn nền tảng, chỉ là số đếm, không có tên ai.
 - FR-11.5 Audit các thao tác quản trị và xuất bản.
 
 ## 4. User stories và acceptance criteria
@@ -453,7 +454,7 @@ Là học sinh, tôi muốn nộp code và nhận kết quả.
 ## 5. Non-functional requirements (baseline)
 
 - Responsive từ mobile 360px tới desktop.
-- API p95 mục tiêu dưới 500ms cho request CRUD thông thường ở tải mục tiêu TBD, không tính tác vụ Judge.
+- API p95 mục tiêu dưới 500ms cho request CRUD thông thường ở tải mục tiêu TBD, không tính tác vụ Judge. Số đo hiện có: tài liệu 12 mục 8.
 - Judge submit API p95 dưới 1 giây để tạo job (không phải thời gian chấm).
 - Không mất submission đã được xác nhận nhận bởi API.
 - Có backup tự động và kiểm thử restore.
@@ -615,7 +616,7 @@ Giai đoạn sau: OAuth, tạo meeting qua API, đồng bộ lịch, webhook và
 1. Scale API stateless theo chiều ngang.
 2. Tách Judge worker và scale theo queue depth.
 3. Cache catalog/public content.
-4. Dùng pagination và index cho submission, activity, leaderboard.
+4. Dùng pagination và index cho submission, activity, leaderboard. Tắt JIT của PostgreSQL ở kết nối ứng dụng, vì truy vấn đều ngắn và thời gian biên dịch lâu hơn thời gian chạy.
 5. Tách reporting workload khỏi request path khi dữ liệu tăng.
 6. Dùng read replica khi có nhu cầu.
 7. Chỉ tách service độc lập khi có bottleneck hoặc yêu cầu ownership rõ ràng.
@@ -769,7 +770,7 @@ Checker riêng (nhiều đáp án đúng, sai số thực) chưa có. Cách so h
 - `execution_time_ms` và `memory_kb` là giá trị lớn nhất trong các test.
 - `queued_at` là lần vào hàng chờ gần nhất, khác `submitted_at` khi quản trị viên cho chấm lại. Thời gian chờ ở trang theo dõi tính từ cột này.
 - `updated_at` dùng để worker tìm bài đứng yên quá lâu và xếp hàng lại.
-- Index `(user_id, submitted_at DESC)`, `(problem_id, verdict)`, và index riêng cho các bài chưa FINAL.
+- Index `(user_id, submitted_at DESC)`, `(problem_id, user_id, verdict)` cho bài nộp ngoài kỳ thi để đếm số người đã thử và đã giải được, và index riêng cho các bài chưa FINAL.
 - Ngữ cảnh: `assignment_item_id` (bài giao) hoặc `exam_attempt_id` (kỳ thi), không có cả hai (CHECK). Cả hai trống là luyện tập tự do.
 
 Cân nhắc lưu source code sang object storage khi quy mô lớn.
@@ -984,7 +985,7 @@ Chạy thử giúp học sinh xem chương trình in ra gì với input tự nh�
 Quy tắc:
 - Kết quả không có ACCEPTED hay WRONG_ANSWER vì không so với đáp án. Kết quả là một trong: COMPLETED, COMPILATION_ERROR, RUNTIME_ERROR, TIME_LIMIT, MEMORY_LIMIT, SYSTEM_ERROR.
 - Queue nộp bài được ưu tiên; khi quá tải thì hạn chế chạy thử trước.
-- Giới hạn mặc định (chỉnh sau khi đo tải): input 64 KB, stdout và stderr mỗi loại 64 KB, 10 lượt mỗi phút mỗi user, một lượt đang chạy mỗi user. Output dài hơn bị cắt và đánh dấu.
+- Giới hạn mặc định (chỉnh sau khi đo tốc độ chấm trên máy Judge0 thật): input 64 KB, stdout và stderr mỗi loại 64 KB, 10 lượt mỗi phút mỗi user, một lượt đang chạy mỗi user. Output dài hơn bị cắt và đánh dấu.
 - Máy chấm đang nghỉ thì trả 503 `JUDGE_OFFLINE` ngay, không xếp hàng.
 - Không log source code, input hay output.
 
@@ -1156,6 +1157,7 @@ Trang `/quan-tri/may-cham` (chỉ `admin`, tự cập nhật mỗi 10 giây) đa
 | POST | `/auth/reset-password` | Đặt mật khẩu mới |
 | GET | `/me` | Hồ sơ hiện tại |
 | PATCH | `/me` | Cập nhật hồ sơ |
+| GET | `/me/data` | Bản sao dữ liệu của chính mình, tối đa 5 lần mỗi giờ. Không kèm điểm thi và trắc nghiệm vì có thể chưa tới lúc công bố |
 
 Quy ước:
 
@@ -1505,9 +1507,17 @@ Lỗi riêng: `ACTIVITY_NOT_READY` (422, `details` liệt kê chỗ thiếu), `A
 | PUT | `/admin/users/:id/status` | admin | `status` (`active`, `suspended`), `reason`. Khoá thì thu hồi mọi phiên |
 | PUT | `/admin/users/:id/roles` | admin | `roles` là danh sách đầy đủ, ít nhất một vai trò |
 | POST | `/admin/users/:id/xp` | admin | Điều chỉnh XP: `points` âm hoặc dương, `reason`, `clientRequestId` |
+| POST | `/admin/users/:id/erase` | admin | Xoá hẳn một tài khoản chỉ có vai trò học sinh: `email` gõ lại cho khớp, `reason`. Không lấy lại được |
 | GET | `/admin/audit-logs` | admin | Lọc: `group` (loại bị tác động), `user`, `page` |
 
 Không ai khoá hay đổi vai trò của chính mình (409 `OWN_ACCOUNT`), nên luôn còn ít nhất một admin. Tài khoản đã xoá chỉ xem được (409 `ACCOUNT_DELETED`). Mỗi thay đổi ghi một dòng audit.
+
+### Báo cáo
+
+| Method | Endpoint | Vai trò | Mô tả |
+|---|---|---|---|
+| GET | `/teacher/classrooms/:id/report` | giáo viên của lớp, admin | Tiến độ từng em, từng bài giao, từng kỳ thi. `help` là lý do em cần giúp: `missing`, `low`, `quiet` |
+| GET | `/admin/report` | admin | `days` là 7, 30 hoặc 90. Số liệu kỳ này và kỳ liền trước, chỉ có số đếm |
 
 ### Máy chấm
 
@@ -1753,7 +1763,7 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Đăng ký công khai mặc định đóng (`REGISTRATION_ENABLED`). Không bật ở production trước khi chốt mục 4.
 - Validate và sanitize input; output encode chống XSS.
 - ORM parameterization; không ghép SQL tùy tiện.
-- CSP, security headers, CORS allowlist.
+- CSP, HSTS, security headers, CORS allowlist.
 - Secrets chỉ qua secret manager/environment; không commit.
 - Dependency scanning, container image scanning.
 - Audit log cho admin, thay đổi role, xuất bản nội dung, thay đổi đề/test.
@@ -1796,7 +1806,8 @@ Yêu cầu thiết kế:
 - Có quy trình xác minh và lấy sự đồng ý của cha mẹ/người giám hộ khi pháp luật yêu cầu.
 - Công bố chính sách quyền riêng tư dễ hiểu, phù hợp độ tuổi.
 - Quy định mục đích, thời hạn lưu trữ và quyền truy cập dữ liệu.
-- Có quy trình tiếp nhận yêu cầu truy cập, chỉnh sửa, xóa dữ liệu.
+- Có quy trình tiếp nhận yêu cầu truy cập, chỉnh sửa, xóa dữ liệu (tài liệu 12 mục 9). Người dùng tự tải dữ liệu của mình ở trang tài khoản. Admin xoá được tài khoản học sinh: bài nộp, điểm, hồ sơ bị xoá hẳn, dòng tài khoản ở lại dưới dạng vô danh để nhật ký còn chỗ trỏ tới.
+- Dữ liệu đã xoá còn trong bản sao lưu tới khi bản đó hết hạn. Khôi phục thì phải xoá lại (tài liệu 12 mục 5).
 - Không dùng dữ liệu học sinh để quảng cáo hành vi hoặc chia sẻ trái phép.
 - Không mặc định ghi hình lớp học; nếu ghi hình cần thông báo, căn cứ và quyền truy cập rõ.
 - Giáo viên thấy tên học sinh trong lớp mình, không thấy email. Học sinh không thấy danh sách bạn cùng lớp.
@@ -1827,11 +1838,12 @@ Cần luật sư/đơn vị tư vấn rà soát quy định Việt Nam hiện h�
 
 ## 6. Operational security
 
-- Backup mã hóa.
-- Restore drill định kỳ.
-- Alert bất thường.
+- Backup mã hóa trước khi ghi ra đĩa, khoá cất tách khỏi bản sao lưu. CI sao lưu và khôi phục thử ở mỗi commit.
+- Restore drill mỗi tháng (tài liệu 12 mục 5).
+- Phiên đăng nhập, liên kết đặt lại mật khẩu và thư đã gửi bị xoá sau 30 ngày bằng `pnpm db:clean`. Thời hạn giữ log, bài nộp và dữ liệu thi: TBD.
+- Alert bất thường: mốc ở tài liệu 12 mục 6, chưa có hệ thống gửi.
 - Log không chứa mật khẩu, token, source code nhạy cảm hoặc thông tin trẻ em không cần thiết.
-- Incident response: phát hiện, cô lập, đánh giá ảnh hưởng, thông báo theo nghĩa vụ, khắc phục và hậu kiểm.
+- Incident response theo tài liệu 12 mục 7: phát hiện, cô lập, đánh giá ảnh hưởng, thông báo theo nghĩa vụ, khắc phục và hậu kiểm.
 - Phân quyền production theo nguyên tắc least privilege.
 
 
@@ -1935,7 +1947,7 @@ Deliverables:
 - Security review, privacy review.
 - Production runbook and support process.
 
-Tiến độ (23/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Còn lại: báo cáo, rà soát accessibility toàn trang, load test, diễn tập backup/restore, security review, privacy review, runbook và quy trình hỗ trợ.
+Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
 
 Exit criteria:
 - UAT được ký xác nhận.
@@ -1965,11 +1977,11 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 - [ ] Error tracking và structured logs.
 - [ ] Metrics API/DB/Redis/Judge queue.
 - [ ] Rate limit.
-- [ ] Backup và restore drill.
+- [ ] Backup và restore drill (đã đạt trên máy phát triển, chưa làm trên máy chủ thật).
 - [ ] Secrets không nằm trong repo.
 - [ ] Dependency/container scan.
-- [ ] Load test theo target đã chốt.
-- [ ] Runbook và rollback.
+- [ ] Load test theo target đã chốt (đã có số đo, chưa chốt target).
+- [ ] Runbook và rollback (đã viết, còn chỗ TBD).
 
 ### Legal and operations
 - [ ] Terms of Service.
@@ -2174,7 +2186,7 @@ Máy Judge0 được coi là có thể bị chiếm. Dữ liệu nó trả về 
 | T3 | Vòng lặp vô hạn, fork bomb, ăn bộ nhớ | Giới hạn CPU, wall time, bộ nhớ gửi theo từng lượt; giới hạn process và file ở cấu hình Judge0 | Một phần đã có |
 | T4 | Mã học sinh gọi mạng để lộ đề hoặc test | `enable_network: false` và chặn egress | Một phần đã có |
 | T5 | In test ẩn ra output | Test ẩn chỉ trả verdict, không trả output; chạy thử không nạp test ẩn, đáp án không gửi sang Judge0 | Đã làm, có test |
-| T6 | Ngập hàng đợi | Rate limit theo user, một lượt chạy thử mỗi user, hai hàng đợi riêng và chạy thử được ít chỗ hơn | Đã làm; ngưỡng cần đo tải |
+| T6 | Ngập hàng đợi | Rate limit theo user, một lượt chạy thử mỗi user, hai hàng đợi riêng và chạy thử được ít chỗ hơn | Đã làm; API đã đo tải, ngưỡng của máy chấm chờ máy Judge0 thật |
 | T7 | Xem kết quả của người khác | Kiểm tra chủ sở hữu ở API, ID ngẫu nhiên, trả 404 | Đã làm, có test |
 | T8 | Judge0 bị chiếm và trả kết quả giả | Kiểm tra schema phản hồi; với kỳ thi, cho phép chấm lại | Một phần đã có |
 | T9 | Mã nguồn lọt vào log hoặc queue | Job chỉ mang `runId`; lỗi không kèm nội dung phản hồi | Đã có |
@@ -2192,3 +2204,183 @@ Máy Judge0 được coi là có thể bị chiếm. Dữ liệu nó trả về 
 - [ ] T1, T2 được kiểm thử trên máy ảo thật.
 - [ ] Bộ mẫu mã độc (fork bomb, ghi đầy đĩa, gọi mạng, đọc file hệ thống) chạy trên staging và bị chặn.
 - [ ] Có quy trình cập nhật Judge0 khi có bản vá.
+
+
+---
+
+
+<!-- SOURCE: docs/12_OPERATIONS_RUNBOOK.md -->
+
+
+# 12. Operations Runbook
+
+Dành cho người vận hành bản chạy thật. Chạy trên máy cá nhân: README mục 5. Chỗ ghi `TBD` phải điền xong trước khi mở cho học sinh.
+
+## 1. Thông tin phải có
+
+| Việc | Giá trị |
+|---|---|
+| Nơi đặt máy chủ, tên miền | TBD |
+| Người trực chính, người thay (điện thoại, giờ trực) | TBD |
+| Người quyết định thông báo khi lộ dữ liệu | TBD |
+| Nơi cất khoá sao lưu (hai chỗ, khác nơi đặt bản sao lưu) | TBD |
+| Kênh nhận cảnh báo | TBD |
+| Số người học cùng lúc cần đáp ứng | TBD, số đo hiện có ở mục 8 |
+| Mất tối đa bao nhiêu dữ liệu, ngừng tối đa bao lâu | TBD. Sao lưu mỗi ngày một lần nghĩa là mất tối đa một ngày |
+
+## 2. Các phần của hệ thống
+
+| Phần | Image | Ghi chú |
+|---|---|---|
+| Web | `infra/docker/web.Dockerfile` | nginx cổng 8080, chuyển `/api/` tới `API_URL`. TLS kết thúc ở lớp phía trước |
+| API | `infra/docker/node.Dockerfile`, `APP=api` | Không giữ trạng thái, chạy được nhiều bản |
+| Judge worker | `infra/docker/node.Dockerfile`, `APP=judge-worker` | Chạy riêng với API |
+| PostgreSQL 17 | | Nguồn dữ liệu duy nhất. Không mở ra Internet |
+| Redis 7 | | Hàng đợi, giới hạn tần suất, lượt chạy thử |
+| Judge0 | [infra/judge0](../infra/judge0/README.md) | Máy ảo riêng, bắt buộc (ADR-012) |
+
+Mất Redis: đăng nhập, nộp bài và chạy thử bị từ chối tới khi Redis trở lại. Bài đã nhận nằm trong PostgreSQL và tự vào lại hàng đợi. Lượt chạy thử thì mất.
+
+Biến môi trường xem `.env.example`. Ở production phải khác bản mẫu:
+
+- `NODE_ENV=production`, `API_HOST=0.0.0.0` trong container.
+- `AUTH_TOKEN_SECRET` tự sinh. Đổi khoá thì access token cũ hết dùng được, trình duyệt tự xin lại bằng refresh token.
+- `WEB_ORIGIN` là địa chỉ https thật.
+- `TRUST_PROXY_HOPS` bằng đúng số lớp proxy trước API: nginx của web tính một, mỗi CDN hoặc proxy phía trước thêm một. Đặt sai thì mọi người dùng chung một giới hạn đăng nhập, hoặc kẻ xấu giả được IP.
+- `REGISTRATION_ENABLED=false` tới khi xong phần pháp lý ở [tài liệu 08](08_SECURITY_PRIVACY.md) mục 4.
+- `JUDGE_ENGINE=judge0`. Không dùng go-judge cho code của học sinh.
+
+## 3. Triển khai
+
+Trước khi bắt đầu: CI của commit đó xanh, không có kỳ thi nào đang mở, đã thử trên staging.
+
+1. Build ba image, gắn tag bằng mã commit. Không dùng `latest`.
+2. Sao lưu: `pnpm db:backup`.
+3. Migration: `pnpm db:migrate`, chạy từ bản mã nguồn đúng commit với `DATABASE_URL` của production. Image không kèm migration.
+4. Lần đầu tiên: `pnpm db:seed`, rồi tạo admin bằng `pnpm user:role <email> +admin`.
+5. Thay API, đợi `GET /api/v1/health/ready` trả 200, rồi thay worker, rồi web.
+6. Kiểm tra sau triển khai: đăng nhập, mở một bài học, nộp một bài và thấy kết quả, trang `/quan-tri/may-cham` báo máy chấm đang chạy.
+
+API và worker nhận `SIGTERM` thì làm xong việc dở rồi mới tắt. Cho chúng ít nhất 30 giây trước khi buộc dừng.
+
+## 4. Quay lui
+
+- **Lỗi ở mã:** chạy lại image có tag trước đó. Làm được ngay vì migration phải giữ cho bản mã liền trước vẫn chạy: thêm cột trước, bỏ cột cũ ở lần phát hành sau.
+- **Lỗi ở migration:** không có lệnh lùi migration. Viết migration mới để sửa. Chỉ khôi phục bản sao lưu khi dữ liệu đã hỏng, vì mọi thứ ghi sau lúc sao lưu sẽ mất.
+- Quá 15 phút chưa rõ nguyên nhân thì quay lui trước, tìm hiểu sau.
+
+## 5. Sao lưu và khôi phục
+
+| Lệnh | Khi nào | Việc |
+|---|---|---|
+| `pnpm db:backup` | Mỗi đêm, và trước mỗi lần triển khai | Tạo một tệp `.tqsl` đã mã hoá, giữ `BACKUP_KEEP` bản mới nhất |
+| `pnpm db:drill` | Mỗi tháng, và sau khi đổi máy hay đổi khoá | Khôi phục bản mới nhất vào một PostgreSQL tạm, so số dòng từng bảng |
+| `pnpm db:clean` | Mỗi tuần | Xoá phiên, liên kết đặt lại mật khẩu và thư đã gửi quá 30 ngày |
+
+- Tạo khoá bằng `pnpm db:backup:key`. **Mất khoá là mất mọi bản sao lưu.** Đổi khoá thì giữ khoá cũ tới khi bản cũ cuối cùng hết hạn.
+- Chép tệp sao lưu sang nơi khác máy chủ. Lịch chạy và việc chép đi: TBD theo nơi đặt máy chủ.
+- Lệnh thất bại trả mã khác 0. Lịch chạy phải báo động khi gặp mã đó, và khi 26 giờ chưa có tệp mới.
+
+Khôi phục thật:
+
+1. Tắt API và worker để không ai ghi thêm. Giữ nguyên database đang hỏng để điều tra.
+2. Tạo database trống mới.
+3. `RESTORE_DATABASE_URL=<database mới> pnpm db:restore <tệp>`. Lệnh tự so số dòng.
+4. Xoá sạch Redis, vì hàng đợi trong đó thuộc về dữ liệu cũ.
+5. **Xoá lại các tài khoản đã xoá sau lúc sao lưu.** Bản sao lưu mang dữ liệu của các em đó trở lại. Lấy danh sách từ nhật ký `user.erase` của database cũ, hoặc từ sổ yêu cầu ở mục 9.
+6. Trỏ `DATABASE_URL` sang database mới, chạy `pnpm db:migrate`, mở lại theo mục 3 bước 5 và 6.
+7. Báo cho giáo viên khoảng thời gian bài nộp bị mất.
+
+Diễn tập gần nhất: 24/12/2026 trên dữ liệu của máy phát triển, 40 bảng, 2.454 dòng, khớp hết, 3,6 giây. Chưa diễn tập trên máy chủ thật.
+
+## 6. Theo dõi và cảnh báo
+
+Đang có: `/api/v1/health/live` (tiến trình sống), `/api/v1/health/ready` (gọi được PostgreSQL và Redis), log JSON ra stdout có `requestId`, và trang `/quan-tri/may-cham`. **Chưa có** hệ thống gom log, metrics và gửi cảnh báo: chọn cùng lúc với nơi đặt máy chủ.
+
+| Cảnh báo | Mốc | Mức |
+|---|---|---|
+| `/health/ready` không trả 200 | 3 lần liền, mỗi 30 giây | Gọi ngay |
+| Máy chấm nghỉ (không có khoá Redis `judge:online`) | 5 phút | Gọi ngay nếu đang có kỳ thi |
+| Bài chờ chấm lâu nhất | Hơn 5 phút | Trong giờ |
+| Bài SYSTEM_ERROR | Hơn 5 bài mỗi giờ | Trong giờ |
+| Tỉ lệ trả 5xx | Hơn 1% trong 5 phút | Gọi ngay |
+| p95 của API | Hơn 500 ms trong 10 phút | Trong giờ |
+| Ổ đĩa của PostgreSQL | Đầy hơn 80% | Trong giờ |
+| Sao lưu | Thất bại, hoặc 26 giờ chưa có tệp mới | Trong ngày |
+| Chứng chỉ TLS | Còn dưới 14 ngày | Trong ngày |
+
+Các mốc này là điểm khởi đầu, chỉnh lại sau tháng đầu chạy thật.
+
+## 7. Khi có sự cố
+
+Thứ tự: ghi giờ bắt đầu, xem vừa đổi gì, chặn thiệt hại, báo người trực, rồi mới sửa.
+
+| Hiện tượng | Xem gì | Làm gì |
+|---|---|---|
+| Không vào được trang | `/health/ready`, log API tìm "Phụ thuộc không sẵn sàng" | Khởi động lại phần hỏng. Vừa triển khai thì quay lui |
+| Không ai đăng nhập được | Redis; `TRUST_PROXY_HOPS` | Redis lỗi thì API từ chối đăng nhập có chủ ý. Sửa Redis |
+| Bài nộp chờ mãi | `/quan-tri/may-cham`, log worker | Bật lại Judge0 hoặc worker. Bài tự được chấm tiếp, học sinh không cần nộp lại |
+| Nhiều SYSTEM_ERROR | Log worker "Chấm thất bại" | Sửa máy chấm trước, rồi bấm chấm lại ở `/quan-tri/may-cham` |
+| Trang chậm | Truy vấn lâu trong `pg_stat_activity`, CPU của API | Thêm một bản API. Chạy `pnpm load:test` để tìm chỗ chậm |
+| Thư không tới | Log "Chưa gửi được thư", bảng `outbox_events` | Sửa SMTP. Thư còn trong bảng sẽ được gửi lại |
+| Sự cố giữa kỳ thi | Giờ bắt đầu và kết thúc sự cố | Câu trả lời đã lưu vẫn còn. Giờ thi không tự bù: giáo viên quyết định thi lại hay mở kỳ thi khác |
+
+Nghi lộ dữ liệu hoặc bị chiếm quyền:
+
+1. Cô lập: ngắt phần bị nghi, khoá tài khoản liên quan ở `/quan-tri/nguoi-dung` (thu hồi mọi phiên).
+2. Giữ chứng cứ: chép log, nhật ký quản trị và một bản sao lưu trước khi sửa. Không xoá máy.
+3. Đổi secret theo thứ tự: mật khẩu PostgreSQL và Redis, `AUTH_TOKEN_SECRET`, token Judge0, SMTP. Cần đăng xuất tất cả mọi người thì đặt `revoked_at` cho mọi dòng `refresh_sessions`.
+4. Xác định dữ liệu của ai, loại gì, từ lúc nào. Có dữ liệu trẻ em thì báo ngay người quyết định ở mục 1.
+5. Thông báo cho cơ quan quản lý và người bị ảnh hưởng: nghĩa vụ và thời hạn cụ thể TBD theo tư vấn pháp lý (tài liệu 08 mục 4).
+
+Trong một tuần sau sự cố, viết một trang: diễn biến theo giờ, nguyên nhân, việc phải làm, ai làm. Không ghi tên hay dữ liệu học sinh vào đó.
+
+## 8. Sức chịu tải
+
+`pnpm load:test [các mức người] [số giây]` dựng PostgreSQL và Redis tạm, nạp 5.000 học sinh và khoảng 260.000 bài nộp giả, rồi cho người giả dùng web. Lệnh không đọc `.env` và không chạm database đang có. Cứ 20 người thì có 1 giáo viên và 3 em đang thi, mỗi người mở một trang khoảng 4 giây một lần.
+
+Đo ngày 24/12/2026, một bản API, mỗi mức 15 giây, không lượt nào lỗi:
+
+| Cùng lúc | Lượt gọi/giây | p95 chung | p95 nộp bài | Mục tiêu (500 ms và 1 giây) |
+|--:|--:|--:|--:|---|
+| 100 | 43 | 27 ms | 41 ms | Đạt |
+| 300 | 121 | 37 ms | 94 ms | Đạt |
+| 450 | 195 | 321 ms | 608 ms | Đạt |
+| 600 | 255 | 834 ms | 1.188 ms | Không đạt |
+| 600 (đo lần hai) | 241 | 1.238 ms | 1.610 ms | Không đạt |
+
+Cách đọc:
+
+- API, database, Redis và cả bộ tạo tải chạy chung một máy cá nhân, nên máy chủ thật sẽ cho số khác. Phải đo lại ở đó.
+- Ở mức 600, một nhân CPU của API đã đầy. Cách xử lý trước tiên là chạy thêm bản API.
+- 40 em bấm đăng nhập cùng lúc thì mỗi em chờ 0,7 tới 1,3 giây, vì băm mật khẩu cố ý chậm.
+- Chưa đo tốc độ chấm bài. Việc này cần máy ảo Judge0 thật.
+
+Lần đo này tìm ra và đã sửa một chỗ chậm: danh sách bài tập mất 1 tới 2 giây khi có 200.000 bài nộp, do đếm số người giải cho cả các trang đã lật qua và do PostgreSQL biên dịch JIT.
+
+## 9. Hỗ trợ người dùng
+
+Kênh tiếp nhận: email, điện thoại và mạng xã hội ở chân trang. Mục tiêu trả lời: TBD, đề xuất một ngày làm việc; việc liên quan an toàn của trẻ thì trong ngày.
+
+| Yêu cầu | Ai làm | Cách làm |
+|---|---|---|
+| Quên mật khẩu | Support | Gửi thư đặt lại từ `/quan-tri/nguoi-dung`. Không bao giờ hỏi hay đặt mật khẩu hộ |
+| Mất cả email | Admin | Xác minh qua giáo viên của lớp. Chưa có chức năng đổi email |
+| Nickname xấu | Support | Gỡ nickname, em tự đặt lại |
+| Khiếu nại kết quả chấm | Giáo viên | Xem bài nộp. Chỉ bài SYSTEM_ERROR mới chấm lại được |
+| Phúc khảo bài thi | Giáo viên của lớp | Chấm tay kèm lời phê, có nhật ký |
+| Xin bản sao dữ liệu | Người dùng tự làm | Nút tải dữ liệu ở trang tài khoản |
+| Xoá tài khoản | Admin | Xác minh người yêu cầu, ghi sổ, rồi xoá ở trang của tài khoản đó. Không lấy lại được. Dữ liệu còn trong bản sao lưu tới khi bản đó hết hạn |
+| Quấy rối, nội dung hại trẻ | Admin | Khoá tài khoản trước, giữ chứng cứ, báo người trực và phụ huynh hoặc nhà trường |
+
+Sổ yêu cầu ghi ngày, loại, cách xác minh, người xử lý và kết quả. Sổ xoá tài khoản cần có mã tài khoản để dùng ở mục 5 bước 5.
+
+## 10. Việc định kỳ
+
+| Nhịp | Việc |
+|---|---|
+| Hằng ngày | Xem cảnh báo sao lưu, bài SYSTEM_ERROR |
+| Hằng tuần | `pnpm db:clean`, xem nhật ký quản trị |
+| Hằng tháng | `pnpm db:drill`, cập nhật thư viện và image nền, rà người có vai trò `admin` và `support` |
+| Trước kỳ thi lớn | Không triển khai trong 24 giờ, kiểm tra máy chấm, sao lưu |
+| Mỗi quý | `pnpm load:test`, đọc lại tài liệu này |

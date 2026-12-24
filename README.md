@@ -28,6 +28,7 @@ Phiên bản: 1.1 | Ngày: 23/12/2026 | Trạng thái: Baseline để phát tri�
 - `docs/09_ROADMAP_ACCEPTANCE.md`: Phân kỳ triển khai, milestone, nghiệm thu và rủi ro.
 - `docs/10_AI_CODING_RULES.md`: Quy tắc dành cho AI coding agent / vibe coding.
 - `docs/11_THREAT_MODEL_JUDGE0.md`: Threat model cho luồng chạy code.
+- `docs/12_OPERATIONS_RUNBOOK.md`: Triển khai, quay lui, sao lưu, sự cố, sức chịu tải và hỗ trợ người dùng.
 - `docs/adr/`: Ghi chép quyết định kiến trúc chi tiết.
 
 ## 3. Nguyên tắc đọc tài liệu

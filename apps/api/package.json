@@ -23,6 +23,7 @@
   "scripts": {
     "dev": "node --watch --env-file-if-exists=../../.env src/main.ts",
     "start": "node dist/main.js",
+    "load": "node src/load/main.ts",
     "build": "node ../../tools/build-node.mjs",
     "typecheck": "tsc -p ."
   }
