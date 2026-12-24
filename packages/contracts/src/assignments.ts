@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fileRefSchema } from "./files.ts";
 import { httpsUrl, id, moment, text, whole } from "./fields.ts";
 import { languageCodeSchema, verdictSchema } from "./judge.ts";
 import { attemptSchema } from "./quizzes.ts";
@@ -6,10 +7,9 @@ import { attemptSchema } from "./quizzes.ts";
 export const MAX_ITEMS = 20;
 export const ANSWERS_PER_MINUTE = 10;
 
-/** Nộp tệp chờ có kho lưu tệp. */
-export const itemTypeSchema = z.enum(["problem", "scratch", "quiz", "text", "url"]);
+export const itemTypeSchema = z.enum(["problem", "scratch", "quiz", "text", "url", "file"]);
 export type ItemType = z.infer<typeof itemTypeSchema>;
-/** Mục lấy từ kho; hai loại còn lại chỉ có đề do giáo viên gõ. */
+/** Mục lấy từ kho; các loại còn lại chỉ có đề do giáo viên gõ. */
 export const LIBRARY_TYPES = ["problem", "scratch", "quiz"] as const;
 export type LibraryType = (typeof LIBRARY_TYPES)[number];
 export const isLibraryType = (type: ItemType): type is LibraryType =>
@@ -107,7 +107,12 @@ export const assignmentSummarySchema = z.object({
 export type AssignmentSummary = z.infer<typeof assignmentSummarySchema>;
 export const assignmentListResponseSchema = z.object({ data: z.array(assignmentSummarySchema) });
 
-export const answerSchema = z.object({ id, content: z.string(), submittedAt: z.string() });
+export const answerSchema = z.object({
+  id,
+  content: z.string(),
+  file: fileRefSchema.nullable(),
+  submittedAt: z.string(),
+});
 export const assignmentItemSchema = z.object({
   id,
   type: itemTypeSchema,
@@ -119,7 +124,7 @@ export const assignmentItemSchema = z.object({
   work: workSchema,
   /** Lượt trắc nghiệm gần nhất. */
   attemptId: id.nullable(),
-  /** Câu trả lời hoặc liên kết đã nộp gần nhất. */
+  /** Câu trả lời, liên kết hoặc tệp đã nộp gần nhất. */
   answer: answerSchema.nullable(),
   feedback: z.string().nullable(),
   grader: z.string().nullable(),
@@ -138,7 +143,12 @@ export const assignmentResponseSchema = z.object({ data: assignmentSchema });
 export const answerBodySchema = z.object({
   content: text(10_000).min(1, "Chưa có gì để nộp"),
 });
-export const answerInputSchema = answerBodySchema.extend({ id });
+/** Mục nộp tệp thì gửi mã tệp đã tải lên. */
+export const fileAnswerBodySchema = z.object({ fileId: id });
+export const answerInputSchema = z.union([
+  answerBodySchema.extend({ id }),
+  fileAnswerBodySchema.extend({ id }),
+]);
 /** Mục nộp liên kết kiểm tra thêm bằng schema này. */
 export const urlAnswerSchema = z.object({ content: httpsUrl });
 
@@ -190,6 +200,7 @@ const workEntrySchema = z.object({
   languageCode: languageCodeSchema.nullable(),
   /** Mã nguồn, câu trả lời hoặc liên kết. */
   content: z.string().nullable(),
+  file: fileRefSchema.nullable().default(null),
 });
 export type WorkEntry = z.infer<typeof workEntrySchema>;
 

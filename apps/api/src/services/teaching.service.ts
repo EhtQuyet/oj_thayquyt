@@ -27,6 +27,7 @@ import {
 import { insertWithSlug } from "../courses/text.ts";
 import { AUTHORS, isPublisher, startTransition } from "../courses/workflow.ts";
 import { AppError } from "../errors.ts";
+import { assertLessonFiles } from "../files/store.ts";
 import { gradable } from "../scratch/submissions.ts";
 
 const { auditLogs, courseModules, courses, lessons, problems } = schema;
@@ -40,7 +41,7 @@ const sameSet = (a: string[], b: string[]) =>
 
 /** Soạn khoá học. Mọi action đều kiểm tra chủ khoá trong courses/store.ts. */
 export function teachingService(deps: Dependencies): ServiceSchema {
-  const { db } = deps;
+  const { db, storage } = deps;
   const defineAction = actionFactory(deps);
   const liveModules = (tx: Database, courseId: string) =>
     tx
@@ -292,27 +293,30 @@ export function teachingService(deps: Dependencies): ServiceSchema {
             return lesson.id;
           });
           meta.$statusCode = 201;
-          return { data: await loadLesson(db, lessonId, user) };
+          return { data: await loadLesson(db, storage, lessonId, user) };
         },
       }),
 
       getLesson: defineAction({
         access: AUTHORS,
         input: idInputSchema,
-        handler: async ({ input, user }) => ({ data: await loadLesson(db, input.id, user) }),
+        handler: async ({ input, user }) => ({
+          data: await loadLesson(db, storage, input.id, user),
+        }),
       }),
 
       updateLesson: defineAction({
         access: AUTHORS,
         input: updateLessonInputSchema,
         async handler({ input: { id, title, type, durationMinutes, content }, user }) {
-          await editLesson(db, id, user, (tx) =>
-            tx
+          await editLesson(db, id, user, async (tx, before) => {
+            await assertLessonFiles(tx, content.blocks, before.blocks, user.id);
+            await tx
               .update(lessons)
               .set({ title, lessonType: type, durationMinutes, contentJson: content })
-              .where(eq(lessons.id, id)),
-          );
-          return { data: await loadLesson(db, id, user) };
+              .where(eq(lessons.id, id));
+          });
+          return { data: await loadLesson(db, storage, id, user) };
         },
       }),
 
@@ -320,7 +324,7 @@ export function teachingService(deps: Dependencies): ServiceSchema {
         access: AUTHORS,
         input: idInputSchema,
         async handler({ input: { id }, user }) {
-          const { course } = await loadLesson(db, id, user);
+          const { course } = await loadLesson(db, storage, id, user);
           await editLesson(db, id, user, (tx) =>
             tx.update(lessons).set({ removedAt: new Date() }).where(eq(lessons.id, id)),
           );

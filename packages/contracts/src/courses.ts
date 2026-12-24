@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fileRefSchema } from "./files.ts";
 
 export const languageSchema = z.enum(["scratch", "cpp", "python"]);
 export type Language = z.infer<typeof languageSchema>;
@@ -63,6 +64,17 @@ export const blockSchema = z.discriminatedUnion("type", [
       .max(500, "Dài tối đa 500 ký tự")
       .pipe(z.url({ protocol: /^https$/, error: "Liên kết phải bắt đầu bằng https://" })),
   }),
+  z.object({
+    type: z.literal("image"),
+    fileId: z.uuid("Chọn ảnh"),
+    // Bắt buộc, để em nghe trình đọc màn hình vẫn theo được bài.
+    alt: text(300, "Tả ảnh này cho em không nhìn thấy"),
+  }),
+  z.object({
+    type: z.literal("file"),
+    fileId: z.uuid("Chọn tệp"),
+    title: text(150, "Nhập tên tài liệu"),
+  }),
 ]);
 export type Block = z.output<typeof blockSchema>;
 export type BlockType = Block["type"];
@@ -70,6 +82,9 @@ export type BlockType = Block["type"];
 export const lessonContentSchema = z.object({
   blocks: z.array(blockSchema).max(100, "Một bài có tối đa 100 khối"),
 });
+/** Tên và link tải của ảnh, tệp trong bài, theo mã tệp. Link ngắn hạn nên không lưu cùng nội dung. */
+export const lessonFilesSchema = z.record(z.string(), fileRefSchema);
+export type LessonFiles = z.infer<typeof lessonFilesSchema>;
 export type LessonContent = z.output<typeof lessonContentSchema>;
 
 // ---- Danh mục công khai ----
@@ -235,6 +250,7 @@ export const teacherCourseResponseSchema = z.object({ data: teacherCourseSchema 
 
 export const teacherLessonSchema = publicLesson.extend({
   content: lessonContentSchema,
+  files: lessonFilesSchema,
   course: z.object({ id, title: z.string() }),
   editable: z.boolean(),
 });

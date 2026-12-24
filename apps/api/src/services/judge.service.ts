@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   idInputSchema,
+  reviewListQuerySchema,
   type JudgeMonitor,
   runInputSchema,
   type RunRecord,
@@ -16,8 +17,10 @@ import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
 import { openProblemItem } from "../classes/assignments.ts";
 import { assertNotInExam, openExamAttempt } from "../classes/attempts.ts";
+import { AUTHORS } from "../courses/workflow.ts";
 import { AppError } from "../errors.ts";
 import { monitorSubmissions, resetBroken } from "../judge/monitor.ts";
+import { listForReview, loadForReview } from "../judge/review.ts";
 import { listSubmissions, listTried, loadSubmission, openProblem } from "../judge/store.ts";
 import { enforceLimit } from "../rate-limit.ts";
 
@@ -198,6 +201,22 @@ export function judgeService(deps: Dependencies): ServiceSchema {
           }
           return { data: publicRun(run) };
         },
+      }),
+
+      reviewList: defineAction({
+        access: AUTHORS,
+        input: reviewListQuerySchema,
+        async handler({ input: { page, ...filters }, user }) {
+          const offset = (page - 1) * PAGE_SIZE;
+          const { data, total } = await listForReview(db, user, filters, PAGE_SIZE, offset);
+          return { data, meta: { page, pageSize: PAGE_SIZE, total } };
+        },
+      }),
+
+      reviewDetail: defineAction({
+        access: AUTHORS,
+        input: idInputSchema,
+        handler: async ({ input, user }) => ({ data: await loadForReview(db, input.id, user) }),
       }),
 
       monitor: defineAction({ access: ["admin"], handler: monitor }),

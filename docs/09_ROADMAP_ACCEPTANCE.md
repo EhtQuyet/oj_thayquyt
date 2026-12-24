@@ -92,7 +92,7 @@ Deliverables:
 - Security review, privacy review.
 - Production runbook and support process.
 
-Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
+Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin. Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13. Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
 
 Exit criteria:
 - UAT được ký xác nhận.
@@ -110,7 +110,7 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 - [x] Bài học hiển thị tốt trên desktop/mobile.
 - [x] Tiến độ được lưu.
 - [ ] C++/Python submission trả verdict.
-- [x] Scratch project submission hoạt động (bằng link; tệp `.sb3` làm sau).
+- [x] Scratch project submission hoạt động (bằng link hoặc tệp `.sb3`).
 - [x] Giáo viên quản lý lớp và giao bài.
 - [x] Meet/Zoom link được bảo vệ.
 - [x] Admin quản lý nội dung và người dùng.

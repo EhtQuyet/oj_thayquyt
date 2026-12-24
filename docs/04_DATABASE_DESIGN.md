@@ -86,7 +86,7 @@ Xoá là đánh dấu `removed_at`, vì bản đã xuất bản và tiến độ
 ### lessons
 `id, module_id, title, lesson_type, content_json, duration_minutes, sort_order, removed_at`
 `lesson_type`: theory, practice. Bài không có trạng thái riêng, trạng thái nằm ở khoá học.
-`content_json` là cấu trúc block đã validate theo schema; không cho phép HTML/script tùy ý. Các khối hiện có: heading, paragraph, code, video (chỉ mã video YouTube), link (chỉ https). Khối image, file, quiz và problem thêm khi làm module tương ứng.
+`content_json` là cấu trúc block đã validate theo schema; không cho phép HTML/script tùy ý. Các khối hiện có: heading, paragraph, code, video (chỉ mã video YouTube), link (chỉ https), image và file (trỏ tới `media_assets`). Khối quiz và problem thêm khi làm module tương ứng.
 
 ### enrollments
 `id, user_id, course_id, enrolled_at, completed_at`
@@ -99,7 +99,9 @@ Unique `(user_id, lesson_id)`. `status`: in_progress, completed; chưa có dòng
 ## 4. Media and assets
 
 ### media_assets
-`id, owner_id, storage_provider, object_key, original_name, mime_type, size_bytes, checksum, visibility, created_at`
+`id, owner_id, purpose, object_key UNIQUE, original_name, mime_type, size_bytes, created_at, removed_at nullable`
+- `purpose`: lesson_image, lesson_file, scratch, answer. `object_key` là chuỗi ngẫu nhiên, không chứa tên tệp hay tên người.
+- `removed_at`: tệp đã bỏ, chờ `pnpm db:clean` xoá khỏi kho. Tệp tải lên mà 7 ngày không nơi nào dùng cũng bị xoá. Xoá tài khoản thì xoá luôn tệp của em đó.
 
 ### lesson_media
 `id, lesson_id, provider, external_id, url, title, sort_order`
@@ -131,14 +133,14 @@ Checker riêng (nhiều đáp án đúng, sai số thực) chưa có. Cách so h
 - `execution_time_ms` và `memory_kb` là giá trị lớn nhất trong các test.
 - `queued_at` là lần vào hàng chờ gần nhất, khác `submitted_at` khi quản trị viên cho chấm lại. Thời gian chờ ở trang theo dõi tính từ cột này.
 - `updated_at` dùng để worker tìm bài đứng yên quá lâu và xếp hàng lại.
-- Index `(user_id, submitted_at DESC)`, `(problem_id, user_id, verdict)` cho bài nộp ngoài kỳ thi để đếm số người đã thử và đã giải được, và index riêng cho các bài chưa FINAL.
+- Index `(user_id, submitted_at DESC)`, `(problem_id, user_id, verdict)` cho bài nộp ngoài kỳ thi để đếm số người đã thử và đã giải được, `(submitted_at DESC, id DESC)` cho danh sách của người quản lý, và index riêng cho các bài chưa FINAL.
 - Ngữ cảnh: `assignment_item_id` (bài giao) hoặc `exam_attempt_id` (kỳ thi), không có cả hai (CHECK). Cả hai trống là luyện tập tự do.
 
 Cân nhắc lưu source code sang object storage khi quy mô lớn.
 
 ### submission_test_results
 `id, submission_id, group_index, test_index, verdict, judge0_status_id, execution_time_ms, memory_kb, judged_at`
-Unique `(submission_id, group_index, test_index)`, là vị trí của test trong `problem_versions.test_groups_json` mà bài nộp trỏ tới. Mỗi dòng là một test đã chấm xong, nên thử lại sau sự cố chỉ chạy tiếp phần còn thiếu. `judge0_status_id` giữ trạng thái gốc để phân loại lại khi chỉnh ngưỡng bộ nhớ, để trống khi chấm bằng go-judge. API không trả bảng này.
+Unique `(submission_id, group_index, test_index)`, là vị trí của test trong `problem_versions.test_groups_json` mà bài nộp trỏ tới. Mỗi dòng là một test đã chấm xong, nên thử lại sau sự cố chỉ chạy tiếp phần còn thiếu. `judge0_status_id` giữ trạng thái gốc để phân loại lại khi chỉnh ngưỡng bộ nhớ, để trống khi chấm bằng go-judge. API trả verdict, thời gian và bộ nhớ từng test, không trả `judge0_status_id`.
 
 ### Lượt chạy thử (không có bảng)
 Lượt chạy thử chỉ nằm trong Redis với TTL 15 phút, không lưu vào PostgreSQL. Mất Redis thì học sinh chạy lại, không ảnh hưởng dữ liệu học tập.
@@ -157,12 +159,12 @@ Chưa có bảng `judge_events`: trạng thái gốc đã nằm ở `submission_
 Unique `(activity_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản.
 
 ### scratch_submissions
-`id, activity_id, activity_version_id, user_id, project_url, note, status, submitted_at, points nullable, score nullable, feedback nullable, reviewer_id nullable, reviewed_at nullable`
+`id, activity_id, activity_version_id, user_id, project_url nullable, asset_id nullable, note, status, submitted_at, points nullable, score nullable, feedback nullable, reviewer_id nullable, reviewed_at nullable`
 - `status`: SUBMITTED, REVIEWED. Năm cột kết quả chỉ có khi REVIEWED và phải có đủ (CHECK).
 - `points` là điểm từng tiêu chí, theo thứ tự trong phiên bản bài mà dự án trỏ tới.
 - Mỗi học sinh có tối đa một dự án đang chờ cho mỗi bài khi luyện tập tự do, và một cho mỗi mục của bài giao (hai unique một phần). Nộp lại thì thay link của dòng đó; sau khi chấm thì tạo dòng mới.
 - `project_url` luôn lưu dạng `https://scratch.mit.edu/projects/<số>`.
-- `assignment_item_id` có khi nộp cho bài giao. `asset_id` thêm khi nhận tệp `.sb3`.
+- `assignment_item_id` có khi nộp cho bài giao. `asset_id` là tệp `.sb3`. Có đúng một trong hai: `project_url` hoặc `asset_id` (CHECK).
 
 ## 7. Assessment and exams
 
@@ -200,18 +202,18 @@ PK `(exam_id, problem_id)`. Chỉ nhận bài đang xuất bản.
 
 ### assignment_items
 `id, assignment_id, item_type, problem_id nullable, activity_id nullable, quiz_id nullable, prompt, points, sort_order`
-`item_type`: problem, scratch, quiz, text, url. CHECK: đúng khoá ngoại tương ứng với loại. Loại file chờ object storage.
+`item_type`: problem, scratch, quiz, text, url, file. CHECK: đúng khoá ngoại tương ứng với loại.
 
 ### assignment_answers
-`id, assignment_item_id, user_id, content, submitted_at`
-Chỉ dùng cho text và url, mỗi lần nộp một dòng. Bài code, trắc nghiệm, Scratch nằm ở bảng riêng và trỏ về `assignment_item_id`.
+`id, assignment_item_id, user_id, content, asset_id nullable, submitted_at`
+Chỉ dùng cho text, url và file (`asset_id`), mỗi lần nộp một dòng. Bài code, trắc nghiệm, Scratch nằm ở bảng riêng và trỏ về `assignment_item_id`.
 
 ### assignment_grades
 `assignment_item_id, user_id, score nullable, feedback, graded_by, graded_at`
 PK `(assignment_item_id, user_id)`. Chỉ giữ phần giáo viên thêm: điểm sửa tay và lời phê. `score` null nghĩa là dùng điểm tự chấm. Điểm tự chấm luôn tính từ bài nộp, không chép ra bảng này, nên chấm lại bài code không để lại điểm cũ. Mỗi lần chấm ghi audit.
 
 ### Quyền xem bài nộp của giáo viên
-Từ bài nộp lấy `assignment_item_id` hoặc `exam_attempt_id`, tới bài giao hoặc kỳ thi, rồi tới lớp mà giáo viên phụ trách. Bài luyện tập tự do không có ngữ cảnh nên giáo viên không xem được. Dự án Scratch nộp cho bài giao do giáo viên của lớp chấm, không vào hàng chờ của người ra đề.
+Từ bài nộp lấy `assignment_item_id` hoặc `exam_attempt_id`, tới bài giao hoặc kỳ thi, rồi tới lớp mà giáo viên phụ trách. Bài luyện tập tự do thì người ra đề xem được, còn `content_editor` xem được của mọi đề. Admin xem được hết. Dự án Scratch nộp cho bài giao do giáo viên của lớp chấm, không vào hàng chờ của người ra đề.
 
 Bảng cho contest (đăng ký, scoreboard) sẽ thiết kế khi bắt đầu hạng mục P1.
 

@@ -17,6 +17,7 @@ const {
   exams,
   lessonProgress,
   lessons,
+  mediaAssets,
   notifications,
   outboxEvents,
   problems,
@@ -104,6 +105,7 @@ export async function personalData(db: Database, userId: string) {
       .select({
         activity: scratchActivities.title,
         projectUrl: scratchSubmissions.projectUrl,
+        file: mediaAssets.originalName,
         note: scratchSubmissions.note,
         submittedAt: scratchSubmissions.submittedAt,
         score: scratchSubmissions.score,
@@ -111,6 +113,7 @@ export async function personalData(db: Database, userId: string) {
       })
       .from(scratchSubmissions)
       .innerJoin(scratchActivities, eq(scratchActivities.id, scratchSubmissions.activityId))
+      .leftJoin(mediaAssets, eq(mediaAssets.id, scratchSubmissions.assetId))
       .where(eq(scratchSubmissions.userId, userId))
       .orderBy(asc(scratchSubmissions.submittedAt)),
     db
@@ -228,6 +231,11 @@ export async function eraseUser(tx: Database, userId: string) {
   await tx
     .delete(outboxEvents)
     .where(and(eq(outboxEvents.aggregateType, "user"), eq(outboxEvents.aggregateId, userId)));
+  // Tệp trong kho được xoá ngay sau đó bằng purgeFiles, hỏng thì db:clean làm lại.
+  await tx
+    .update(mediaAssets)
+    .set({ removedAt: new Date(), originalName: "" })
+    .where(eq(mediaAssets.ownerId, userId));
   // Nhật ký giữ lại việc đã làm, bỏ phần nội dung có thể nhận ra người.
   await tx
     .update(auditLogs)

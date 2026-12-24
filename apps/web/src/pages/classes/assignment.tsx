@@ -2,12 +2,14 @@ import {
   answerBodySchema,
   type Assignment,
   type AssignmentItem,
+  type FileRef,
   urlAnswerSchema,
 } from "@thayquyt/contracts";
 import { Button, TextAreaField, TextField } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Lamp } from "../../lamp.tsx";
+import { FileLink, FilePick } from "../../file-pick.tsx";
 import { ITEM_TYPES, num, workLabel } from "../../lib/class-labels.ts";
 import { classes } from "../../lib/classes.ts";
 import { moment, submittedAt } from "../../lib/time.ts";
@@ -122,7 +124,7 @@ function Item(props: ItemProps) {
   const { number, item, assignment, canSend } = props;
   const { type, title, prompt, points, work, feedback, grader } = item;
   const { den, text } = workLabel(work, points);
-  const written = type === "text" || type === "url";
+  const written = type === "text" || type === "url" || type === "file";
   return (
     <li className="tq-khung p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
@@ -144,7 +146,13 @@ function Item(props: ItemProps) {
       {prompt && (
         <p className="tq-doc mt-3 max-w-prose whitespace-pre-line wrap-anywhere">{prompt}</p>
       )}
-      {written ? <Written {...props} /> : <Doors {...props} />}
+      {type === "file" ? (
+        <HandInFile {...props} />
+      ) : written ? (
+        <Written {...props} />
+      ) : (
+        <Doors {...props} />
+      )}
       {!canSend && assignment.open && work.state !== "doing" && (
         <p className="mt-3 text-muc-nhat">Em đã dùng hết số lần nộp.</p>
       )}
@@ -197,6 +205,50 @@ function Doors({ item, assignment, canSend, main }: ItemProps) {
   );
 }
 
+/** Chọn tệp, nhìn lại tên rồi mới bấm nộp, để không nộp nhầm tệp. */
+function HandInFile({ item, canSend, main, onChange }: ItemProps) {
+  const { id, answer } = item;
+  const [picked, setPicked] = useState<FileRef | null>(null);
+  const { busy, failure, run } = useTask();
+  const send = (fileId: string) =>
+    run(async () => {
+      onChange(await classes.answer(id, { fileId }));
+      setPicked(null);
+    });
+  return (
+    <div className="mt-4 grid max-w-3xl gap-3">
+      {answer && (
+        <div>
+          <p className="text-muc-nhat">Em nộp lúc {submittedAt(answer.submittedAt)}</p>
+          {answer.file ? <FileLink file={answer.file} /> : <p>{answer.content}</p>}
+        </div>
+      )}
+      {canSend && (
+        <>
+          <FilePick
+            purpose="answer"
+            label={answer ? "Chọn tệp để nộp lại" : "Chọn tệp"}
+            value={picked}
+            onPicked={setPicked}
+          />
+          {picked && (
+            <div>
+              <Button
+                variant={main ? "primary" : "secondary"}
+                disabled={busy}
+                onClick={() => void send(picked.id)}
+              >
+                {busy ? "Đang nộp" : answer ? "Nộp lại" : "Nộp"}
+              </Button>
+            </div>
+          )}
+          <TaskFailure failure={failure} />
+        </>
+      )}
+    </div>
+  );
+}
+
 /** Câu trả lời hoặc liên kết, nộp ngay tại chỗ. */
 function Written({ item, canSend, main, onChange }: ItemProps) {
   const { id, type, title, answer } = item;
@@ -204,7 +256,7 @@ function Written({ item, canSend, main, onChange }: ItemProps) {
   const { errors, failure, pending, onSubmit } = useSubmit({
     schema: type === "url" ? urlAnswerSchema : answerBodySchema,
     async send({ content }) {
-      onChange(await classes.answer(id, content));
+      onChange(await classes.answer(id, { content }));
       setWriting(false);
     },
     // Tên ô phải khác nhau giữa các mục trên cùng một trang.

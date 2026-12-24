@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { calls, fail, ok, open, press, session, type, uid } from "./testing.tsx";
 
@@ -28,6 +28,7 @@ const waiting = {
   activity: { slug: "meo", title: "Mèo hứng táo" },
   status: "SUBMITTED",
   projectUrl: project,
+  file: null,
   note: "",
   submittedAt: "2026-12-23T07:00:00.000Z",
   criteria,
@@ -82,6 +83,33 @@ test("link sai bị chặn ngay trên trang, link đúng thì nộp và hiện c
   expect(await screen.findByText("Đang chờ thầy cô chấm")).toBeDefined();
   expect(calls.find((c) => c.route === submit)?.body).toMatchObject({ projectUrl: project });
   expect(screen.getByRole("button", { name: "Nộp lại" })).toBeDefined();
+});
+
+test("nộp tệp .sb3: sai loại thì báo ngay, đúng thì tải lên rồi nộp bằng mã tệp", async () => {
+  const submit = `POST /scratch/activities/${uid(50)}/submissions`;
+  const file = { id: uid(60), name: "meo.sb3", size: 2048, url: "https://kho.example.test/meo" };
+  const upload = "POST /uploads?purpose=scratch&name=meo.sb3";
+  await open("/scratch/meo?buoc=nop", {
+    "POST /auth/refresh": () => session("student"),
+    "GET /scratch/activities/meo": () => ok(activity),
+    "GET /me/scratch-submissions?activity=meo": () => ok([], empty),
+    [upload]: () => ok(file),
+    [submit]: () => ok({ ...waiting, projectUrl: null, file }),
+  });
+  fireEvent.click(await screen.findByLabelText(/Phần mềm trên máy/));
+  const pick = (name: string) => {
+    const input = document.querySelector("input[type=file]") as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["PK"], name)] } });
+  };
+  pick("meo.exe");
+  expect(await screen.findByText("Chỉ nhận tệp sb3")).toBeDefined();
+  expect(calls.some((c) => c.route.startsWith("POST /uploads"))).toBe(false);
+
+  pick("meo.sb3");
+  await screen.findByText(/Đổi tệp khác/);
+  press("Nộp dự án");
+  expect(await screen.findByText("Đang chờ thầy cô chấm")).toBeDefined();
+  expect(calls.find((c) => c.route === submit)?.body).toMatchObject({ fileId: file.id });
 });
 
 test("bài đã chấm hiện điểm từng tiêu chí và lời phê, không kèm mã của máy chấm", async () => {

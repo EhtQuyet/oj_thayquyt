@@ -3,6 +3,7 @@ import { Button, CodeLines, IconButton, TextAreaField, TextField } from "@thayqu
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Lamp } from "../../../lamp.tsx";
+import { FileLink } from "../../../file-pick.tsx";
 import { ITEM_TYPES, num, workLabel } from "../../../lib/class-labels.ts";
 import { classDesk } from "../../../lib/classes.ts";
 import { FILE_NAMES } from "../../../lib/problems.ts";
@@ -125,12 +126,25 @@ function Entries({ work: { type, entries } }: { work: StudentWork }) {
 }
 
 function Content({ type, entry }: { type: StudentWork["type"]; entry: WorkEntry }) {
-  const { id, content, languageCode } = entry;
+  const { id, content, file, languageCode } = entry;
   if (type === "quiz") {
     return (
       <p className="mt-3">
         <Link to={`/soan/luot/${id}`}>Xem từng câu của lần này</Link>
       </p>
+    );
+  }
+  const toRubric = type === "scratch" && (
+    <Link to={`/soan/cham/${id}`} className="inline-flex min-h-11 items-center">
+      Mở và chấm theo tiêu chí
+    </Link>
+  );
+  if (file) {
+    return (
+      <div className="mt-3 grid justify-items-start">
+        <FileLink file={file} />
+        {toRubric}
+      </div>
     );
   }
   if (content === null) return null;
@@ -157,11 +171,7 @@ function Content({ type, entry }: { type: StudentWork["type"]; entry: WorkEntry 
       >
         {content}
       </a>
-      {type === "scratch" && (
-        <Link to={`/soan/cham/${id}`} className="inline-flex min-h-11 items-center">
-          Chạy thử và chấm theo tiêu chí
-        </Link>
-      )}
+      {toRubric}
     </div>
   );
 }

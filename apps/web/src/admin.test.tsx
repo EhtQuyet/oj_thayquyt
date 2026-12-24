@@ -152,6 +152,56 @@ test("nhật ký viết bằng câu đọc được, tên người dùng không 
   expect(second?.textContent).toContain("Máy chủ");
 });
 
+test("tổng quan: nêu việc cần làm; một phần hỏng thì phần khác vẫn xem được", async () => {
+  await open("/quan-tri", {
+    ...as("admin"),
+    "GET /teacher/desk": () => ok({ grading: 3, courses: 0, problems: 0, scratch: 0 }),
+    "GET /admin/judge": () =>
+      ok({
+        checkedAt: "2026-12-23T01:00:00.000Z",
+        online: false,
+        queues: null,
+        submissions: { queued: 2, running: 0, oldestAt: null },
+        lastHour: { judged: 0, typicalSeconds: null },
+        pending: [],
+        broken: [],
+        brokenTotal: 0,
+      }),
+    "GET /admin/report?days=30": () => fail(500, "INTERNAL"),
+    "GET /admin/audit-logs?": () => ok([], one),
+    "GET /teacher/submissions?": () =>
+      ok(
+        [
+          {
+            id: uid(50),
+            problem: { slug: "tong", title: "Tổng hai số" },
+            languageCode: "python3",
+            status: "FINAL",
+            verdict: "WRONG_ANSWER",
+            score: 0,
+            executionTimeMs: 5,
+            memoryKb: 900,
+            submittedAt: "2026-12-23T01:00:00.000Z",
+            student: { id: nam.id, displayName: "Trần Nam" },
+            source: "practice",
+            classroom: null,
+          },
+        ],
+        one,
+      ),
+  });
+  const task = await screen.findByRole("link", { name: "3 dự án Scratch chờ chấm" });
+  expect(task.getAttribute("href")).toBe("/soan/cham");
+  expect(screen.getByText(/Máy chấm đang nghỉ\. Bài nộp vẫn được giữ/)).toBeDefined();
+  const student = await screen.findByRole("link", { name: "Trần Nam" });
+  expect(student.getAttribute("href")).toBe(`/soan/bai-nop/${uid(50)}`);
+});
+
+test("người hỗ trợ vào khu quản trị thì tới thẳng danh sách tài khoản", async () => {
+  await open("/quan-tri", { ...as("support"), "GET /admin/users?": () => ok([nam], one) });
+  expect(await screen.findByRole("link", { name: "Trần Nam" })).toBeDefined();
+});
+
 test("mã tài khoản lạ thì nói không có, không báo lỗi mạng", async () => {
   await open(PAGE, { ...as("admin"), [`GET ${USER}`]: () => fail(404, "NOT_FOUND") });
   expect(await screen.findByText("Không có tài khoản này")).toBeDefined();
@@ -185,6 +235,10 @@ test("số liệu: chưa có ai thì ghi chưa có chứ không ra phần trăm 
         to: "2026-12-23T01:00:00.000Z",
         current,
         previous: none,
+        daily: [
+          { day: "2026-12-22", submissions: 0, activeStudents: 0, newStudents: 0 },
+          { day: "2026-12-23", submissions: 12, activeStudents: 3, newStudents: 1 },
+        ],
       }),
   });
   const row = await screen.findByRole("row", { name: /Em mới đã bắt đầu học/ });
@@ -194,6 +248,8 @@ test("số liệu: chưa có ai thì ghi chưa có chứ không ra phần trăm 
       .map((c) => c.textContent),
   ).toEqual(["75%", "Chưa có"]);
   expect(screen.getByText("2,5 giây")).toBeTruthy();
+  const day = screen.getByRole("row", { name: /^23\/12/, hidden: true });
+  expect(day.textContent).toBe("23/121231");
 });
 
 test("xoá tài khoản: phải gõ email, gửi đúng một lần rồi hết thao tác", async () => {

@@ -5,15 +5,18 @@ import {
   courseSnapshotSchema,
   type Difficulty,
   type Language,
+  type LessonContent,
   type LessonType,
   lessonContentSchema,
   type TeacherCourse,
   type TeacherLesson,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
+import type { FileStorage } from "@thayquyt/db/storage";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import type { AuthUser } from "../auth/sessions.ts";
 import { AppError } from "../errors.ts";
+import { lessonFiles } from "../files/store.ts";
 import { plain } from "./text.ts";
 import { allowedActions, isEditable, isPublisher } from "./workflow.ts";
 
@@ -95,24 +98,31 @@ export async function editLesson<T>(
   db: Database,
   lessonId: string,
   user: AuthUser,
-  change: (tx: Database) => Promise<T>,
+  change: (tx: Database, before: LessonContent) => Promise<T>,
 ): Promise<T> {
   const { course } = await findLesson(db, lessonId);
   return editCourse(db, course.id, user, async (tx) => {
-    await findLesson(tx, lessonId);
-    return change(tx);
+    const { lesson } = await findLesson(tx, lessonId);
+    return change(tx, lessonContentSchema.parse(lesson.contentJson));
   });
 }
 
-export async function loadLesson(db: Database, id: string, user: AuthUser): Promise<TeacherLesson> {
+export async function loadLesson(
+  db: Database,
+  storage: FileStorage | null,
+  id: string,
+  user: AuthUser,
+): Promise<TeacherLesson> {
   const { lesson, course } = await findLesson(db, id);
   assertVisible(course, user);
+  const content = lessonContentSchema.parse(lesson.contentJson);
   return {
     id,
     title: lesson.title,
     type: lesson.lessonType as LessonType,
     durationMinutes: lesson.durationMinutes,
-    content: lessonContentSchema.parse(lesson.contentJson),
+    content,
+    files: await lessonFiles(db, storage, content.blocks),
     course: { id: course.id, title: course.title },
     editable: isEditable(course.status as CourseStatus),
   };

@@ -38,6 +38,7 @@ Phiên bản: 1.1 | Ngày: 23/12/2026 | Trạng thái: Baseline để phát tri�
 - `docs/10_AI_CODING_RULES.md`: Quy tắc dành cho AI coding agent / vibe coding.
 - `docs/11_THREAT_MODEL_JUDGE0.md`: Threat model cho luồng chạy code.
 - `docs/12_OPERATIONS_RUNBOOK.md`: Triển khai, quay lui, sao lưu, sự cố, sức chịu tải và hỗ trợ người dùng.
+- `docs/13_FEATURE_PROPOSALS.md`: Khảo sát thị trường và tính năng đề xuất, chưa chốt.
 - `docs/adr/`: Ghi chép quyết định kiến trúc chi tiết.
 
 ## 3. Nguyên tắc đọc tài liệu
@@ -75,6 +76,7 @@ pnpm dev
 - Web: <http://localhost:5173>. Trang xem thành phần giao diện: <http://localhost:5173/giao-dien> (chỉ có khi chạy dev).
 - API: <http://localhost:4000/api/v1/health/ready>.
 - Thư gửi đi khi phát triển (đặt lại mật khẩu) nằm ở Mailpit: <http://localhost:8025>, không gửi ra ngoài.
+- Tệp tải lên nằm ở container `storage` (S3, cổng 9070) và cần các biến `STORAGE_*` trong `.env`. Để trống thì trang vẫn chạy, chỉ phần tải tệp báo chưa mở.
 - Gán vai trò ở trang Tài khoản (`/quan-tri/nguoi-dung`). Tạo admin đầu tiên bằng lệnh: `pnpm user:role ten@truong.vn +admin`, gỡ bằng `-admin`. Vai trò `admin` có mọi quyền.
 - Kéo code mới về thì chạy lại `pnpm install`, `docker compose up -d --wait`, `pnpm db:migrate`, và so `.env` với `.env.example`.
 - Judge worker chạy riêng bằng `pnpm dev:worker` và cần một máy chấm. Trên máy cá nhân: `pnpm judge:up`, xem `infra/go-judge/README.md`, chỉ chạy code của chính mình. Cho học sinh: máy ảo riêng, xem `infra/judge0/README.md`.
@@ -354,15 +356,17 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-05.6 Giao diện theo dõi trạng thái Pending/Running/Final.
 - FR-05.7 Lưu source code, ngôn ngữ, thời điểm, verdict, điểm và thời gian chạy.
 - FR-05.8 Người học chỉ xem được submission của mình; giáo viên chỉ xem submission thuộc lớp/bài được phân quyền.
-- FR-05.9 Test ẩn và dữ liệu chấm không được lộ ra client.
+- FR-05.9 Học sinh thấy từng test đạt hay trượt, nhưng không thấy dữ liệu test ẩn. Dữ liệu test chỉ hiện với người ra đề và người duyệt.
 - FR-05.10 Rate limit theo user/IP và giới hạn concurrency.
 - FR-05.11 Submission ghi rõ ngữ cảnh: luyện tập tự do, bài được giao hoặc kỳ thi. Quyền xem của giáo viên suy ra từ ngữ cảnh này.
 - FR-05.12 Nộp lại cùng `clientRequestId` trả về submission cũ, không tạo bản mới.
 - FR-05.13 Chạy thử không phải nộp bài: không tạo submission, không tính điểm, XP, số lần nộp hay thống kê. Kết quả chỉ giữ tạm thời.
+- FR-05.14 Giáo viên và admin có danh sách bài nộp: lọc theo học sinh, bài, kết quả, nơi nộp; xem lại code và từng test.
+- FR-05.15 Người ra đề nhập cả bộ test từ một tệp zip và tải bộ test về theo cùng chuẩn (tài liệu 05 mục 6.1).
 
 ### FR-06 Scratch activities
 - FR-06.1 Bài Scratch có hướng dẫn, mục tiêu, tài nguyên và tiêu chí đánh giá.
-- FR-06.2 Học sinh nộp link dự án trên scratch.mit.edu. Nộp tệp `.sb3` làm sau, khi có object storage.
+- FR-06.2 Học sinh nộp link dự án trên scratch.mit.edu hoặc tệp `.sb3`.
 - FR-06.3 Giáo viên xem dự án và chấm theo rubric. Tổng điểm các tiêu chí là 100, học sinh đọc được tiêu chí trước khi làm.
 - FR-06.4 Giáo viên chạy được dự án ngay trong trang chấm. Chỉ tải từ Scratch khi giáo viên bấm nút.
 - FR-06.5 Scratch không được gửi tới Judge0 như code C++/Python.
@@ -373,7 +377,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-07.1 Hỗ trợ câu hỏi single choice, multiple choice, true/false và short answer cơ bản.
 - FR-07.2 Quiz có thời lượng, số lần làm và đáp án giải thích tùy cấu hình.
 - FR-07.3 Assignment gắn với lớp, có deadline và hướng dẫn. Giao theo khoá học làm sau.
-- FR-07.4 Hỗ trợ bài nộp code, dự án Scratch, trắc nghiệm, URL hoặc câu trả lời. Nộp file làm sau, khi có object storage.
+- FR-07.4 Hỗ trợ bài nộp code, dự án Scratch, trắc nghiệm, URL, câu trả lời hoặc tệp.
 - FR-07.5 Giáo viên chấm thủ công và nhận xét khi cần.
 - FR-07.6 Assignment có thời hạn, số lần nộp, chính sách nộp trễ và cách lấy điểm (lần tốt nhất hoặc lần cuối).
 - FR-07.7 Người soạn chọn lúc học sinh xem được điểm và đáp án: nộp xong, sau hạn, hoặc không bao giờ.
@@ -541,7 +545,7 @@ MVP có thể triển khai trên một cụm Docker Compose hoặc máy chủ cl
 - `judge-worker`: xử lý queue và gọi Judge0.
 - `postgres`: managed service ưu tiên; nếu self-host phải backup/restore.
 - `redis`: queue/cache.
-- `object-storage`: S3-compatible/MinIO.
+- `object-storage`: dịch vụ tương thích S3. Trên máy phát triển là `versitygw` trong Docker Compose.
 - `nginx`: TLS, reverse proxy, upload limits.
 - `monitoring`: metrics, logs, error tracking.
 
@@ -587,7 +591,7 @@ Chia sẻ UI package và API client. Phân quyền vẫn bắt buộc tại back
 
 - PostgreSQL: dữ liệu nghiệp vụ có cấu trúc.
 - Redis: cache, queue, ephemeral state; không dùng làm nguồn dữ liệu duy nhất.
-- Object storage: file học sinh, tài liệu, ảnh.
+- Object storage: file học sinh, tài liệu, ảnh. Bucket không công khai; tệp đi vào qua API, đi ra bằng link ký sẵn hết hạn sau 6 giờ.
 - Không lưu video YouTube; lưu provider, video ID, title/thumbnail metadata nếu hợp lệ.
 - Code submission lưu trong DB hoặc object storage tùy quy mô; MVP có thể DB với giới hạn dung lượng và retention.
 - Backup database và object storage theo chính sách.
@@ -725,7 +729,7 @@ Xoá là đánh dấu `removed_at`, vì bản đã xuất bản và tiến độ
 ### lessons
 `id, module_id, title, lesson_type, content_json, duration_minutes, sort_order, removed_at`
 `lesson_type`: theory, practice. Bài không có trạng thái riêng, trạng thái nằm ở khoá học.
-`content_json` là cấu trúc block đã validate theo schema; không cho phép HTML/script tùy ý. Các khối hiện có: heading, paragraph, code, video (chỉ mã video YouTube), link (chỉ https). Khối image, file, quiz và problem thêm khi làm module tương ứng.
+`content_json` là cấu trúc block đã validate theo schema; không cho phép HTML/script tùy ý. Các khối hiện có: heading, paragraph, code, video (chỉ mã video YouTube), link (chỉ https), image và file (trỏ tới `media_assets`). Khối quiz và problem thêm khi làm module tương ứng.
 
 ### enrollments
 `id, user_id, course_id, enrolled_at, completed_at`
@@ -738,7 +742,9 @@ Unique `(user_id, lesson_id)`. `status`: in_progress, completed; chưa có dòng
 ## 4. Media and assets
 
 ### media_assets
-`id, owner_id, storage_provider, object_key, original_name, mime_type, size_bytes, checksum, visibility, created_at`
+`id, owner_id, purpose, object_key UNIQUE, original_name, mime_type, size_bytes, created_at, removed_at nullable`
+- `purpose`: lesson_image, lesson_file, scratch, answer. `object_key` là chuỗi ngẫu nhiên, không chứa tên tệp hay tên người.
+- `removed_at`: tệp đã bỏ, chờ `pnpm db:clean` xoá khỏi kho. Tệp tải lên mà 7 ngày không nơi nào dùng cũng bị xoá. Xoá tài khoản thì xoá luôn tệp của em đó.
 
 ### lesson_media
 `id, lesson_id, provider, external_id, url, title, sort_order`
@@ -770,14 +776,14 @@ Checker riêng (nhiều đáp án đúng, sai số thực) chưa có. Cách so h
 - `execution_time_ms` và `memory_kb` là giá trị lớn nhất trong các test.
 - `queued_at` là lần vào hàng chờ gần nhất, khác `submitted_at` khi quản trị viên cho chấm lại. Thời gian chờ ở trang theo dõi tính từ cột này.
 - `updated_at` dùng để worker tìm bài đứng yên quá lâu và xếp hàng lại.
-- Index `(user_id, submitted_at DESC)`, `(problem_id, user_id, verdict)` cho bài nộp ngoài kỳ thi để đếm số người đã thử và đã giải được, và index riêng cho các bài chưa FINAL.
+- Index `(user_id, submitted_at DESC)`, `(problem_id, user_id, verdict)` cho bài nộp ngoài kỳ thi để đếm số người đã thử và đã giải được, `(submitted_at DESC, id DESC)` cho danh sách của người quản lý, và index riêng cho các bài chưa FINAL.
 - Ngữ cảnh: `assignment_item_id` (bài giao) hoặc `exam_attempt_id` (kỳ thi), không có cả hai (CHECK). Cả hai trống là luyện tập tự do.
 
 Cân nhắc lưu source code sang object storage khi quy mô lớn.
 
 ### submission_test_results
 `id, submission_id, group_index, test_index, verdict, judge0_status_id, execution_time_ms, memory_kb, judged_at`
-Unique `(submission_id, group_index, test_index)`, là vị trí của test trong `problem_versions.test_groups_json` mà bài nộp trỏ tới. Mỗi dòng là một test đã chấm xong, nên thử lại sau sự cố chỉ chạy tiếp phần còn thiếu. `judge0_status_id` giữ trạng thái gốc để phân loại lại khi chỉnh ngưỡng bộ nhớ, để trống khi chấm bằng go-judge. API không trả bảng này.
+Unique `(submission_id, group_index, test_index)`, là vị trí của test trong `problem_versions.test_groups_json` mà bài nộp trỏ tới. Mỗi dòng là một test đã chấm xong, nên thử lại sau sự cố chỉ chạy tiếp phần còn thiếu. `judge0_status_id` giữ trạng thái gốc để phân loại lại khi chỉnh ngưỡng bộ nhớ, để trống khi chấm bằng go-judge. API trả verdict, thời gian và bộ nhớ từng test, không trả `judge0_status_id`.
 
 ### Lượt chạy thử (không có bảng)
 Lượt chạy thử chỉ nằm trong Redis với TTL 15 phút, không lưu vào PostgreSQL. Mất Redis thì học sinh chạy lại, không ảnh hưởng dữ liệu học tập.
@@ -796,12 +802,12 @@ Chưa có bảng `judge_events`: trạng thái gốc đã nằm ở `submission_
 Unique `(activity_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản.
 
 ### scratch_submissions
-`id, activity_id, activity_version_id, user_id, project_url, note, status, submitted_at, points nullable, score nullable, feedback nullable, reviewer_id nullable, reviewed_at nullable`
+`id, activity_id, activity_version_id, user_id, project_url nullable, asset_id nullable, note, status, submitted_at, points nullable, score nullable, feedback nullable, reviewer_id nullable, reviewed_at nullable`
 - `status`: SUBMITTED, REVIEWED. Năm cột kết quả chỉ có khi REVIEWED và phải có đủ (CHECK).
 - `points` là điểm từng tiêu chí, theo thứ tự trong phiên bản bài mà dự án trỏ tới.
 - Mỗi học sinh có tối đa một dự án đang chờ cho mỗi bài khi luyện tập tự do, và một cho mỗi mục của bài giao (hai unique một phần). Nộp lại thì thay link của dòng đó; sau khi chấm thì tạo dòng mới.
 - `project_url` luôn lưu dạng `https://scratch.mit.edu/projects/<số>`.
-- `assignment_item_id` có khi nộp cho bài giao. `asset_id` thêm khi nhận tệp `.sb3`.
+- `assignment_item_id` có khi nộp cho bài giao. `asset_id` là tệp `.sb3`. Có đúng một trong hai: `project_url` hoặc `asset_id` (CHECK).
 
 ## 7. Assessment and exams
 
@@ -839,18 +845,18 @@ PK `(exam_id, problem_id)`. Chỉ nhận bài đang xuất bản.
 
 ### assignment_items
 `id, assignment_id, item_type, problem_id nullable, activity_id nullable, quiz_id nullable, prompt, points, sort_order`
-`item_type`: problem, scratch, quiz, text, url. CHECK: đúng khoá ngoại tương ứng với loại. Loại file chờ object storage.
+`item_type`: problem, scratch, quiz, text, url, file. CHECK: đúng khoá ngoại tương ứng với loại.
 
 ### assignment_answers
-`id, assignment_item_id, user_id, content, submitted_at`
-Chỉ dùng cho text và url, mỗi lần nộp một dòng. Bài code, trắc nghiệm, Scratch nằm ở bảng riêng và trỏ về `assignment_item_id`.
+`id, assignment_item_id, user_id, content, asset_id nullable, submitted_at`
+Chỉ dùng cho text, url và file (`asset_id`), mỗi lần nộp một dòng. Bài code, trắc nghiệm, Scratch nằm ở bảng riêng và trỏ về `assignment_item_id`.
 
 ### assignment_grades
 `assignment_item_id, user_id, score nullable, feedback, graded_by, graded_at`
 PK `(assignment_item_id, user_id)`. Chỉ giữ phần giáo viên thêm: điểm sửa tay và lời phê. `score` null nghĩa là dùng điểm tự chấm. Điểm tự chấm luôn tính từ bài nộp, không chép ra bảng này, nên chấm lại bài code không để lại điểm cũ. Mỗi lần chấm ghi audit.
 
 ### Quyền xem bài nộp của giáo viên
-Từ bài nộp lấy `assignment_item_id` hoặc `exam_attempt_id`, tới bài giao hoặc kỳ thi, rồi tới lớp mà giáo viên phụ trách. Bài luyện tập tự do không có ngữ cảnh nên giáo viên không xem được. Dự án Scratch nộp cho bài giao do giáo viên của lớp chấm, không vào hàng chờ của người ra đề.
+Từ bài nộp lấy `assignment_item_id` hoặc `exam_attempt_id`, tới bài giao hoặc kỳ thi, rồi tới lớp mà giáo viên phụ trách. Bài luyện tập tự do thì người ra đề xem được, còn `content_editor` xem được của mọi đề. Admin xem được hết. Dự án Scratch nộp cho bài giao do giáo viên của lớp chấm, không vào hàng chờ của người ra đề.
 
 Bảng cho contest (đăng ký, scoreboard) sẽ thiết kế khi bắt đầu hạng mục P1.
 
@@ -1023,6 +1029,27 @@ Cách đang dùng:
 
 Checker đặc biệt chưa có. Khi làm thì chạy trong môi trường tin cậy riêng, không chạy checker do người dùng tùy ý cung cấp.
 
+### 6.1 Tệp zip bộ test
+
+Trang soạn bài tập nhập được cả bộ test từ một tệp zip và tải bộ test về theo cùng chuẩn. Có nút tải tệp mẫu.
+
+```text
+Phần 1 (40)/1.in   1.out
+            2.in   2.out
+Phần 2 (60)/1.in   1.out
+vi-du/      1.in   1.out
+```
+
+- Mỗi thư mục là một nhóm test. Số trong ngoặc cuối tên là điểm của nhóm. Hoặc mọi nhóm đều ghi điểm, hoặc không nhóm nào ghi; không ghi thì 100 điểm được chia đều.
+- Mỗi test là một cặp cùng tên: tệp vào `.in` hoặc `.inp`, đáp án `.out`, `.ans` hoặc `.ok`. Không phân biệt hoa thường.
+- Nhóm và test xếp theo tên, số được hiểu là số (`2` đứng trước `10`).
+- Thư mục `vi-du` không bắt buộc, điền vào phần Ví dụ, tối đa 5 ví dụ.
+- Test nằm ngay ngoài cùng, không có thư mục, thì thành một nhóm 100 điểm. Bộ test kiểu Themis (mỗi test một thư mục) cũng nhận; quá 20 thư mục thì gộp thành một nhóm.
+- Nén cả thư mục bao ngoài cũng được. Tệp khác bị bỏ qua và được liệt kê lại.
+- Tệp chữ UTF-8. Xuống dòng kiểu Windows được đổi về `\n`. Giới hạn cỡ như khi gõ tay (tài liệu 04 mục 5); tệp zip tối đa 10 MB, bung ra tối đa 20 MB.
+
+Trình duyệt đọc zip rồi điền vào khung soạn để xem lại. Chỉ khi bấm lưu mới gửi lên server, qua đúng endpoint lưu bài tập, nên server không phải giải nén tệp của ai và luật kiểm tra không đổi.
+
 ## 7. Verdict mapping
 
 | Internal verdict | Judge0 mapping (tùy version/runtime) |
@@ -1085,7 +1112,7 @@ Scratch activity dùng:
 - Máy chủ không tự gọi sang Scratch nên không biết dự án đã chia sẻ hay chưa; trang chấm nhắc giáo viên khả năng này.
 - Rubric do người ra đề viết, mỗi tiêu chí có điểm tối đa. Giáo viên cho điểm từng tiêu chí và viết lời phê.
 - Dự án chạy trong iframe `sandbox` ở trình duyệt của giáo viên.
-- Tệp `.sb3` làm sau: cần kiểm tra kích thước, quét file, và không bao giờ thực thi trên server.
+- Hoặc tệp `.sb3`, tối đa 10 MB. Server chỉ đọc mục lục của tệp ZIP để kiểm tra, không giải nén hay chạy. Giáo viên tải về rồi mở bằng Scratch.
 
 ## 11. Operational metrics
 
@@ -1234,7 +1261,7 @@ POST submission body:
 
 Nộp cho bài giao thì gửi thêm `assignmentItemId`; nộp trong kỳ thi thì gửi thêm `examAttemptId`. Server kiểm tra lượt làm có phải của người gửi, còn hạn, và bài có thuộc ngữ cảnh đó không. Gửi lại cùng `clientRequestId` trả về submission đã có.
 
-Bài nộp trong kỳ thi có `hidden: true` cho tới lúc công bố: không trả verdict, điểm hay nhóm test, và không nằm trong `/me/submissions`. Đang thi mà nộp tự do một bài có trong đề thì nhận 409 `IN_EXAM`, để không dò được kết quả qua trang luyện tập.
+Bài nộp trong kỳ thi có `hidden: true` cho tới lúc công bố: không trả verdict, điểm, nhóm test hay từng test, và không nằm trong `/me/submissions`. Đang thi mà nộp tự do một bài có trong đề thì nhận 409 `IN_EXAM`, để không dò được kết quả qua trang luyện tập.
 
 Trả `202 Accepted` với bài nộp, cùng khuôn với `GET /submissions/:submissionId`:
 
@@ -1255,13 +1282,21 @@ Trả `202 Accepted` với bài nộp, cùng khuôn với `GET /submissions/:sub
     "groups": [
       { "name": "n tới 100", "points": 40, "earned": 40, "verdict": "ACCEPTED" },
       { "name": "n tới 100000", "points": 60, "earned": 0, "verdict": "WRONG_ANSWER" }
+    ],
+    "tests": [
+      [{ "verdict": "ACCEPTED", "executionTimeMs": 2, "memoryKb": 1650 }],
+      [
+        { "verdict": "WRONG_ANSWER", "executionTimeMs": 12, "memoryKb": 3420 },
+        { "verdict": null, "executionTimeMs": null, "memoryKb": null }
+      ]
     ]
   }
 }
 ```
 
 - `status`: QUEUED, RUNNING, FINAL. Khi chưa FINAL thì `verdict` và `score` là null.
-- Không cho biết hỏng ở test nào, không trả stdout, stderr hay dữ liệu test. Bài của người khác trả 404.
+- `tests` xếp như `groups`. `verdict` null là test chưa chạy: đang chờ, hoặc nhóm đã hỏng ở test trước.
+- Không trả stdout, stderr hay dữ liệu test. Bài của người khác trả 404.
 - Máy chấm nghỉ thì bài vẫn được nhận và chờ chấm.
 - Giới hạn: code 64 KB, 6 lần nộp mỗi phút mỗi user.
 
@@ -1324,7 +1359,7 @@ Trả `202 Accepted`:
 |---|---|---|
 | GET | `/scratch/activities` | Danh sách bài đang mở, lọc theo `difficulty`, `q`, `page` |
 | GET | `/scratch/activities/:slug` | Mục tiêu, các bước, dự án mẫu, tài liệu, tiêu chí chấm |
-| POST | `/scratch/activities/:activityId/submissions` | Nộp dự án: `projectUrl`, `note` |
+| POST | `/scratch/activities/:activityId/submissions` | Nộp dự án: `projectUrl` hoặc `fileId`, kèm `note` |
 | GET | `/me/scratch-submissions` | Dự án đã nộp kèm điểm và lời phê, lọc theo `activity` (slug), `page` |
 
 Hai endpoint đọc bài không cần đăng nhập. Bài nháp hoặc đã cất trả 404.
@@ -1359,7 +1394,7 @@ Trắc nghiệm được giao và kỳ thi dùng chung một loại lượt làm
 |---|---|---|
 | GET | `/me/assignments` | Bài được giao ở mọi lớp |
 | GET | `/assignments/:id` | Chi tiết, các mục, điểm và lời phê của mình |
-| POST | `/assignment-items/:id/submissions` | Nộp câu trả lời hoặc link: `content` |
+| POST | `/assignment-items/:id/submissions` | Nộp câu trả lời hoặc link: `content`; mục loại tệp thì gửi `fileId` |
 
 Bài code và Scratch nộp qua endpoint của chúng kèm `assignmentItemId`. Bài đã giao mà chưa tới giờ mở thì học sinh thấy tên và giờ mở, còn `items` rỗng và nộp trả 404. Bài nháp trả 404.
 
@@ -1420,11 +1455,19 @@ Không có endpoint cho client tự cộng XP.
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| POST | `/uploads` | Tải file lên theo mục đích (`purpose`), trả `assetId` sau khi kiểm tra |
-| GET | `/assets/:id/download-url` | Lấy signed URL theo quyền |
+| POST | `/uploads?purpose=&name=` | Thân request là chính tệp đó. Trả 201 với `id`, `name`, `size`, `url` |
 | GET | `/me/notifications` | 50 thông báo mới nhất, `meta.unread` là số chưa đọc |
 | POST | `/me/notifications/read` | Đánh dấu đã đọc hết |
 | POST | `/me/notifications/:id/read` | Đánh dấu đã đọc |
+
+| `purpose` | Đuôi tệp | Tối đa | Ai |
+|---|---|---|---|
+| `lesson_image` | png, jpg, webp, gif | 5 MB | Người soạn bài |
+| `lesson_file` | pdf, docx, pptx, xlsx, sb3 | 10 MB | Người soạn bài |
+| `scratch` | sb3 | 10 MB | Mọi tài khoản |
+| `answer` | pdf, docx, pptx, xlsx, sb3, png, jpg, webp | 10 MB | Mọi tài khoản |
+
+Tải lên xong mới gắn tệp vào bài học hay bài nộp bằng `id`; chỉ gắn được tệp của chính mình. `url` là link ký sẵn, hết hạn sau 6 giờ, và chỉ có trong phản hồi mà người gọi được xem. Tối đa 30 tệp mỗi 10 phút mỗi user. Chưa cấu hình kho tệp thì trả 503 `STORAGE_OFF`.
 
 ## 10. Teacher and admin
 
@@ -1478,6 +1521,19 @@ Bài còn thiếu vẫn lưu được. Gửi duyệt và xuất bản cần: đ�
 
 Lỗi riêng: `PROBLEM_NOT_READY` (422), `PROBLEM_LOCKED`, `INVALID_TRANSITION` (409). Request JSON tối đa 1 MB.
 
+### Bài nộp code
+
+Vai trò `teacher`, `content_editor`, `admin`.
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/teacher/submissions` | Mới nhất đứng trước. Lọc: `q` (tên học sinh hoặc tên bài, không dấu), `verdict`, `source` (practice, assignment, exam), `student` (id), `problem` (slug), `page` |
+| GET | `/teacher/submissions/:id` | Code, điểm từng nhóm, từng test. `cases` là dữ liệu test |
+
+- Giáo viên xem được bài nộp cho bài giao và kỳ thi của lớp mình, và bài luyện tập từ đề mình ra. `content_editor` xem thêm mọi bài luyện tập. `admin` xem hết. Ngoài phạm vi thì trả 404.
+- `cases` là null khi người xem không phải người ra đề hay người duyệt. Mỗi ô dài quá 2.000 ký tự thì bị cắt và có `cut: true`.
+- Chương trình của học sinh in ra gì ở test ẩn thì không lưu nên không xem lại được.
+
 ### Soạn và chấm Scratch
 
 Vai trò, cách ẩn bài của người khác, bảng `action` và audit giống soạn khoá học. Người chấm là người ra đề hoặc người duyệt.
@@ -1517,7 +1573,7 @@ Không ai khoá hay đổi vai trò của chính mình (409 `OWN_ACCOUNT`), nên
 | Method | Endpoint | Vai trò | Mô tả |
 |---|---|---|---|
 | GET | `/teacher/classrooms/:id/report` | giáo viên của lớp, admin | Tiến độ từng em, từng bài giao, từng kỳ thi. `help` là lý do em cần giúp: `missing`, `low`, `quiet` |
-| GET | `/admin/report` | admin | `days` là 7, 30 hoặc 90. Số liệu kỳ này và kỳ liền trước, chỉ có số đếm |
+| GET | `/admin/report` | admin | `days` là 7, 30 hoặc 90. Số liệu kỳ này và kỳ liền trước, `daily` là từng ngày theo giờ Việt Nam. Chỉ có số đếm |
 
 ### Máy chấm
 
@@ -1703,6 +1759,14 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Ba hạng đầu đứng trên bục, mỗi em là một con bọ màu em tự chọn trong hồ sơ. Bằng điểm thì đứng bục cao bằng nhau.
 - Chỉ nói còn bao nhiêu XP để lên hạng kế tiếp, không báo tụt hạng.
 
+### Submission review
+- Mỗi test một ô: số thứ tự và dấu đạt, mã lỗi, hoặc gạch ngang khi chưa chạy. Luôn có chữ, không chỉ dùng màu.
+- Giáo viên mở ra là thấy ngay test trượt đầu tiên cạnh code. Học sinh thấy cùng dãy ô nhưng không mở được dữ liệu test.
+
+### Admin overview
+- Mở đầu bằng việc cần xử lý, rồi tới biểu đồ 30 ngày, bài vừa nộp và thay đổi gần đây. Một phần hỏng thì các phần khác vẫn xem được.
+- Mỗi biểu đồ một chỉ số, một màu, kèm bảng số.
+
 ### Admin accounts and audit
 - Đổi vai trò thành admin thì hỏi lại; khoá tài khoản thì phải ghi lý do.
 - Nhật ký viết thành câu đọc được, không hiện JSON thô.
@@ -1787,10 +1851,12 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Kiểm tra magic bytes, không tin Content-Type.
 - Giới hạn dung lượng và số lượng.
 - Random object key, không dùng tên file làm path.
-- Quét malware khi phù hợp.
+- Quét malware: chưa có, TBD. Tệp Office có macro bị từ chối.
 - Lưu ngoài web root; download qua signed URL.
 - Không thực thi file upload.
-- Với `.sb3`, xem là file ZIP: giới hạn kích thước và số entry, kiểm tra zip bomb.
+- Với `.sb3`, xem là file ZIP: giới hạn kích thước và số entry, kiểm tra zip bomb. Tệp docx, pptx, xlsx cũng vậy.
+- Ảnh bài học được vẽ lại ở trình duyệt trước khi gửi, nên bỏ được vị trí chụp và thông tin máy ảnh. Ảnh học sinh nộp thì giữ nguyên tệp gốc.
+- Bucket không công khai. Link ký sẵn hết hạn sau 6 giờ; ai có link trong thời gian đó đều tải được, nên không đăng link ra ngoài.
 
 ## 4. Privacy and minors
 
@@ -1947,7 +2013,7 @@ Deliverables:
 - Security review, privacy review.
 - Production runbook and support process.
 
-Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
+Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin. Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13. Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
 
 Exit criteria:
 - UAT được ký xác nhận.
@@ -1965,7 +2031,7 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 - [x] Bài học hiển thị tốt trên desktop/mobile.
 - [x] Tiến độ được lưu.
 - [ ] C++/Python submission trả verdict.
-- [x] Scratch project submission hoạt động (bằng link; tệp `.sb3` làm sau).
+- [x] Scratch project submission hoạt động (bằng link hoặc tệp `.sb3`).
 - [x] Giáo viên quản lý lớp và giao bài.
 - [x] Meet/Zoom link được bảo vệ.
 - [x] Admin quản lý nội dung và người dùng.
@@ -2237,6 +2303,7 @@ Dành cho người vận hành bản chạy thật. Chạy trên máy cá nhân:
 | Judge worker | `infra/docker/node.Dockerfile`, `APP=judge-worker` | Chạy riêng với API |
 | PostgreSQL 17 | | Nguồn dữ liệu duy nhất. Không mở ra Internet |
 | Redis 7 | | Hàng đợi, giới hạn tần suất, lượt chạy thử |
+| Kho tệp tương thích S3 | | Ảnh, tài liệu, bài nộp dạng tệp. Bucket không công khai |
 | Judge0 | [infra/judge0](../infra/judge0/README.md) | Máy ảo riêng, bắt buộc (ADR-012) |
 
 Mất Redis: đăng nhập, nộp bài và chạy thử bị từ chối tới khi Redis trở lại. Bài đã nhận nằm trong PostgreSQL và tự vào lại hàng đợi. Lượt chạy thử thì mất.
@@ -2248,6 +2315,7 @@ Biến môi trường xem `.env.example`. Ở production phải khác bản mẫ
 - `WEB_ORIGIN` là địa chỉ https thật.
 - `TRUST_PROXY_HOPS` bằng đúng số lớp proxy trước API: nginx của web tính một, mỗi CDN hoặc proxy phía trước thêm một. Đặt sai thì mọi người dùng chung một giới hạn đăng nhập, hoặc kẻ xấu giả được IP.
 - `REGISTRATION_ENABLED=false` tới khi xong phần pháp lý ở [tài liệu 08](08_SECURITY_PRIVACY.md) mục 4.
+- `STORAGE_*`: kho tệp và khoá riêng, khoá chỉ có quyền trên bucket này. `STORAGE_PUBLIC_URL` là địa chỉ https mà trình duyệt mở được. Đặt cùng địa chỉ đó vào `STORAGE_ORIGIN` của image web, nếu không trình duyệt sẽ chặn ảnh.
 - `JUDGE_ENGINE=judge0`. Không dùng go-judge cho code của học sinh.
 
 ## 3. Triển khai
@@ -2275,9 +2343,10 @@ API và worker nhận `SIGTERM` thì làm xong việc dở rồi mới tắt. Ch
 |---|---|---|
 | `pnpm db:backup` | Mỗi đêm, và trước mỗi lần triển khai | Tạo một tệp `.tqsl` đã mã hoá, giữ `BACKUP_KEEP` bản mới nhất |
 | `pnpm db:drill` | Mỗi tháng, và sau khi đổi máy hay đổi khoá | Khôi phục bản mới nhất vào một PostgreSQL tạm, so số dòng từng bảng |
-| `pnpm db:clean` | Mỗi tuần | Xoá phiên, liên kết đặt lại mật khẩu và thư đã gửi quá 30 ngày |
+| `pnpm db:clean` | Mỗi tuần | Xoá phiên, liên kết đặt lại mật khẩu và thư đã gửi quá 30 ngày; xoá tệp không còn ai dùng khỏi kho |
 
 - Tạo khoá bằng `pnpm db:backup:key`. **Mất khoá là mất mọi bản sao lưu.** Đổi khoá thì giữ khoá cũ tới khi bản cũ cuối cùng hết hạn.
+- **`db:backup` không gồm kho tệp.** Bật versioning và chép bucket sang nơi khác theo dịch vụ đã chọn. Khôi phục database thì khôi phục bucket về cùng thời điểm hoặc muộn hơn, nếu không sẽ có tệp mất.
 - Chép tệp sao lưu sang nơi khác máy chủ. Lịch chạy và việc chép đi: TBD theo nơi đặt máy chủ.
 - Lệnh thất bại trả mã khác 0. Lịch chạy phải báo động khi gặp mã đó, và khi 26 giờ chưa có tệp mới.
 
@@ -2384,3 +2453,51 @@ Sổ yêu cầu ghi ngày, loại, cách xác minh, người xử lý và kết 
 | Hằng tháng | `pnpm db:drill`, cập nhật thư viện và image nền, rà người có vai trò `admin` và `support` |
 | Trước kỳ thi lớn | Không triển khai trong 24 giờ, kiểm tra máy chấm, sao lưu |
 | Mỗi quý | `pnpm load:test`, đọc lại tài liệu này |
+
+
+---
+
+
+<!-- SOURCE: docs/13_FEATURE_PROPOSALS.md -->
+
+
+# 13. Feature Proposals
+
+Khảo sát ngày 24/12/2026. Đây là đề xuất, **chưa phải phạm vi đã chốt**. Chốt mục nào thì chuyển yêu cầu sang [tài liệu 02](02_PRODUCT_REQUIREMENTS.md) và lịch làm sang [tài liệu 09](09_ROADMAP_ACCEPTANCE.md).
+
+## 1. Những gì thấy được
+
+| Nơi | Có gì đáng học | Nguồn |
+|---|---|---|
+| LQDOJ (chuyên Lê Quý Đôn) | Contest, dò chép bài bằng MOSS, gợi ý bài tập | [GitHub](https://github.com/LQDJudge/online-judge) |
+| VNOJ (VNOI) | Kho đề và contest cộng đồng, mời thầy cô tổ chức kỳ thi | [oj.vnoi.info](https://oj.vnoi.info) |
+| DMOJ (nền của hai trang trên) | Checker cho bài nhiều đáp án đúng, có sẵn vài checker chuẩn | [Tài liệu DMOJ](https://github.com/DMOJ/docs/blob/master/docs/problem_format/custom_checkers.md) |
+| CodeHS (Mỹ) | So độ giống code từng cặp học sinh trong một bài giao, ghi lại chỗ dán code | [CodeHS](https://codehs.com/blog/codehs-academic-integrity-tools-to-support-authentic-learning-a306c74fdb21) |
+| Khanmigo (AI của Khan Academy) | Nghiên cứu lớn ở cấp hai không thấy AI làm điểm toán tốt hơn; nhiều em bỏ dùng khi AI chỉ hỏi lại | [KQED](https://www.kqed.org/mindshift/66662/students-didnt-get-answers-from-khanmigo-they-didnt-want-its-questions-either) |
+| Thi tốt nghiệp THPT 2026 | 18.691 thí sinh chọn Tin học, năm 2025 là 7.716 | [Đại Đoàn Kết](https://daidoanket.vn/de-tin-hoc-tot-nghiep-thpt-2026-giam-co-hoi-hoc-thuoc.html) |
+
+Nhận xét: các trang chấm bài trong nước mạnh về thi đấu nhưng ít phần dạy học và quản lý lớp. ThayQuyt đã có lớp, bài giao, Scratch và báo cáo, nên nên giữ thế mạnh này và bù những thứ giáo viên đội tuyển đang quen dùng.
+
+## 2. Đề xuất theo thứ tự
+
+| # | Tính năng | Vì sao | Đã có sẵn gì | Công |
+|---|---|---|---|---|
+| 1 | Checker chuẩn: số thực có sai số, không kể thứ tự, không kể hoa thường | Thiếu nó thì nhiều đề HSG không đưa lên được | Chỗ so đáp án trong worker | Nhỏ |
+| 2 | Câu đúng/sai bốn ý theo đề tốt nghiệp THPT | Số thí sinh Tin học tăng mạnh, kho câu hỏi cùng dạng còn ít | Trắc nghiệm, kỳ thi, `true_false` một ý | Nhỏ |
+| 3 | Lời giải mở sau khi giải được hoặc sau hạn | Em làm xong biết còn cách nào hay hơn | Khối nội dung bài học, trạng thái đã giải | Nhỏ |
+| 4 | So code giống nhau trong một bài giao hay kỳ thi | Giáo viên hỏi tới đầu tiên khi chấm bài về nhà | Danh sách bài nộp | Vừa |
+| 5 | Contest có bảng điểm, mở cho nhiều lớp | Giữ học sinh quay lại, thu hút trường khác. Đã là P1 | Kỳ thi, chấm theo nhóm test | Lớn |
+| 6 | Lộ trình theo chủ đề: gắn chủ đề cho bài, gợi ý bài kế tiếp | Kho đề lớn lên thì em không biết làm gì tiếp | Danh sách luyện tập, độ khó | Vừa |
+| 7 | Tạo tài khoản cả lớp từ tệp Excel | Mở lớp 40 em trong vài phút | Trang lớp, mã vào lớp | Vừa, chờ tư vấn pháp lý về tài khoản trẻ em |
+
+Công là ước lượng tương đối: nhỏ là sửa trong một hai phần có sẵn, vừa là thêm bảng và trang mới, lớn là nhiều phần cùng đổi.
+
+## 3. Chưa nên làm
+
+- **Gia sư AI.** Bằng chứng hiện có không cho thấy học tốt hơn, lại tốn tiền theo lượt dùng và gửi bài của trẻ em sang bên thứ ba. Nếu thử thì chỉ giải thích lỗi biên dịch, có giới hạn lượt, giáo viên bật cho từng lớp.
+- **Dò chép bài qua MOSS.** MOSS là dịch vụ của Stanford nên phải gửi code học sinh ra ngoài. Mục 4 nên tự so trong máy chủ của mình. Kết quả chỉ để giáo viên xem lại, không tự trừ điểm.
+- **Checker do giáo viên tự viết và bài tương tác.** Phải chạy thêm code lạ trong sandbox. Làm sau khi có máy chấm Judge0 riêng.
+
+## 4. Giới hạn của khảo sát
+
+Chỉ dựa trên trang công khai, chưa phỏng vấn giáo viên hay học sinh, chưa dùng thử bằng tài khoản. Không tìm được học phí hiện hành của các nền tảng trong nước. Cấu trúc đề Tin học ở các nguồn chưa khớp nhau, nên trước khi làm mục 2 phải đối chiếu với tài liệu của Bộ GD&ĐT.

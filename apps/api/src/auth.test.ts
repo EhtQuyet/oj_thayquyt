@@ -228,7 +228,9 @@ test("mọi endpoint đều khai báo quyền, và endpoint riêng tư từ ch�
         .map(([name]) => `${s.name}.${name}`),
     ),
   );
-  expect(Object.values(ALIASES).filter((name) => !guarded.has(name))).toEqual([]);
+  expect(
+    Object.values(ALIASES).filter((name) => !guarded.has(name.replace("stream:", ""))),
+  ).toEqual([]);
 
   const open =
     /^((GET health|GET catalog|POST auth)\/|GET (problems|scratch\/activities)(\/:slug)?$|GET judge\/status$)/;

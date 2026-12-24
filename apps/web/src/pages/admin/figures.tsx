@@ -5,6 +5,7 @@ import { DeskHead } from "../../page-head.tsx";
 import { platformReport } from "../../lib/admin.ts";
 import { submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
+import { DailyCharts } from "./day-bars.tsx";
 import { LoadView } from "../../load-view.tsx";
 
 export function FiguresPage() {
@@ -130,7 +131,8 @@ function View({ report, days }: { report: PlatformReport; days: number }) {
         Kỳ này tính từ {submittedAt(report.from)} tới {submittedAt(report.to)}. Kỳ trước là {days}{" "}
         ngày liền trước đó.
       </p>
-      <div className="grid gap-x-6 gap-y-8 xl:grid-cols-2">
+      <DailyCharts daily={report.daily} />
+      <div className="mt-8 grid gap-x-6 gap-y-8 xl:grid-cols-2">
         {GROUPS.map(({ name, lines }) => (
           <section key={name}>
             <h2 className="mb-3 text-2xl">{name}</h2>

@@ -1,4 +1,5 @@
 import type { Database } from "@thayquyt/db";
+import type { FileStorage } from "@thayquyt/db/storage";
 import { ServiceBroker } from "moleculer";
 import type { Config } from "./config.ts";
 import type { JudgeGateway } from "./judge/gateway.ts";
@@ -10,6 +11,7 @@ import { assignmentService } from "./services/assignment.service.ts";
 import { authService } from "./services/auth.service.ts";
 import { catalogService } from "./services/catalog.service.ts";
 import { classroomService } from "./services/classroom.service.ts";
+import { filesService } from "./services/files.service.ts";
 import { gatewayService } from "./services/gateway.service.ts";
 import { healthService } from "./services/health.service.ts";
 import { judgeService } from "./services/judge.service.ts";
@@ -26,6 +28,8 @@ export interface Dependencies {
   redis: { ping(): Promise<string> };
   limiter: RateLimiter;
   judge: JudgeGateway;
+  /** null khi chưa cấu hình kho tệp: mọi thứ khác vẫn chạy. */
+  storage: FileStorage | null;
   /** Ghi lỗi đã lọc dữ liệu cá nhân. */
   onError(message: string, error: unknown): void;
 }
@@ -59,6 +63,7 @@ export function createApp(deps: Dependencies): ServiceBroker {
     notificationService,
     achievementService,
     adminService,
+    filesService,
     gatewayService,
   ]) {
     broker.createService(service(deps));

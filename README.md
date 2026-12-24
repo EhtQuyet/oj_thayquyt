@@ -29,6 +29,7 @@ Phiên bản: 1.1 | Ngày: 23/12/2026 | Trạng thái: Baseline để phát tri�
 - `docs/10_AI_CODING_RULES.md`: Quy tắc dành cho AI coding agent / vibe coding.
 - `docs/11_THREAT_MODEL_JUDGE0.md`: Threat model cho luồng chạy code.
 - `docs/12_OPERATIONS_RUNBOOK.md`: Triển khai, quay lui, sao lưu, sự cố, sức chịu tải và hỗ trợ người dùng.
+- `docs/13_FEATURE_PROPOSALS.md`: Khảo sát thị trường và tính năng đề xuất, chưa chốt.
 - `docs/adr/`: Ghi chép quyết định kiến trúc chi tiết.
 
 ## 3. Nguyên tắc đọc tài liệu
@@ -66,6 +67,7 @@ pnpm dev
 - Web: <http://localhost:5173>. Trang xem thành phần giao diện: <http://localhost:5173/giao-dien> (chỉ có khi chạy dev).
 - API: <http://localhost:4000/api/v1/health/ready>.
 - Thư gửi đi khi phát triển (đặt lại mật khẩu) nằm ở Mailpit: <http://localhost:8025>, không gửi ra ngoài.
+- Tệp tải lên nằm ở container `storage` (S3, cổng 9070) và cần các biến `STORAGE_*` trong `.env`. Để trống thì trang vẫn chạy, chỉ phần tải tệp báo chưa mở.
 - Gán vai trò ở trang Tài khoản (`/quan-tri/nguoi-dung`). Tạo admin đầu tiên bằng lệnh: `pnpm user:role ten@truong.vn +admin`, gỡ bằng `-admin`. Vai trò `admin` có mọi quyền.
 - Kéo code mới về thì chạy lại `pnpm install`, `docker compose up -d --wait`, `pnpm db:migrate`, và so `.env` với `.env.example`.
 - Judge worker chạy riêng bằng `pnpm dev:worker` và cần một máy chấm. Trên máy cá nhân: `pnpm judge:up`, xem `infra/go-judge/README.md`, chỉ chạy code của chính mình. Cho học sinh: máy ảo riêng, xem `infra/judge0/README.md`.

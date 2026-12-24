@@ -56,6 +56,7 @@ const queued = {
   compileOutput: null,
   hidden: false,
   groups: [{ name: "Số nhỏ", points: 100, earned: 0, verdict: null }],
+  tests: [[{ verdict: null, executionTimeMs: null, memoryKb: null }]],
 };
 const wrong = {
   ...queued,
@@ -193,4 +194,33 @@ test("lịch sử nộp liệt kê bằng chữ, mở ra thấy code; bài lạ 
   expect((await screen.findByLabelText("Code đã nộp")).textContent).toContain("print(3)");
   await router.navigate("/bai-nop/la");
   expect(await screen.findByText("Không có bài nộp này")).toBeDefined();
+});
+
+test("giáo viên xem bài nộp: mở sẵn test trượt, bấm test khác thì đổi dữ liệu", async () => {
+  const text = (value: string) => ({ text: value, cut: false });
+  const outcome = (verdict: string | null) => ({ verdict, executionTimeMs: 5, memoryKb: 900 });
+  await open(`/soan/bai-nop/${wrong.id}`, {
+    "POST /auth/refresh": () => session("teacher"),
+    [`GET /teacher/submissions/${wrong.id}`]: () =>
+      ok({
+        ...wrong,
+        tests: [[outcome("ACCEPTED"), outcome("WRONG_ANSWER"), outcome(null)]],
+        student: { id: uid(19), displayName: "Trần Nam" },
+        source: "assignment",
+        classroom: "Lớp 8A",
+        cases: [
+          [
+            { input: text("1 2"), output: text("3") },
+            { input: text("7 8"), output: text("15") },
+            { input: text("0 0"), output: text("0") },
+          ],
+        ],
+      }),
+  });
+  expect(await screen.findByText("1 trên 3 test đạt.")).toBeDefined();
+  expect(screen.getByText("7 8")).toBeDefined();
+  expect(screen.getByRole("button", { name: "Test 3: chưa chạy" })).toBeDefined();
+  press("Test 1: đạt");
+  expect(await screen.findByText("1 2")).toBeDefined();
+  expect(screen.queryByText("7 8")).toBeNull();
 });

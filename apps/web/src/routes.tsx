@@ -1,4 +1,4 @@
-import { Navigate, type RouteObject } from "react-router";
+import { type RouteObject } from "react-router";
 import { type PageWidth, PublicLayout } from "./layout.tsx";
 import { LoginPage } from "./pages/account/login.tsx";
 import { ForgotPasswordPage, ResetPasswordPage } from "./pages/account/password.tsx";
@@ -29,6 +29,7 @@ import { ScratchPage } from "./pages/scratch/index.tsx";
 import { AuditPage } from "./pages/admin/audit.tsx";
 import { JudgeRoomPage } from "./pages/admin/judge.tsx";
 import { FiguresPage } from "./pages/admin/figures.tsx";
+import { OverviewPage } from "./pages/admin/overview.tsx";
 import { AdminShell } from "./pages/admin/shell.tsx";
 import { AccountPage } from "./pages/admin/user.tsx";
 import { AccountsPage } from "./pages/admin/users.tsx";
@@ -47,6 +48,8 @@ import { TeachExamPage } from "./pages/teach/classes/exam.tsx";
 import { TeachClassesPage } from "./pages/teach/classes/index.tsx";
 import { TeachQuizPage } from "./pages/teach/classes/quiz.tsx";
 import { TeachQuizzesPage } from "./pages/teach/classes/quizzes.tsx";
+import { ReviewPage } from "./pages/teach/submissions/detail.tsx";
+import { ReviewListPage } from "./pages/teach/submissions/index.tsx";
 import { TeachShell } from "./pages/teach/shell.tsx";
 import { RequireUser } from "./require-user.tsx";
 
@@ -95,6 +98,8 @@ export const routes: RouteObject[] = [
               { path: "bai-tap", element: <TeachProblemsPage /> },
               { path: "bai-tap/:id", element: <TeachProblemPage /> },
               { path: "bai/:id", element: <TeachLessonPage /> },
+              { path: "bai-nop", element: <ReviewListPage /> },
+              { path: "bai-nop/:id", element: <ReviewPage /> },
               { path: "scratch", element: <TeachScratchListPage /> },
               { path: "scratch/:id", element: <TeachScratchPage /> },
               { path: "lop", element: <TeachClassesPage /> },
@@ -112,10 +117,10 @@ export const routes: RouteObject[] = [
             path: "quan-tri",
             handle: RONG,
             children: [
-              { index: true, element: <Navigate to="nguoi-dung" replace /> },
               {
                 element: <AdminShell roles={["admin", "support"]} />,
                 children: [
+                  { index: true, element: <OverviewPage /> },
                   { path: "nguoi-dung", element: <AccountsPage /> },
                   { path: "nguoi-dung/:id", element: <AccountPage /> },
                 ],

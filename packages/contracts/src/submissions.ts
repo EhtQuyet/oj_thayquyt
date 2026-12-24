@@ -40,7 +40,7 @@ export const runInputSchema = runBodySchema.extend({ problemId: id });
 
 const progressSchema = z.enum(["QUEUED", "RUNNING", "FINAL"]);
 
-/** Kết quả một nhóm test. Không cho biết hỏng ở test nào hay dữ liệu test là gì. */
+/** Kết quả một nhóm test. */
 export const groupResultSchema = z.object({
   name: z.string(),
   points: z.number().int(),
@@ -49,6 +49,17 @@ export const groupResultSchema = z.object({
   verdict: verdictSchema.nullable(),
 });
 export type GroupResult = z.infer<typeof groupResultSchema>;
+
+/**
+ * Kết quả một test, không kèm dữ liệu test. verdict là null khi test chưa chạy: đang chờ, hoặc nhóm
+ * đã hỏng ở một test trước đó nên máy không chạy tiếp.
+ */
+export const testOutcomeSchema = z.object({
+  verdict: verdictSchema.nullable(),
+  executionTimeMs: z.number().int().nullable(),
+  memoryKb: z.number().int().nullable(),
+});
+export type TestOutcome = z.infer<typeof testOutcomeSchema>;
 
 export const submissionSummarySchema = z.object({
   id,
@@ -67,6 +78,8 @@ export const submissionSchema = submissionSummarySchema.extend({
   sourceCode: z.string(),
   compileOutput: z.string().nullable(),
   groups: z.array(groupResultSchema),
+  /** Kết quả từng test, xếp theo nhóm như `groups`. */
+  tests: z.array(z.array(testOutcomeSchema)),
   /** Bài thi chưa tới lúc công bố: đã nhận, còn kết quả thì để trống. */
   hidden: z.boolean(),
 });
@@ -82,6 +95,42 @@ export const submissionListResponseSchema = z.object({
   data: z.array(submissionSummarySchema),
   meta: z.object({ page: z.number(), pageSize: z.number(), total: z.number() }),
 });
+
+// ---- Giáo viên và quản trị xem bài nộp ----
+
+/** Ô dữ liệu test dài hơn chừng này thì cắt bớt khi xem. */
+export const SHOWN_TEST_CHARS = 2000;
+export const submissionSourceSchema = z.enum(["practice", "assignment", "exam"]);
+export type SubmissionSource = z.infer<typeof submissionSourceSchema>;
+
+export const reviewListQuerySchema = submissionListQuerySchema.extend({
+  /** Tên học sinh hoặc tên bài. */
+  q: z.string().trim().max(100).optional(),
+  verdict: verdictSchema.optional(),
+  source: submissionSourceSchema.optional(),
+  student: id.optional(),
+});
+const reviewExtra = {
+  student: z.object({ id, displayName: z.string() }),
+  source: submissionSourceSchema,
+  /** Lớp của bài giao hoặc kỳ thi, null khi luyện tập tự do. */
+  classroom: z.string().nullable(),
+};
+export const reviewSummarySchema = submissionSummarySchema.extend(reviewExtra);
+export type ReviewSummary = z.infer<typeof reviewSummarySchema>;
+export const reviewListResponseSchema = z.object({
+  data: z.array(reviewSummarySchema),
+  meta: z.object({ page: z.number(), pageSize: z.number(), total: z.number() }),
+});
+
+const shownText = z.object({ text: z.string(), cut: z.boolean() });
+export const reviewDetailSchema = submissionSchema.extend({
+  ...reviewExtra,
+  /** Dữ liệu từng test, xếp như `tests`. null khi người xem không được đọc test của bài này. */
+  cases: z.array(z.array(z.object({ input: shownText, output: shownText }))).nullable(),
+});
+export type ReviewDetail = z.infer<typeof reviewDetailSchema>;
+export const reviewDetailResponseSchema = z.object({ data: reviewDetailSchema });
 
 export const runSchema = z.object({
   runId: id,

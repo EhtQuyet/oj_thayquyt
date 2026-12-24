@@ -4,6 +4,7 @@ import {
   type Submission,
   submissionSchema,
   submissionSummarySchema,
+  type TestGroup,
   testGroupSchema,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
@@ -11,7 +12,8 @@ import { and, desc, eq, isNull, max, sql } from "drizzle-orm";
 import { isRevealed } from "../classes/attempts.ts";
 import { AppError } from "../errors.ts";
 
-const { attempts, exams, problems, problemVersions, submissions } = schema;
+const { attempts, exams, problems, problemVersions, submissions, submissionTestResults } = schema;
+export const notFound = () => new AppError(404, "NOT_FOUND", "Không tìm thấy bài nộp này");
 
 /** Bản đang mở của bài tập, chỉ gồm phần cần để nhận bài. Không đọc test ẩn. */
 export async function openProblem(db: Database, problemId: string, languageCode: LanguageCode) {
@@ -34,7 +36,7 @@ export async function openProblem(db: Database, problemId: string, languageCode:
   return version;
 }
 
-const summaryColumns = {
+export const summaryColumns = {
   id: submissions.id,
   problem: { slug: problems.slug, title: problemVersions.title },
   languageCode: submissions.languageCode,
@@ -101,7 +103,7 @@ export async function loadSubmission(
     .leftJoin(attempts, eq(attempts.id, submissions.examAttemptId))
     .leftJoin(exams, eq(exams.id, attempts.examId))
     .where(and(eq(submissions.id, id), eq(submissions.userId, userId)));
-  if (!row) throw new AppError(404, "NOT_FOUND", "Không tìm thấy bài nộp này");
+  if (!row) throw notFound();
   const { groupResults, testGroups, exam, attemptStatus, ...rest } = row;
   if (exam && !(attemptStatus === "SUBMITTED" && isRevealed(exam.reveal, exam.endsAt))) {
     // Đã nhận là xong phần của học sinh; không để lộ cả việc đã chấm hay chưa.
@@ -115,6 +117,7 @@ export async function loadSubmission(
       memoryKb: null,
       compileOutput: null,
       groups: [],
+      tests: [],
       hidden: true,
     });
   }
@@ -122,12 +125,36 @@ export async function loadSubmission(
     ...rest,
     hidden: false,
     submittedAt: row.submittedAt.toISOString(),
+    ...(await resultsOf(db, id, testGroupSchema.array().parse(testGroups), groupResults)),
+  });
+}
+
+/** Điểm từng nhóm và kết quả từng test. Không kèm dữ liệu test. */
+export async function resultsOf(
+  db: Database,
+  id: string,
+  testGroups: TestGroup[],
+  groupResults: unknown,
+) {
+  const rows = await db
+    .select()
+    .from(submissionTestResults)
+    .where(eq(submissionTestResults.submissionId, id));
+  const found = new Map(rows.map((r) => [`${r.groupIndex}.${r.testIndex}`, r]));
+  return {
     groups: groupResults
       ? groupResultSchema.array().parse(groupResults)
       : // Chưa chấm xong: chỉ có tên và điểm tối đa của từng nhóm.
-        testGroupSchema
-          .array()
-          .parse(testGroups)
-          .map(({ name, points }) => ({ name, points, earned: 0, verdict: null })),
-  });
+        testGroups.map(({ name, points }) => ({ name, points, earned: 0, verdict: null })),
+    tests: testGroups.map(({ tests }, g) =>
+      tests.map((_, t) => {
+        const result = found.get(`${g}.${t}`);
+        return {
+          verdict: result?.verdict ?? null,
+          executionTimeMs: result?.executionTimeMs ?? null,
+          memoryKb: result?.memoryKb ?? null,
+        };
+      }),
+    ),
+  };
 }

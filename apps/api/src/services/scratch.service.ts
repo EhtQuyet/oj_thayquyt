@@ -44,7 +44,7 @@ const PAGE_SIZE = 20;
 
 /** Hoạt động Scratch. Dự án do giáo viên chấm, không bao giờ đi qua máy chấm code. */
 export function scratchService(deps: Dependencies): ServiceSchema {
-  const { db, limiter } = deps;
+  const { db, limiter, storage } = deps;
   const defineAction = actionFactory(deps);
   const live = eq(scratchActivityVersions.id, scratchActivities.publishedVersionId);
   return {
@@ -83,7 +83,7 @@ export function scratchService(deps: Dependencies): ServiceSchema {
         input: submitProjectInputSchema,
         async handler({ input: { activityId, ...project }, user, meta }) {
           await enforceLimit(limiter, `scratch:${user.id}`, SCRATCH_SUBMISSIONS_PER_MINUTE, 60);
-          const data = await submitProject(db, activityId, user.id, project);
+          const data = await submitProject(db, storage, activityId, user.id, project);
           meta.$statusCode = 201;
           return { data };
         },
@@ -109,7 +109,7 @@ export function scratchService(deps: Dependencies): ServiceSchema {
           }
           const where = and(...filters) as SQL;
           return {
-            data: await listProjects(db, where, PAGE_SIZE, (page - 1) * PAGE_SIZE),
+            data: await listProjects(db, storage, where, PAGE_SIZE, (page - 1) * PAGE_SIZE),
             meta: { page, pageSize: PAGE_SIZE, total: await db.$count(scratchSubmissions, where) },
           };
         },
@@ -211,7 +211,9 @@ export function scratchService(deps: Dependencies): ServiceSchema {
       gradingDetail: defineAction({
         access: AUTHORS,
         input: idInputSchema,
-        handler: async ({ input, user }) => ({ data: await loadGrading(db, input.id, user) }),
+        handler: async ({ input, user }) => ({
+          data: await loadGrading(db, storage, input.id, user),
+        }),
       }),
 
       review: defineAction({
@@ -219,7 +221,7 @@ export function scratchService(deps: Dependencies): ServiceSchema {
         input: reviewInputSchema,
         async handler({ input, user }) {
           await reviewProject(db, user, input);
-          return { data: await loadGrading(db, input.id, user) };
+          return { data: await loadGrading(db, storage, input.id, user) };
         },
       }),
     },

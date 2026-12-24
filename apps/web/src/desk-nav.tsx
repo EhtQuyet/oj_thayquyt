@@ -32,6 +32,7 @@ const GROUPS: { name: string; items: (Item & { show: (roles: RoleCode[]) => bool
         also: ["/soan/bai-giao", "/soan/ky-thi", "/soan/luot"],
         show: isTeacher,
       },
+      { to: "/soan/bai-nop", label: "Bài nộp code", icon: "bolt", show: isAuthor },
       {
         to: "/soan/cham",
         label: "Chấm dự án",
@@ -76,6 +77,7 @@ const GROUPS: { name: string; items: (Item & { show: (roles: RoleCode[]) => bool
   {
     name: "Hệ thống",
     items: [
+      { to: "/quan-tri", label: "Tổng quan", icon: "cards", show: isAdmin },
       { to: "/quan-tri/nguoi-dung", label: "Tài khoản", icon: "person", show: canSupport },
       { to: "/quan-tri/so-lieu", label: "Số liệu", icon: "chart", show: isAdmin },
       { to: "/quan-tri/nhat-ky", label: "Nhật ký", icon: "clock", show: isAdmin },
@@ -99,9 +101,10 @@ export const deskTasks = (roles: RoleCode[], desk: Desk) =>
 export const inDesk = (path: string) => /^\/(soan|quan-tri)(\/|$)/.test(path);
 
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
-/** "/soan" là gốc của cả khu nên chỉ khớp đúng chính nó và các đường dẫn khai trong `also`. */
+/** Gốc của khu chỉ khớp đúng chính nó và các đường dẫn khai trong `also`. */
 const isHere = (path: string, { to, also = [] }: Item) =>
-  (to === "/soan" ? path === to : under(path, to)) || also.some((base) => under(path, base));
+  (to === "/soan" || to === "/quan-tri" ? path === to : under(path, to)) ||
+  also.some((base) => under(path, base));
 
 /** Thanh bên của khu quản lý. Màn dưới 1280px và trang soạn bài thu lại thành một nút. */
 export function DeskNav() {

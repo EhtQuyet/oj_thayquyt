@@ -71,15 +71,17 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-05.6 Giao diện theo dõi trạng thái Pending/Running/Final.
 - FR-05.7 Lưu source code, ngôn ngữ, thời điểm, verdict, điểm và thời gian chạy.
 - FR-05.8 Người học chỉ xem được submission của mình; giáo viên chỉ xem submission thuộc lớp/bài được phân quyền.
-- FR-05.9 Test ẩn và dữ liệu chấm không được lộ ra client.
+- FR-05.9 Học sinh thấy từng test đạt hay trượt, nhưng không thấy dữ liệu test ẩn. Dữ liệu test chỉ hiện với người ra đề và người duyệt.
 - FR-05.10 Rate limit theo user/IP và giới hạn concurrency.
 - FR-05.11 Submission ghi rõ ngữ cảnh: luyện tập tự do, bài được giao hoặc kỳ thi. Quyền xem của giáo viên suy ra từ ngữ cảnh này.
 - FR-05.12 Nộp lại cùng `clientRequestId` trả về submission cũ, không tạo bản mới.
 - FR-05.13 Chạy thử không phải nộp bài: không tạo submission, không tính điểm, XP, số lần nộp hay thống kê. Kết quả chỉ giữ tạm thời.
+- FR-05.14 Giáo viên và admin có danh sách bài nộp: lọc theo học sinh, bài, kết quả, nơi nộp; xem lại code và từng test.
+- FR-05.15 Người ra đề nhập cả bộ test từ một tệp zip và tải bộ test về theo cùng chuẩn (tài liệu 05 mục 6.1).
 
 ### FR-06 Scratch activities
 - FR-06.1 Bài Scratch có hướng dẫn, mục tiêu, tài nguyên và tiêu chí đánh giá.
-- FR-06.2 Học sinh nộp link dự án trên scratch.mit.edu. Nộp tệp `.sb3` làm sau, khi có object storage.
+- FR-06.2 Học sinh nộp link dự án trên scratch.mit.edu hoặc tệp `.sb3`.
 - FR-06.3 Giáo viên xem dự án và chấm theo rubric. Tổng điểm các tiêu chí là 100, học sinh đọc được tiêu chí trước khi làm.
 - FR-06.4 Giáo viên chạy được dự án ngay trong trang chấm. Chỉ tải từ Scratch khi giáo viên bấm nút.
 - FR-06.5 Scratch không được gửi tới Judge0 như code C++/Python.
@@ -90,7 +92,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-07.1 Hỗ trợ câu hỏi single choice, multiple choice, true/false và short answer cơ bản.
 - FR-07.2 Quiz có thời lượng, số lần làm và đáp án giải thích tùy cấu hình.
 - FR-07.3 Assignment gắn với lớp, có deadline và hướng dẫn. Giao theo khoá học làm sau.
-- FR-07.4 Hỗ trợ bài nộp code, dự án Scratch, trắc nghiệm, URL hoặc câu trả lời. Nộp file làm sau, khi có object storage.
+- FR-07.4 Hỗ trợ bài nộp code, dự án Scratch, trắc nghiệm, URL, câu trả lời hoặc tệp.
 - FR-07.5 Giáo viên chấm thủ công và nhận xét khi cần.
 - FR-07.6 Assignment có thời hạn, số lần nộp, chính sách nộp trễ và cách lấy điểm (lần tốt nhất hoặc lần cuối).
 - FR-07.7 Người soạn chọn lúc học sinh xem được điểm và đáp án: nộp xong, sau hạn, hoặc không bao giờ.

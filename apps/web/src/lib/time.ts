@@ -10,6 +10,8 @@ const DAY = { day: "2-digit", month: "2-digit" } as const;
 
 export const submittedAt = format({ ...TIME, ...DAY, year: "numeric" });
 export const clockAt = format({ ...TIME, second: "2-digit" });
+/** Thứ Năm, 24/12/2026 */
+export const dayOf = format({ weekday: "long", ...DAY, year: "numeric" });
 const hour = format(TIME);
 const day = format({ weekday: "long", ...DAY });
 

@@ -252,6 +252,82 @@
     --nhan-chu: #7a5200;
   }
 
+  /* Việc cần người xử lý: nền vàng nhạt, mỗi việc một dòng. */
+  .tq-bao {
+    border: 1px solid #e5c46a;
+    border-bottom-width: var(--canh);
+    border-radius: var(--bo-lon);
+    background: #fff8e3;
+  }
+  .tq-bao > li {
+    padding: 0.75rem 1.25rem;
+  }
+  .tq-bao > li + li {
+    border-top: 1px solid #efdca6;
+  }
+
+  /* Biểu đồ cột theo ngày. Vùng rê chuột cao hết khung, rộng hơn cột. */
+  .tq-cot {
+    position: relative;
+    display: flex;
+    height: 7rem;
+    border-bottom: 1px solid var(--vien);
+    border-top: 1px solid var(--ke);
+  }
+  .tq-cot > li {
+    display: flex;
+    flex: 1 1 0;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 1px;
+  }
+  .tq-cot > li > span {
+    width: 100%;
+    max-width: 24px;
+    border-radius: var(--bo-nho) var(--bo-nho) 0 0;
+    background: var(--khu-canh);
+  }
+  .tq-cot > li:hover {
+    background: var(--khu-nhat);
+  }
+
+  /* Một test một ô: số thứ tự và dấu đạt, mã lỗi, hoặc gạch ngang khi chưa chạy. */
+  .tq-o-test {
+    display: inline-grid;
+    place-items: center;
+    align-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.375rem;
+    border: 1px solid color-mix(in srgb, var(--mau, var(--ke)) 45%, white);
+    border-radius: var(--bo-nho);
+    background: color-mix(in srgb, var(--mau, var(--ke)) 12%, white);
+    color: var(--mau, var(--muc-nhat));
+    font-size: 0.8125rem;
+    line-height: 1.2;
+  }
+  .tq-o-test > span:first-child {
+    color: var(--muc-nhat);
+  }
+  .tq-o-test[data-ket="truot"] {
+    background: var(--mau);
+    color: white;
+  }
+  .tq-o-test[data-ket="truot"] > span:first-child {
+    color: inherit;
+  }
+  .tq-o-test[data-ket="chua"] {
+    border-style: dashed;
+    background: var(--giay);
+  }
+  button.tq-o-test {
+    cursor: pointer;
+  }
+  .tq-o-test[aria-pressed="true"] {
+    outline: 2px solid var(--muc);
+    outline-offset: 2px;
+  }
+
   /* Kết quả chấm: mã viết tắt nền đặc, phần còn lại trên nền nhạt cùng màu. */
   .tq-ket {
     --nhan-nen: color-mix(in srgb, var(--mau) 12%, white);
@@ -382,7 +458,12 @@
     box-shadow: 0 0 0 transparent;
     transform: translateY(3px);
   }
-  .tq-nut:disabled {
+  /* Nút chọn tệp là nhãn bọc ô nhập đang ẩn. */
+  .tq-nut:has(:focus-visible) {
+    outline: 3px solid var(--muc);
+    outline-offset: 2px;
+  }
+  .tq-nut:is(:disabled, :has(:disabled)) {
     box-shadow: none;
     border-color: var(--ke);
     background: var(--nen);
@@ -1467,6 +1548,12 @@
   }
   .tq-manh[data-loai="link"] {
     --mau: var(--manh-tai-lieu);
+  }
+  .tq-manh[data-loai="image"] {
+    --mau: var(--manh-anh);
+  }
+  .tq-manh[data-loai="file"] {
+    --mau: var(--manh-tep);
   }
   .tq-manh[data-loai="ket"] {
     --mau: var(--ke);

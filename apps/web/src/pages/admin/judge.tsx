@@ -35,7 +35,7 @@ function waitText(seconds: number): string {
 const secondsBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 1000;
 
 /** Những chuyện cần người xử lý, viết thành câu nói rõ hậu quả và việc nên làm. */
-function troubles({ online, queues, submissions, brokenTotal, checkedAt }: JudgeMonitor) {
+export function troubles({ online, queues, submissions, brokenTotal, checkedAt }: JudgeMonitor) {
   const found: string[] = [];
   if (!queues) {
     found.push(
@@ -108,7 +108,7 @@ function Room({ initial }: { initial: JudgeMonitor }) {
         }
       />
       {list.length > 0 ? (
-        <ul className="mt-3 grid max-w-prose list-disc gap-1 pl-6">
+        <ul className="tq-bao mt-5">
           {list.map((text) => (
             <li key={text}>{text}</li>
           ))}
@@ -138,13 +138,13 @@ function Room({ initial }: { initial: JudgeMonitor }) {
           ? `Mất liên lạc với máy chủ. Số liệu lúc ${submittedAt(checkedAt)}.`
           : `Số liệu lúc ${submittedAt(checkedAt)}, tự cập nhật mỗi 10 giây.`}
       </p>
-      <div className="mt-8 grid gap-8">
+      <div className="mt-8 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <section>
           <h2 className="mb-3 text-2xl">Hàng đợi</h2>
           {queues ? <Queues queues={queues} /> : <p>Chưa đọc được vì không kết nối được Redis.</p>}
         </section>
         {broken.length > 0 && (
-          <section>
+          <section className="xl:order-last xl:col-span-2">
             <h2 className="mb-3 text-2xl">Máy báo hỏng</h2>
             {brokenTotal > broken.length && (
               <p className="mb-3 text-muc-nhat">
@@ -250,7 +250,7 @@ function SubmissionRows({
           key={item.id}
           className="grid items-center gap-x-6 gap-y-1 md:grid-cols-[minmax(0,1fr)_7rem_11rem_12rem]"
         >
-          <Link to={`/luyen-tap/${item.problem.slug}`} className="justify-self-start wrap-anywhere">
+          <Link to={`/soan/bai-nop/${item.id}`} className="justify-self-start wrap-anywhere">
             {item.problem.title}
           </Link>
           <span className="text-muc-nhat">{LANGUAGE_CODES[item.languageCode]}</span>

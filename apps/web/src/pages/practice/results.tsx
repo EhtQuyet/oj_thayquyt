@@ -1,7 +1,8 @@
-import type { GroupResult, Run, Submission, Verdict } from "@thayquyt/contracts";
+import type { Run, Submission, Verdict } from "@thayquyt/contracts";
 import { Icon, VerdictPanel, VERDICTS } from "@thayquyt/ui";
 import type { CSSProperties } from "react";
 import { clockAt } from "../../lib/time.ts";
+import { TestGrid } from "./test-grid.tsx";
 
 const HINTS: Record<Verdict, string> = {
   ACCEPTED: "Bắt được bọ rồi. Thử tìm cách viết khác gọn hơn xem.",
@@ -27,7 +28,8 @@ export function SubmissionResult({
   submission: Submission;
   online: boolean | null;
 }) {
-  const { status, verdict, score, groups, compileOutput, executionTimeMs, memoryKb } = submission;
+  const { status, verdict, score, groups, tests, compileOutput, executionTimeMs, memoryKb } =
+    submission;
   // Bài thi chưa tới lúc công bố: chỉ báo đã nhận, không nói gì về đúng sai.
   if (submission.hidden) {
     return (
@@ -68,25 +70,9 @@ export function SubmissionResult({
           <p className="mt-1">{HINTS[verdict]}</p>
         </VerdictPanel>
         {compileOutput && <Output title="Trình dịch báo" text={compileOutput} />}
-        {withGroups && <Groups groups={groups} />}
+        {withGroups && <TestGrid groups={groups} tests={tests} />}
       </div>
     </div>
-  );
-}
-
-function Groups({ groups }: { groups: GroupResult[] }) {
-  return (
-    <ul aria-label="Điểm từng phần">
-      {groups.map(({ name, points, earned, verdict }, i) => (
-        <li key={i} className="flex items-center gap-3 border-t border-ke py-2 first:border-t-0">
-          <VerdictLamp verdict={verdict} />
-          <span className="min-w-0 flex-1 wrap-anywhere">{name}</span>
-          <span className="shrink-0">
-            {earned} trên {points} điểm
-          </span>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -152,7 +138,7 @@ export function RunResult({ run }: { run: Run }) {
   );
 }
 
-function Output({ title, text, empty }: { title: string; text: string; empty?: string }) {
+export function Output({ title, text, empty }: { title: string; text: string; empty?: string }) {
   return (
     <div className="min-w-0">
       <p className="mb-1 text-sm text-muc-nhat">{title}</p>

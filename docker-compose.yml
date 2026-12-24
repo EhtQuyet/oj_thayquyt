@@ -29,6 +29,16 @@ services:
   mailpit:
     image: axllent/mailpit:v1.27
     ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+  # Kho tệp nói chuyện như S3, mỗi bucket là một thư mục.
+  storage:
+    image: versity/versitygw:v1.12.0
+    entrypoint: ["sh", "-c", "mkdir -p /data/thayquyt && exec versitygw --port :7070 posix /data"]
+    environment:
+      ROOT_ACCESS_KEY: thayquyt
+      ROOT_SECRET_KEY: thayquyt_local
+    ports: ["127.0.0.1:9070:7070"]
+    volumes: ["storage:/data"]
 volumes:
   postgres:
   redis:
+  storage:

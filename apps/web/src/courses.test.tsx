@@ -43,6 +43,7 @@ const lesson = {
   type: "theory",
   durationMinutes: 10,
   content: { blocks: [] },
+  files: {},
   course: { id: course.id, title: course.title },
   editable: true,
 };
@@ -176,6 +177,7 @@ const learningLesson = (id: string, title: string) => ({
   durationMinutes: 10,
   courseId: course.id,
   content: { blocks: [{ type: "paragraph", text: `Nội dung ${title}` }] },
+  files: {},
 });
 const detail = {
   ...summary,

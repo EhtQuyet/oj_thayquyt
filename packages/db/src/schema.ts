@@ -462,6 +462,8 @@ export const submissions = pgTable(
   (t) => [
     unique().on(t.userId, t.clientRequestId),
     index().on(t.userId, t.submittedAt.desc()),
+    // Danh sách bài nộp của người quản lý, mới nhất đứng trước.
+    index().on(t.submittedAt.desc(), t.id.desc()),
     // Đếm số người đã thử và đã giải được của từng bài mà không phải mở bảng bài nộp.
     index("submissions_people_index")
       .on(t.problemId, t.userId, t.verdict)
@@ -483,7 +485,7 @@ export const submissions = pgTable(
   ],
 );
 
-/** Kết quả từng test, để chấm tiếp sau sự cố mà không chạy lại từ đầu. Không trả ra API. */
+/** Kết quả từng test, để chấm tiếp sau sự cố mà không chạy lại từ đầu, và để xem lại từng test. */
 export const submissionTestResults = pgTable(
   "submission_test_results",
   {
@@ -576,7 +578,8 @@ export const scratchSubmissions = pgTable(
       .notNull()
       .references(() => users.id),
     assignmentItemId: uuid("assignment_item_id").references((): AnyPgColumn => assignmentItems.id),
-    projectUrl: text("project_url").notNull(),
+    projectUrl: text("project_url"),
+    assetId: uuid("asset_id").references((): AnyPgColumn => mediaAssets.id),
     note: text("note").notNull(),
     status: text("status").notNull().default("SUBMITTED"),
     submittedAt: at("submitted_at").notNull(),
@@ -596,6 +599,11 @@ export const scratchSubmissions = pgTable(
       .where(sql`${t.status} = 'SUBMITTED' and ${t.assignmentItemId} is not null`),
     index().on(t.userId, t.submittedAt.desc()),
     index().on(t.activityId, t.status, t.submittedAt),
+    index().on(t.assetId),
+    check(
+      "scratch_submissions_project_check",
+      sql`num_nonnulls(${t.projectUrl}, ${t.assetId}) = 1`,
+    ),
     check("scratch_submissions_status_check", sql`${t.status} in ('SUBMITTED', 'REVIEWED')`),
     check(
       "scratch_submissions_review_check",
@@ -840,6 +848,7 @@ export const assignmentItems = pgTable(
         when 'quiz' then ${t.quizId} is not null and num_nonnulls(${t.problemId}, ${t.activityId}) = 0
         when 'text' then num_nonnulls(${t.problemId}, ${t.activityId}, ${t.quizId}) = 0
         when 'url' then num_nonnulls(${t.problemId}, ${t.activityId}, ${t.quizId}) = 0
+        when 'file' then num_nonnulls(${t.problemId}, ${t.activityId}, ${t.quizId}) = 0
         else false end`,
     ),
   ],
@@ -856,10 +865,38 @@ export const assignmentAnswers = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id),
+    /** Với mục nộp tệp thì là tên tệp. */
     content: text("content").notNull(),
+    assetId: uuid("asset_id").references((): AnyPgColumn => mediaAssets.id),
     submittedAt: at("submitted_at").notNull(),
   },
-  (t) => [index().on(t.assignmentItemId, t.userId, t.submittedAt)],
+  (t) => [index().on(t.assignmentItemId, t.userId, t.submittedAt), index().on(t.assetId)],
+);
+
+/** Tệp người dùng tải lên. Ruột tệp nằm ở kho S3, ở đây chỉ có thông tin về nó. */
+export const mediaAssets = pgTable(
+  "media_assets",
+  {
+    id: id(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => users.id),
+    purpose: text("purpose").notNull(),
+    objectKey: text("object_key").notNull().unique(),
+    originalName: text("original_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    createdAt: createdAt(),
+    /** Đã bỏ, chờ xoá khỏi kho. */
+    removedAt: at("removed_at"),
+  },
+  (t) => [
+    index().on(t.ownerId),
+    check(
+      "media_assets_purpose_check",
+      sql`${t.purpose} in ('lesson_image', 'lesson_file', 'scratch', 'answer')`,
+    ),
+  ],
 );
 
 /** Phần giáo viên thêm vào: điểm sửa tay và lời phê. Điểm tự chấm luôn tính từ bài nộp, không chép ra đây. */

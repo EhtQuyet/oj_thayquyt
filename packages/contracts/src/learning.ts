@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { levelRef, lessonContentSchema, publicLesson } from "./courses.ts";
+import { lessonContentSchema, lessonFilesSchema, levelRef, publicLesson } from "./courses.ts";
 
 export const progressStatusSchema = z.enum(["not_started", "in_progress", "completed"]);
 export type ProgressStatus = z.infer<typeof progressStatusSchema>;
@@ -44,6 +44,7 @@ export const learningCourseResponseSchema = z.object({ data: learningCourseSchem
 export const learningLessonSchema = publicLesson.extend({
   courseId: z.uuid(),
   content: lessonContentSchema,
+  files: lessonFilesSchema,
 });
 export type LearningLesson = z.output<typeof learningLessonSchema>;
 export const learningLessonResponseSchema = z.object({ data: learningLessonSchema });

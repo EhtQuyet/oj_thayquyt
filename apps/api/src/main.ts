@@ -1,4 +1,5 @@
 import { connect } from "@thayquyt/db";
+import { storageFromEnv } from "@thayquyt/db/storage";
 import { Redis } from "ioredis";
 import { createApp } from "./app.ts";
 import { sendNextMail } from "./auth/account-mail.ts";
@@ -18,7 +19,9 @@ const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 1 });
 const onError = (message: string, error: unknown) =>
   app.logger.error({ error: toLogError(error) }, message);
 const judge = redisJudgeGateway(redis);
-const app = createApp({ config, db, redis, limiter: redisRateLimiter(redis), judge, onError });
+const storage = storageFromEnv(process.env);
+const limiter = redisRateLimiter(redis);
+const app = createApp({ config, db, redis, limiter, judge, storage, onError });
 redis.on("error", (error: Error) => onError("Mất kết nối Redis", error));
 
 const mailer = smtpMailer(config.SMTP_URL, config.MAIL_FROM);

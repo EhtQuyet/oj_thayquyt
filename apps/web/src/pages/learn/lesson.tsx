@@ -149,7 +149,7 @@ function Lesson({ lesson, course, onProgress }: LessonProps & { lesson: Learning
     <article className="tq-khung min-w-0 p-5 sm:p-8">
       <title>{`${lesson.title} - ${course.title}`}</title>
       <div className="mx-auto max-w-[68ch]">
-        <LessonBlocks blocks={lesson.content.blocks} />
+        <LessonBlocks blocks={lesson.content.blocks} files={lesson.files} />
       </div>
       <div className="mx-auto mt-10 max-w-[68ch] border-t border-ke pt-6">
         {status !== "completed" ? (

@@ -51,6 +51,8 @@ interface Options {
 
 /** Máy chủ treo thì sau chừng này báo lỗi, không để nút "Đang gửi" đứng mãi. */
 const TIMEOUT_MS = 20_000;
+/** Tệp 10 MB qua mạng trường yếu cần lâu hơn nhiều. */
+const UPLOAD_TIMEOUT_MS = 180_000;
 
 export async function request<T>(
   path: string,
@@ -58,14 +60,17 @@ export async function request<T>(
   { method = "GET", body, token, signal }: Options = {},
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isFile = body instanceof Blob;
+  if (body !== undefined) {
+    headers["Content-Type"] = isFile ? "application/octet-stream" : "application/json";
+  }
   if (token) headers.Authorization = `Bearer ${token}`;
-  const limit = AbortSignal.timeout(TIMEOUT_MS);
+  const limit = AbortSignal.timeout(isFile ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS);
   const response = await fetch(`/api/v1${path}`, {
     method,
     headers,
     signal: signal ? AbortSignal.any([signal, limit]) : limit,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined || isFile ? body : JSON.stringify(body),
   });
   const reply: unknown = await response.json().catch(() => null);
   if (!response.ok) {

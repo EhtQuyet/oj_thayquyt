@@ -9,6 +9,7 @@ import {
   setStatusInputSchema,
   userListQuerySchema,
 } from "@thayquyt/contracts";
+import { purgeFiles } from "@thayquyt/db";
 import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
 import { listAudit } from "../admin/audit-list.ts";
@@ -31,7 +32,7 @@ import { enforceLimit } from "../rate-limit.ts";
 const SUPPORT = ["support"] satisfies RoleCode[];
 
 export function adminService(deps: Dependencies): ServiceSchema {
-  const { db, limiter } = deps;
+  const { db, limiter, storage, onError } = deps;
   const defineAction = actionFactory(deps);
   return {
     name: "admin",
@@ -109,6 +110,10 @@ export function adminService(deps: Dependencies): ServiceSchema {
         input: eraseUserInputSchema,
         async handler({ input, user }) {
           await eraseAccount(db, user, input);
+          if (storage) {
+            // Tài khoản đã xoá xong. Kho tệp lỗi thì db:clean xoá nốt các tệp.
+            await purgeFiles(db, storage).catch((e: unknown) => onError("Chưa xoá được tệp", e));
+          }
           return { data: await loadUser(db, user, input.id) };
         },
       }),

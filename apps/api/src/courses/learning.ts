@@ -9,8 +9,10 @@ import {
   XP,
 } from "@thayquyt/contracts";
 import { awardXp, type Database, schema } from "@thayquyt/db";
+import type { FileStorage } from "@thayquyt/db/storage";
 import { and, eq, sql } from "drizzle-orm";
 import { AppError } from "../errors.ts";
+import { lessonFiles } from "../files/store.ts";
 
 const {
   courseModules,
@@ -156,11 +158,7 @@ export async function listEnrollments(db: Database, userId: string): Promise<Enr
 }
 
 /** Bài trong bản đang xuất bản, không bao giờ lấy từ bản giáo viên đang sửa. */
-export async function loadLearningLesson(
-  db: Database,
-  userId: string,
-  lessonId: string,
-): Promise<LearningLesson> {
+async function findLearningLesson(db: Database, userId: string, lessonId: string) {
   const [row] = await db
     .select({
       courseId: courses.id,
@@ -173,7 +171,19 @@ export async function loadLearningLesson(
     .where(eq(lessons.id, lessonId));
   if (!row?.lesson) throw notFound();
   await requireEnrollment(db, userId, row.courseId);
-  return learningLessonSchema.parse({ ...row.lesson, courseId: row.courseId });
+  return learningLessonSchema
+    .omit({ files: true })
+    .parse({ ...row.lesson, courseId: row.courseId });
+}
+
+export async function loadLearningLesson(
+  db: Database,
+  storage: FileStorage | null,
+  userId: string,
+  lessonId: string,
+): Promise<LearningLesson> {
+  const lesson = await findLearningLesson(db, userId, lessonId);
+  return { ...lesson, files: await lessonFiles(db, storage, lesson.content.blocks) };
 }
 
 /** Gọi lặp không đổi kết quả, và bài đã xong không bao giờ quay về đang học. */
@@ -183,7 +193,7 @@ export async function saveProgress(
   lessonId: string,
   status: SaveProgressBody["status"],
 ): Promise<LearningCourse> {
-  const lesson = await loadLearningLesson(db, userId, lessonId);
+  const lesson = await findLearningLesson(db, userId, lessonId);
   const { courseId } = lesson;
   return db.transaction(async (tx) => {
     const enrollment = and(eq(enrollments.userId, userId), eq(enrollments.courseId, courseId));

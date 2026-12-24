@@ -1,4 +1,4 @@
-import type { Block, BlockType } from "@thayquyt/contracts";
+import type { Block, BlockType, FileRef } from "@thayquyt/contracts";
 
 export interface Piece {
   /** Khoá riêng của khối trong phiên soạn, không lưu lên máy chủ. */
@@ -17,18 +17,36 @@ export const PIECES: Record<BlockType, { name: string; mark: string; empty: () =
     mark: "{ }",
     empty: () => ({ type: "code", language: "cpp", code: "" }),
   },
+  image: {
+    name: "Ảnh",
+    mark: "[^]",
+    empty: () => ({ type: "image", fileId: "", alt: "" }),
+  },
   video: {
     name: "Video",
     mark: "▷",
     empty: () => ({ type: "video", title: "", videoId: "" }),
   },
   link: {
-    name: "Tài liệu",
+    name: "Liên kết",
     mark: "://",
     empty: () => ({ type: "link", title: "", url: "https://" }),
   },
+  file: {
+    name: "Tệp tải về",
+    mark: "pdf",
+    empty: () => ({ type: "file", fileId: "", title: "" }),
+  },
 };
 export const PIECE_TYPES = Object.keys(PIECES) as BlockType[];
+
+/** Gắn tệp vừa tải lên vào khối, và gợi ý tên từ tên tệp. */
+export function attach(block: Block, file: FileRef): Block {
+  if (block.type === "image") return { ...block, fileId: file.id };
+  if (block.type !== "file") return block;
+  const title = block.title || file.name.replace(/\.[^.]+$/, "").slice(0, 150);
+  return { ...block, fileId: file.id, title };
+}
 
 /** Nhấc phần tử ở `from` và đặt vào khe `slot`. Khe đếm theo danh sách trước khi nhấc. */
 export function place<T>(list: T[], from: number, slot: number): T[] {

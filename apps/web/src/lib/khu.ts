@@ -29,6 +29,7 @@ const PATHS: [prefix: string, section: Section][] = [
   ["/soan/ky-thi", "lop"],
   ["/soan/luot", "lop"],
   ["/soan/cham", "dang-hoc"],
+  ["/soan/bai-nop", "luyen-tap"],
   ["/soan/bai-tap", "luyen-tap"],
   ["/soan/scratch", "scratch"],
   ["/soan/trac-nghiem", "xep-hang"],

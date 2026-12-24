@@ -311,6 +311,12 @@ test("số liệu nền tảng: chỉ đếm học sinh, so với kỳ trước,
   expect(after.current.newStudents).toBe(before.current.newStudents + 1);
   expect(after.previous.newStudents).toBe(before.previous.newStudents + 1);
   expect(after.current).toMatchObject({ submissions: 0, typicalSeconds: null, examSeats: 0 });
+  // Đủ bảy ngày tới hôm nay theo giờ Việt Nam, ngày trống vẫn có dòng.
+  expect(after.daily).toHaveLength(7);
+  const today = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
+  expect(after.daily.at(-1)?.day).toBe(today);
+  const news = (report: typeof after) => report.daily.reduce((sum, d) => sum + d.newStudents, 0);
+  expect(news(after)).toBe(news(before) + 1);
   expect((await as(helper, "GET /admin/report")).status).toBe(403);
   expect((await as(boss, "GET /admin/report?days=8")).status).toBe(422);
 });

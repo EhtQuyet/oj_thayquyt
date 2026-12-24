@@ -1,6 +1,8 @@
 import {
   judgeMonitorResponseSchema,
   problemListResponseSchema,
+  reviewDetailResponseSchema,
+  reviewListResponseSchema,
   runResponseSchema,
   type RunRecord,
   submissionListResponseSchema,
@@ -301,4 +303,62 @@ test("chấm lại: chỉ bài bị máy báo hỏng, xếp hàng lại và ghi 
   const logs = eq(schema.auditLogs.resourceId, id);
   expect(await api.db.$count(schema.auditLogs, logs)).toBe(1);
   expect((await again(boss, id)).status).toBe(409);
+});
+
+test("xem bài nộp: từng test đạt hay trượt, và đúng người mới xem được", async () => {
+  const testGroupsJson = [
+    {
+      name: "Phần 1",
+      points: 100,
+      tests: [
+        { input: "BI-MAT", output: "DAP-AN" },
+        { input: "x".repeat(3000), output: "y" },
+        { input: "3", output: "3" },
+      ],
+    },
+  ];
+  const problemId = await problem("co-ba-test", { title: "Bài có ba test", testGroupsJson });
+  const { id } = (await submit(code(), binh, problemId)).body.data;
+  await api.db.insert(schema.submissionTestResults).values([
+    { submissionId: id, groupIndex: 0, testIndex: 0, verdict: "ACCEPTED", executionTimeMs: 5 },
+    { submissionId: id, groupIndex: 0, testIndex: 1, verdict: "WRONG_ANSWER", memoryKb: 900 },
+  ]);
+  await api.db
+    .update(submissions)
+    .set({ status: "FINAL", verdict: "WRONG_ANSWER", score: 0, judgedAt: new Date() })
+    .where(eq(submissions.id, id));
+
+  const mine = await api.call(`GET /submissions/${id}`, { token: binh.token });
+  const { tests } = submissionResponseSchema.parse(mine.body).data;
+  expect(tests[0]?.map((t) => t.verdict)).toEqual(["ACCEPTED", "WRONG_ANSWER", null]);
+  // Học sinh biết trượt test nào nhưng không đọc được dữ liệu test.
+  expect(JSON.stringify(mine.body)).not.toMatch(/BI-MAT|DAP-AN/);
+
+  const as = async (name: string, role?: string) => {
+    const who = await signUp(name);
+    if (role) {
+      const [row] = await api.db.select().from(schema.roles).where(eq(schema.roles.code, role));
+      await api.db.insert(schema.userRoles).values({ userId: who.id, roleId: row?.id ?? "" });
+    }
+    return who;
+  };
+  const other = await as("co-khac", "teacher");
+  const editor = await as("bien-tap", "content_editor");
+  const read = (who: { token: string }, path = `/${id}`) =>
+    api.call(`GET /teacher/submissions${path}`, { token: who.token });
+  expect((await read(binh)).status).toBe(403);
+  expect((await read(other)).status).toBe(404);
+  expect((await read(other, "")).body.meta.total).toBe(0);
+
+  const seen = reviewDetailResponseSchema.parse((await read(editor)).body).data;
+  expect(seen).toMatchObject({ student: { displayName: "binh" }, source: "practice" });
+  expect(seen.cases?.[0]?.[0]?.input).toEqual({ text: "BI-MAT", cut: false });
+  expect(seen.cases?.[0]?.[1]?.input).toMatchObject({ cut: true });
+
+  const list = async (query: string) =>
+    reviewListResponseSchema.parse((await read(editor, `?${query}`)).body);
+  expect((await list("q=BA+TEST")).data.map((s) => s.id)).toEqual([id]);
+  expect((await list("q=ba+test&verdict=ACCEPTED")).meta.total).toBe(0);
+  expect((await list(`student=${binh.id}&source=exam`)).meta.total).toBe(0);
+  expect((await list(`problem=co-ba-test`)).meta.total).toBe(1);
 });

@@ -7,5 +7,7 @@ COPY . .
 RUN pnpm install --offline --frozen-lockfile && pnpm --filter @thayquyt/web build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine
+# Địa chỉ kho tệp mà trình duyệt tải ảnh, ví dụ https://tep.thayquyt.vn. Trống là không có kho.
+ENV STORAGE_ORIGIN=""
 COPY infra/docker/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html

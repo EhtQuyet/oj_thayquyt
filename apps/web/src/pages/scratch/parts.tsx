@@ -5,6 +5,7 @@ import {
   TOTAL_POINTS,
 } from "@thayquyt/contracts";
 import { VerdictPanel } from "@thayquyt/ui";
+import { FileLink } from "../../file-pick.tsx";
 import { submittedAt } from "../../lib/time.ts";
 
 /** Các bước cắm vào nhau thành một chồng khối, như kịch bản trong Scratch. */
@@ -77,16 +78,21 @@ export function Materials({
 
 /** Kết quả một dự án, đúng như học sinh đọc. Màn chấm cũng dùng để giáo viên xem trước. */
 export function ProjectResult({
-  submission: { criteria, projectUrl, review, submittedAt: at },
+  submission: { criteria, projectUrl, file, review, submittedAt: at },
 }: {
-  submission: Pick<ProjectSubmission, "criteria" | "projectUrl" | "review" | "submittedAt">;
+  submission: Pick<
+    ProjectSubmission,
+    "criteria" | "projectUrl" | "file" | "review" | "submittedAt"
+  >;
 }) {
   const sent = (
     <p className="mt-1">
-      Nộp lúc {submittedAt(at)}.{" "}
-      <a href={projectUrl} target="_blank" rel="noreferrer">
-        Mở dự án
-      </a>
+      Nộp lúc {submittedAt(at)}. {file && <FileLink file={file}>Tải tệp đã nộp</FileLink>}
+      {projectUrl && (
+        <a href={projectUrl} target="_blank" rel="noreferrer">
+          Mở dự án
+        </a>
+      )}
     </p>
   );
   if (!review) {

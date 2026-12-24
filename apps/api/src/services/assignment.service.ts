@@ -31,7 +31,7 @@ import { enforceLimit } from "../rate-limit.ts";
 
 /** Bài giao cho lớp: học sinh nộp, giáo viên theo dõi và chấm. */
 export function assignmentService(deps: Dependencies): ServiceSchema {
-  const { db, limiter } = deps;
+  const { db, limiter, storage } = deps;
   const defineAction = actionFactory(deps);
   const show = async (id: string, user: AuthUser) => ({
     data: await loadTeacherAssignment(db, id, user),
@@ -47,17 +47,19 @@ export function assignmentService(deps: Dependencies): ServiceSchema {
       get: defineAction({
         access: "user",
         input: idInputSchema,
-        handler: async ({ input, user }) => ({ data: await loadForStudent(db, input.id, user.id) }),
+        handler: async ({ input, user }) => ({
+          data: await loadForStudent(db, storage, input.id, user.id),
+        }),
       }),
 
       submit: defineAction({
         access: "user",
         input: answerInputSchema,
-        async handler({ input: { id, content }, user, meta }) {
+        async handler({ input: { id, ...answer }, user, meta }) {
           await enforceLimit(limiter, `answer:${user.id}`, ANSWERS_PER_MINUTE, 60);
-          const assignmentId = await submitAnswer(db, id, user.id, content);
+          const assignmentId = await submitAnswer(db, id, user.id, answer);
           meta.$statusCode = 201;
-          return { data: await loadForStudent(db, assignmentId, user.id) };
+          return { data: await loadForStudent(db, storage, assignmentId, user.id) };
         },
       }),
 
@@ -118,7 +120,7 @@ export function assignmentService(deps: Dependencies): ServiceSchema {
         access: CLASS_ROLES,
         input: workInputSchema,
         handler: async ({ input: { itemId, userId }, user }) => ({
-          data: await loadStudentWork(db, itemId, userId, user),
+          data: await loadStudentWork(db, storage, itemId, userId, user),
         }),
       }),
 
@@ -127,7 +129,7 @@ export function assignmentService(deps: Dependencies): ServiceSchema {
         input: gradeInputSchema,
         async handler({ input: { itemId, userId, ...grade }, user }) {
           await gradeWork(db, itemId, userId, user, grade);
-          return { data: await loadStudentWork(db, itemId, userId, user) };
+          return { data: await loadStudentWork(db, storage, itemId, userId, user) };
         },
       }),
     },

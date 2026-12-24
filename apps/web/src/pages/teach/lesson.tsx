@@ -2,6 +2,7 @@ import {
   type Block,
   blockSchema,
   type BlockType,
+  type LessonFiles,
   type LessonType,
   type TeacherLesson,
   updateLessonBodySchema,
@@ -19,7 +20,7 @@ import { LessonBlocks } from "../../lesson-blocks.tsx";
 import { LoadView } from "../../load-view.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
 import { PieceView } from "./piece-view.tsx";
-import { type Piece, PIECE_TYPES, PIECES, place, toPiece } from "./pieces.ts";
+import { attach, type Piece, PIECE_TYPES, PIECES, place, toPiece } from "./pieces.ts";
 
 export function TeachLessonPage() {
   const { id = "" } = useParams();
@@ -59,7 +60,7 @@ function ReadOnly({ lesson }: { lesson: TeacherLesson }) {
       <p className="mt-1 mb-6 text-muc-nhat">
         Khoá đang chờ duyệt hoặc đã cất nên bài này chỉ xem được.
       </p>
-      <Screen title={lesson.title} blocks={lesson.content.blocks} />
+      <Screen title={lesson.title} blocks={lesson.content.blocks} files={lesson.files} />
     </div>
   );
 }
@@ -68,11 +69,13 @@ function ReadOnly({ lesson }: { lesson: TeacherLesson }) {
 function Screen({
   title,
   blocks,
+  files,
   active,
   waiting = 0,
 }: {
   title: string;
   blocks: Block[];
+  files: LessonFiles;
   active?: number;
   waiting?: number;
 }) {
@@ -83,7 +86,7 @@ function Screen({
         {blocks.length === 0 && waiting === 0 && (
           <p className="text-muc-nhat">Ghép khối đầu tiên thì nội dung hiện ở đây.</p>
         )}
-        <LessonBlocks blocks={blocks} active={active} />
+        <LessonBlocks blocks={blocks} files={files} active={active} />
         {waiting > 0 && (
           <p className="mt-5 text-muc-nhat">{waiting} khối chưa điền xong nên chưa hiện.</p>
         )}
@@ -110,6 +113,8 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
   }));
   // Bản nháp là dữ liệu bất biến nên khác tham chiếu nghĩa là có sửa.
   const [saved, setSaved] = useState(draft);
+  // Chỉ thêm, không bớt: lấy lại khối đã bỏ thì ảnh vẫn còn.
+  const [files, setFiles] = useState(lesson.files);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [activeKey, setActiveKey] = useState<number | null>(null);
   const [removed, setRemoved] = useState<{ piece: Piece; index: number } | null>(null);
@@ -142,6 +147,12 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
   }
   const insertAfterActive = (type: BlockType) =>
     insert(PIECES[type].empty(), activeIndex === -1 ? pieces.length : activeIndex + 1);
+  // Tải tệp mất vài giây, trong lúc đó thầy cô có thể đã sửa hay dời khối, nên sửa trên bản mới nhất.
+  const replaceBlock = (key: number, next: (block: Block) => Block) =>
+    setDraft((d) => ({
+      ...d,
+      pieces: d.pieces.map((p) => (p.key === key ? { ...p, block: next(p.block) } : p)),
+    }));
   function move(index: number, step: -1 | 1) {
     if (pieces[index + step]) arrange(place(pieces, index, step === 1 ? index + 2 : index - 1));
   }
@@ -337,13 +348,12 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
                           active={piece.key === activeKey}
                           dragging={drag !== null && "key" in drag && drag.key === piece.key}
                           errors={errors}
-                          onChange={(block) =>
-                            change({
-                              pieces: pieces.map((p) =>
-                                p.key === piece.key ? { ...p, block } : p,
-                              ),
-                            })
-                          }
+                          files={files}
+                          onChange={(block) => replaceBlock(piece.key, () => block)}
+                          onFile={(file) => {
+                            setFiles((all) => ({ ...all, [file.id]: file }));
+                            replaceBlock(piece.key, (now) => attach(now, file));
+                          }}
                           onMove={(step) => move(i, step)}
                           onCopy={() => insert(piece.block, i + 1)}
                           onRemove={() => remove(i)}
@@ -388,6 +398,7 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
             <Screen
               title={draft.title}
               blocks={shown.map((s) => s.block)}
+              files={files}
               active={viewing ? undefined : shown.findIndex((s) => s.key === activeKey)}
               waiting={pieces.length - shown.length}
             />

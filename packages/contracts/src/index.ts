@@ -9,6 +9,7 @@ export * from "./courses.ts";
 export * from "./desk.ts";
 export * from "./errors.ts";
 export * from "./exams.ts";
+export * from "./files.ts";
 export { fromLocalTime, TIME_ZONE, toLocalTime } from "./fields.ts";
 export * from "./judge.ts";
 export * from "./learning.ts";

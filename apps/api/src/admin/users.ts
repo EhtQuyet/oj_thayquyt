@@ -15,7 +15,7 @@ import type { z } from "zod";
 import { eraseUser } from "../auth/personal-data.ts";
 import type { AuthUser } from "../auth/sessions.ts";
 import { audit, conflict, invalid, iso, notFound } from "../classes/shared.ts";
-import { containing } from "../courses/text.ts";
+import { containing, plainColumn } from "../courses/text.ts";
 
 const {
   educationLevels,
@@ -30,7 +30,7 @@ const {
 export const USERS_PAGE = 20;
 
 /** Bỏ dấu ngay trong database, để gõ "ngoc" vẫn ra "Ngọc". */
-const plainName = sql`replace(regexp_replace(normalize(lower(${users.displayName}), NFD), '[\u0300-\u036f]', '', 'g'), 'đ', 'd')`;
+const plainName = plainColumn(users.displayName);
 
 const summary = {
   id: users.id,

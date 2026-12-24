@@ -3,6 +3,7 @@ import type { RunRecord } from "@thayquyt/contracts";
 import type { Database } from "@thayquyt/db";
 import { seed } from "@thayquyt/db/seed";
 import { createTestDatabase } from "@thayquyt/db/testing";
+import type { FileStorage } from "@thayquyt/db/storage";
 import type { ServiceBroker } from "moleculer";
 import { vi } from "vitest";
 import { createApp } from "./app.ts";
@@ -40,6 +41,8 @@ export interface TestApi {
   counts: Map<string, number>;
   /** Hàng đợi chấm giả: test đọc và đổi thẳng. */
   judge: { online: boolean; broken: boolean; queued: string[]; runs: Map<string, RunRecord> };
+  /** Kho tệp giả: khoá và ruột tệp. */
+  files: Map<string, Uint8Array>;
   /** Gửi hết thư đang chờ và trả về các thư đó. */
   mails(send?: (mail: Mail) => Promise<void>): Promise<Mail[]>;
   call(
@@ -98,12 +101,19 @@ export async function startTestApi(
       return { submissions: { ...idle, waiting: judge.queued.length }, runs: idle };
     },
   };
+  const files = new Map<string, Uint8Array>();
+  const storage: FileStorage = {
+    put: async (key, body) => void files.set(key, body),
+    remove: async (key) => void files.delete(key),
+    link: async (key, { name }) => `https://kho.test/${key}?ten=${encodeURIComponent(name)}`,
+  };
   const broker = createApp({
     config: loadConfig({ ...TEST_ENV, ...env }),
     db,
     redis: { ping },
     limiter,
     judge: gatewayToJudge,
+    storage,
     onError: () => undefined,
   });
   await broker.start();
@@ -119,6 +129,7 @@ export async function startTestApi(
     ping,
     counts,
     judge,
+    files,
     async mails(send) {
       const sent: Mail[] = [];
       const mailer = {
@@ -133,14 +144,17 @@ export async function startTestApi(
     async call(route, { body, token, cookie, origin } = {}) {
       const [method = "GET", path = ""] = route.split(" ");
       const headers: Record<string, string> = {};
-      if (body !== undefined) headers["Content-Type"] = "application/json";
+      const raw = body instanceof Uint8Array;
+      if (body !== undefined) {
+        headers["Content-Type"] = raw ? "application/octet-stream" : "application/json";
+      }
       if (token) headers.Authorization = `Bearer ${token}`;
       if (cookie) headers.Cookie = cookie;
       if (origin) headers.Origin = origin;
       const res = await fetch(`${base}/api/v1${path}`, {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : raw ? new Uint8Array(body) : JSON.stringify(body),
       });
       const setCookie = res.headers.get("set-cookie");
       return {

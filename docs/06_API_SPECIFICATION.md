@@ -113,7 +113,7 @@ POST submission body:
 
 Nộp cho bài giao thì gửi thêm `assignmentItemId`; nộp trong kỳ thi thì gửi thêm `examAttemptId`. Server kiểm tra lượt làm có phải của người gửi, còn hạn, và bài có thuộc ngữ cảnh đó không. Gửi lại cùng `clientRequestId` trả về submission đã có.
 
-Bài nộp trong kỳ thi có `hidden: true` cho tới lúc công bố: không trả verdict, điểm hay nhóm test, và không nằm trong `/me/submissions`. Đang thi mà nộp tự do một bài có trong đề thì nhận 409 `IN_EXAM`, để không dò được kết quả qua trang luyện tập.
+Bài nộp trong kỳ thi có `hidden: true` cho tới lúc công bố: không trả verdict, điểm, nhóm test hay từng test, và không nằm trong `/me/submissions`. Đang thi mà nộp tự do một bài có trong đề thì nhận 409 `IN_EXAM`, để không dò được kết quả qua trang luyện tập.
 
 Trả `202 Accepted` với bài nộp, cùng khuôn với `GET /submissions/:submissionId`:
 
@@ -134,13 +134,21 @@ Trả `202 Accepted` với bài nộp, cùng khuôn với `GET /submissions/:sub
     "groups": [
       { "name": "n tới 100", "points": 40, "earned": 40, "verdict": "ACCEPTED" },
       { "name": "n tới 100000", "points": 60, "earned": 0, "verdict": "WRONG_ANSWER" }
+    ],
+    "tests": [
+      [{ "verdict": "ACCEPTED", "executionTimeMs": 2, "memoryKb": 1650 }],
+      [
+        { "verdict": "WRONG_ANSWER", "executionTimeMs": 12, "memoryKb": 3420 },
+        { "verdict": null, "executionTimeMs": null, "memoryKb": null }
+      ]
     ]
   }
 }
 ```
 
 - `status`: QUEUED, RUNNING, FINAL. Khi chưa FINAL thì `verdict` và `score` là null.
-- Không cho biết hỏng ở test nào, không trả stdout, stderr hay dữ liệu test. Bài của người khác trả 404.
+- `tests` xếp như `groups`. `verdict` null là test chưa chạy: đang chờ, hoặc nhóm đã hỏng ở test trước.
+- Không trả stdout, stderr hay dữ liệu test. Bài của người khác trả 404.
 - Máy chấm nghỉ thì bài vẫn được nhận và chờ chấm.
 - Giới hạn: code 64 KB, 6 lần nộp mỗi phút mỗi user.
 
@@ -203,7 +211,7 @@ Trả `202 Accepted`:
 |---|---|---|
 | GET | `/scratch/activities` | Danh sách bài đang mở, lọc theo `difficulty`, `q`, `page` |
 | GET | `/scratch/activities/:slug` | Mục tiêu, các bước, dự án mẫu, tài liệu, tiêu chí chấm |
-| POST | `/scratch/activities/:activityId/submissions` | Nộp dự án: `projectUrl`, `note` |
+| POST | `/scratch/activities/:activityId/submissions` | Nộp dự án: `projectUrl` hoặc `fileId`, kèm `note` |
 | GET | `/me/scratch-submissions` | Dự án đã nộp kèm điểm và lời phê, lọc theo `activity` (slug), `page` |
 
 Hai endpoint đọc bài không cần đăng nhập. Bài nháp hoặc đã cất trả 404.
@@ -238,7 +246,7 @@ Trắc nghiệm được giao và kỳ thi dùng chung một loại lượt làm
 |---|---|---|
 | GET | `/me/assignments` | Bài được giao ở mọi lớp |
 | GET | `/assignments/:id` | Chi tiết, các mục, điểm và lời phê của mình |
-| POST | `/assignment-items/:id/submissions` | Nộp câu trả lời hoặc link: `content` |
+| POST | `/assignment-items/:id/submissions` | Nộp câu trả lời hoặc link: `content`; mục loại tệp thì gửi `fileId` |
 
 Bài code và Scratch nộp qua endpoint của chúng kèm `assignmentItemId`. Bài đã giao mà chưa tới giờ mở thì học sinh thấy tên và giờ mở, còn `items` rỗng và nộp trả 404. Bài nháp trả 404.
 
@@ -299,11 +307,19 @@ Không có endpoint cho client tự cộng XP.
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| POST | `/uploads` | Tải file lên theo mục đích (`purpose`), trả `assetId` sau khi kiểm tra |
-| GET | `/assets/:id/download-url` | Lấy signed URL theo quyền |
+| POST | `/uploads?purpose=&name=` | Thân request là chính tệp đó. Trả 201 với `id`, `name`, `size`, `url` |
 | GET | `/me/notifications` | 50 thông báo mới nhất, `meta.unread` là số chưa đọc |
 | POST | `/me/notifications/read` | Đánh dấu đã đọc hết |
 | POST | `/me/notifications/:id/read` | Đánh dấu đã đọc |
+
+| `purpose` | Đuôi tệp | Tối đa | Ai |
+|---|---|---|---|
+| `lesson_image` | png, jpg, webp, gif | 5 MB | Người soạn bài |
+| `lesson_file` | pdf, docx, pptx, xlsx, sb3 | 10 MB | Người soạn bài |
+| `scratch` | sb3 | 10 MB | Mọi tài khoản |
+| `answer` | pdf, docx, pptx, xlsx, sb3, png, jpg, webp | 10 MB | Mọi tài khoản |
+
+Tải lên xong mới gắn tệp vào bài học hay bài nộp bằng `id`; chỉ gắn được tệp của chính mình. `url` là link ký sẵn, hết hạn sau 6 giờ, và chỉ có trong phản hồi mà người gọi được xem. Tối đa 30 tệp mỗi 10 phút mỗi user. Chưa cấu hình kho tệp thì trả 503 `STORAGE_OFF`.
 
 ## 10. Teacher and admin
 
@@ -357,6 +373,19 @@ Bài còn thiếu vẫn lưu được. Gửi duyệt và xuất bản cần: đ�
 
 Lỗi riêng: `PROBLEM_NOT_READY` (422), `PROBLEM_LOCKED`, `INVALID_TRANSITION` (409). Request JSON tối đa 1 MB.
 
+### Bài nộp code
+
+Vai trò `teacher`, `content_editor`, `admin`.
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/teacher/submissions` | Mới nhất đứng trước. Lọc: `q` (tên học sinh hoặc tên bài, không dấu), `verdict`, `source` (practice, assignment, exam), `student` (id), `problem` (slug), `page` |
+| GET | `/teacher/submissions/:id` | Code, điểm từng nhóm, từng test. `cases` là dữ liệu test |
+
+- Giáo viên xem được bài nộp cho bài giao và kỳ thi của lớp mình, và bài luyện tập từ đề mình ra. `content_editor` xem thêm mọi bài luyện tập. `admin` xem hết. Ngoài phạm vi thì trả 404.
+- `cases` là null khi người xem không phải người ra đề hay người duyệt. Mỗi ô dài quá 2.000 ký tự thì bị cắt và có `cut: true`.
+- Chương trình của học sinh in ra gì ở test ẩn thì không lưu nên không xem lại được.
+
 ### Soạn và chấm Scratch
 
 Vai trò, cách ẩn bài của người khác, bảng `action` và audit giống soạn khoá học. Người chấm là người ra đề hoặc người duyệt.
@@ -396,7 +425,7 @@ Không ai khoá hay đổi vai trò của chính mình (409 `OWN_ACCOUNT`), nên
 | Method | Endpoint | Vai trò | Mô tả |
 |---|---|---|---|
 | GET | `/teacher/classrooms/:id/report` | giáo viên của lớp, admin | Tiến độ từng em, từng bài giao, từng kỳ thi. `help` là lý do em cần giúp: `missing`, `low`, `quiet` |
-| GET | `/admin/report` | admin | `days` là 7, 30 hoặc 90. Số liệu kỳ này và kỳ liền trước, chỉ có số đếm |
+| GET | `/admin/report` | admin | `days` là 7, 30 hoặc 90. Số liệu kỳ này và kỳ liền trước, `daily` là từng ngày theo giờ Việt Nam. Chỉ có số đếm |
 
 ### Máy chấm
 

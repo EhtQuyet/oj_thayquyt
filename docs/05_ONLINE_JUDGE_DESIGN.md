@@ -93,6 +93,27 @@ Cách đang dùng:
 
 Checker đặc biệt chưa có. Khi làm thì chạy trong môi trường tin cậy riêng, không chạy checker do người dùng tùy ý cung cấp.
 
+### 6.1 Tệp zip bộ test
+
+Trang soạn bài tập nhập được cả bộ test từ một tệp zip và tải bộ test về theo cùng chuẩn. Có nút tải tệp mẫu.
+
+```text
+Phần 1 (40)/1.in   1.out
+            2.in   2.out
+Phần 2 (60)/1.in   1.out
+vi-du/      1.in   1.out
+```
+
+- Mỗi thư mục là một nhóm test. Số trong ngoặc cuối tên là điểm của nhóm. Hoặc mọi nhóm đều ghi điểm, hoặc không nhóm nào ghi; không ghi thì 100 điểm được chia đều.
+- Mỗi test là một cặp cùng tên: tệp vào `.in` hoặc `.inp`, đáp án `.out`, `.ans` hoặc `.ok`. Không phân biệt hoa thường.
+- Nhóm và test xếp theo tên, số được hiểu là số (`2` đứng trước `10`).
+- Thư mục `vi-du` không bắt buộc, điền vào phần Ví dụ, tối đa 5 ví dụ.
+- Test nằm ngay ngoài cùng, không có thư mục, thì thành một nhóm 100 điểm. Bộ test kiểu Themis (mỗi test một thư mục) cũng nhận; quá 20 thư mục thì gộp thành một nhóm.
+- Nén cả thư mục bao ngoài cũng được. Tệp khác bị bỏ qua và được liệt kê lại.
+- Tệp chữ UTF-8. Xuống dòng kiểu Windows được đổi về `\n`. Giới hạn cỡ như khi gõ tay (tài liệu 04 mục 5); tệp zip tối đa 10 MB, bung ra tối đa 20 MB.
+
+Trình duyệt đọc zip rồi điền vào khung soạn để xem lại. Chỉ khi bấm lưu mới gửi lên server, qua đúng endpoint lưu bài tập, nên server không phải giải nén tệp của ai và luật kiểm tra không đổi.
+
 ## 7. Verdict mapping
 
 | Internal verdict | Judge0 mapping (tùy version/runtime) |
@@ -155,7 +176,7 @@ Scratch activity dùng:
 - Máy chủ không tự gọi sang Scratch nên không biết dự án đã chia sẻ hay chưa; trang chấm nhắc giáo viên khả năng này.
 - Rubric do người ra đề viết, mỗi tiêu chí có điểm tối đa. Giáo viên cho điểm từng tiêu chí và viết lời phê.
 - Dự án chạy trong iframe `sandbox` ở trình duyệt của giáo viên.
-- Tệp `.sb3` làm sau: cần kiểm tra kích thước, quét file, và không bao giờ thực thi trên server.
+- Hoặc tệp `.sb3`, tối đa 10 MB. Server chỉ đọc mục lục của tệp ZIP để kiểm tra, không giải nén hay chạy. Giáo viên tải về rồi mở bằng Scratch.
 
 ## 11. Operational metrics
 

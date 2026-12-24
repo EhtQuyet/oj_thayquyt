@@ -3,7 +3,7 @@ import { type ReactNode, useCallback } from "react";
 import { Link, useSearchParams } from "react-router";
 import { DeskHead } from "../../page-head.tsx";
 import { ACCOUNT_STATUSES, accounts, ROLE_NAMES } from "../../lib/admin.ts";
-import { submittedAt } from "../../lib/time.ts";
+import { clockAt, dayOf } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { Pages } from "../../search-parts.tsx";
@@ -51,7 +51,16 @@ const ACTIONS: Record<string, string> = {
   "submission.rejudge": "Chấm lại bài nộp",
   "exam.publish": "Mở kỳ thi",
 };
-const actionName = (action: string) =>
+/** Màu nhãn theo loại, để lướt nhanh. Chữ luôn đi kèm. */
+const COLORS: Record<string, string> = {
+  user: "do",
+  course: "vang",
+  problem: "troi",
+  submission: "troi",
+  scratch_activity: "tim",
+  scratch_submission: "tim",
+};
+export const actionName = (action: string) =>
   ACTIONS[action] ?? VERBS[action.split(".")[1] ?? ""] ?? action;
 
 const KEYS: Record<string, string> = {
@@ -170,11 +179,16 @@ export function AuditPage() {
             <p role="status" className="mt-6 mb-3 text-muc-nhat">
               {meta.total} dòng
             </p>
-            <ul className="tq-ds">
-              {data.map((entry) => (
-                <Entry key={entry.id} entry={entry} />
-              ))}
-            </ul>
+            {byDay(data).map(([day, entries]) => (
+              <section key={day} className="mb-6">
+                <h2 className="mb-2 font-chinh text-base font-semibold">{day}</h2>
+                <ul className="tq-ds">
+                  {entries.map((entry) => (
+                    <Entry key={entry.id} entry={entry} />
+                  ))}
+                </ul>
+              </section>
+            ))}
             <Pages query={query} page={meta.page} last={Math.ceil(meta.total / meta.pageSize)} />
           </>
         )}
@@ -183,13 +197,22 @@ export function AuditPage() {
   );
 }
 
+function byDay(entries: AuditEntry[]): [string, AuditEntry[]][] {
+  const days = new Map<string, AuditEntry[]>();
+  for (const entry of entries) {
+    const day = dayOf(entry.createdAt);
+    days.set(day, [...(days.get(day) ?? []), entry]);
+  }
+  return [...days];
+}
+
 function Entry({ entry }: { entry: AuditEntry }) {
   const { action, actor, resourceType, resourceId, resourceName, createdAt } = entry;
   const group = GROUPS[resourceType] ?? resourceType;
   return (
-    <li className="grid gap-x-6 md:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)]">
+    <li className="grid gap-x-6 md:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)] md:items-start">
       <div className="text-muc-nhat">
-        <time dateTime={createdAt}>{submittedAt(createdAt)}</time>
+        <time dateTime={createdAt}>{clockAt(createdAt)}</time>
         <p className="wrap-anywhere">
           {actor ? (
             <Link to={`/quan-tri/nguoi-dung/${actor.id}`}>{actor.displayName}</Link>
@@ -199,9 +222,11 @@ function Entry({ entry }: { entry: AuditEntry }) {
         </p>
       </div>
       <div className="min-w-0">
-        <p>{actionName(action)}</p>
+        <p className="font-medium">{actionName(action)}</p>
         <p className="text-muc-nhat wrap-anywhere">
-          {group}
+          <span className="tq-nhan mr-1.5" data-mau={COLORS[resourceType]}>
+            {group}
+          </span>
           {resourceName &&
             (resourceType === "user" && resourceId ? (
               <>

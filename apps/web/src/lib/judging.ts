@@ -1,5 +1,7 @@
 import {
   judgeStatusResponseSchema,
+  reviewDetailResponseSchema,
+  reviewListResponseSchema,
   type Run,
   type RunBody,
   runResponseSchema,
@@ -29,6 +31,19 @@ export const judging = {
     return (await orNull(reply))?.data ?? null;
   },
 };
+
+/** Giáo viên và quản trị xem bài của học sinh. */
+export const reviewing = {
+  list: (query: URLSearchParams) =>
+    authorized(`/teacher/submissions?${query}`, reviewListResponseSchema, { method: "GET" }),
+  /** null khi không có hoặc không được xem. */
+  get: async (id: string) => {
+    const path = `/teacher/submissions/${encodeURIComponent(id)}`;
+    const reply = authorized(path, reviewDetailResponseSchema, { method: "GET" });
+    return (await orNull(reply))?.data ?? null;
+  },
+};
+
 /** Theo dõi một bài nộp tới khi chấm xong. */
 export const usePolledSubmission = (value: Submission, onChange: (value: Submission) => void) =>
   usePolled(value, () => readSubmission(value.id), onChange);

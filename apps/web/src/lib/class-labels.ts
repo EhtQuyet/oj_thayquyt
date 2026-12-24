@@ -6,6 +6,7 @@ export const ITEM_TYPES: Record<ItemType, string> = {
   quiz: "Trắc nghiệm",
   text: "Viết câu trả lời",
   url: "Nộp liên kết",
+  file: "Nộp tệp",
 };
 export const QUESTION_TYPES: Record<QuestionType, string> = {
   single: "Chọn một đáp án",

@@ -1,6 +1,7 @@
-import type { Block } from "@thayquyt/contracts";
+import type { Block, FileRef, LessonFiles } from "@thayquyt/contracts";
 import { CodeEditor, Icon, IconButton, TextAreaField, TextField } from "@thayquyt/ui";
 import type { DragEvent } from "react";
+import { FilePick } from "../../file-pick.tsx";
 import { type Piece, PIECES } from "./pieces.ts";
 
 interface Props {
@@ -10,7 +11,9 @@ interface Props {
   active: boolean;
   dragging: boolean;
   errors: Record<string, string>;
+  files: LessonFiles;
   onChange: (block: Block) => void;
+  onFile: (file: FileRef) => void;
   onMove: (step: -1 | 1) => void;
   onCopy: () => void;
   onRemove: () => void;
@@ -70,7 +73,9 @@ export function PieceView(props: Props) {
           block={block}
           path={`content.blocks.${index}`}
           errors={props.errors}
+          files={props.files}
           onChange={props.onChange}
+          onFile={props.onFile}
         />
       </div>
     </div>
@@ -81,13 +86,10 @@ function Fields({
   block,
   path,
   errors,
+  files,
   onChange,
-}: {
-  block: Block;
-  path: string;
-  errors: Record<string, string>;
-  onChange: (block: Block) => void;
-}) {
+  onFile,
+}: { block: Block; path: string } & Pick<Props, "errors" | "files" | "onChange" | "onFile">) {
   const field = (name: string) => ({ name: `${path}.${name}`, error: errors[`${path}.${name}`] });
   switch (block.type) {
     case "heading":
@@ -156,6 +158,45 @@ function Fields({
             placeholder="https://"
             value={block.url}
             onChange={(e) => onChange({ ...block, url: e.target.value })}
+          />
+        </div>
+      );
+    case "image":
+      return (
+        <div className="grid gap-3">
+          <FilePick
+            purpose="lesson_image"
+            label="Chọn ảnh"
+            value={files[block.fileId] ?? null}
+            error={field("fileId").error}
+            onPicked={onFile}
+          />
+          <TextField
+            {...field("alt")}
+            label="Trong ảnh có gì"
+            hint="Trình đọc màn hình đọc câu này cho em không nhìn thấy ảnh."
+            maxLength={300}
+            value={block.alt}
+            onChange={(e) => onChange({ ...block, alt: e.target.value })}
+          />
+        </div>
+      );
+    case "file":
+      return (
+        <div className="grid gap-3">
+          <FilePick
+            purpose="lesson_file"
+            label="Chọn tệp"
+            value={files[block.fileId] ?? null}
+            error={field("fileId").error}
+            onPicked={onFile}
+          />
+          <TextField
+            {...field("title")}
+            label="Tên hiện cho học sinh"
+            maxLength={150}
+            value={block.title}
+            onChange={(e) => onChange({ ...block, title: e.target.value })}
           />
         </div>
       );

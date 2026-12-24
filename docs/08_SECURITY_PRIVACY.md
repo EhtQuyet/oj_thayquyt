@@ -39,10 +39,12 @@
 - Kiểm tra magic bytes, không tin Content-Type.
 - Giới hạn dung lượng và số lượng.
 - Random object key, không dùng tên file làm path.
-- Quét malware khi phù hợp.
+- Quét malware: chưa có, TBD. Tệp Office có macro bị từ chối.
 - Lưu ngoài web root; download qua signed URL.
 - Không thực thi file upload.
-- Với `.sb3`, xem là file ZIP: giới hạn kích thước và số entry, kiểm tra zip bomb.
+- Với `.sb3`, xem là file ZIP: giới hạn kích thước và số entry, kiểm tra zip bomb. Tệp docx, pptx, xlsx cũng vậy.
+- Ảnh bài học được vẽ lại ở trình duyệt trước khi gửi, nên bỏ được vị trí chụp và thông tin máy ảnh. Ảnh học sinh nộp thì giữ nguyên tệp gốc.
+- Bucket không công khai. Link ký sẵn hết hạn sau 6 giờ; ai có link trong thời gian đó đều tải được, nên không đăng link ra ngoài.
 
 ## 4. Privacy and minors
 

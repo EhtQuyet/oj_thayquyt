@@ -1,0 +1,1 @@
+CREATE INDEX "submissions_submitted_at_id_index" ON "submissions" USING btree ("submitted_at" DESC NULLS LAST,"id" DESC NULLS LAST);

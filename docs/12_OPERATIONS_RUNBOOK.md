@@ -23,6 +23,7 @@ Dành cho người vận hành bản chạy thật. Chạy trên máy cá nhân:
 | Judge worker | `infra/docker/node.Dockerfile`, `APP=judge-worker` | Chạy riêng với API |
 | PostgreSQL 17 | | Nguồn dữ liệu duy nhất. Không mở ra Internet |
 | Redis 7 | | Hàng đợi, giới hạn tần suất, lượt chạy thử |
+| Kho tệp tương thích S3 | | Ảnh, tài liệu, bài nộp dạng tệp. Bucket không công khai |
 | Judge0 | [infra/judge0](../infra/judge0/README.md) | Máy ảo riêng, bắt buộc (ADR-012) |
 
 Mất Redis: đăng nhập, nộp bài và chạy thử bị từ chối tới khi Redis trở lại. Bài đã nhận nằm trong PostgreSQL và tự vào lại hàng đợi. Lượt chạy thử thì mất.
@@ -34,6 +35,7 @@ Biến môi trường xem `.env.example`. Ở production phải khác bản mẫ
 - `WEB_ORIGIN` là địa chỉ https thật.
 - `TRUST_PROXY_HOPS` bằng đúng số lớp proxy trước API: nginx của web tính một, mỗi CDN hoặc proxy phía trước thêm một. Đặt sai thì mọi người dùng chung một giới hạn đăng nhập, hoặc kẻ xấu giả được IP.
 - `REGISTRATION_ENABLED=false` tới khi xong phần pháp lý ở [tài liệu 08](08_SECURITY_PRIVACY.md) mục 4.
+- `STORAGE_*`: kho tệp và khoá riêng, khoá chỉ có quyền trên bucket này. `STORAGE_PUBLIC_URL` là địa chỉ https mà trình duyệt mở được. Đặt cùng địa chỉ đó vào `STORAGE_ORIGIN` của image web, nếu không trình duyệt sẽ chặn ảnh.
 - `JUDGE_ENGINE=judge0`. Không dùng go-judge cho code của học sinh.
 
 ## 3. Triển khai
@@ -61,9 +63,10 @@ API và worker nhận `SIGTERM` thì làm xong việc dở rồi mới tắt. Ch
 |---|---|---|
 | `pnpm db:backup` | Mỗi đêm, và trước mỗi lần triển khai | Tạo một tệp `.tqsl` đã mã hoá, giữ `BACKUP_KEEP` bản mới nhất |
 | `pnpm db:drill` | Mỗi tháng, và sau khi đổi máy hay đổi khoá | Khôi phục bản mới nhất vào một PostgreSQL tạm, so số dòng từng bảng |
-| `pnpm db:clean` | Mỗi tuần | Xoá phiên, liên kết đặt lại mật khẩu và thư đã gửi quá 30 ngày |
+| `pnpm db:clean` | Mỗi tuần | Xoá phiên, liên kết đặt lại mật khẩu và thư đã gửi quá 30 ngày; xoá tệp không còn ai dùng khỏi kho |
 
 - Tạo khoá bằng `pnpm db:backup:key`. **Mất khoá là mất mọi bản sao lưu.** Đổi khoá thì giữ khoá cũ tới khi bản cũ cuối cùng hết hạn.
+- **`db:backup` không gồm kho tệp.** Bật versioning và chép bucket sang nơi khác theo dịch vụ đã chọn. Khôi phục database thì khôi phục bucket về cùng thời điểm hoặc muộn hơn, nếu không sẽ có tệp mất.
 - Chép tệp sao lưu sang nơi khác máy chủ. Lịch chạy và việc chép đi: TBD theo nơi đặt máy chủ.
 - Lệnh thất bại trả mã khác 0. Lịch chạy phải báo động khi gặp mã đó, và khi 26 giờ chưa có tệp mới.
 

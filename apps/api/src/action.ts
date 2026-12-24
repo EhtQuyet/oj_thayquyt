@@ -1,4 +1,5 @@
 import type { RoleCode } from "@thayquyt/contracts";
+import type { Readable } from "node:stream";
 import type { ActionSchema, Context } from "moleculer";
 import { z } from "zod";
 import type { Dependencies } from "./app.ts";
@@ -28,12 +29,16 @@ export type Access = "public" | "user" | RoleCode[];
 
 interface Definition<A extends Access, S extends z.ZodType> {
   access: A;
+  /** Mặc định 10 giây. */
+  timeout?: number;
   input?: S;
   handler(args: {
     input: z.output<S>;
     user: A extends "public" ? null : AuthUser;
     client: ClientInfo;
     meta: Meta;
+    /** Thân request chưa đọc, chỉ có ở route nhận tệp. */
+    stream: Readable | undefined;
   }): Promise<unknown>;
 }
 
@@ -53,6 +58,7 @@ export function actionFactory({ config, db }: Pick<Dependencies, "config" | "db"
     const { access, input } = definition;
     return {
       [GUARDED]: true,
+      ...(definition.timeout && { timeout: definition.timeout }),
       async handler(ctx: Context<unknown, Meta>) {
         const { client } = ctx.meta;
         let user: AuthUser | null = null;
@@ -81,6 +87,7 @@ export function actionFactory({ config, db }: Pick<Dependencies, "config" | "db"
           user: user as A extends "public" ? null : AuthUser,
           client,
           meta: ctx.meta,
+          stream: (ctx as unknown as { stream?: Readable }).stream,
         });
       },
     } as ActionSchema;

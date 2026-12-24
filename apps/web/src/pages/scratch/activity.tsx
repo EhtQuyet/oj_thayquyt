@@ -1,11 +1,13 @@
 import {
   type ActivityDetail,
+  type FileRef,
   type ProjectSubmission,
-  submitProjectBodySchema,
+  submitLinkBodySchema,
 } from "@thayquyt/contracts";
-import { Button, TextAreaField, TextField } from "@thayquyt/ui";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Button, Chips, TextAreaField, TextField } from "@thayquyt/ui";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
+import { FilePick } from "../../file-pick.tsx";
 import { type Origin, originBody, originUrl, useOrigin } from "../../lib/origin.ts";
 import { scratch } from "../../lib/scratch.ts";
 import { useSession } from "../../lib/session.ts";
@@ -193,6 +195,13 @@ function StepMap({
   );
 }
 
+type Way = "link" | "file";
+const WAYS = [
+  { value: "link", label: "Trên trang Scratch" },
+  { value: "file", label: "Phần mềm trên máy" },
+];
+const fileFormSchema = submitLinkBodySchema.omit({ projectUrl: true });
+
 function HandIn({
   activityId,
   origin,
@@ -206,32 +215,61 @@ function HandIn({
 }) {
   const session = useSession();
   const { pathname, search } = useLocation();
+  const [way, setWay] = useState<Way>("link");
+  const [file, setFile] = useState<FileRef | null>(null);
+  const [missing, setMissing] = useState(false);
   const { errors, failure, pending, onSubmit } = useSubmit({
-    schema: submitProjectBodySchema,
-    send: async (body) =>
-      onSent(await scratch.submit(activityId, { ...body, ...originBody(origin) })),
+    schema: way === "link" ? submitLinkBodySchema : fileFormSchema,
+    async send({ note, projectUrl }: { note: string; projectUrl?: string }) {
+      const project = projectUrl ? { projectUrl } : { fileId: file?.id ?? "" };
+      onSent(await scratch.submit(activityId, { ...project, note, ...originBody(origin) }));
+    },
+    read: ({ projectUrl, note }) => (way === "link" ? { projectUrl, note } : { note }),
   });
+  function handIn(event: FormEvent<HTMLFormElement>) {
+    if (way === "file" && !file) {
+      event.preventDefault();
+      setMissing(true);
+      return;
+    }
+    void onSubmit(event);
+  }
   return (
     <section aria-labelledby="nop-du-an" className="tq-khung min-w-0 p-5 sm:p-6">
       <h2 id="nop-du-an" className="text-3xl">
         Nộp dự án
       </h2>
-      <LinkGuide />
+      <div className="mt-4">
+        <Chips
+          name="way"
+          legend="Em làm Scratch ở đâu?"
+          options={WAYS}
+          value={way}
+          onChange={(next) => setWay(next as Way)}
+        />
+      </div>
+      {way === "link" ? <LinkGuide /> : <FileGuide />}
       {session.status === "user" ? (
-        <form
-          noValidate
-          className="mt-6 grid gap-5 border-t border-ke pt-6"
-          onSubmit={(e) => void onSubmit(e)}
-        >
-          <TextField
-            name="projectUrl"
-            label="Dán link dự án vào đây"
-            type="url"
-            inputMode="url"
-            autoComplete="off"
-            placeholder="https://scratch.mit.edu/projects/..."
-            error={errors.projectUrl}
-          />
+        <form noValidate className="mt-6 grid gap-5 border-t border-ke pt-6" onSubmit={handIn}>
+          {way === "link" ? (
+            <TextField
+              name="projectUrl"
+              label="Dán link dự án vào đây"
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              placeholder="https://scratch.mit.edu/projects/..."
+              error={errors.projectUrl}
+            />
+          ) : (
+            <FilePick
+              purpose="scratch"
+              label="Chọn tệp .sb3"
+              value={file}
+              error={missing && !file ? "Chọn tệp dự án trước đã" : undefined}
+              onPicked={setFile}
+            />
+          )}
           <TextAreaField
             name="note"
             label="Nhắn thầy cô"
@@ -247,7 +285,7 @@ function HandIn({
               {pending ? "Đang nộp" : waiting ? "Nộp lại" : "Nộp dự án"}
             </Button>
             {waiting && (
-              <p className="min-w-0 flex-1 basis-56">Link mới sẽ thay link đang chờ chấm.</p>
+              <p className="min-w-0 flex-1 basis-56">Bài mới sẽ thay bài đang chờ chấm.</p>
             )}
           </div>
         </form>
@@ -259,6 +297,22 @@ function HandIn({
         </div>
       )}
     </section>
+  );
+}
+
+function FileGuide() {
+  return (
+    <ol className="mt-4 grid gap-3">
+      <li>
+        1. Trong Scratch, mở mục <strong>Tập tin</strong>, chọn{" "}
+        <strong>Lưu về máy tính của bạn</strong>.
+      </li>
+      <li>
+        2. Máy lưu một tệp có đuôi <span className="font-ma">.sb3</span>, thường nằm trong thư mục{" "}
+        <strong>Downloads</strong>.
+      </li>
+      <li>3. Chọn tệp đó ở bên dưới rồi nộp. Chỉ thầy cô chấm bài mới mở được.</li>
+    </ol>
   );
 }
 

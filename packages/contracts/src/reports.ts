@@ -93,12 +93,22 @@ export const platformFiguresSchema = z.object({
   examsTaken: count,
 });
 export type PlatformFigures = z.infer<typeof platformFiguresSchema>;
+/** Một ngày theo giờ Việt Nam, dạng 2026-12-24. */
+const dailyFiguresSchema = z.object({
+  day: z.string(),
+  submissions: count,
+  activeStudents: count,
+  newStudents: count,
+});
+export type DailyFigures = z.infer<typeof dailyFiguresSchema>;
 export const platformReportSchema = z.object({
   from: z.string(),
   to: z.string(),
   current: platformFiguresSchema,
   /** Kỳ liền trước, dài bằng kỳ này. */
   previous: platformFiguresSchema,
+  /** Từng ngày tới hôm nay, ngày cũ đứng trước. Ngày không có gì vẫn có dòng. */
+  daily: z.array(dailyFiguresSchema),
 });
 export type PlatformReport = z.infer<typeof platformReportSchema>;
 export const platformReportResponseSchema = z.object({ data: platformReportSchema });

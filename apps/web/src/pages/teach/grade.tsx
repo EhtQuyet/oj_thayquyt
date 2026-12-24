@@ -1,5 +1,6 @@
 import { type GradingDetail, reviewBodySchema, TOTAL_POINTS } from "@thayquyt/contracts";
 import { Button, TextAreaField, TextField } from "@thayquyt/ui";
+import { FileLink } from "../../file-pick.tsx";
 import { type SubmitEvent, useCallback, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { NotHere } from "../../not-here.tsx";
@@ -97,7 +98,15 @@ function Grade({ initial }: { initial: GradingDetail }) {
       />
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-2">
         <section aria-label="Dự án" className="tq-khung grid min-w-0 gap-5 p-5">
-          <Player url={detail.projectUrl} />
+          {detail.projectUrl && <Player url={detail.projectUrl} />}
+          {detail.file && (
+            <div>
+              <FileLink file={detail.file}>Tải dự án của học sinh</FileLink>
+              <p className="mt-1 text-muc-nhat">
+                Mở Scratch, vào mục Tập tin, chọn Tải lên từ máy tính của bạn rồi chọn tệp này.
+              </p>
+            </div>
+          )}
           <div>
             <p className="text-muc-nhat">Yêu cầu</p>
             <p className="whitespace-pre-line wrap-anywhere">{detail.goal}</p>

@@ -67,8 +67,8 @@ export const classes = {
   join: (joinCode: string) => call("POST", "/classrooms/join", joinedResponseSchema, { joinCode }),
   assignments: () => call("GET", "/me/assignments", assignmentListResponseSchema),
   assignment: (id: string) => find(`/assignments/${at(id)}`, assignmentResponseSchema),
-  answer: (itemId: string, content: string) =>
-    call("POST", `/assignment-items/${itemId}/submissions`, assignmentResponseSchema, { content }),
+  answer: (itemId: string, answer: { content: string } | { fileId: string }) =>
+    call("POST", `/assignment-items/${itemId}/submissions`, assignmentResponseSchema, answer),
   startQuiz: (itemId: string) =>
     call("POST", `/assignment-items/${itemId}/attempts`, startedResponseSchema),
   lobby: (id: string) => find(`/exams/${at(id)}`, examLobbyResponseSchema),

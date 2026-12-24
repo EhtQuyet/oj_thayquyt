@@ -152,6 +152,14 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Ba hạng đầu đứng trên bục, mỗi em là một con bọ màu em tự chọn trong hồ sơ. Bằng điểm thì đứng bục cao bằng nhau.
 - Chỉ nói còn bao nhiêu XP để lên hạng kế tiếp, không báo tụt hạng.
 
+### Submission review
+- Mỗi test một ô: số thứ tự và dấu đạt, mã lỗi, hoặc gạch ngang khi chưa chạy. Luôn có chữ, không chỉ dùng màu.
+- Giáo viên mở ra là thấy ngay test trượt đầu tiên cạnh code. Học sinh thấy cùng dãy ô nhưng không mở được dữ liệu test.
+
+### Admin overview
+- Mở đầu bằng việc cần xử lý, rồi tới biểu đồ 30 ngày, bài vừa nộp và thay đổi gần đây. Một phần hỏng thì các phần khác vẫn xem được.
+- Mỗi biểu đồ một chỉ số, một màu, kèm bảng số.
+
 ### Admin accounts and audit
 - Đổi vai trò thành admin thì hỏi lại; khoá tài khoản thì phải ghi lý do.
 - Nhật ký viết thành câu đọc được, không hiện JSON thô.

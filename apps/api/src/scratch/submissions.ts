@@ -6,11 +6,12 @@ import {
   type reviewInputSchema,
   SCRATCH_PASS,
   scratchContentSchema,
-  type SubmitProjectBody,
+  type submitProjectBodySchema,
   TOTAL_POINTS,
   XP,
 } from "@thayquyt/contracts";
 import { awardXp, type Database, schema } from "@thayquyt/db";
+import type { FileStorage } from "@thayquyt/db/storage";
 import { and, asc, desc, eq, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
@@ -19,6 +20,7 @@ import { openActivityItem } from "../classes/assignments.ts";
 import { managed, notify } from "../classes/shared.ts";
 import { isPublisher } from "../courses/workflow.ts";
 import { AppError } from "../errors.ts";
+import { ownFile, refOrNull } from "../files/store.ts";
 import { notFound } from "./store.ts";
 
 const {
@@ -26,6 +28,7 @@ const {
   assignments,
   auditLogs,
   classrooms,
+  mediaAssets,
   scratchActivities,
   scratchActivityVersions,
   scratchSubmissions,
@@ -60,6 +63,7 @@ const rows = (db: Database) =>
       content: scratchActivityVersions.contentJson,
       student: users.displayName,
       reviewer: reviewers.displayName,
+      asset: mediaAssets,
     })
     .from(scratchSubmissions)
     .innerJoin(scratchActivities, eq(scratchActivities.id, scratchSubmissions.activityId))
@@ -68,17 +72,23 @@ const rows = (db: Database) =>
       eq(scratchActivityVersions.id, scratchSubmissions.activityVersionId),
     )
     .innerJoin(users, eq(users.id, scratchSubmissions.userId))
-    .leftJoin(reviewers, eq(reviewers.id, scratchSubmissions.reviewerId));
+    .leftJoin(reviewers, eq(reviewers.id, scratchSubmissions.reviewerId))
+    .leftJoin(mediaAssets, eq(mediaAssets.id, scratchSubmissions.assetId));
 
+type Storage = FileStorage | null;
 type Row = Awaited<ReturnType<typeof rows>>[number];
 
-function toStudentView({ submission, activity, title, content, reviewer }: Row): ProjectSubmission {
+async function toStudentView(
+  storage: Storage,
+  { submission, activity, title, content, reviewer, asset }: Row,
+): Promise<ProjectSubmission> {
   const { id, status, projectUrl, note, points, score, feedback, reviewedAt } = submission;
   return projectSubmissionSchema.parse({
     id,
     activity: { slug: activity.slug, title },
     status,
     projectUrl,
+    file: await refOrNull(storage, asset),
     note,
     submittedAt: submission.submittedAt.toISOString(),
     criteria: scratchContentSchema.parse(content).criteria,
@@ -92,36 +102,50 @@ function toStudentView({ submission, activity, title, content, reviewer }: Row):
   });
 }
 
-export async function listProjects(db: Database, where: SQL, limit: number, offset: number) {
+export async function listProjects(
+  db: Database,
+  storage: Storage,
+  where: SQL,
+  limit: number,
+  offset: number,
+) {
   const found = await rows(db)
     .where(where)
     .orderBy(desc(scratchSubmissions.submittedAt), desc(scratchSubmissions.id))
     .limit(limit)
     .offset(offset);
-  return found.map(toStudentView);
+  return Promise.all(found.map((row) => toStudentView(storage, row)));
 }
 
 /** Nộp dự án. Khi lần trước chưa được chấm thì lần này thay chỗ nó, nên bấm hai lần vẫn là một bài. */
 export const submitProject = (
   db: Database,
+  storage: Storage,
   activityId: string,
   userId: string,
-  body: SubmitProjectBody,
-) => db.transaction((tx) => saveProject(tx, activityId, userId, body));
+  body: z.output<typeof submitProjectBodySchema>,
+) => db.transaction((tx) => saveProject(tx, storage, activityId, userId, body));
 
 async function saveProject(
   db: Database,
+  storage: Storage,
   activityId: string,
   userId: string,
-  { projectUrl, note, assignmentItemId }: SubmitProjectBody,
+  project: z.output<typeof submitProjectBodySchema>,
 ): Promise<ProjectSubmission> {
+  const { note, assignmentItemId } = project;
   if (assignmentItemId) await openActivityItem(db, assignmentItemId, userId, activityId);
   const [activity] = await db
     .select({ versionId: scratchActivities.publishedVersionId })
     .from(scratchActivities)
     .where(eq(scratchActivities.id, activityId));
   if (!activity?.versionId) throw notFound();
-  const values = { activityVersionId: activity.versionId, projectUrl, note };
+  const values = {
+    activityVersionId: activity.versionId,
+    note,
+    projectUrl: "projectUrl" in project ? project.projectUrl : null,
+    assetId: "fileId" in project ? (await ownFile(db, project.fileId, userId, "scratch")).id : null,
+  };
   // Giờ do API ghi để khớp tới mili giây với giờ mà giáo viên gửi lại lúc chấm.
   const submittedAt = new Date();
   const [saved] = await db
@@ -142,7 +166,7 @@ async function saveProject(
     .returning({ id: scratchSubmissions.id });
   if (!saved) throw new Error("Không ghi được dự án");
   const [row] = await rows(db).where(eq(scratchSubmissions.id, saved.id));
-  return toStudentView(row as Row);
+  return toStudentView(storage, row as Row);
 }
 
 export async function listGrading(
@@ -173,6 +197,7 @@ export async function listGrading(
 
 export async function loadGrading(
   db: Database,
+  storage: Storage,
   id: string,
   user: AuthUser,
 ): Promise<GradingDetail> {
@@ -199,7 +224,7 @@ export async function loadGrading(
     )
     .limit(1);
   return {
-    ...toStudentView(row),
+    ...(await toStudentView(storage, row)),
     activity: { id: row.activity.id, title: row.title },
     student: row.student,
     goal: scratchContentSchema.parse(row.content).goal,

@@ -16,7 +16,7 @@ import {
 
 /** Học bài. Mọi dữ liệu đều gắn với người đang đăng nhập, không nhận userId từ client. */
 export function learningService(deps: Dependencies): ServiceSchema {
-  const { db } = deps;
+  const { db, storage } = deps;
   const defineAction = actionFactory(deps);
   return {
     name: "learning",
@@ -47,7 +47,7 @@ export function learningService(deps: Dependencies): ServiceSchema {
         access: "user",
         input: lessonIdInputSchema,
         handler: async ({ input, user }) => ({
-          data: await loadLearningLesson(db, user.id, input.lessonId),
+          data: await loadLearningLesson(db, storage, user.id, input.lessonId),
         }),
       }),
 

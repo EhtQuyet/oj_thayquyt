@@ -15,9 +15,11 @@ import {
   urlAnswerSchema,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
+import type { FileStorage } from "@thayquyt/db/storage";
 import { and, asc, desc, eq, inArray, like, sql } from "drizzle-orm";
 import type { AuthUser } from "../auth/sessions.ts";
 import { containing } from "../courses/text.ts";
+import { type Asset, ownFile, refOrNull } from "../files/store.ts";
 import { closeExpired, isRevealed, readQuestions } from "./attempts.ts";
 import {
   activeMembers,
@@ -43,6 +45,7 @@ const {
   attempts,
   classroomMembers,
   classrooms,
+  mediaAssets,
   problems,
   problemVersions,
   quizzes,
@@ -194,6 +197,7 @@ export async function closeAttempts(db: Database, itemIds: string[], userId?: st
 
 export async function loadForStudent(
   db: Database,
+  storage: FileStorage | null,
   id: string,
   userId: string,
 ): Promise<Assignment> {
@@ -210,8 +214,9 @@ export async function loadForStudent(
     ids.length === 0
       ? []
       : await db
-          .select()
+          .select({ answer: assignmentAnswers, asset: mediaAssets })
           .from(assignmentAnswers)
+          .leftJoin(mediaAssets, eq(mediaAssets.id, assignmentAnswers.assetId))
           .where(
             and(
               inArray(assignmentAnswers.assignmentItemId, ids),
@@ -228,30 +233,34 @@ export async function loadForStudent(
     // Chưa tới giờ mở thì chỉ biết là sắp có bài.
     items: !hasOpened(row, new Date())
       ? []
-      : items.map((item) => {
-          const answer = answerRows.find((a) => a.assignmentItemId === item.id);
-          const grade = entries.grade(item.id, userId);
-          const last = entries.entries(item.id, userId).at(-1);
-          return {
-            id: item.id,
-            type: item.type,
-            title: item.title,
-            prompt: item.prompt,
-            points: item.points,
-            slug: item.slug,
-            work: studentWork(row, item, entries, userId),
-            attemptId: item.type === "quiz" ? (last?.id ?? null) : null,
-            answer: answer
-              ? {
-                  id: answer.id,
-                  content: answer.content,
-                  submittedAt: answer.submittedAt.toISOString(),
-                }
-              : null,
-            feedback: grade?.feedback || null,
-            grader: grade?.grader ?? null,
-          };
-        }),
+      : await Promise.all(
+          items.map(async (item) => {
+            const { answer, asset = null } =
+              answerRows.find((a) => a.answer.assignmentItemId === item.id) ?? {};
+            const grade = entries.grade(item.id, userId);
+            const last = entries.entries(item.id, userId).at(-1);
+            return {
+              id: item.id,
+              type: item.type,
+              title: item.title,
+              prompt: item.prompt,
+              points: item.points,
+              slug: item.slug,
+              work: studentWork(row, item, entries, userId),
+              attemptId: item.type === "quiz" ? (last?.id ?? null) : null,
+              answer: answer
+                ? {
+                    id: answer.id,
+                    content: answer.content,
+                    file: await refOrNull(storage, asset),
+                    submittedAt: answer.submittedAt.toISOString(),
+                  }
+                : null,
+              feedback: grade?.feedback || null,
+              grader: grade?.grader ?? null,
+            };
+          }),
+        ),
   };
 }
 
@@ -331,10 +340,21 @@ export async function openActivityItem(
   assertAttemptsLeft(assignment, reviewed);
 }
 
-export function submitAnswer(db: Database, itemId: string, userId: string, content: string) {
+export function submitAnswer(
+  db: Database,
+  itemId: string,
+  userId: string,
+  answer: { content: string } | { fileId: string },
+) {
   return db.transaction(async (tx) => {
     const { item, assignment } = await openItem(tx, itemId, userId);
-    if (item.itemType !== "text" && item.itemType !== "url") throw notFound();
+    const { itemType } = item;
+    if (itemType !== "text" && itemType !== "url" && itemType !== "file") throw notFound();
+    if ((itemType === "file") !== "fileId" in answer) {
+      throw invalid("content", itemType === "file" ? "Chọn tệp để nộp" : "Chưa có gì để nộp");
+    }
+    const file = "fileId" in answer ? await ownFile(tx, answer.fileId, userId, "answer") : null;
+    const content = "content" in answer ? answer.content : (file?.originalName ?? "");
     if (item.itemType === "url" && !urlAnswerSchema.safeParse({ content }).success) {
       throw invalid("content", "Liên kết phải bắt đầu bằng https://");
     }
@@ -343,9 +363,13 @@ export function submitAnswer(db: Database, itemId: string, userId: string, conte
       eq(assignmentAnswers.userId, userId),
     );
     assertAttemptsLeft(assignment, await tx.$count(assignmentAnswers, mine));
-    await tx
-      .insert(assignmentAnswers)
-      .values({ assignmentItemId: itemId, userId, content, submittedAt: new Date() });
+    await tx.insert(assignmentAnswers).values({
+      assignmentItemId: itemId,
+      userId,
+      content,
+      assetId: file?.id,
+      submittedAt: new Date(),
+    });
     return assignment.id;
   });
 }
@@ -672,6 +696,7 @@ async function loadManagedItem(db: Database, itemId: string, userId: string, use
 /** Mọi lần một học sinh nộp cho một mục, kèm nội dung để chấm. */
 export async function loadStudentWork(
   db: Database,
+  storage: FileStorage | null,
   itemId: string,
   userId: string,
   user: AuthUser,
@@ -692,21 +717,35 @@ export async function loadStudentWork(
       .from(submissions)
       .where(and(eq(submissions.assignmentItemId, itemId), eq(submissions.userId, userId))),
     db
-      .select({ id: scratchSubmissions.id, content: scratchSubmissions.projectUrl })
+      .select({
+        id: scratchSubmissions.id,
+        content: scratchSubmissions.projectUrl,
+        asset: mediaAssets,
+      })
       .from(scratchSubmissions)
+      .leftJoin(mediaAssets, eq(mediaAssets.id, scratchSubmissions.assetId))
       .where(
         and(eq(scratchSubmissions.assignmentItemId, itemId), eq(scratchSubmissions.userId, userId)),
       ),
     db
-      .select({ id: assignmentAnswers.id, content: assignmentAnswers.content })
+      .select({
+        id: assignmentAnswers.id,
+        content: assignmentAnswers.content,
+        asset: mediaAssets,
+      })
       .from(assignmentAnswers)
+      .leftJoin(mediaAssets, eq(mediaAssets.id, assignmentAnswers.assetId))
       .where(
         and(eq(assignmentAnswers.assignmentItemId, itemId), eq(assignmentAnswers.userId, userId)),
       ),
   ]);
-  const details = new Map<string, { content: string; verdict?: unknown; languageCode?: unknown }>(
-    [...code, ...projects, ...answers].map((d) => [d.id, d]),
-  );
+  interface Detail {
+    content: string | null;
+    verdict?: unknown;
+    languageCode?: unknown;
+    asset?: Asset | null;
+  }
+  const details = new Map<string, Detail>([...code, ...projects, ...answers].map((d) => [d.id, d]));
   const { points, type, title, prompt } = item;
   const { dueAt, scoringPolicy } = assignment;
   return studentWorkSchema.parse({
@@ -719,19 +758,22 @@ export async function loadStudentWork(
     work: toWork({ points, dueAt, scoringPolicy }, list, grade),
     manualScore: grade?.score ?? null,
     feedback: grade?.feedback ?? "",
-    entries: list
-      .filter((e) => e.pending !== "doing")
-      .toReversed()
-      .map(({ id, submittedAt, score, total }) => ({
-        id,
-        submittedAt: submittedAt.toISOString(),
-        late: dueAt !== null && submittedAt > dueAt,
-        score,
-        total,
-        verdict: details.get(id)?.verdict ?? null,
-        languageCode: details.get(id)?.languageCode ?? null,
-        content: details.get(id)?.content ?? null,
-      })),
+    entries: await Promise.all(
+      list
+        .filter((e) => e.pending !== "doing")
+        .toReversed()
+        .map(async ({ id, submittedAt, score, total }) => ({
+          id,
+          submittedAt: submittedAt.toISOString(),
+          late: dueAt !== null && submittedAt > dueAt,
+          score,
+          total,
+          verdict: details.get(id)?.verdict ?? null,
+          languageCode: details.get(id)?.languageCode ?? null,
+          content: details.get(id)?.content ?? null,
+          file: await refOrNull(storage, details.get(id)?.asset ?? null),
+        })),
+    ),
   });
 }
 

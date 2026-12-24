@@ -1,7 +1,9 @@
 import {
+  type DailyFigures,
   type PlatformFigures,
   type PlatformReport,
   platformReportSchema,
+  TIME_ZONE,
 } from "@thayquyt/contracts";
 import type { Database } from "@thayquyt/db";
 import { type SQL, sql } from "drizzle-orm";
@@ -100,6 +102,34 @@ async function figures(db: Database, from: Date, to: Date): Promise<PlatformFigu
   return row;
 }
 
+async function daily(db: Database, days: number, to: Date): Promise<DailyFigures[]> {
+  const day = (column: SQL) => sql`(${column} at time zone ${sql.raw(`'${TIME_ZONE}'`)})::date`;
+  const last = day(sql`${to.toISOString()}::timestamptz`);
+  const start = sql`${last} - ${days - 1}::int`;
+  // Chặn theo giờ gốc trước để dùng được chỉ mục; dư một ngày là đủ cho mọi múi giờ.
+  const since = new Date(to.getTime() - (days + 1) * DAY_MS).toISOString();
+  const recent = (column: SQL) => sql`${column} >= ${since}::timestamptz`;
+  const rows = await db
+    .select({
+      day: sql<string>`d.day::text`,
+      submissions: sql<number>`coalesce(s.n, 0)::int`,
+      activeStudents: sql<number>`coalesce(a.n, 0)::int`,
+      newStudents: sql<number>`coalesce(m.n, 0)::int`,
+    })
+    .from(
+      sql`(select ${start} + i as day from generate_series(0, ${days - 1}::int) i) d
+      left join (select ${day(sql`submitted_at`)} as day, count(*) as n from submissions
+        where ${recent(sql`submitted_at`)} group by 1) s on s.day = d.day
+      left join (select ${day(sql`w.at`)} as day, count(distinct w.user_id) as n
+        from ${work} w join ${pupils} p on p.id = w.user_id
+        where ${recent(sql`w.at`)} group by 1) a on a.day = d.day
+      left join (select ${day(sql`p.created_at`)} as day, count(*) as n from ${pupils} p
+        where ${recent(sql`p.created_at`)} group by 1) m on m.day = d.day`,
+    )
+    .orderBy(sql`d.day`);
+  return rows;
+}
+
 /** Số liệu của kỳ gần nhất và kỳ liền trước để so. */
 export async function platformReport(
   db: Database,
@@ -107,14 +137,16 @@ export async function platformReport(
   to = new Date(),
 ): Promise<PlatformReport> {
   const from = new Date(to.getTime() - days * DAY_MS);
-  const [current, previous] = await Promise.all([
+  const [current, previous, byDay] = await Promise.all([
     figures(db, from, to),
     figures(db, new Date(from.getTime() - days * DAY_MS), from),
+    daily(db, days, to),
   ]);
   return platformReportSchema.parse({
     from: from.toISOString(),
     to: to.toISOString(),
     current,
     previous,
+    daily: byDay,
   });
 }

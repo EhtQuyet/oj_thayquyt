@@ -129,7 +129,7 @@ test("bài giao: mở bài code kèm đúng mục, trả lời tại chỗ, th�
       {
         ...textItem,
         work: { state: "waiting", score: null, late: false, attempts: 1 },
-        answer: { id: uid(75), content: "Là làm đi làm lại", submittedAt: inHours(0) },
+        answer: { id: uid(75), content: "Là làm đi làm lại", file: null, submittedAt: inHours(0) },
       },
     ],
   };

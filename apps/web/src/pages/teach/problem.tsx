@@ -11,7 +11,7 @@ import {
   TOTAL_POINTS,
 } from "@thayquyt/contracts";
 import { Button, Chips, IconButton, TextAreaField, TextField } from "@thayquyt/ui";
-import { useCallback } from "react";
+import { type ReactNode, useCallback } from "react";
 import { Link, useParams } from "react-router";
 import { DeskHead } from "../../page-head.tsx";
 import { DIFFICULTIES, options } from "../../lib/course-labels.ts";
@@ -21,6 +21,7 @@ import { LoadView } from "../../load-view.tsx";
 import { StatementView } from "../practice/statement.tsx";
 import { Launch, Track } from "./launch.tsx";
 import type { Check } from "./readiness.ts";
+import { TestPackBox } from "./test-pack.tsx";
 import {
   type Errors,
   Part,
@@ -100,6 +101,8 @@ function Editor({ initial }: { initial: TeacherProblem }) {
         {problem.liveVersion !== null && (
           <p>
             <Link to={`/luyen-tap/${problem.slug}`}>Xem trang học sinh thấy</Link>
+            {", "}
+            <Link to={`/soan/bai-nop?problem=${problem.slug}`}>xem các bài đã nộp</Link>
           </p>
         )}
       </Launch>
@@ -144,7 +147,21 @@ function Editor({ initial }: { initial: TeacherProblem }) {
               errors={errors}
               onChange={(samples) => editStatement({ samples })}
             />
-            <Groups groups={groups} errors={errors} onChange={(next) => edit({ groups: next })} />
+            <Groups groups={groups} errors={errors} onChange={(next) => edit({ groups: next })}>
+              <TestPackBox
+                slug={problem.slug}
+                groups={groups}
+                samples={statement.samples}
+                onUse={(pack) =>
+                  edit({
+                    groups: pack.groups,
+                    ...(pack.samples.length > 0 && {
+                      statement: { ...statement, samples: pack.samples },
+                    }),
+                  })
+                }
+              />
+            </Groups>
             <Settings content={content} errors={errors} onChange={edit} />
           </fieldset>
         </form>
@@ -249,10 +266,13 @@ function Groups({
   groups,
   errors,
   onChange,
+  children,
 }: {
   groups: Group[];
   errors: Errors;
   onChange: (groups: Group[]) => void;
+  /** Hộp nhập từ tệp zip, đứng trên các nhóm. */
+  children: ReactNode;
 }) {
   const total = groups.reduce((sum, g) => sum + (Number(g.points) || 0), 0);
   const left = TOTAL_POINTS - total;
@@ -261,6 +281,7 @@ function Groups({
       title="Bộ test"
       note="Học sinh chỉ thấy tên nhóm và số điểm. Đúng hết test trong nhóm mới được điểm nhóm đó."
     >
+      {children}
       {groups.map((group, g) => {
         const setTests = (tests: Group["tests"]) => onChange(replaceAt(groups, g, { tests }));
         return (

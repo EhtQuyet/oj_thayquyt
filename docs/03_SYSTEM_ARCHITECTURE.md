@@ -59,7 +59,7 @@ MVP có thể triển khai trên một cụm Docker Compose hoặc máy chủ cl
 - `judge-worker`: xử lý queue và gọi Judge0.
 - `postgres`: managed service ưu tiên; nếu self-host phải backup/restore.
 - `redis`: queue/cache.
-- `object-storage`: S3-compatible/MinIO.
+- `object-storage`: dịch vụ tương thích S3. Trên máy phát triển là `versitygw` trong Docker Compose.
 - `nginx`: TLS, reverse proxy, upload limits.
 - `monitoring`: metrics, logs, error tracking.
 
@@ -105,7 +105,7 @@ Chia sẻ UI package và API client. Phân quyền vẫn bắt buộc tại back
 
 - PostgreSQL: dữ liệu nghiệp vụ có cấu trúc.
 - Redis: cache, queue, ephemeral state; không dùng làm nguồn dữ liệu duy nhất.
-- Object storage: file học sinh, tài liệu, ảnh.
+- Object storage: file học sinh, tài liệu, ảnh. Bucket không công khai; tệp đi vào qua API, đi ra bằng link ký sẵn hết hạn sau 6 giờ.
 - Không lưu video YouTube; lưu provider, video ID, title/thumbnail metadata nếu hợp lệ.
 - Code submission lưu trong DB hoặc object storage tùy quy mô; MVP có thể DB với giới hạn dung lượng và retention.
 - Backup database và object storage theo chính sách.

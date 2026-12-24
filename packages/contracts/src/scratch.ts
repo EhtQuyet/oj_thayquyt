@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { courseActionSchema, courseStatusSchema, difficultySchema } from "./courses.ts";
+import { fileRefSchema } from "./files.ts";
 import { TOTAL_POINTS } from "./problems.ts";
 
 export const MAX_STEPS = 12;
@@ -135,14 +136,22 @@ export const activityDetailSchema = activitySummarySchema.extend({
 export type ActivityDetail = z.output<typeof activityDetailSchema>;
 export const activityDetailResponseSchema = z.object({ data: activityDetailSchema });
 
-export const submitProjectBodySchema = z.object({
-  projectUrl,
+const projectNote = {
   note: text(1000),
   /** Nộp cho một mục của bài giao. */
   assignmentItemId: id.optional(),
-});
+};
+/** Nộp link trên scratch.mit.edu, hoặc tệp .sb3 đã tải lên. Đúng một trong hai. */
+export const submitProjectBodySchema = z.union([
+  z.object({ projectUrl, ...projectNote }),
+  z.object({ fileId: id, ...projectNote }),
+]);
+export const submitLinkBodySchema = submitProjectBodySchema.options[0];
 export type SubmitProjectBody = z.input<typeof submitProjectBodySchema>;
-export const submitProjectInputSchema = submitProjectBodySchema.extend({ activityId: id });
+export const submitProjectInputSchema = z.union([
+  submitProjectBodySchema.options[0].extend({ activityId: id }),
+  submitProjectBodySchema.options[1].extend({ activityId: id }),
+]);
 
 /** SUBMITTED: chờ giáo viên. REVIEWED: đã có điểm. */
 export const projectStatusSchema = z.enum(["SUBMITTED", "REVIEWED"]);
@@ -162,7 +171,9 @@ export const projectSubmissionSchema = z.object({
   id,
   activity: z.object({ slug: z.string(), title: z.string() }),
   status: projectStatusSchema,
-  projectUrl: z.string(),
+  /** Có link hoặc có tệp, không có cả hai. */
+  projectUrl: z.string().nullable(),
+  file: fileRefSchema.nullable(),
   note: z.string(),
   submittedAt: z.string(),
   /** Tiêu chí của đúng phiên bản bài lúc nộp. */
