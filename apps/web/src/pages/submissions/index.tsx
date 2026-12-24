@@ -13,7 +13,8 @@ import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { PageHead } from "../../page-head.tsx";
 import { RowActions, RowLink } from "../../row-actions.tsx";
-import { Choice, Pages } from "../../search-parts.tsx";
+import { Paged } from "../../paged.tsx";
+import { Choice } from "../../search-parts.tsx";
 import { LanguageTag } from "../practice/language-tag.tsx";
 import { numbers, VerdictLamp } from "../practice/results.tsx";
 
@@ -103,10 +104,7 @@ export function SubmissionsPage() {
       </div>
       <LoadView state={state} retry={retry} what="danh sách bài nộp">
         {({ data, meta }) => (
-          <>
-            <p role="status" className="mt-5 mb-3 text-muc-nhat">
-              {meta.total.toLocaleString("vi-VN")} bài nộp
-            </p>
+          <Paged meta={meta} unit="bài nộp">
             {data.length === 0 ? (
               <Empty image={VERDICTS.PENDING.image}>
                 <p>
@@ -121,8 +119,7 @@ export function SubmissionsPage() {
             ) : (
               <List items={data} you={staff ? "Bạn" : "Em"} />
             )}
-            <Pages query={query} page={meta.page} last={Math.ceil(meta.total / meta.pageSize)} />
-          </>
+          </Paged>
         )}
       </LoadView>
     </>

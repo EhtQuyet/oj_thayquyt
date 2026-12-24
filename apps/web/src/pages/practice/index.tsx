@@ -11,7 +11,8 @@ import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { PageHead } from "../../page-head.tsx";
-import { Choice, Pages } from "../../search-parts.tsx";
+import { Paged } from "../../paged.tsx";
+import { Choice } from "../../search-parts.tsx";
 import { DifficultyMark } from "./difficulty.tsx";
 import { LanguageTag } from "./language-tag.tsx";
 
@@ -54,23 +55,13 @@ export function PracticePage() {
         </div>
         <LoadView state={state} retry={retry} what="danh sách bài">
           {({ data, meta }) => (
-            <div className="min-w-0">
+            <Paged meta={meta} unit="bài">
               {data.length === 0 ? (
                 <Nothing filtered={query !== ""} />
               ) : (
                 <List problems={data} tried={tried} />
               )}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6">
-                <p role="status" className="text-muc-nhat">
-                  {meta.total} bài
-                </p>
-                <Pages
-                  query={query}
-                  page={meta.page}
-                  last={Math.ceil(meta.total / meta.pageSize)}
-                />
-              </div>
-            </div>
+            </Paged>
           )}
         </LoadView>
       </div>

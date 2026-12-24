@@ -32,6 +32,8 @@ const PATHS = {
   tools: "M3 8h14v8.5H3zM7 8V5h6v3M3 11.5h5M12 11.5h5M8 10.3h4v2.6H8z",
   search: "M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12M13.5 13.5L17.5 17.5",
   next: "M4 10h12M11 5l5 5-5 5",
+  left: "M12 5l-5 5 5 5",
+  right: "M8 5l5 5-5 5",
   bolt: "M11 2.5L4.5 11H10l-1 6.5L15.5 9H10z",
   leave: "M12 4V3H4v14h8v-1M8 10h9M14 7l3 3-3 3",
   cards: "M3 4h6v5H3zM11 4h6v5h-6zM3 11h6v5H3zM11 11h6v5h-6z",

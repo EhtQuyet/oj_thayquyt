@@ -9,9 +9,11 @@ import {
   type VerdictState,
 } from "@thayquyt/ui";
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { Lamp } from "../lamp.tsx";
 import { type Section, SECTIONS } from "../lib/khu.ts";
 import { PageHead } from "../page-head.tsx";
+import { Paged } from "../paged.tsx";
 import { DifficultyMark } from "./practice/difficulty.tsx";
 
 const LEVELS = { "tieu-hoc": "Tiểu học", thcs: "THCS", thpt: "THPT", nghe: "Giáo viên" };
@@ -32,6 +34,7 @@ const GROUPS = [
 /** Trang nội bộ, chỉ có khi chạy dev: xem thành phần ở cả bốn mức nghịch. */
 export function DesignPage() {
   const [level, setLevel] = useState<string>("thcs");
+  const page = Number(useSearchParams()[0].get("page") ?? 1);
   return (
     <div data-khoi={level} className="py-10" style={{ fontSize: "var(--co-chu)" }}>
       <PageHead
@@ -77,6 +80,11 @@ export function DesignPage() {
         <Lamp den="do">Đang khoá</Lamp>
         <Lamp>Chưa làm</Lamp>
       </div>
+
+      <h2 className="mt-10 mb-4 text-xl">Phân trang</h2>
+      <Paged meta={{ page, pageSize: 20, total: 1234 }} unit="bài nộp">
+        <p>Danh sách nằm ở đây.</p>
+      </Paged>
 
       <h2 className="mt-10 mb-4 text-xl">Nút</h2>
       <div className="flex flex-wrap gap-3">

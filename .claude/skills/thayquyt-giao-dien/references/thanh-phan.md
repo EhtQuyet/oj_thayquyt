@@ -53,6 +53,7 @@ Con bọ, tên tiếng Việt, mã viết tắt, một câu gợi ý bước ti�
 | `.tq-the`, `SeedArt` | Thẻ có đầu màu và hình, cho khoá học, dự án, lớp. |
 | `.tq-nhan` | Nhãn nhỏ có màu (`data-mau`): ngôn ngữ, độ khó, vai trò. Luôn có chữ. |
 | `FilterForm`, `useFilters` | Khung tìm và lọc, giá trị nằm trên URL. |
+| `Paged` | Danh sách chia trang: bọc quanh danh sách, tự có số lượng, số trang, ô nhảy trang và cách xử lý khi trang không còn. Danh sách mới nào chia trang cũng dùng nó, đừng viết lại. |
 | `Empty` | Trạng thái trống có hình và một việc để làm. |
 | `SiteFooter` | Chân trang. Thông tin liên hệ khai ở `lib/contact.ts`, mục trống thì không hiện. |
 | `DeskNav` | Thanh bên của khu quản lý, có số việc đang chờ. |

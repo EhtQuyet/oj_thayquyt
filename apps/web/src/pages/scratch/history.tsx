@@ -7,7 +7,7 @@ import { scratch } from "../../lib/scratch.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { PageHead } from "../../page-head.tsx";
-import { Pages } from "../../search-parts.tsx";
+import { Paged } from "../../paged.tsx";
 import { ProjectResult } from "./parts.tsx";
 
 /** Mọi dự án đã nộp kèm lời phê. Bài đã bị cất đi thì điểm vẫn xem được ở đây. */
@@ -21,10 +21,9 @@ export function MyProjectsPage() {
       <PageHead title="Dự án em đã nộp" back={{ to: "/scratch", label: "Các dự án Scratch" }} />
       <LoadView state={state} retry={retry} what="các dự án đã nộp">
         {({ data, meta }) => (
-          <div className="mt-5">
+          <Paged meta={meta} unit="dự án">
             {data.length === 0 ? <Nothing /> : <List projects={data} />}
-            <Pages query="" page={meta.page} last={Math.ceil(meta.total / meta.pageSize)} />
-          </div>
+          </Paged>
         )}
       </LoadView>
     </div>

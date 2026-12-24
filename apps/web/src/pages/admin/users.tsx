@@ -11,7 +11,8 @@ import { Lamp } from "../../lamp.tsx";
 import { LoadView } from "../../load-view.tsx";
 import { useSession } from "../../lib/session.ts";
 import { RowActions, RowLink } from "../../row-actions.tsx";
-import { Choice, Pages } from "../../search-parts.tsx";
+import { Paged } from "../../paged.tsx";
+import { Choice } from "../../search-parts.tsx";
 
 const FILTERS = ["q", "role", "status", "page"];
 
@@ -47,10 +48,7 @@ export function AccountsPage() {
       </div>
       <LoadView state={state} retry={retry} what="danh sách tài khoản">
         {({ data, meta }) => (
-          <>
-            <p role="status" className="mt-5 mb-3 text-muc-nhat">
-              {meta.total} tài khoản
-            </p>
+          <Paged meta={meta} unit="tài khoản">
             {data.length === 0 ? (
               <p>
                 Không có tài khoản nào khớp. <Link to="/quan-tri/nguoi-dung">Bỏ hết bộ lọc</Link>
@@ -73,8 +71,7 @@ export function AccountsPage() {
                 ))}
               </ul>
             )}
-            <Pages query={query} page={meta.page} last={Math.ceil(meta.total / meta.pageSize)} />
-          </>
+          </Paged>
         )}
       </LoadView>
     </>

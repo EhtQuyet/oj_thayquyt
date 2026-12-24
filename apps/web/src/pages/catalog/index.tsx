@@ -12,7 +12,8 @@ import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { PageHead } from "../../page-head.tsx";
-import { Choice, Pages } from "../../search-parts.tsx";
+import { Paged } from "../../paged.tsx";
+import { Choice } from "../../search-parts.tsx";
 import { DifficultyMark } from "../practice/difficulty.tsx";
 
 const FILTERS = ["level", "language", "difficulty", "q", "page"];
@@ -80,7 +81,7 @@ export function CatalogPage() {
 
       <LoadView state={state} retry={retry} what="khoá học">
         {({ data, meta }) => (
-          <div className="mt-5">
+          <Paged meta={meta} unit="khoá học">
             {data.length === 0 ? (
               <Nothing filtered={query !== ""} />
             ) : (
@@ -90,13 +91,7 @@ export function CatalogPage() {
                 ))}
               </ul>
             )}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6">
-              <p role="status" className="text-muc-nhat">
-                {meta.total} khoá học
-              </p>
-              <Pages query={query} page={meta.page} last={Math.ceil(meta.total / meta.pageSize)} />
-            </div>
-          </div>
+          </Paged>
         )}
       </LoadView>
     </>

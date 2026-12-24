@@ -6,7 +6,7 @@ import { ACCOUNT_STATUSES, accounts, ROLE_NAMES } from "../../lib/admin.ts";
 import { clockAt, dayOf } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
-import { Pages } from "../../search-parts.tsx";
+import { Paged } from "../../paged.tsx";
 
 const GROUPS: Record<string, string> = {
   user: "Tài khoản",
@@ -187,10 +187,7 @@ export function AuditPage() {
       </nav>
       <LoadView state={state} retry={retry} what="nhật ký">
         {({ data, meta }) => (
-          <>
-            <p role="status" className="mt-6 mb-3 text-muc-nhat">
-              {meta.total} dòng
-            </p>
+          <Paged meta={meta} unit="dòng">
             {byDay(data).map(([day, entries]) => (
               <section key={day} className="mb-6">
                 <h2 className="mb-2 font-chinh text-base font-semibold">{day}</h2>
@@ -201,8 +198,7 @@ export function AuditPage() {
                 </ul>
               </section>
             ))}
-            <Pages query={query} page={meta.page} last={Math.ceil(meta.total / meta.pageSize)} />
-          </>
+          </Paged>
         )}
       </LoadView>
     </>

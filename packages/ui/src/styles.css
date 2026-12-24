@@ -1638,6 +1638,181 @@
     font-weight: 600;
   }
 
+  /* Danh sách chia trang (Paged). Bố cục theo bề ngang của chính nó, vì có trang đặt nó cạnh cột lọc. */
+  .tq-lat {
+    margin-top: 1.25rem;
+    scroll-margin-top: calc(var(--dau) + 1rem);
+    container-type: inline-size;
+  }
+  .grid > .tq-lat {
+    margin-top: 0;
+  }
+  .tq-lat-ruot {
+    transition: opacity 150ms ease-out;
+  }
+  /* Chờ hơn một nhịp mới mờ đi, mạng nhanh thì không chớp. */
+  .tq-lat[aria-busy="true"] .tq-lat-ruot {
+    opacity: 0.55;
+    transition-delay: 150ms;
+  }
+  .tq-lat-thanh {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    margin-top: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .tq-lat-thanh:not([data-mot]) {
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
+    border: 1px solid var(--ke);
+    border-bottom-width: var(--canh);
+    border-radius: var(--bo-lon);
+    background: var(--giay);
+  }
+  .tq-lat-thanh b {
+    color: var(--muc);
+    font-weight: 600;
+  }
+  .tq-lat-so,
+  .tq-lat-so ol {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .tq-lat-so {
+    margin-inline-start: auto;
+  }
+  .tq-lat-so ol {
+    display: none;
+  }
+  .tq-lat-so li,
+  .tq-lat-so a,
+  .tq-lat-buoc {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--cham);
+    min-height: var(--cham);
+  }
+  .tq-lat-so li {
+    color: var(--muc-nhat);
+  }
+  .tq-lat-so a,
+  .tq-lat-buoc {
+    padding-inline: 0.5rem;
+    border-radius: var(--bo-vua);
+    color: var(--muc);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .tq-lat-so a:hover {
+    background: color-mix(in srgb, var(--muc) 8%, transparent);
+  }
+  .tq-lat-so a:active {
+    background: color-mix(in srgb, var(--muc) 14%, transparent);
+  }
+  .tq-lat-so a[aria-current] {
+    background: var(--khu);
+    box-shadow: inset 0 -3px 0 var(--khu-canh);
+    color: var(--tren-quyt);
+    font-weight: 600;
+  }
+  .tq-lat-so .tq-lat-buoc {
+    border: 1px solid var(--vien);
+  }
+  .tq-lat-buoc[data-het] {
+    border-color: var(--ke);
+    opacity: 0.45;
+  }
+  .tq-lat-chu {
+    display: none;
+  }
+  .tq-lat-gon {
+    flex: 1;
+    padding-inline: 0.5rem;
+    color: var(--muc-nhat);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .tq-lat-nhay,
+  .tq-lat-nhay label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--muc-nhat);
+    white-space: nowrap;
+  }
+  .tq-lat-nhay {
+    gap: 0.25rem;
+    margin-inline-start: auto;
+  }
+  .tq-lat-nhay input {
+    width: 4.5rem;
+    min-height: var(--cham);
+    text-align: center;
+    appearance: textfield;
+  }
+  .tq-lat-nhay input::-webkit-inner-spin-button {
+    appearance: none;
+  }
+  .tq-lat-nhay button {
+    display: grid;
+    width: var(--cham);
+    height: var(--cham);
+    place-items: center;
+    border-radius: var(--bo-vua);
+    color: var(--muc);
+    cursor: pointer;
+  }
+  .tq-lat-nhay button:hover {
+    background: color-mix(in srgb, var(--muc) 8%, transparent);
+  }
+  @container (width < 36rem) {
+    .tq-lat-thanh:not([data-mot]) {
+      padding-inline: 0.5rem;
+    }
+    .tq-lat-thanh:not([data-mot]) > p {
+      padding-inline-start: 0.5rem;
+    }
+    .tq-lat-so {
+      flex: 1 1 100%;
+    }
+    .tq-lat-nhay {
+      margin-inline: auto;
+    }
+  }
+  @container (width >= 36rem) {
+    .tq-lat-so ol {
+      display: flex;
+    }
+    .tq-lat-gon {
+      display: none;
+    }
+  }
+  /* Chưa đủ chỗ cho một hàng thì ô nhảy trang xuống dưới, dãy số vẫn ở trên. */
+  @container (width < 60rem) {
+    .tq-lat-nhay {
+      order: 1;
+    }
+  }
+  @container (width >= 60rem) {
+    .tq-lat-nhay + .tq-lat-so {
+      margin-inline-start: 0;
+    }
+    .tq-lat-so .tq-lat-buoc {
+      padding-inline: 0.5rem 0.875rem;
+    }
+    .tq-lat-so .tq-lat-buoc:last-child {
+      flex-direction: row-reverse;
+      padding-inline: 0.875rem 0.5rem;
+    }
+    .tq-lat-chu {
+      display: inline;
+    }
+  }
+
   /* Đèn báo trạng thái, luôn có chữ đi kèm. */
   .tq-led {
     display: inline-block;

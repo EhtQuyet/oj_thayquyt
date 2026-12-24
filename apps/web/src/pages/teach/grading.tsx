@@ -5,7 +5,7 @@ import { DeskHead } from "../../page-head.tsx";
 import { grading } from "../../lib/scratch.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
-import { Pages } from "../../search-parts.tsx";
+import { Paged } from "../../paged.tsx";
 import { RowActions, RowLink } from "../../row-actions.tsx";
 import { submittedAt } from "../../lib/time.ts";
 
@@ -29,7 +29,6 @@ export function GradingListPage() {
   );
   const { state, retry } = useLoad(load);
   const kept: Record<string, string> = activity ? { bai: activity } : {};
-  const query = new URLSearchParams({ ...kept, ...(done && { "trang-thai": DONE }) }).toString();
   const tabs = [
     { label: "Chờ chấm", to: `?${new URLSearchParams(kept)}`, here: !done },
     {
@@ -63,14 +62,13 @@ export function GradingListPage() {
       </nav>
       <LoadView state={state} retry={retry} what="danh sách bài nộp">
         {({ data, meta }) => (
-          <>
+          <Paged meta={meta} unit="bài nộp">
             {data.length === 0 ? (
               <p className="mt-6">{done ? "Chưa chấm bài nào." : "Không có bài nào đang chờ."}</p>
             ) : (
               <List items={data} />
             )}
-            <Pages query={query} page={meta.page} last={Math.ceil(meta.total / meta.pageSize)} />
-          </>
+          </Paged>
         )}
       </LoadView>
     </>

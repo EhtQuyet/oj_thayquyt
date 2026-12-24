@@ -1178,7 +1178,7 @@ Trang `/quan-tri/may-cham` (chỉ `admin`, tự cập nhật mỗi 10 giây) đa
 - JSON request/response.
 - Authentication: access token; refresh token qua httpOnly cookie.
 - Time: ISO-8601 UTC.
-- Pagination: `page`, `pageSize` hoặc cursor; thống nhất theo module.
+- Phân trang: gửi `page` (từ 1), nhận `meta: { page, pageSize, total }`. Số dòng mỗi trang do máy chủ đặt theo từng danh sách.
 - Error shape:
 
 ```json
