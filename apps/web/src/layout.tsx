@@ -109,6 +109,7 @@ function MainLinks() {
           {item("lop", "/lop", "Lớp")}
         </>
       )}
+      {session.status === "user" && item("contest", "/contest", "Contest", "max-lg:hidden")}
       {/* Thanh đáy trên điện thoại chỉ đủ năm mục: học sinh vào từ nút tên tài khoản. */}
       {session.status === "user" &&
         item("xep-hang", "/thanh-tich/bang-xep-hang", "Xếp hạng", "max-lg:hidden")}
@@ -160,6 +161,7 @@ function AccountLinks() {
         quyt={session.user.student?.bugColor}
         links={[
           ["/ho-so", "Hồ sơ", "person"],
+          ["/contest", "Contest", "target"],
           ["/thanh-tich", "Thành tích", "trophy"],
           ["/thanh-tich/bang-xep-hang", "Bảng xếp hạng", "chart"],
           ["/bai-nop?scope=mine", "Bài đã nộp", "code"],

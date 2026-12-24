@@ -456,6 +456,7 @@ export const submissions = pgTable(
     clientRequestId: uuid("client_request_id").notNull(),
     assignmentItemId: uuid("assignment_item_id").references((): AnyPgColumn => assignmentItems.id),
     examAttemptId: uuid("exam_attempt_id").references((): AnyPgColumn => attempts.id),
+    contestId: uuid("contest_id").references((): AnyPgColumn => contests.id),
     languageCode: text("language_code").notNull(),
     sourceCode: text("source_code").notNull(),
     status: text("status").notNull().default("QUEUED"),
@@ -486,9 +487,13 @@ export const submissions = pgTable(
       .where(sql`${t.status} <> 'FINAL'`),
     index().on(t.assignmentItemId, t.userId),
     index().on(t.examAttemptId),
+    // Bảng điểm đọc mọi bài nộp của một contest.
+    index()
+      .on(t.contestId)
+      .where(sql`${t.contestId} is not null`),
     check(
       "submissions_context_check",
-      sql`num_nonnulls(${t.assignmentItemId}, ${t.examAttemptId}) <= 1`,
+      sql`num_nonnulls(${t.assignmentItemId}, ${t.examAttemptId}, ${t.contestId}) <= 1`,
     ),
     check("submissions_status_check", sql`${t.status} in ('QUEUED', 'RUNNING', 'FINAL')`),
     check(
@@ -790,6 +795,89 @@ export const examProblems = pgTable(
     sortOrder: integer("sort_order").notNull(),
   },
   (t) => [primaryKey({ columns: [t.examId, t.problemId] })],
+);
+
+/** Cuộc thi code có bảng điểm, mở cho nhiều lớp hoặc cho mọi người đã đăng nhập. */
+export const contests = pgTable(
+  "contests",
+  {
+    id: id(),
+    title: text("title").notNull(),
+    instructions: text("instructions").notNull().default(""),
+    startsAt: at("starts_at"),
+    endsAt: at("ends_at"),
+    scoring: text("scoring").notNull().default("ioi"),
+    /** Bảng điểm hiện ngay trong giờ, hay hết giờ mới hiện. */
+    board: text("board").notNull().default("live"),
+    audience: text("audience").notNull().default("classes"),
+    status: text("status").notNull().default("draft"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index().on(t.createdBy),
+    index().on(t.startsAt.desc()),
+    check("contests_scoring_check", sql`${t.scoring} in ('ioi', 'icpc')`),
+    check("contests_board_check", sql`${t.board} in ('live', 'after')`),
+    check("contests_audience_check", sql`${t.audience} in ('classes', 'public')`),
+    check("contests_status_check", sql`${t.status} in ('draft', 'published')`),
+    check("contests_time_check", sql`${t.endsAt} > ${t.startsAt}`),
+    check(
+      "contests_published_check",
+      sql`${t.status} = 'draft' or num_nonnulls(${t.startsAt}, ${t.endsAt}) = 2`,
+    ),
+  ],
+);
+
+export const contestClassrooms = pgTable(
+  "contest_classrooms",
+  {
+    contestId: uuid("contest_id")
+      .notNull()
+      .references(() => contests.id),
+    classroomId: uuid("classroom_id")
+      .notNull()
+      .references(() => classrooms.id),
+  },
+  (t) => [primaryKey({ columns: [t.contestId, t.classroomId] }), index().on(t.classroomId)],
+);
+
+export const contestProblems = pgTable(
+  "contest_problems",
+  {
+    contestId: uuid("contest_id")
+      .notNull()
+      .references(() => contests.id),
+    problemId: uuid("problem_id")
+      .notNull()
+      .references(() => problems.id),
+    points: integer("points").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.contestId, t.problemId] })],
+);
+
+export const contestParticipants = pgTable(
+  "contest_participants",
+  {
+    contestId: uuid("contest_id")
+      .notNull()
+      .references(() => contests.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    /** Số báo danh: tên trên bảng điểm của em không bật biệt danh công khai. */
+    seat: integer("seat").notNull(),
+    joinedAt: at("joined_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.contestId, t.userId] }),
+    unique().on(t.contestId, t.seat),
+    index().on(t.userId),
+  ],
 );
 
 /** Một lượt làm trắc nghiệm được giao hoặc một lượt thi. Câu hỏi là bản chụp lúc bắt đầu. */

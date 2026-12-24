@@ -26,10 +26,13 @@ export function countdown(ms: number): string {
 export function Clock({
   deadlineAt,
   skew,
+  label = "Còn",
   onEnd = () => undefined,
 }: {
   deadlineAt: string;
   skew: number;
+  /** Chữ đứng trước con số. */
+  label?: string;
   onEnd?: () => void;
 }) {
   const left = Date.parse(deadlineAt) - useServerNow(skew);
@@ -45,7 +48,7 @@ export function Clock({
   return (
     <div className="flex items-center gap-2.5">
       <Icon name="clock" />
-      <span>{over ? "Hết giờ" : "Còn"}</span>
+      <span>{over ? "Hết giờ" : label}</span>
       <span
         role="timer"
         aria-label="Thời gian còn lại"

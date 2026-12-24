@@ -4,6 +4,12 @@ import { durationSchema, questionsSchema, revealSchema } from "./quizzes.ts";
 
 export const MAX_EXAM_PROBLEMS = 10;
 
+/** Các bài code lấy từ kho để đưa vào kỳ thi hoặc contest, kèm điểm từng bài. */
+export const pickedProblemsSchema = z
+  .array(z.object({ id, points: whole(1, 100, "điểm") }))
+  .max(MAX_EXAM_PROBLEMS, `Tối đa ${MAX_EXAM_PROBLEMS} bài`)
+  .refine((l) => new Set(l.map((p) => p.id)).size === l.length, "Một bài chỉ thêm một lần");
+
 const title = text(120).min(1, "Nhập tên kỳ thi");
 export const createExamInputSchema = z.object({ id, title });
 
@@ -16,10 +22,7 @@ export const saveExamBodySchema = z
     durationMinutes: durationSchema,
     reveal: revealSchema,
     questions: questionsSchema,
-    problems: z
-      .array(z.object({ id, points: whole(1, 100, "điểm") }))
-      .max(MAX_EXAM_PROBLEMS, `Tối đa ${MAX_EXAM_PROBLEMS} bài`)
-      .refine((l) => new Set(l.map((p) => p.id)).size === l.length, "Một bài chỉ thêm một lần"),
+    problems: pickedProblemsSchema,
   })
   .refine((v) => !v.startsAt || !v.endsAt || Date.parse(v.endsAt) > Date.parse(v.startsAt), {
     path: ["endsAt"],

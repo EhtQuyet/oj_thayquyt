@@ -28,6 +28,8 @@ export const submitBodySchema = programSchema.extend({
   assignmentItemId: id.optional(),
   /** Nộp trong một lượt thi. */
   examAttemptId: id.optional(),
+  /** Nộp trong một contest. */
+  contestId: id.optional(),
 });
 export type SubmitBody = z.infer<typeof submitBodySchema>;
 export const submitInputSchema = submitBodySchema.extend({ problemId: id });
@@ -88,7 +90,7 @@ export const submissionResponseSchema = z.object({ data: submissionSchema });
 
 /** Ô dữ liệu test dài hơn chừng này thì cắt bớt khi xem. */
 export const SHOWN_TEST_CHARS = 2000;
-export const submissionSourceSchema = z.enum(["practice", "assignment", "exam"]);
+export const submissionSourceSchema = z.enum(["practice", "assignment", "exam", "contest"]);
 export type SubmissionSource = z.infer<typeof submissionSourceSchema>;
 /** Xem bài của ai: mọi người, của mình, hay những bài mình được chấm và xem code. */
 export const submissionScopeSchema = z.enum(["all", "mine", "review"]);
@@ -119,7 +121,7 @@ export const listedSubmissionSchema = submissionSummarySchema.extend({
    */
   student: z.object({ id: id.nullable(), name: z.string().nullable() }),
   source: submissionSourceSchema,
-  /** Lớp của bài giao hoặc kỳ thi, null khi luyện tập tự do hoặc không có quyền xem. */
+  /** Lớp của bài giao hoặc kỳ thi, null khi nộp nơi khác hoặc không có quyền xem. */
   classroom: z.string().nullable(),
 });
 export type ListedSubmission = z.infer<typeof listedSubmissionSchema>;

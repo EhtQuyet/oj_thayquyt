@@ -2,12 +2,11 @@ import {
   type ExamAction,
   examGaps,
   type ExamRow,
-  MAX_EXAM_PROBLEMS,
   type SaveExamBody,
   saveExamBodySchema,
   type TeacherExam,
 } from "@thayquyt/contracts";
-import { Button, IconButton, TextAreaField, TextField, useConfirm } from "@thayquyt/ui";
+import { Button, TextAreaField, TextField, useConfirm } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ListFrame } from "../../../list-frame.tsx";
@@ -20,9 +19,9 @@ import { useLoad } from "../../../lib/use-load.ts";
 import { LoadView } from "../../../load-view.tsx";
 import { NotHere } from "../../../not-here.tsx";
 import { TaskFailure, useTask } from "../../../task.tsx";
-import { Part, removeAt, replaceAt, useEditor } from "../use-editor.tsx";
-import { LibraryPicker } from "./library.tsx";
+import { Part, useEditor } from "../use-editor.tsx";
 import { MomentField, useSection } from "./parts.tsx";
+import { ProblemPicks } from "./problem-picks.tsx";
 import { QuestionsEditor } from "./questions.tsx";
 import { QuestionsPreview, RevealField } from "./quiz.tsx";
 import { Similarity } from "./similarity.tsx";
@@ -299,38 +298,12 @@ function Editor({
           title="Bài code"
           note="Lấy từ kho bài đang mở, nên có thể em nào đó đã luyện bài này rồi."
         >
-          {errors.problems && <p className="text-but-do">{errors.problems}</p>}
-          {problems.map((p, i) => (
-            <div key={p.id} className="grid grid-cols-[minmax(0,1fr)_6rem_auto] items-end gap-3">
-              <p className="pb-2 wrap-anywhere">{p.title}</p>
-              <TextField
-                name={`problems.${i}.points`}
-                label="Điểm"
-                inputMode="numeric"
-                value={String(p.points)}
-                onChange={(e) =>
-                  edit({ problems: replaceAt(problems, i, { points: e.target.value }) })
-                }
-                error={errors[`problems.${i}.points`]}
-              />
-              <IconButton
-                icon="trash"
-                label={`Bỏ ${p.title}`}
-                onClick={() => edit({ problems: removeAt(problems, i) })}
-              />
-            </div>
-          ))}
-          {problems.length < MAX_EXAM_PROBLEMS && (
-            <LibraryPicker
-              type="problem"
-              label="Tìm bài code để thêm"
-              empty="Không có bài code nào khớp mà chưa thêm."
-              taken={problems.map((p) => p.id)}
-              onPick={({ id, title }) =>
-                edit({ problems: [...problems, { id, title, points: 10 }] })
-              }
-            />
-          )}
+          <ProblemPicks
+            problems={problems}
+            errors={errors}
+            initialPoints={10}
+            onChange={(next) => edit({ problems: next })}
+          />
         </Part>
         <QuestionsEditor
           questions={content.questions}

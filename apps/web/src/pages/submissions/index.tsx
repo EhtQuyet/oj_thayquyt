@@ -7,7 +7,7 @@ import { FilterForm, useFilters } from "../../filters.tsx";
 import { options } from "../../lib/course-labels.ts";
 import { judging, SOURCES } from "../../lib/judging.ts";
 import { useSession } from "../../lib/session.ts";
-import { isAuthor } from "../../lib/teaching.ts";
+import { isReviewer } from "../../lib/teaching.ts";
 import { submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
@@ -35,7 +35,7 @@ const pick = (params: URLSearchParams, names: string[]) =>
 export function SubmissionsPage() {
   const session = useSession();
   const roles = session.status === "user" ? session.user.roles : [];
-  const staff = isAuthor(roles);
+  const staff = isReviewer(roles);
   const isAdmin = roles.includes("admin");
   const filters = useFilters(FILTERS);
   const { params, query } = filters;

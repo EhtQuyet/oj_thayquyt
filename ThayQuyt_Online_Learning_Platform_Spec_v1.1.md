@@ -398,17 +398,23 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-08.5 MVP cho phép nhập link Meet/Zoom thủ công; API tạo meeting là bước tích hợp tiếp theo.
 - FR-08.6 Học sinh bị đưa ra khỏi lớp không tự vào lại bằng mã; bài đã nộp vẫn được giữ.
 - FR-08.7 Tạo một lần nhiều buổi cùng giờ mỗi tuần (tối đa 40); huỷ riêng một buổi hoặc huỷ từ một buổi trở đi. Lớp chỉ nhận một thông báo.
-- FR-08.9 Giáo viên của lớp xem được các cặp bài code giống nhau trong một bài giao hoặc kỳ thi, đặt cạnh nhau với dòng trùng được đánh dấu. So ngay trong máy chủ, không gửi code ra ngoài. Kết quả chỉ để xem lại: không tự trừ điểm, không báo cho học sinh.
+- FR-08.9 Giáo viên của lớp xem được các cặp bài code giống nhau trong một bài giao, kỳ thi hoặc contest, đặt cạnh nhau với dòng trùng được đánh dấu. So ngay trong máy chủ, không gửi code ra ngoài. Kết quả chỉ để xem lại: không tự trừ điểm, không báo cho học sinh.
 - FR-08.8 Giáo viên điểm danh từng buổi: có mặt, đi trễ, có phép, vắng. Mở từ 30 phút trước giờ học, sửa lại được. Mỗi em chỉ thấy điểm danh của mình; báo cáo lớp có số buổi đi học.
 
 ### FR-09 Exam and contest
-- FR-09.1 Giáo viên tạo kỳ thi cho lớp mình phụ trách: thời gian, câu hỏi và bài code. Kỳ thi nhiều lớp hoặc toàn hệ thống: TBD.
+- FR-09.1 Giáo viên tạo kỳ thi cho lớp mình phụ trách: thời gian, câu hỏi và bài code. Thi nhiều lớp hoặc toàn hệ thống thì dùng contest (FR-09.6).
 - FR-09.2 Học sinh chỉ tham gia trong cửa sổ thời gian hoặc theo chính sách late join.
 - FR-09.3 Server lưu thời gian bắt đầu, autosave và submit.
 - FR-09.4 Hỗ trợ quiz và coding problem.
 - FR-09.5 Công bố kết quả theo cấu hình. Trong lúc thi, học sinh không biết bài code đúng hay sai.
-- FR-09.6 Ranking contest dùng quy tắc tính điểm/phạt được khai báo rõ.
-- FR-09.1 đến FR-09.5 là P0 (kỳ thi cơ bản); FR-09.6 và scoreboard là P1 (contest).
+- FR-09.6 Contest chỉ có bài code, mọi thí sinh chung một khoảng giờ, nộp xong biết kết quả ngay.
+  - Giáo viên mở cho một hay nhiều lớp của mình; Exam Manager và Admin mở được cho mọi tài khoản.
+  - Người mở chọn một trong hai cách tính. Tính điểm từng phần (kiểu IOI): mỗi bài lấy lần cao nhất, bằng điểm thì ai đạt sớm hơn đứng trên. Đếm số bài đúng (kiểu ICPC): bằng số bài thì xét thời gian phạt, là số phút tới lúc giải xong từng bài cộng 20 phút cho mỗi lần sai trước đó; lỗi biên dịch và lỗi hệ thống không tính.
+  - Thí sinh ghi tên từ lúc contest được mở tới lúc hết giờ. Đề chỉ hiện khi tới giờ và đã ghi tên; hết giờ thì ai vào được contest cũng xem được.
+  - Bảng điểm hiện ngay trong giờ hoặc chỉ sau giờ, do người mở chọn. Học sinh thấy biệt danh của bạn đã chọn hiện công khai, còn lại là số báo danh; người mở thấy tên thật.
+  - Trong giờ, thí sinh không mở được lời giải và bot hỏi đáp, và chỉ nộp được bài trong đề qua contest.
+  - Mở rồi thì khoá đề và luật; chỉ rút về được khi chưa ai ghi tên.
+- FR-09.1 đến FR-09.5 là P0 (kỳ thi cơ bản); FR-09.6 là P1.
 
 ### FR-10 Gamification
 - FR-10.1 XP được cấp từ event hợp lệ do backend xác nhận.
@@ -797,7 +803,7 @@ Unique `(problem_id, version)`. Bản chụp bất biến, tạo mỗi lần xu�
 - `queued_at` là lần vào hàng chờ gần nhất, khác `submitted_at` khi quản trị viên cho chấm lại. Thời gian chờ ở trang theo dõi tính từ cột này.
 - `updated_at` dùng để worker tìm bài đứng yên quá lâu và xếp hàng lại.
 - Index `(user_id, submitted_at DESC)`, `(problem_id, user_id, verdict)` cho bài nộp ngoài kỳ thi để đếm số người đã thử và đã giải được, `(submitted_at DESC, id DESC)` cho danh sách của người quản lý, và index riêng cho các bài chưa FINAL.
-- Ngữ cảnh: `assignment_item_id` (bài giao) hoặc `exam_attempt_id` (kỳ thi), không có cả hai (CHECK). Cả hai trống là luyện tập tự do.
+- Ngữ cảnh: `assignment_item_id` (bài giao) `exam_attempt_id` (kỳ thi) hoặc `contest_id` (contest), nhiều nhất một cột có giá trị (CHECK). Trống hết là luyện tập tự do.
 
 Cân nhắc lưu source code sang object storage khi quy mô lớn.
 
@@ -876,9 +882,23 @@ Chỉ dùng cho text, url và file (`asset_id`), mỗi lần nộp một dòng. 
 PK `(assignment_item_id, user_id)`. Chỉ giữ phần giáo viên thêm: điểm sửa tay và lời phê. `score` null nghĩa là dùng điểm tự chấm. Điểm tự chấm luôn tính từ bài nộp, không chép ra bảng này, nên chấm lại bài code không để lại điểm cũ. Mỗi lần chấm ghi audit.
 
 ### Quyền xem bài nộp của giáo viên
-Từ bài nộp lấy `assignment_item_id` hoặc `exam_attempt_id`, tới bài giao hoặc kỳ thi, rồi tới lớp mà giáo viên phụ trách. Bài luyện tập tự do thì người ra đề xem được, còn `content_editor` xem được của mọi đề. Admin xem được hết. Dự án Scratch nộp cho bài giao do giáo viên của lớp chấm, không vào hàng chờ của người ra đề.
+Bài nộp trong contest thì người mở contest xem được. Với bài nộp khác, lấy `assignment_item_id` hoặc `exam_attempt_id`, tới bài giao hoặc kỳ thi, rồi tới lớp mà giáo viên phụ trách. Bài luyện tập tự do thì người ra đề xem được, còn `content_editor` xem được của mọi đề. Admin xem được hết. Dự án Scratch nộp cho bài giao do giáo viên của lớp chấm, không vào hàng chờ của người ra đề.
 
-Bảng cho contest (đăng ký, scoreboard) sẽ thiết kế khi bắt đầu hạng mục P1.
+### contests
+`id`, `title`, `instructions`, `starts_at`, `ends_at`, `scoring` (ioi, icpc), `board` (live, after), `audience` (classes, public), `status` (draft, published), `created_by`, `created_at`, `updated_at`.
+
+CHECK: đã mở thì phải có đủ giờ, giờ kết thúc sau giờ bắt đầu.
+
+### contest_classrooms
+PK `(contest_id, classroom_id)`. Chỉ dùng khi `audience` là classes.
+
+### contest_problems
+PK `(contest_id, problem_id)`, `points`, `sort_order`. Kiểu ICPC không dùng `points`.
+
+### contest_participants
+PK `(contest_id, user_id)`, `seat` (số báo danh, không trùng trong một contest), `joined_at`.
+
+Không có bảng điểm lưu sẵn: thứ hạng tính từ `submissions.contest_id` mỗi lần đọc, nên chấm lại thì bảng điểm tự đúng.
 
 ## 8. Classroom
 
@@ -1000,7 +1020,7 @@ stateDiagram-v2
 
 ## 4. Luồng xử lý
 
-1. Client gửi `problemId`, `languageCode`, `sourceCode`, `clientRequestId` và ngữ cảnh nếu có (`assignmentItemId` hoặc `examAttemptId`).
+1. Client gửi `problemId`, `languageCode`, `sourceCode`, `clientRequestId` và ngữ cảnh nếu có (`assignmentItemId`, `examAttemptId` hoặc `contestId`).
 2. API kiểm tra user, enrollment/contest permission, problem Published, language allowlist, source length và rate limit.
 3. API kiểm tra ngữ cảnh thuộc về user và còn hạn, rồi tạo `submission` ở trạng thái QUEUED. Nếu `clientRequestId` đã tồn tại thì trả submission cũ.
 4. API lưu bài vào PostgreSQL rồi mới xếp hàng, job chỉ mang mã bài nộp. Xếp hàng lỗi thì bài vẫn được nhận: worker định kỳ tìm bài chưa FINAL đứng yên quá 30 giây và xếp hàng lại.
@@ -1324,7 +1344,7 @@ POST submission body:
 }
 ```
 
-Nộp cho bài giao thì gửi thêm `assignmentItemId`; nộp trong kỳ thi thì gửi thêm `examAttemptId`. Server kiểm tra lượt làm có phải của người gửi, còn hạn, và bài có thuộc ngữ cảnh đó không. Gửi lại cùng `clientRequestId` trả về submission đã có.
+Nộp cho bài giao thì gửi thêm `assignmentItemId`; nộp trong kỳ thi thì gửi thêm `examAttemptId`; nộp trong contest thì gửi thêm `contestId`. Chỉ gửi một trong ba. Server kiểm tra lượt làm có phải của người gửi, còn hạn, và bài có thuộc ngữ cảnh đó không. Gửi lại cùng `clientRequestId` trả về submission đã có.
 
 Bài nộp trong kỳ thi có `hidden: true` cho tới lúc công bố: không trả verdict, điểm, nhóm test hay từng test, và không nằm trong `/submissions` của người làm. Đang thi mà nộp tự do một bài có trong đề thì nhận 409 `IN_EXAM`, để không dò được kết quả qua trang luyện tập.
 
@@ -1472,7 +1492,7 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | GET | `/teacher/library` | Tìm bài để giao: `type` (problem, scratch, quiz), `q` |
 | POST | `/teacher/classrooms/:id/assignments` | Tạo bài giao nháp: `title` |
 | GET, PUT | `/teacher/assignments/:id` | Xem kèm bảng theo dõi, lưu cả bài |
-| GET | `/teacher/assignments/:id/similarity`, `/teacher/exams/:id/similarity` | Các cặp code giống nhau từ 60%, mỗi bài tối đa 20 cặp, kèm code và số dòng trùng. 30 lượt mỗi phút |
+| GET | `/teacher/assignments/:id/similarity`, `/teacher/exams/:id/similarity`, `/teacher/contests/:id/similarity` | Các cặp code giống nhau từ 60%, mỗi bài tối đa 20 cặp, kèm code và số dòng trùng. 30 lượt mỗi phút |
 | POST | `/teacher/assignments/:id/transition` | `action`: publish, archive |
 | GET | `/teacher/assignment-items/:itemId/work/:userId` | Mọi lần nộp của một em cho một mục |
 | PUT | `/teacher/assignment-items/:itemId/grades/:userId` | Chấm: `score` (null là dùng điểm tự chấm), `feedback` |
@@ -1484,6 +1504,23 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | GET | `/teacher/attempts/:id` | Bài làm của một em kèm đáp án và code đã nộp |
 
 Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_OPEN`, `EXAM_CLOSED`, `ASSIGNMENT_CLOSED`, `NO_ATTEMPTS_LEFT`, `QUIZ_EMPTY`, `NOT_READY`, `ASSIGNMENT_LOCKED`, `EXAM_LOCKED`, `ITEM_IN_USE`, `QUIZ_IN_USE`, `EXAM_IN_USE`, `CLASS_ARCHIVED`.
+
+### Contest
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/contests` | Contest của lớp mình và contest mở cho mọi người, kèm `serverNow` |
+| GET | `/contests/:id` | Luật, đề, kết quả của mình (`mine`), bảng điểm (`rows`) |
+| POST | `/contests/:id/join` | Ghi tên; gọi lặp vẫn trả thành công |
+| GET, POST | `/teacher/contests` | Contest mình tạo, tạo nháp: `title` |
+| GET, PUT | `/teacher/contests/:id` | Xem kèm bảng điểm tên thật, lưu cả đề |
+| POST | `/teacher/contests/:id/transition` | `action`: publish, withdraw |
+
+- Phần `/teacher/contests` cho vai trò `teacher`, `exam_manager`, `admin`. Chỉ hai vai trò sau đặt được `audience: "public"`.
+- `problems` là null khi chưa tới giờ, hoặc đang thi mà chưa ghi tên. `rows` và `mine.rank` là null khi đang thi mà `board` là `after`.
+- `rows` có tối đa 200 hạng đầu. `name` là null nếu bạn đó không chọn hiện biệt danh, khi đó dùng `seat`.
+- Đang thi mà nộp bài trong đề qua đường khác thì nhận 409 `IN_CONTEST`.
+- Lỗi riêng, đều là 409: `IN_CONTEST`, `CONTEST_NOT_OPEN`, `CONTEST_CLOSED`, `CONTEST_LOCKED` (đã mở nên không sửa được), `CONTEST_IN_USE` (đã có người ghi tên nên không rút về được).
 
 ## 8. Classroom
 
@@ -1874,10 +1911,11 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Không minh hoạ vui, không câu đùa.
 
 ### Contest page
-- Countdown theo server.
-- Danh sách bài và trạng thái.
-- Điểm hiện tại.
-- Quy tắc xếp hạng.
+- Đếm ngược theo server: trước giờ là "Bắt đầu sau", trong giờ là "Còn".
+- Ba mục: Bài thi, Bảng điểm, Thể lệ. Chưa ghi tên hoặc chưa tới giờ thì mở ở Thể lệ.
+- Kết quả của em (điểm, thời gian, hạng) luôn ở trên các mục.
+- Bảng điểm tự mới sau mỗi 30 giây khi đang thi. Dòng của em có nền màu và chữ "(em)"; ô giải đúng có màu và số.
+- Thể lệ viết cách tính điểm bằng câu đầy đủ, không chỉ ghi IOI hay ICPC.
 - Cảnh báo trước khi kết thúc.
 - Không công bố dữ liệu đối thủ nếu contest đang diễn ra và quy chế không cho phép.
 
@@ -1903,7 +1941,7 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 
 ### So code
 
-Mục "So code" chỉ có khi bài giao hoặc kỳ thi có bài code. Câu đầu tiên nói giống nhau chưa chắc là chép. Mỗi cặp ghi rõ phần trăm bằng chữ, ai nộp trước, và có giống cả tên biến không. Mở cặp thì hai bài đứng cạnh nhau từ 1024px, xếp chồng ở màn hẹp hơn; dòng trùng có vạch bên trái chứ không chỉ đổi màu. Không dùng chữ "gian lận" hay "vi phạm".
+Mục "So code" chỉ có khi bài giao, kỳ thi hoặc contest có bài code. Câu đầu tiên nói giống nhau chưa chắc là chép. Mỗi cặp ghi rõ phần trăm bằng chữ, ai nộp trước, và có giống cả tên biến không. Mở cặp thì hai bài đứng cạnh nhau từ 1024px, xếp chồng ở màn hẹp hơn; dòng trùng có vạch bên trái chứ không chỉ đổi màu. Không dùng chữ "gian lận" hay "vi phạm".
 
 ## 4. Design system
 
@@ -2153,7 +2191,7 @@ Deliverables:
 - Security review, privacy review.
 - Production runbook and support process.
 
-Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (đã chạy thật với `openai/gpt-oss-120b:nitro`). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13; đã làm mục 1 (checker chuẩn), mục 2 (câu đúng/sai bốn ý), mục 3 (lời giải) và mục 4 (so code giống nhau). Xong AI soạn nháp cho kho nội dung, giao bài nhanh và bảng theo dõi trong trang lớp, trang làm bài và kết quả mới. Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
+Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (đã chạy thật với `openai/gpt-oss-120b:nitro`). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13; đã làm mục 1 (checker chuẩn), mục 2 (câu đúng/sai bốn ý), mục 3 (lời giải), mục 4 (so code giống nhau) và mục 5 (contest có bảng điểm). Xong AI soạn nháp cho kho nội dung, giao bài nhanh và bảng theo dõi trong trang lớp, trang làm bài và kết quả mới. Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
 
 Exit criteria:
 - UAT được ký xác nhận.
@@ -2652,7 +2690,7 @@ Nhận xét: các trang chấm bài trong nước mạnh về thi đấu nhưng 
 | 2 | **Xong 24/12/2026.** Câu đúng/sai bốn ý theo đề tốt nghiệp THPT | Số thí sinh Tin học tăng mạnh, kho câu hỏi cùng dạng còn ít | Trắc nghiệm, kỳ thi, `true_false` một ý | Nhỏ |
 | 3 | **Xong 24/12/2026.** Lời giải mở sau khi giải được hoặc sau hạn | Em làm xong biết còn cách nào hay hơn | Khối nội dung bài học, trạng thái đã giải | Nhỏ |
 | 4 | **Xong 24/12/2026.** So code giống nhau trong một bài giao hay kỳ thi | Giáo viên hỏi tới đầu tiên khi chấm bài về nhà | Danh sách bài nộp | Vừa |
-| 5 | Contest có bảng điểm, mở cho nhiều lớp | Giữ học sinh quay lại, thu hút trường khác. Đã là P1 | Kỳ thi, chấm theo nhóm test | Lớn |
+| 5 | **Xong 24/12/2026.** Contest có bảng điểm, mở cho nhiều lớp | Giữ học sinh quay lại, thu hút trường khác. Đã là P1 | Kỳ thi, chấm theo nhóm test | Lớn |
 | 6 | Lộ trình theo chủ đề: gắn chủ đề cho bài, gợi ý bài kế tiếp | Kho đề lớn lên thì em không biết làm gì tiếp | Danh sách luyện tập, độ khó | Vừa |
 | 7 | Tạo tài khoản cả lớp từ tệp Excel | Mở lớp 40 em trong vài phút | Trang lớp, mã vào lớp | Vừa, chờ tư vấn pháp lý về tài khoản trẻ em |
 

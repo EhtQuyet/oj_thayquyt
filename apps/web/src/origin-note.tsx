@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router";
 import { classes } from "./lib/classes.ts";
+import { contests } from "./lib/contests.ts";
 import { type Origin, originUrl } from "./lib/origin.ts";
 import { useLoad } from "./lib/use-load.ts";
 import { Clock } from "./pages/attempt/clock.tsx";
@@ -10,11 +11,9 @@ type Of<K> = Extract<Origin, { kind: K }>;
 
 /** Dòng nhắc đang làm bài này cho việc gì. `round` đổi thì đọc lại số lần đã nộp. */
 export function OriginNote({ origin, round }: { origin: NonNullable<Origin>; round: string }) {
-  return origin.kind === "exam" ? (
-    <ExamNote origin={origin} />
-  ) : (
-    <AssignmentNote origin={origin} round={round} />
-  );
+  if (origin.kind === "exam") return <ExamNote origin={origin} />;
+  if (origin.kind === "contest") return <ContestNote origin={origin} />;
+  return <AssignmentNote origin={origin} round={round} />;
 }
 
 function ExamNote({ origin }: { origin: Of<"exam"> }) {
@@ -38,6 +37,24 @@ function ExamNote({ origin }: { origin: Of<"exam"> }) {
       onEnd={() => void navigate(originUrl(origin))}
     />
   );
+}
+
+function ContestNote({ origin }: { origin: Of<"contest"> }) {
+  const { contestId } = origin;
+  const load = useCallback(() => contests.get(contestId), [contestId]);
+  const { state, retry } = useLoad(load);
+  if (state.status === "error") {
+    return (
+      <p className="text-but-do">Chưa tải được giờ contest. Kiểm tra mạng rồi tải lại trang.</p>
+    );
+  }
+  const contest = state.status === "ready" ? state.data : null;
+  if (!contest) return null;
+  const now = Date.parse(contest.serverNow);
+  if (Date.parse(contest.endsAt) <= now) return <p>Contest đã hết giờ nên không nhận thêm bài.</p>;
+  if (Date.parse(contest.startsAt) > now) return <p>Contest chưa bắt đầu nên chưa nộp được.</p>;
+  if (!contest.joined) return <p>Em chưa ghi tên. Về trang contest để ghi tên rồi mới nộp được.</p>;
+  return <Clock deadlineAt={contest.endsAt} skew={contest.skew} onEnd={retry} />;
 }
 
 function AssignmentNote({ origin, round }: { origin: Of<"assignment">; round: string }) {

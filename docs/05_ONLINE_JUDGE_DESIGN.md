@@ -32,7 +32,7 @@ stateDiagram-v2
 
 ## 4. Luồng xử lý
 
-1. Client gửi `problemId`, `languageCode`, `sourceCode`, `clientRequestId` và ngữ cảnh nếu có (`assignmentItemId` hoặc `examAttemptId`).
+1. Client gửi `problemId`, `languageCode`, `sourceCode`, `clientRequestId` và ngữ cảnh nếu có (`assignmentItemId`, `examAttemptId` hoặc `contestId`).
 2. API kiểm tra user, enrollment/contest permission, problem Published, language allowlist, source length và rate limit.
 3. API kiểm tra ngữ cảnh thuộc về user và còn hạn, rồi tạo `submission` ở trạng thái QUEUED. Nếu `clientRequestId` đã tồn tại thì trả submission cũ.
 4. API lưu bài vào PostgreSQL rồi mới xếp hàng, job chỉ mang mã bài nộp. Xếp hàng lỗi thì bài vẫn được nhận: worker định kỳ tìm bài chưa FINAL đứng yên quá 30 giây và xếp hàng lại.

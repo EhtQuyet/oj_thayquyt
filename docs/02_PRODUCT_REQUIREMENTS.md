@@ -114,17 +114,23 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-08.5 MVP cho phép nhập link Meet/Zoom thủ công; API tạo meeting là bước tích hợp tiếp theo.
 - FR-08.6 Học sinh bị đưa ra khỏi lớp không tự vào lại bằng mã; bài đã nộp vẫn được giữ.
 - FR-08.7 Tạo một lần nhiều buổi cùng giờ mỗi tuần (tối đa 40); huỷ riêng một buổi hoặc huỷ từ một buổi trở đi. Lớp chỉ nhận một thông báo.
-- FR-08.9 Giáo viên của lớp xem được các cặp bài code giống nhau trong một bài giao hoặc kỳ thi, đặt cạnh nhau với dòng trùng được đánh dấu. So ngay trong máy chủ, không gửi code ra ngoài. Kết quả chỉ để xem lại: không tự trừ điểm, không báo cho học sinh.
+- FR-08.9 Giáo viên của lớp xem được các cặp bài code giống nhau trong một bài giao, kỳ thi hoặc contest, đặt cạnh nhau với dòng trùng được đánh dấu. So ngay trong máy chủ, không gửi code ra ngoài. Kết quả chỉ để xem lại: không tự trừ điểm, không báo cho học sinh.
 - FR-08.8 Giáo viên điểm danh từng buổi: có mặt, đi trễ, có phép, vắng. Mở từ 30 phút trước giờ học, sửa lại được. Mỗi em chỉ thấy điểm danh của mình; báo cáo lớp có số buổi đi học.
 
 ### FR-09 Exam and contest
-- FR-09.1 Giáo viên tạo kỳ thi cho lớp mình phụ trách: thời gian, câu hỏi và bài code. Kỳ thi nhiều lớp hoặc toàn hệ thống: TBD.
+- FR-09.1 Giáo viên tạo kỳ thi cho lớp mình phụ trách: thời gian, câu hỏi và bài code. Thi nhiều lớp hoặc toàn hệ thống thì dùng contest (FR-09.6).
 - FR-09.2 Học sinh chỉ tham gia trong cửa sổ thời gian hoặc theo chính sách late join.
 - FR-09.3 Server lưu thời gian bắt đầu, autosave và submit.
 - FR-09.4 Hỗ trợ quiz và coding problem.
 - FR-09.5 Công bố kết quả theo cấu hình. Trong lúc thi, học sinh không biết bài code đúng hay sai.
-- FR-09.6 Ranking contest dùng quy tắc tính điểm/phạt được khai báo rõ.
-- FR-09.1 đến FR-09.5 là P0 (kỳ thi cơ bản); FR-09.6 và scoreboard là P1 (contest).
+- FR-09.6 Contest chỉ có bài code, mọi thí sinh chung một khoảng giờ, nộp xong biết kết quả ngay.
+  - Giáo viên mở cho một hay nhiều lớp của mình; Exam Manager và Admin mở được cho mọi tài khoản.
+  - Người mở chọn một trong hai cách tính. Tính điểm từng phần (kiểu IOI): mỗi bài lấy lần cao nhất, bằng điểm thì ai đạt sớm hơn đứng trên. Đếm số bài đúng (kiểu ICPC): bằng số bài thì xét thời gian phạt, là số phút tới lúc giải xong từng bài cộng 20 phút cho mỗi lần sai trước đó; lỗi biên dịch và lỗi hệ thống không tính.
+  - Thí sinh ghi tên từ lúc contest được mở tới lúc hết giờ. Đề chỉ hiện khi tới giờ và đã ghi tên; hết giờ thì ai vào được contest cũng xem được.
+  - Bảng điểm hiện ngay trong giờ hoặc chỉ sau giờ, do người mở chọn. Học sinh thấy biệt danh của bạn đã chọn hiện công khai, còn lại là số báo danh; người mở thấy tên thật.
+  - Trong giờ, thí sinh không mở được lời giải và bot hỏi đáp, và chỉ nộp được bài trong đề qua contest.
+  - Mở rồi thì khoá đề và luật; chỉ rút về được khi chưa ai ghi tên.
+- FR-09.1 đến FR-09.5 là P0 (kỳ thi cơ bản); FR-09.6 là P1.
 
 ### FR-10 Gamification
 - FR-10.1 XP được cấp từ event hợp lệ do backend xác nhận.

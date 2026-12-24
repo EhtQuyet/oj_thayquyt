@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Lamp } from "../../../lamp.tsx";
 import { ListFrame } from "../../../list-frame.tsx";
-import { classDesk } from "../../../lib/classes.ts";
+import { classDesk, type SimilarityOf } from "../../../lib/classes.ts";
 import { LANGUAGE_CODES } from "../../../lib/problems.ts";
 import { submittedAt } from "../../../lib/time.ts";
 import { useLoad } from "../../../lib/use-load.ts";
@@ -17,8 +17,8 @@ const names = ({ sides: [a, b] }: SimilarPair) => `${a.student} và ${b.student}
 const kind = ({ identical }: SimilarPair) =>
   identical ? "Giống cả tên biến" : "Khác tên biến hoặc vài đoạn";
 
-/** So code của cả lớp trong một bài giao hoặc kỳ thi. Cặp đang xem nằm trên URL. */
-export function Similarity({ kind: of, id }: { kind: "assignments" | "exams"; id: string }) {
+/** So code của mọi người trong một bài giao, kỳ thi hoặc contest. Cặp đang xem nằm trên URL. */
+export function Similarity({ kind: of, id }: { kind: SimilarityOf; id: string }) {
   const load = useCallback(() => classDesk.similarity(of, id), [of, id]);
   const { state, retry } = useLoad(load);
   const wanted = useSearchParams()[0].get("cap");

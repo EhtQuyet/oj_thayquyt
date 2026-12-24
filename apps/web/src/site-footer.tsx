@@ -24,6 +24,7 @@ const GUEST = [
 const MEMBER = [
   { to: "/ho-so", label: "Hồ sơ của em" },
   { to: "/bai-nop", label: "Bài nộp" },
+  { to: "/contest", label: "Các contest" },
   { to: "/thong-bao", label: "Xem thông báo" },
 ];
 const MARCH: BugColor[] = ["do", "vang", "la", "troi"];

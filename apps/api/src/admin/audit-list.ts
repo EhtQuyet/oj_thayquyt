@@ -4,8 +4,17 @@ import { and, desc, eq, inArray, or } from "drizzle-orm";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { z } from "zod";
 
-const { assignments, auditLogs, classrooms, courses, exams, problems, scratchActivities, users } =
-  schema;
+const {
+  assignments,
+  auditLogs,
+  classrooms,
+  contests,
+  courses,
+  exams,
+  problems,
+  scratchActivities,
+  users,
+} = schema;
 export const AUDIT_PAGE = 30;
 
 const named = (table: PgTable, id: AnyPgColumn, name: AnyPgColumn) => ({ table, id, name });
@@ -18,6 +27,7 @@ const NAMED: Record<string, ReturnType<typeof named>> = {
   classroom: named(classrooms, classrooms.id, classrooms.name),
   assignment: named(assignments, assignments.id, assignments.title),
   exam: named(exams, exams.id, exams.title),
+  contest: named(contests, contests.id, contests.title),
 };
 
 type Row = { resourceType: string; resourceId: string | null };

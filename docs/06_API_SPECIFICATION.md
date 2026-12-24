@@ -124,7 +124,7 @@ POST submission body:
 }
 ```
 
-Nộp cho bài giao thì gửi thêm `assignmentItemId`; nộp trong kỳ thi thì gửi thêm `examAttemptId`. Server kiểm tra lượt làm có phải của người gửi, còn hạn, và bài có thuộc ngữ cảnh đó không. Gửi lại cùng `clientRequestId` trả về submission đã có.
+Nộp cho bài giao thì gửi thêm `assignmentItemId`; nộp trong kỳ thi thì gửi thêm `examAttemptId`; nộp trong contest thì gửi thêm `contestId`. Chỉ gửi một trong ba. Server kiểm tra lượt làm có phải của người gửi, còn hạn, và bài có thuộc ngữ cảnh đó không. Gửi lại cùng `clientRequestId` trả về submission đã có.
 
 Bài nộp trong kỳ thi có `hidden: true` cho tới lúc công bố: không trả verdict, điểm, nhóm test hay từng test, và không nằm trong `/submissions` của người làm. Đang thi mà nộp tự do một bài có trong đề thì nhận 409 `IN_EXAM`, để không dò được kết quả qua trang luyện tập.
 
@@ -272,7 +272,7 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | GET | `/teacher/library` | Tìm bài để giao: `type` (problem, scratch, quiz), `q` |
 | POST | `/teacher/classrooms/:id/assignments` | Tạo bài giao nháp: `title` |
 | GET, PUT | `/teacher/assignments/:id` | Xem kèm bảng theo dõi, lưu cả bài |
-| GET | `/teacher/assignments/:id/similarity`, `/teacher/exams/:id/similarity` | Các cặp code giống nhau từ 60%, mỗi bài tối đa 20 cặp, kèm code và số dòng trùng. 30 lượt mỗi phút |
+| GET | `/teacher/assignments/:id/similarity`, `/teacher/exams/:id/similarity`, `/teacher/contests/:id/similarity` | Các cặp code giống nhau từ 60%, mỗi bài tối đa 20 cặp, kèm code và số dòng trùng. 30 lượt mỗi phút |
 | POST | `/teacher/assignments/:id/transition` | `action`: publish, archive |
 | GET | `/teacher/assignment-items/:itemId/work/:userId` | Mọi lần nộp của một em cho một mục |
 | PUT | `/teacher/assignment-items/:itemId/grades/:userId` | Chấm: `score` (null là dùng điểm tự chấm), `feedback` |
@@ -284,6 +284,23 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | GET | `/teacher/attempts/:id` | Bài làm của một em kèm đáp án và code đã nộp |
 
 Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_OPEN`, `EXAM_CLOSED`, `ASSIGNMENT_CLOSED`, `NO_ATTEMPTS_LEFT`, `QUIZ_EMPTY`, `NOT_READY`, `ASSIGNMENT_LOCKED`, `EXAM_LOCKED`, `ITEM_IN_USE`, `QUIZ_IN_USE`, `EXAM_IN_USE`, `CLASS_ARCHIVED`.
+
+### Contest
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/contests` | Contest của lớp mình và contest mở cho mọi người, kèm `serverNow` |
+| GET | `/contests/:id` | Luật, đề, kết quả của mình (`mine`), bảng điểm (`rows`) |
+| POST | `/contests/:id/join` | Ghi tên; gọi lặp vẫn trả thành công |
+| GET, POST | `/teacher/contests` | Contest mình tạo, tạo nháp: `title` |
+| GET, PUT | `/teacher/contests/:id` | Xem kèm bảng điểm tên thật, lưu cả đề |
+| POST | `/teacher/contests/:id/transition` | `action`: publish, withdraw |
+
+- Phần `/teacher/contests` cho vai trò `teacher`, `exam_manager`, `admin`. Chỉ hai vai trò sau đặt được `audience: "public"`.
+- `problems` là null khi chưa tới giờ, hoặc đang thi mà chưa ghi tên. `rows` và `mine.rank` là null khi đang thi mà `board` là `after`.
+- `rows` có tối đa 200 hạng đầu. `name` là null nếu bạn đó không chọn hiện biệt danh, khi đó dùng `seat`.
+- Đang thi mà nộp bài trong đề qua đường khác thì nhận 409 `IN_CONTEST`.
+- Lỗi riêng, đều là 409: `IN_CONTEST`, `CONTEST_NOT_OPEN`, `CONTEST_CLOSED`, `CONTEST_LOCKED` (đã mở nên không sửa được), `CONTEST_IN_USE` (đã có người ghi tên nên không rút về được).
 
 ## 8. Classroom
 

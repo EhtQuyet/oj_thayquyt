@@ -1,4 +1,5 @@
 import {
+  type RoleCode,
   type ReviewDetail,
   reviewDetailSchema,
   listedSubmissionSchema,
@@ -20,6 +21,7 @@ const {
   assignments,
   attempts,
   classrooms,
+  contests,
   exams,
   problems,
   problemVersions,
@@ -28,20 +30,30 @@ const {
   users,
 } = schema;
 
-const practice = and(isNull(submissions.assignmentItemId), isNull(submissions.examAttemptId));
+const practice = and(
+  isNull(submissions.assignmentItemId),
+  isNull(submissions.examAttemptId),
+  isNull(submissions.contestId),
+);
 
 /**
  * Giống luật chấm dự án Scratch: bài luyện tập tự do do người ra đề xem, người duyệt xem được hết.
- * Bài nộp cho bài giao và kỳ thi thì chỉ giáo viên của lớp đó xem.
+ * Bài nộp cho bài giao và kỳ thi thì chỉ giáo viên của lớp đó xem, bài nộp contest thì người mở contest.
  */
 function visible(user: AuthUser): SQL | undefined {
   const own = managed(user);
   if (!own) return undefined;
-  return or(isPublisher(user) ? practice : and(practice, eq(problems.createdBy, user.id)), own);
+  return or(
+    isPublisher(user) ? practice : and(practice, eq(problems.createdBy, user.id)),
+    own,
+    eq(contests.createdBy, user.id),
+  );
 }
 
+/** Người mở được bài nộp của học sinh. Mỗi người thấy bài nào do `visible` quyết định. */
+export const REVIEWERS = [...AUTHORS, "exam_manager"] satisfies RoleCode[];
 const isStaff = (user: AuthUser) =>
-  user.roles.includes("admin") || AUTHORS.some((role) => user.roles.includes(role));
+  user.roles.includes("admin") || REVIEWERS.some((role) => user.roles.includes(role));
 
 /** Bài nộp kèm học sinh và nơi nộp. Không đọc code và bộ test ở đây vì danh sách không cần. */
 const joined = (db: Database, viewable: SQL = sql`true`) =>
@@ -55,7 +67,8 @@ const joined = (db: Database, viewable: SQL = sql`true`) =>
       canView: sql<boolean>`${viewable}`,
       problemOpen: sql<boolean>`${problems.publishedVersionId} is not null`,
       source: sql<string>`case when ${submissions.examAttemptId} is not null then 'exam'
-        when ${submissions.assignmentItemId} is not null then 'assignment' else 'practice' end`,
+        when ${submissions.assignmentItemId} is not null then 'assignment'
+        when ${submissions.contestId} is not null then 'contest' else 'practice' end`,
       classroom: classrooms.name,
       author: problems.createdBy,
     })
@@ -68,6 +81,7 @@ const joined = (db: Database, viewable: SQL = sql`true`) =>
     .leftJoin(assignments, eq(assignments.id, assignmentItems.assignmentId))
     .leftJoin(attempts, eq(attempts.id, submissions.examAttemptId))
     .leftJoin(exams, eq(exams.id, attempts.examId))
+    .leftJoin(contests, eq(contests.id, submissions.contestId))
     .leftJoin(
       classrooms,
       eq(classrooms.id, sql`coalesce(${assignments.classroomId}, ${exams.classroomId})`),
@@ -75,8 +89,8 @@ const joined = (db: Database, viewable: SQL = sql`true`) =>
 
 /**
  * Danh sách bài nộp cho mọi người đã đăng nhập. Ai cũng thấy kết quả các bài luyện tập, còn code thì
- * chỉ mở được bài của mình hoặc bài mình được chấm (`canView`). Bài giao và bài thi của người khác
- * không hiện với người không có quyền.
+ * chỉ mở được bài của mình hoặc bài mình được chấm (`canView`). Bài giao, bài thi
+ * và bài contest của người khác không hiện với người không có quyền.
  */
 export async function listSubmissions(
   db: Database,
@@ -95,6 +109,7 @@ export async function listSubmissions(
     practice,
     assignment: isNotNull(submissions.assignmentItemId),
     exam: isNotNull(submissions.examAttemptId),
+    contest: isNotNull(submissions.contestId),
   };
   const like = q ? containing(q) : "";
   const where = and(

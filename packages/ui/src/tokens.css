@@ -111,6 +111,12 @@
   --khu-nhat: #d9f5f8;
   --khu-chu: #0b5f69;
 }
+[data-khu="contest"] {
+  --khu: #ff9f8c;
+  --khu-canh: #c93a26;
+  --khu-nhat: #ffe8e3;
+  --khu-chu: #97260f;
+}
 [data-khu="xep-hang"] {
   --khu: #ffb5cc;
   --khu-canh: #cb3b6c;

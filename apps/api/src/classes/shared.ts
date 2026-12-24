@@ -44,7 +44,7 @@ export const audit = (
   });
 
 interface Message {
-  type: "classroom" | "schedule" | "assignment" | "exam" | "grade";
+  type: "classroom" | "schedule" | "assignment" | "exam" | "contest" | "grade";
   title: string;
   body: string;
   link: string;

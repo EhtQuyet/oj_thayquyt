@@ -15,6 +15,8 @@ import { authorized } from "./session.ts";
 const AUTHORS: RoleCode[] = ["teacher", "content_editor", "admin"];
 /** Chỉ để quyết định có hiện đường vào khu soạn hay không; API tự kiểm tra quyền. */
 export const isAuthor = (roles: RoleCode[]) => roles.some((r) => AUTHORS.includes(r));
+/** Mở được code của học sinh, trong phần mình phụ trách. */
+export const isReviewer = (roles: RoleCode[]) => isAuthor(roles) || roles.includes("exam_manager");
 
 const course = async (method: Method, path: string, body?: unknown) =>
   (await authorized(`/teacher${path}`, teacherCourseResponseSchema, { method, body })).data;

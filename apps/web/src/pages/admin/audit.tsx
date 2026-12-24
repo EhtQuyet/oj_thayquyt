@@ -20,6 +20,7 @@ const GROUPS: Record<string, string> = {
   assignment: "Bài giao",
   assignment_grade: "Điểm bài giao",
   exam: "Kỳ thi",
+  contest: "Contest",
   assistant: "Bot hỏi đáp",
 };
 const VERBS: Record<string, string> = {
@@ -52,6 +53,8 @@ const ACTIONS: Record<string, string> = {
   "scratch_submission.review": "Chấm dự án",
   "submission.rejudge": "Chấm lại bài nộp",
   "exam.publish": "Mở kỳ thi",
+  "contest.publish": "Mở contest",
+  "contest.withdraw": "Đóng contest để sửa",
   "assistant.save": "Đổi cấu hình bot",
   "assistant.remove_key": "Xoá khoá API của bot",
 };

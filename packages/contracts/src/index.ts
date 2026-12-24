@@ -6,6 +6,7 @@ export * from "./auth.ts";
 export * from "./bugs.ts";
 export * from "./catalog.ts";
 export * from "./classrooms.ts";
+export * from "./contests.ts";
 export * from "./courses.ts";
 export * from "./desk.ts";
 export * from "./drafts.ts";

@@ -14,6 +14,8 @@ const {
   classroomMembers,
   classrooms,
   classroomSchedules,
+  contestParticipants,
+  contests,
   courses,
   enrollments,
   exams,
@@ -58,6 +60,7 @@ export async function personalData(db: Database, userId: string) {
     notes,
     asked,
     presence,
+    contestList,
   ] = await Promise.all([
     loadMe(db, userId),
     db
@@ -97,6 +100,7 @@ export async function personalData(db: Database, userId: string) {
       .select({
         problem: problems.title,
         inExam: submissions.examAttemptId,
+        contest: contests.title,
         language: submissions.languageCode,
         submittedAt: submissions.submittedAt,
         verdict: submissions.verdict,
@@ -105,6 +109,7 @@ export async function personalData(db: Database, userId: string) {
       })
       .from(submissions)
       .innerJoin(problems, eq(problems.id, submissions.problemId))
+      .leftJoin(contests, eq(contests.id, submissions.contestId))
       .where(mine(submissions))
       .orderBy(asc(submissions.submittedAt)),
     db
@@ -198,6 +203,12 @@ export async function personalData(db: Database, userId: string) {
       .innerJoin(classrooms, eq(classrooms.id, classroomSchedules.classroomId))
       .where(eq(attendance.userId, userId))
       .orderBy(asc(classroomSchedules.startsAt)),
+    db
+      .select({ contest: contests.title, joinedAt: contestParticipants.joinedAt })
+      .from(contestParticipants)
+      .innerJoin(contests, eq(contests.id, contestParticipants.contestId))
+      .where(eq(contestParticipants.userId, userId))
+      .orderBy(asc(contestParticipants.joinedAt)),
   ]);
   const { id, email, displayName, roles, student } = me;
   return {
@@ -214,6 +225,7 @@ export async function personalData(db: Database, userId: string) {
     writtenAnswers: answers,
     grades: graded,
     quizzesAndExams: taken,
+    contests: contestList,
     xp,
     notifications: notes,
     assistantQuestions: asked,
@@ -237,6 +249,7 @@ export async function eraseUser(tx: Database, userId: string) {
   for (const table of [
     submissions,
     scratchSubmissions,
+    contestParticipants,
     attempts,
     attendance,
     assignmentAnswers,

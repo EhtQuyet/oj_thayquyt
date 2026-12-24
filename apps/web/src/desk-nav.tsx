@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { canSupport } from "./lib/admin.ts";
 import { isTeacher } from "./lib/classes.ts";
+import { canHost } from "./lib/contests.ts";
 import { useDesk } from "./lib/desk.ts";
 import { sectionOf } from "./lib/khu.ts";
 import { useSession } from "./lib/session.ts";
@@ -32,6 +33,7 @@ const GROUPS: { name: string; items: (Item & { show: (roles: RoleCode[]) => bool
         also: ["/soan/bai-giao", "/soan/ky-thi", "/soan/luot"],
         show: isTeacher,
       },
+      { to: "/soan/contest", label: "Contest", icon: "target", show: canHost },
       {
         to: "/soan/cham",
         label: "Chấm dự án",

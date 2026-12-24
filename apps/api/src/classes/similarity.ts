@@ -30,7 +30,8 @@ interface Problem {
 async function compare(
   db: Database,
   { id, title }: Problem,
-  classroomId: string,
+  /** null: so mọi người đã nộp, không theo lớp. */
+  classroomId: string | null,
   where: SQL,
 ): Promise<SimilarProblem> {
   const rows = await db
@@ -45,16 +46,17 @@ async function compare(
     })
     .from(submissions)
     .innerJoin(users, eq(users.id, submissions.userId))
-    .innerJoin(
-      classroomMembers,
+    .leftJoin(attempts, eq(attempts.id, submissions.examAttemptId))
+    .where(
       and(
-        eq(classroomMembers.userId, submissions.userId),
-        eq(classroomMembers.classroomId, classroomId),
-        eq(classroomMembers.status, "active"),
+        eq(submissions.problemId, id),
+        where,
+        classroomId
+          ? sql`exists (select 1 from ${classroomMembers} where ${classroomMembers.userId} = ${submissions.userId}
+              and ${classroomMembers.classroomId} = ${classroomId} and ${classroomMembers.status} = 'active')`
+          : undefined,
       ),
     )
-    .leftJoin(attempts, eq(attempts.id, submissions.examAttemptId))
-    .where(and(eq(submissions.problemId, id), where))
     .orderBy(
       submissions.userId,
       submissions.languageCode,
@@ -83,7 +85,12 @@ async function compare(
 }
 
 /** Từng bài một, để giữa hai bài máy chủ còn trả lời được người khác. */
-async function compareAll(db: Database, list: Problem[], classroomId: string, where: SQL) {
+export async function compareAll(
+  db: Database,
+  list: Problem[],
+  classroomId: string | null,
+  where: SQL,
+) {
   const done: SimilarProblem[] = [];
   for (const problem of list) done.push(await compare(db, problem, classroomId, where));
   return done;

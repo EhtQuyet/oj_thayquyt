@@ -19,7 +19,7 @@ import {
   starter,
 } from "../../lib/code-draft.ts";
 import { type Outcome, type Program, useBench, useJudgeOnline } from "../../lib/judging.ts";
-import { originBody, originUrl, useOrigin } from "../../lib/origin.ts";
+import { isTesting, ORIGIN_BACK, originBody, originUrl, useOrigin } from "../../lib/origin.ts";
 import { FILE_NAMES, practice, seconds } from "../../lib/problems.ts";
 import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -93,7 +93,7 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
             data-kieu="secondary"
           >
             <Icon name="left" />
-            {!origin ? "Luyện tập" : origin.kind === "exam" ? "Về bài thi" : "Về bài giao"}
+            {origin ? ORIGIN_BACK[origin.kind] : "Luyện tập"}
           </Link>
           <h1 className="min-w-0 text-2xl wrap-anywhere sm:text-3xl">{problem.title}</h1>
           {/* Màn rộng thì nằm cùng hàng với tên bài, để không đẩy ô code xuống. */}
@@ -107,7 +107,7 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
           )}
           <ul className="flex flex-wrap items-center gap-x-5 lg:ml-auto">
             {/* Phòng thi không có hình vui, và độ khó là gợi ý không cần thiết lúc đó. */}
-            {origin?.kind !== "exam" && (
+            {!isTesting(origin) && (
               <li>
                 <DifficultyMark difficulty={problem.difficulty} />
               </li>
@@ -141,7 +141,7 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
             checker={problem.checker}
             scoring={problem.scoring}
           />
-          {problem.hasSolution && origin?.kind !== "exam" && (
+          {problem.hasSolution && !isTesting(origin) && (
             <SolutionBox slug={problem.slug} signedIn={userId !== null} />
           )}
         </section>

@@ -1774,6 +1774,16 @@
     --muc-nhat: color-mix(in srgb, var(--giay) 78%, var(--muc));
     --but-do: var(--giay);
   }
+  /* Bảng điểm contest: dòng của mình và ô đã giải đúng. Chữ trong ô luôn nói đủ, màu chỉ để lướt. */
+  .tq-bang tr[data-minh] > * {
+    background: var(--khu-nhat);
+    font-weight: 600;
+  }
+  .tq-bang td[data-dung] {
+    background: color-mix(in srgb, var(--la) 14%, var(--giay));
+    color: var(--la);
+    font-weight: 600;
+  }
   .tq-bang tbody tr:last-child > * {
     border-bottom: 0;
   }

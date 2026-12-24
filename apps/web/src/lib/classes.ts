@@ -47,7 +47,7 @@ export const isTeacher = (roles: RoleCode[]) =>
   roles.includes("teacher") || roles.includes("admin");
 
 /** Gọi API rồi lấy phần data. */
-async function call<T>(
+export async function call<T>(
   method: Method,
   path: string,
   schema: z.ZodType<{ data: T }>,
@@ -56,7 +56,8 @@ async function call<T>(
   return (await authorized(path, schema, { method, body })).data;
 }
 /** null khi không có, hoặc người xem không thuộc lớp. */
-const find = <T>(path: string, schema: z.ZodType<{ data: T }>) => orNull(call("GET", path, schema));
+export const find = <T>(path: string, schema: z.ZodType<{ data: T }>) =>
+  orNull(call("GET", path, schema));
 const at = encodeURIComponent;
 
 /** Lượt làm bài kèm độ lệch giữa giờ máy chủ và giờ máy này. */
@@ -95,6 +96,8 @@ export const notices = {
       method: "POST",
     }),
 };
+
+export type SimilarityOf = "assignments" | "exams" | "contests";
 
 const room = (method: Method, path: string, body?: unknown) =>
   call(method, `/teacher${path}`, teacherClassroomResponseSchema, body);
@@ -138,7 +141,7 @@ export const classDesk = {
     assignment("PUT", `/assignments/${id}`, body),
   moveAssignment: (id: string, action: AssignmentAction) =>
     assignment("POST", `/assignments/${id}/transition`, { action }),
-  similarity: (of: "assignments" | "exams", id: string) =>
+  similarity: (of: SimilarityOf, id: string) =>
     call("GET", `/teacher/${of}/${at(id)}/similarity`, similarityResponseSchema),
   work: (itemId: string, userId: string) =>
     find(workPath(itemId, userId, "work"), studentWorkResponseSchema),

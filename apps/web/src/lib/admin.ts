@@ -32,7 +32,7 @@ export const ROLES: Record<RoleCode, { name: string; can: string }> = {
   student: { name: "Học sinh", can: "Học bài, làm bài, vào lớp." },
   teacher: { name: "Giáo viên", can: "Soạn bài, mở lớp, giao bài, chấm bài." },
   content_editor: { name: "Biên tập nội dung", can: "Duyệt và xuất bản khoá, bài tập." },
-  exam_manager: { name: "Quản lý kỳ thi", can: "Chưa có trang riêng." },
+  exam_manager: { name: "Quản lý kỳ thi", can: "Mở contest cho mọi tài khoản trên trang." },
   support: { name: "Hỗ trợ", can: "Tìm tài khoản, gửi thư đặt lại mật khẩu, gỡ biệt danh." },
   admin: { name: "Quản trị viên", can: "Làm được mọi việc, kể cả đổi vai trò người khác." },
 };

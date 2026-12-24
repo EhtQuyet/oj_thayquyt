@@ -16,10 +16,10 @@ import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
 import { openProblemItem } from "../classes/assignments.ts";
 import { assertNotInExam, openExamAttempt } from "../classes/attempts.ts";
-import { AUTHORS } from "../courses/workflow.ts";
+import { assertNotInContest, openContest } from "../contests/entry.ts";
 import { AppError } from "../errors.ts";
 import { monitorSubmissions, resetBroken } from "../judge/monitor.ts";
-import { listSubmissions, loadForReview } from "../judge/review.ts";
+import { listSubmissions, loadForReview, REVIEWERS } from "../judge/review.ts";
 import { listTried, loadSubmission, openProblem } from "../judge/store.ts";
 import { enforceLimit } from "../rate-limit.ts";
 
@@ -78,8 +78,8 @@ export function judgeService(deps: Dependencies): ServiceSchema {
         input: submitInputSchema,
         async handler({ input, user, meta }) {
           const { problemId, languageCode, sourceCode, clientRequestId } = input;
-          const { assignmentItemId, examAttemptId } = input;
-          if (assignmentItemId && examAttemptId) {
+          const { assignmentItemId, examAttemptId, contestId } = input;
+          if ([assignmentItemId, examAttemptId, contestId].filter(Boolean).length > 1) {
             throw new AppError(422, "VALIDATION_ERROR", "Chỉ nộp cho một nơi mỗi lần");
           }
           const sameRequest = and(
@@ -95,6 +95,8 @@ export function judgeService(deps: Dependencies): ServiceSchema {
               if (assignmentItemId) await openProblemItem(tx, assignmentItemId, user.id, problemId);
               if (examAttemptId) await openExamAttempt(tx, examAttemptId, user.id, problemId);
               else await assertNotInExam(tx, user.id, problemId);
+              if (contestId) await openContest(tx, contestId, user.id, problemId);
+              else if (!examAttemptId) await assertNotInContest(tx, user.id, problemId);
               return tx
                 .insert(submissions)
                 .values({
@@ -104,6 +106,7 @@ export function judgeService(deps: Dependencies): ServiceSchema {
                   clientRequestId,
                   assignmentItemId,
                   examAttemptId,
+                  contestId,
                   languageCode,
                   sourceCode,
                 })
@@ -188,7 +191,7 @@ export function judgeService(deps: Dependencies): ServiceSchema {
       }),
 
       reviewDetail: defineAction({
-        access: AUTHORS,
+        access: REVIEWERS,
         input: idInputSchema,
         handler: async ({ input, user }) => ({ data: await loadForReview(db, input.id, user) }),
       }),

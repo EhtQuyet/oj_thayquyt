@@ -5,7 +5,7 @@ import { Link, useParams } from "react-router";
 import { judging, reviewing, useJudgeOnline, usePolledSubmission } from "../../lib/judging.ts";
 import { FILE_NAMES, LANGUAGE_CODES } from "../../lib/problems.ts";
 import { useSession } from "../../lib/session.ts";
-import { isAuthor } from "../../lib/teaching.ts";
+import { isReviewer } from "../../lib/teaching.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
@@ -18,7 +18,7 @@ import { submittedAt } from "../../lib/time.ts";
 export function SubmissionPage() {
   const { id = "" } = useParams();
   const session = useSession();
-  const staff = session.status === "user" && isAuthor(session.user.roles);
+  const staff = session.status === "user" && isReviewer(session.user.roles);
   const load = useCallback(async () => {
     const review = staff ? await reviewing.get(id) : null;
     return review ? { review } : { own: await judging.submission(id) };

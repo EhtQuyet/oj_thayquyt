@@ -19,6 +19,8 @@ import { ExamLobbyPage } from "./pages/attempt/lobby.tsx";
 import { AssignmentPage } from "./pages/classes/assignment.tsx";
 import { ClassroomPage } from "./pages/classes/classroom.tsx";
 import { ClassesPage } from "./pages/classes/index.tsx";
+import { ContestPage } from "./pages/contests/contest.tsx";
+import { ContestsPage } from "./pages/contests/index.tsx";
 import { NoticesPage } from "./pages/classes/notices.tsx";
 import { NotFoundPage } from "./pages/not-found.tsx";
 import { PracticePage } from "./pages/practice/index.tsx";
@@ -51,7 +53,10 @@ import { TeachExamPage } from "./pages/teach/classes/exam.tsx";
 import { TeachClassesPage } from "./pages/teach/classes/index.tsx";
 import { TeachQuizPage } from "./pages/teach/classes/quiz.tsx";
 import { TeachQuizzesPage } from "./pages/teach/classes/quizzes.tsx";
+import { TeachContestPage } from "./pages/teach/contests/contest.tsx";
+import { TeachContestsPage } from "./pages/teach/contests/index.tsx";
 import { TeachShell } from "./pages/teach/shell.tsx";
+import { canHost } from "./lib/contests.ts";
 import { RequireUser } from "./require-user.tsx";
 
 const GON: PageWidth = "gon";
@@ -85,12 +90,23 @@ export const routes: RouteObject[] = [
           { path: "lop/:id", element: <ClassroomPage /> },
           { path: "bai-giao/:id", handle: GON, element: <AssignmentPage /> },
           { path: "thi/:id", handle: GON, element: <ExamLobbyPage /> },
+          { path: "contest", element: <ContestsPage /> },
+          { path: "contest/:id", element: <ContestPage /> },
           { path: "lam-bai/:attemptId", element: <AttemptPage /> },
           { path: "thong-bao", handle: GON, element: <NoticesPage /> },
           { path: "thanh-tich", element: <AchievementsPage /> },
           { path: "thanh-tich/bang-xep-hang", element: <LeaderboardPage /> },
           { path: "hoc", element: <DashboardPage /> },
           { path: "hoc/:courseId/:lessonId", element: <LearnPage /> },
+          {
+            path: "soan/contest",
+            handle: RONG,
+            element: <TeachShell allow={canHost} />,
+            children: [
+              { index: true, element: <TeachContestsPage /> },
+              { path: ":id", element: <TeachContestPage /> },
+            ],
+          },
           {
             path: "soan",
             handle: RONG,

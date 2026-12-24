@@ -136,7 +136,7 @@ Unique `(problem_id, version)`. Bản chụp bất biến, tạo mỗi lần xu�
 - `queued_at` là lần vào hàng chờ gần nhất, khác `submitted_at` khi quản trị viên cho chấm lại. Thời gian chờ ở trang theo dõi tính từ cột này.
 - `updated_at` dùng để worker tìm bài đứng yên quá lâu và xếp hàng lại.
 - Index `(user_id, submitted_at DESC)`, `(problem_id, user_id, verdict)` cho bài nộp ngoài kỳ thi để đếm số người đã thử và đã giải được, `(submitted_at DESC, id DESC)` cho danh sách của người quản lý, và index riêng cho các bài chưa FINAL.
-- Ngữ cảnh: `assignment_item_id` (bài giao) hoặc `exam_attempt_id` (kỳ thi), không có cả hai (CHECK). Cả hai trống là luyện tập tự do.
+- Ngữ cảnh: `assignment_item_id` (bài giao) `exam_attempt_id` (kỳ thi) hoặc `contest_id` (contest), nhiều nhất một cột có giá trị (CHECK). Trống hết là luyện tập tự do.
 
 Cân nhắc lưu source code sang object storage khi quy mô lớn.
 
@@ -215,9 +215,23 @@ Chỉ dùng cho text, url và file (`asset_id`), mỗi lần nộp một dòng. 
 PK `(assignment_item_id, user_id)`. Chỉ giữ phần giáo viên thêm: điểm sửa tay và lời phê. `score` null nghĩa là dùng điểm tự chấm. Điểm tự chấm luôn tính từ bài nộp, không chép ra bảng này, nên chấm lại bài code không để lại điểm cũ. Mỗi lần chấm ghi audit.
 
 ### Quyền xem bài nộp của giáo viên
-Từ bài nộp lấy `assignment_item_id` hoặc `exam_attempt_id`, tới bài giao hoặc kỳ thi, rồi tới lớp mà giáo viên phụ trách. Bài luyện tập tự do thì người ra đề xem được, còn `content_editor` xem được của mọi đề. Admin xem được hết. Dự án Scratch nộp cho bài giao do giáo viên của lớp chấm, không vào hàng chờ của người ra đề.
+Bài nộp trong contest thì người mở contest xem được. Với bài nộp khác, lấy `assignment_item_id` hoặc `exam_attempt_id`, tới bài giao hoặc kỳ thi, rồi tới lớp mà giáo viên phụ trách. Bài luyện tập tự do thì người ra đề xem được, còn `content_editor` xem được của mọi đề. Admin xem được hết. Dự án Scratch nộp cho bài giao do giáo viên của lớp chấm, không vào hàng chờ của người ra đề.
 
-Bảng cho contest (đăng ký, scoreboard) sẽ thiết kế khi bắt đầu hạng mục P1.
+### contests
+`id`, `title`, `instructions`, `starts_at`, `ends_at`, `scoring` (ioi, icpc), `board` (live, after), `audience` (classes, public), `status` (draft, published), `created_by`, `created_at`, `updated_at`.
+
+CHECK: đã mở thì phải có đủ giờ, giờ kết thúc sau giờ bắt đầu.
+
+### contest_classrooms
+PK `(contest_id, classroom_id)`. Chỉ dùng khi `audience` là classes.
+
+### contest_problems
+PK `(contest_id, problem_id)`, `points`, `sort_order`. Kiểu ICPC không dùng `points`.
+
+### contest_participants
+PK `(contest_id, user_id)`, `seat` (số báo danh, không trùng trong một contest), `joined_at`.
+
+Không có bảng điểm lưu sẵn: thứ hạng tính từ `submissions.contest_id` mỗi lần đọc, nên chấm lại thì bảng điểm tự đúng.
 
 ## 8. Classroom
 
