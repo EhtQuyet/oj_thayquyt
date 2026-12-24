@@ -10,10 +10,12 @@ import { LANGUAGE_CODES, practice } from "../../lib/problems.ts";
 import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
+import { ListFrame } from "../../list-frame.tsx";
 import { PageHead } from "../../page-head.tsx";
 import { Paged } from "../../paged.tsx";
 import { Choice } from "../../search-parts.tsx";
 import { DifficultyMark } from "./difficulty.tsx";
+import { ActionLink } from "../../primary-link.tsx";
 import { LanguageTag } from "./language-tag.tsx";
 
 const FILTERS = ["language", "difficulty", "q", "page"];
@@ -34,10 +36,16 @@ export function PracticePage() {
   return (
     <>
       <title>Luyện tập - ThayQuyt</title>
-      <PageHead title="Luyện tập" lead="Chọn một bài, viết code, bắt cho hết bọ." />
-      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="gap-5 max-lg:contents lg:sticky lg:grid lg:top-[calc(var(--dau)+1rem)] lg:order-last">
-          <FilterForm filters={filters} search="Tên bài" side>
+      <PageHead
+        title="Luyện tập"
+        lead="Chọn một bài, viết code, bắt cho hết bọ."
+        actions={tried && <Mine tried={tried} />}
+      />
+      <ListFrame
+        title="Các bài"
+        count={state.status === "ready" ? state.data.meta.total : undefined}
+        tools={
+          <FilterForm filters={filters} search="Tên bài">
             <Choice
               name="language"
               label="Ngôn ngữ"
@@ -51,8 +59,8 @@ export function PracticePage() {
               items={options(DIFFICULTIES)}
             />
           </FilterForm>
-          {tried && <Mine tried={tried} />}
-        </div>
+        }
+      >
         <LoadView state={state} retry={retry} what="danh sách bài">
           {({ data, meta }) => (
             <Paged meta={meta} unit="bài">
@@ -64,7 +72,7 @@ export function PracticePage() {
             </Paged>
           )}
         </LoadView>
-      </div>
+      </ListFrame>
     </>
   );
 }
@@ -75,18 +83,14 @@ function Mine({ tried }: { tried: TriedProblem[] }) {
   return (
     <section
       aria-label="Bài của em"
-      className="tq-khung flex flex-wrap items-center gap-x-4 gap-y-2 p-4 max-lg:order-1"
+      className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:justify-end"
     >
-      <span className="tq-o-lam size-12" data-lam="xong">
-        <Icon name="check" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="font-tieu text-lg font-bold">Em đã giải {solved} bài</p>
-        {open > 0 && <p className="text-muc-nhat">{open} bài đang làm dở</p>}
-        <Link to="/bai-nop?scope=mine" className="inline-flex min-h-11 items-center">
-          Các bài em đã nộp
-        </Link>
-      </div>
+      <p className="font-semibold">
+        Em đã giải {solved} bài{open > 0 && `, ${open} bài đang làm dở`}
+      </p>
+      <ActionLink icon="bolt" to="/bai-nop?scope=mine">
+        Các bài em đã nộp
+      </ActionLink>
     </section>
   );
 }
@@ -107,19 +111,19 @@ function List({
           key={slug}
           className={`grid items-center gap-x-4 gap-y-2 ${
             tried
-              ? "grid-cols-[36px_minmax(0,1fr)] md:grid-cols-[36px_minmax(0,1fr)_9.5rem_11rem]"
-              : "md:grid-cols-[minmax(0,1fr)_9.5rem_11rem]"
+              ? "grid-cols-[36px_minmax(0,1fr)] md:grid-cols-[36px_minmax(0,1fr)_9.5rem_11rem] xl:grid-cols-[36px_minmax(0,1.5fr)_minmax(0,1fr)_9.5rem_12rem]"
+              : "md:grid-cols-[minmax(0,1fr)_9.5rem_11rem] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_9.5rem_12rem]"
           }`}
         >
           {tried && <Status of={status.get(slug)} />}
-          <div className="min-w-0">
+          <div className="min-w-0 xl:contents">
             <Link
               to={`/luyen-tap/${slug}`}
               className="tq-phu-dong inline-flex min-h-8 items-center text-lg wrap-anywhere"
             >
               {title}
             </Link>
-            <span className="mt-1 flex flex-wrap gap-2">
+            <span className="flex flex-wrap gap-2 max-xl:mt-1">
               {languages.map((code) => (
                 <LanguageTag key={code} code={code} />
               ))}

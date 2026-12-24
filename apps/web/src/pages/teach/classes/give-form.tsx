@@ -91,7 +91,7 @@ export function GiveForm({
     <form
       noValidate
       aria-label="Giao bài mới"
-      className="tq-khung mt-4 mb-6 grid items-start gap-x-8 gap-y-6 p-5 lg:grid-cols-2"
+      className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-2"
       onSubmit={(e) => {
         e.preventDefault();
         void send(true);

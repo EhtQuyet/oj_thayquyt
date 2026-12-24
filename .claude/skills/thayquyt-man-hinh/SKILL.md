@@ -56,6 +56,8 @@ Mọi trang nằm trong khu quản lý có thanh bên (`DeskNav`); trang mới t
 
 Mật độ cao, không minh hoạ bọ, có phím tắt, thao tác hàng loạt. Vẫn cùng phong cách với trang học sinh, không phải bộ form xám.
 
+**Màn danh sách.** Đầu trang gọn, rồi một `ListFrame` chứa cả thanh lọc, bảng và phân trang. Không thả rời tiêu đề, nút, thanh lọc và bảng thành từng khối. Tạo mới bằng `CreateButton`.
+
 **Kệ khoá.** Sách kèm đèn trạng thái, lọc theo trạng thái. Tạo khoá thì bìa đổi theo lúc gõ.
 
 **Trang khoá.** Dùng `Workbench` như mọi màn soạn khác (bài code, Scratch, trắc nghiệm): đầu trang gọn, thanh các phần kèm nút lưu, cột phải là màn học sinh hoặc khung AI. Hai phần: mục lục kéo thả và giới thiệu.

@@ -10,6 +10,7 @@ import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
 import { Clock } from "./clock.tsx";
 import { AnswerInput, QuestionHead } from "./question.tsx";
+import { ActionLink } from "../../primary-link.tsx";
 import { AttemptResult } from "./result.tsx";
 
 /** Phòng làm bài, dùng chung cho trắc nghiệm được giao và kỳ thi. Ở đây không có gì để đùa. */
@@ -270,12 +271,9 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
             </p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               {kind === "quiz" && (
-                <Link
-                  to={`/bai-giao/${attempt.parentId}`}
-                  className="inline-flex min-h-11 items-center"
-                >
+                <ActionLink icon="left" to={`/bai-giao/${attempt.parentId}`}>
                   Để sau, về bài giao
-                </Link>
+                </ActionLink>
               )}
               <Button variant="secondary" disabled={submitting || over} onClick={() => void hand()}>
                 Kiểm tra rồi nộp

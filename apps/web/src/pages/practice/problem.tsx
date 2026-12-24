@@ -1,5 +1,5 @@
 import type { LanguageCode, ProblemDetail } from "@thayquyt/contracts";
-import { Button, IconButton, useConfirm } from "@thayquyt/ui";
+import { Icon, Button, IconButton, useConfirm } from "@thayquyt/ui";
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -89,8 +89,10 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
           <Link
             to={origin ? originUrl(origin) : "/luyen-tap"}
-            className="inline-flex min-h-11 items-center"
+            className="tq-nut tq-nut-nho gap-1"
+            data-kieu="secondary"
           >
+            <Icon name="left" />
             {!origin ? "Luyện tập" : origin.kind === "exam" ? "Về bài thi" : "Về bài giao"}
           </Link>
           <h1 className="min-w-0 text-2xl wrap-anywhere sm:text-3xl">{problem.title}</h1>

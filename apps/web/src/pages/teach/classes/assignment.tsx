@@ -13,6 +13,7 @@ import {
 import { Button, Chips, IconButton, TextAreaField, TextField, useConfirm } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
+import { ListFrame } from "../../../list-frame.tsx";
 import { DeskHead } from "../../../page-head.tsx";
 import { Lamp } from "../../../lamp.tsx";
 import { ITEM_TYPES, num } from "../../../lib/class-labels.ts";
@@ -73,9 +74,10 @@ function View({ initial }: { initial: TeacherAssignment }) {
             {dueText(assignment.dueAt)}. {assignment.itemCount} mục, {assignment.points} điểm.
           </>
         }
-      />
-      <Publish assignment={assignment} unsaved={editor.unsaved} onChange={setItem} />
-      {tabs}
+        tabs={tabs}
+      >
+        <Publish assignment={assignment} unsaved={editor.unsaved} onChange={setItem} />
+      </DeskHead>
       {here === "theo-doi" ? (
         <Track assignment={assignment} onChange={setItem} />
       ) : (
@@ -133,7 +135,7 @@ function Publish({
             ? `Giao xong thì ${members.length} học sinh nhận thông báo.`
             : "";
   return (
-    <div className="mt-4">
+    <div className="mt-3 border-t border-ke pt-3">
       {dialog}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <Lamp den={lamp.den}>{lamp.text}</Lamp>
@@ -203,18 +205,18 @@ function Track({
   const seeing = itemId !== null && userId !== null;
   return (
     <div
-      className={`grid items-start gap-x-10 gap-y-8 pt-8 ${seeing ? "lg:grid-cols-[minmax(0,1fr)_29rem]" : ""}`}
+      className={`grid items-start gap-x-6 gap-y-4 ${seeing ? "lg:grid-cols-[minmax(0,1fr)_29rem]" : ""}`}
     >
-      <section className="min-w-0">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <h2 id="bang-diem" className="text-2xl">
-            {waiting.length > 0 ? `${waiting.length} bài chờ chấm` : "Bài của từng em"}
-          </h2>
-          {next && !seeing && (
+      <ListFrame
+        title={waiting.length > 0 ? `${waiting.length} bài chờ chấm` : "Bài của từng em"}
+        tools={
+          next &&
+          !seeing && (
             <Button onClick={() => open(next.itemId, next.userId)}>Chấm bài đầu tiên</Button>
-          )}
-        </div>
-        <div className="tq-bang" tabIndex={0} role="region" aria-labelledby="bang-diem">
+          )
+        }
+      >
+        <div className="tq-bang" tabIndex={0} role="region" aria-label="Bảng điểm từng em">
           <table className="min-w-full">
             <thead>
               <tr>
@@ -258,7 +260,7 @@ function Track({
           </table>
         </div>
         <p className="mt-2 text-sm text-muc-nhat">Bấm vào ô để mở bài của em đó.</p>
-      </section>
+      </ListFrame>
       {seeing && (
         <WorkPanel
           key={`${itemId}:${userId}`}

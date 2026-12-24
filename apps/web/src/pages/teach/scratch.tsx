@@ -11,7 +11,7 @@ import {
 } from "@thayquyt/contracts";
 import { Button, Chips, Icon, IconButton, TextAreaField, TextField } from "@thayquyt/ui";
 import { useCallback } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { DIFFICULTIES, options } from "../../lib/course-labels.ts";
 import { scratchBench } from "../../lib/scratch.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -29,6 +29,7 @@ import {
   StudentPreview,
   useEditor,
 } from "./use-editor.tsx";
+import { ActionLink } from "../../primary-link.tsx";
 import { usePanes, Workbench } from "./workbench.tsx";
 
 export function TeachScratchListPage() {
@@ -45,9 +46,9 @@ export function TeachScratchListPage() {
       create={scratchBench.create}
       extra={({ id, waitingCount }) =>
         waitingCount > 0 && (
-          <Link to={`/soan/cham?bai=${id}`} className="inline-flex min-h-11 items-center">
+          <ActionLink icon="grade" small to={`/soan/cham?bai=${id}`}>
             {waitingCount} bài chờ chấm
-          </Link>
+          </ActionLink>
         )
       }
     />
@@ -121,10 +122,14 @@ function Editor({ initial }: { initial: TeacherActivity }) {
         lead={
           <Standing status={activity.status} liveVersion={activity.liveVersion}>
             {activity.liveVersion !== null && (
-              <Link to={`/scratch/${activity.slug}`}>Xem trang học sinh thấy</Link>
+              <ActionLink icon="book" small to={`/scratch/${activity.slug}`}>
+                Xem trang học sinh thấy
+              </ActionLink>
             )}
             {activity.waitingCount > 0 && (
-              <Link to={`/soan/cham?bai=${activity.id}`}>{activity.waitingCount} bài chờ chấm</Link>
+              <ActionLink icon="grade" small to={`/soan/cham?bai=${activity.id}`}>
+                {activity.waitingCount} bài chờ chấm
+              </ActionLink>
             )}
           </Standing>
         }

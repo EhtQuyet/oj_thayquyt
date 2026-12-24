@@ -9,7 +9,9 @@ import { scratch } from "../../lib/scratch.ts";
 import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
+import { ListFrame, Total } from "../../list-frame.tsx";
 import { PageHead } from "../../page-head.tsx";
+import { ActionLink } from "../../primary-link.tsx";
 import { Paged } from "../../paged.tsx";
 import { DifficultyMark } from "../practice/difficulty.tsx";
 
@@ -35,38 +37,45 @@ export function ScratchPage() {
         lead="Trò chơi, truyện kể, phim hoạt hình của chính em."
         actions={
           signedIn && (
-            <Link to="/du-an" className="tq-nut" data-kieu="secondary">
+            <ActionLink icon="block" to="/du-an">
               Dự án em đã nộp
-            </Link>
+            </ActionLink>
           )
         }
       />
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-        <nav aria-label="Độ khó" className="flex flex-wrap gap-1.5">
-          {[{ value: "", label: "Tất cả" }, ...options(DIFFICULTIES)].map(({ value, label }) => (
-            <Link
-              key={value}
-              to={value ? `?difficulty=${value}` : "?"}
-              aria-current={value === difficulty ? "true" : undefined}
-              className="tq-muc-loc min-h-(--cham)"
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <ol className="tq-khoi tq-khoi-ngang" aria-label="Cách làm">
-          <li className="bg-(--manh-mo-dau)">chọn một dự án</li>
-          <li className="bg-(--manh-chu)">làm từng bước trong Scratch</li>
-          <li className="bg-(--manh-video)">dán link để nộp</li>
-        </ol>
-      </div>
-      <LoadView state={state} retry={retry} what="các dự án">
-        {({ data, meta }) => (
-          <Paged meta={meta} unit="dự án">
-            {data.length === 0 ? <Nothing filtered={difficulty !== ""} /> : <List items={data} />}
-          </Paged>
-        )}
-      </LoadView>
+      <ListFrame
+        cards
+        tabs={
+          <nav aria-label="Độ khó" className="tq-loc-nhanh">
+            {[{ value: "", label: "Tất cả" }, ...options(DIFFICULTIES)].map(({ value, label }) => (
+              <Link
+                key={value}
+                to={value ? `?difficulty=${value}` : "?"}
+                aria-current={value === difficulty ? "true" : undefined}
+                className="tq-muc-loc min-h-(--cham)"
+              >
+                {label}
+                {value === difficulty && <Total of={state} />}
+              </Link>
+            ))}
+          </nav>
+        }
+        tools={
+          <ol className="tq-khoi tq-khoi-ngang" aria-label="Cách làm">
+            <li className="bg-(--manh-mo-dau)">chọn một dự án</li>
+            <li className="bg-(--manh-chu)">làm từng bước trong Scratch</li>
+            <li className="bg-(--manh-video)">dán link để nộp</li>
+          </ol>
+        }
+      >
+        <LoadView state={state} retry={retry} what="các dự án">
+          {({ data, meta }) => (
+            <Paged meta={meta} unit="dự án">
+              {data.length === 0 ? <Nothing filtered={difficulty !== ""} /> : <List items={data} />}
+            </Paged>
+          )}
+        </LoadView>
+      </ListFrame>
     </div>
   );
 }

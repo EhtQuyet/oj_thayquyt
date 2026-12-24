@@ -1,6 +1,7 @@
 import type { GradingSummary } from "@thayquyt/contracts";
 import { useCallback } from "react";
 import { Link, useSearchParams } from "react-router";
+import { ListFrame, Total } from "../../list-frame.tsx";
 import { DeskHead } from "../../page-head.tsx";
 import { grading } from "../../lib/scratch.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -53,33 +54,44 @@ export function GradingListPage() {
           )
         }
       />
-      <nav aria-label="Trạng thái" className="mt-5 flex flex-wrap gap-1.5">
-        {tabs.map(({ label, to, here }) => (
-          <Link key={label} to={to} aria-current={here ? "true" : undefined} className="tq-muc-loc">
-            {label}
-          </Link>
-        ))}
-      </nav>
-      <LoadView state={state} retry={retry} what="danh sách bài nộp">
-        {({ data, meta }) => (
-          <Paged meta={meta} unit="bài nộp">
-            {data.length === 0 ? (
-              <p className="mt-6">{done ? "Chưa chấm bài nào." : "Không có bài nào đang chờ."}</p>
-            ) : (
-              <List items={data} />
-            )}
-          </Paged>
-        )}
-      </LoadView>
+      <ListFrame
+        tabs={
+          <nav aria-label="Trạng thái" className="tq-loc-nhanh">
+            {tabs.map(({ label, to, here }) => (
+              <Link
+                key={label}
+                to={to}
+                aria-current={here ? "true" : undefined}
+                className="tq-muc-loc"
+              >
+                {label}
+                {here && <Total of={state} />}
+              </Link>
+            ))}
+          </nav>
+        }
+      >
+        <LoadView state={state} retry={retry} what="danh sách bài nộp">
+          {({ data, meta }) => (
+            <Paged meta={meta} unit="bài nộp">
+              {data.length === 0 ? (
+                <p>{done ? "Chưa chấm bài nào." : "Không có bài nào đang chờ."}</p>
+              ) : (
+                <List items={data} />
+              )}
+            </Paged>
+          )}
+        </LoadView>
+      </ListFrame>
     </>
   );
 }
 
-const COLUMNS = "md:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_5rem_9rem_8rem]";
+const COLUMNS = "md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_5rem_9rem_8rem]";
 
 function List({ items }: { items: GradingSummary[] }) {
   return (
-    <ul className="tq-ds mt-4">
+    <ul className="tq-ds">
       <li aria-hidden="true" className={`tq-dau-bang grid gap-x-6 max-md:hidden ${COLUMNS}`}>
         <span>Học sinh</span>
         <span>Dự án</span>

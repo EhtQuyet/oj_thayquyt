@@ -8,7 +8,7 @@ import { doneCount, learning, lessonUrl, toPath } from "../../lib/learning.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { PageHead } from "../../page-head.tsx";
-import { PrimaryLink } from "../../primary-link.tsx";
+import { ActionLink, PrimaryLink } from "../../primary-link.tsx";
 import { AssignmentList, isTodo } from "../classes/parts.tsx";
 
 export function DashboardPage() {
@@ -69,13 +69,15 @@ function Points() {
         <h2 id="thanh-tich" className="text-lg">
           Thành tích
         </h2>
-        <p>
-          {state.status === "ready" && `Em có ${xpText(state.data.total)}. `}
-          <Link to="/thanh-tich">Xem điểm và huy hiệu</Link>
-        </p>
-        <Link to="/thanh-tich/bang-xep-hang" className="inline-flex min-h-11 items-center">
-          Xem bảng xếp hạng
-        </Link>
+        {state.status === "ready" && <p>Em có {xpText(state.data.total)}.</p>}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <ActionLink icon="trophy" small to="/thanh-tich">
+          Điểm và huy hiệu
+        </ActionLink>
+        <ActionLink icon="chart" small to="/thanh-tich/bang-xep-hang">
+          Bảng xếp hạng
+        </ActionLink>
       </div>
     </section>
   );
@@ -154,9 +156,9 @@ function Current({ course }: { course: Enrollment }) {
             <PrimaryLink to={lessonUrl(courseId, next.id)}>
               {done === 0 && next.status === "not_started" ? "Bắt đầu học" : "Học tiếp"}
             </PrimaryLink>
-            <Link to={`/khoa-hoc/${course.slug}`} className="inline-flex min-h-11 items-center">
+            <ActionLink icon="book" to={`/khoa-hoc/${course.slug}`}>
               Xem mục lục
-            </Link>
+            </ActionLink>
           </>
         }
       />

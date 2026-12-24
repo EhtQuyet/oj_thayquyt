@@ -1,7 +1,7 @@
 import type { TeacherClassroomSummary } from "@thayquyt/contracts";
-import { Art, Button, Icon } from "@thayquyt/ui";
-import { useState } from "react";
+import { Art, Icon } from "@thayquyt/ui";
 import { Link } from "react-router";
+import { CreateButton } from "../../../create-button.tsx";
 import { DeskHead } from "../../../page-head.tsx";
 import { classDesk } from "../../../lib/classes.ts";
 import { useLoad } from "../../../lib/use-load.ts";
@@ -10,10 +10,17 @@ import { NewForm } from "./parts.tsx";
 
 export function TeachClassesPage() {
   const { state, retry } = useLoad(classDesk.list);
-  const [creating, setCreating] = useState(false);
   const list = state.status === "ready" ? state.data : null;
   const none = list?.length === 0;
-  const open = creating || none;
+  const form = (
+    <NewForm
+      label="Tên lớp"
+      placeholder="Tin 8A, sáng thứ Bảy"
+      action="Tạo lớp"
+      max={80}
+      create={async (name) => `/soan/lop/${(await classDesk.create({ name })).id}`}
+    />
+  );
   return (
     <>
       <title>Lớp - ThayQuyt</title>
@@ -24,27 +31,9 @@ export function TeachClassesPage() {
             ? "Đặt tên lớp trước. Có lớp rồi thì sẽ có mã để học sinh tự vào."
             : "Chọn một lớp để giao bài, đặt lịch và theo dõi."
         }
-        actions={
-          !none && (
-            <Button
-              variant={open ? "secondary" : "primary"}
-              aria-expanded={open}
-              onClick={() => setCreating(!creating)}
-            >
-              {open ? "Để sau" : "Lớp mới"}
-            </Button>
-          )
-        }
+        actions={!none && <CreateButton label="Lớp mới">{() => form}</CreateButton>}
       />
-      {open && (
-        <NewForm
-          label="Tên lớp"
-          placeholder="Tin 8A, sáng thứ Bảy"
-          action="Tạo lớp"
-          max={80}
-          create={async (name) => `/soan/lop/${(await classDesk.create({ name })).id}`}
-        />
-      )}
+      {none && <div className="tq-khung mt-4 max-w-3xl p-5 sm:p-6">{form}</div>}
       <LoadView state={state} retry={retry} what="danh sách lớp">
         {(items) => <List items={items} />}
       </LoadView>
@@ -54,7 +43,7 @@ export function TeachClassesPage() {
 
 function List({ items }: { items: TeacherClassroomSummary[] }) {
   return (
-    <ul className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+    <ul className="mt-4 grid gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       {items.map(({ id, name, status, memberCount, teacher }) => (
         <li key={id} className="tq-the" data-cat={status === "archived" || undefined}>
           <div className="tq-dau-lop">

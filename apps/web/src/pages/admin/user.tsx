@@ -20,6 +20,7 @@ import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
 import { FormFailure } from "../account/parts.tsx";
+import { ActionLink } from "../../primary-link.tsx";
 import { StatusLamp } from "./users.tsx";
 
 export function AccountPage() {
@@ -102,12 +103,9 @@ function View({ initial }: { initial: AdminUserDetail }) {
       </p>
       {isAdmin && (
         <p className="mt-4">
-          <Link
-            to={`/quan-tri/nhat-ky?user=${user.id}`}
-            className="inline-flex min-h-11 items-center"
-          >
+          <ActionLink icon="clock" to={`/quan-tri/nhat-ky?user=${user.id}`}>
             Xem nhật ký của tài khoản này
-          </Link>
+          </ActionLink>
         </p>
       )}
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">

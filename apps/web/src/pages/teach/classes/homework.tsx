@@ -4,15 +4,18 @@ import type {
   TeacherAssignmentSummary,
   TeacherClassroom,
 } from "@thayquyt/contracts";
+import { Icon } from "@thayquyt/ui";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
+import { CreateButton } from "../../../create-button.tsx";
+import { ListFrame } from "../../../list-frame.tsx";
 import { Lamp } from "../../../lamp.tsx";
 import { num } from "../../../lib/class-labels.ts";
 import { moment } from "../../../lib/time.ts";
 import { RowActions, RowLink } from "../../../row-actions.tsx";
 import { dueText } from "../../classes/parts.tsx";
 import { GiveForm } from "./give-form.tsx";
-import { Head, type PaneProps } from "./parts.tsx";
+import type { PaneProps } from "./parts.tsx";
 
 const ASSIGNMENT_STATUS: Record<AssignmentStatus, string> = {
   draft: "Đang soạn, học sinh chưa thấy",
@@ -76,35 +79,20 @@ export function Homework({ room, onChange }: PaneProps) {
   const notes = attention(room, given, now);
   return (
     <>
-      <Head
-        title="Bài giao"
-        action="Giao bài mới"
-        form={(close) => (
-          <GiveForm
-            room={room}
-            onGiven={(next, title) => {
-              onChange(next);
-              setGiven(title);
-              close();
-            }}
-          />
-        )}
-      />
-      <p role="status" className="empty:hidden mb-4 font-medium">
+      <p role="status" className="empty:hidden mt-4 font-medium">
         {justGiven && `Đã giao "${justGiven}". Các em nhận được thông báo.`}
       </p>
       {notes.length > 0 && (
-        <section aria-labelledby="can-chu-y" className="mb-6">
-          <h3 id="can-chu-y" className="mb-2 text-lg">
+        <section aria-labelledby="can-chu-y" className="tq-bao mt-4">
+          <h2 id="can-chu-y" className="flex items-center gap-2 text-base">
+            <Icon name="bell" />
             Cần chú ý
-          </h3>
-          <ul className="tq-bao">
+          </h2>
+          <ul>
             {notes.map(({ key, link, title, text, waiting }) => (
-              <li key={key} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-                <div className="min-w-0 flex-1 basis-60">
-                  <p className="font-semibold wrap-anywhere">{title}</p>
-                  <p className="wrap-anywhere">{text}</p>
-                </div>
+              <li key={key}>
+                <p className="font-semibold wrap-anywhere">{title}</p>
+                <p className="wrap-anywhere">{text}</p>
                 <RowActions>
                   <RowLink to={link} icon={waiting ? "grade" : "chart"} about={title}>
                     {waiting ? "Chấm bài" : "Xem bài"}
@@ -115,16 +103,36 @@ export function Homework({ room, onChange }: PaneProps) {
           </ul>
         </section>
       )}
-      {given.length === 0 && others.length === 0 && (
-        <p>Chưa giao bài nào. Bài giao gồm bài code, Scratch, trắc nghiệm hoặc câu hỏi viết.</p>
-      )}
-      {given.length > 0 && <Given room={room} given={given} now={now} />}
+      <ListFrame
+        title="Bài đang giao"
+        count={given.length}
+        tools={
+          <CreateButton label="Giao bài mới" wide>
+            {(close) => (
+              <GiveForm
+                room={room}
+                onGiven={(next, title) => {
+                  onChange(next);
+                  setGiven(title);
+                  close();
+                }}
+              />
+            )}
+          </CreateButton>
+        }
+      >
+        {given.length > 0 ? (
+          <Given room={room} given={given} now={now} />
+        ) : (
+          <p>
+            Chưa có bài nào đang giao. Bài giao gồm bài code, Scratch, trắc nghiệm hoặc câu hỏi
+            viết.
+          </p>
+        )}
+      </ListFrame>
       {given.length > 0 && <Matrix room={room} given={given} now={now} />}
       {others.length > 0 && (
-        <section aria-labelledby="bai-khac" className="mt-8">
-          <h2 id="bai-khac" className="mb-3 text-2xl">
-            Bài chưa giao và đã cất
-          </h2>
+        <ListFrame title="Bài chưa giao và đã cất" count={others.length}>
           <ul className="tq-ds">
             {others.map((a) => (
               <li
@@ -146,7 +154,7 @@ export function Homework({ room, onChange }: PaneProps) {
               </li>
             ))}
           </ul>
-        </section>
+        </ListFrame>
       )}
     </>
   );
@@ -204,7 +212,7 @@ function phase(a: TeacherAssignmentSummary, now: number) {
 }
 
 const GIVEN_COLUMNS =
-  "lg:grid-cols-[minmax(0,1fr)_9rem_9rem_7rem] 2xl:grid-cols-[minmax(0,1fr)_12rem_11rem_9rem_8rem]";
+  "lg:grid-cols-[minmax(0,1fr)_9rem_9rem_7rem] 2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_9rem_8rem]";
 
 /** Mỗi bài đang giao một dòng: còn bao lâu, mấy em nộp đủ, điểm trung bình. */
 function Given({
@@ -219,7 +227,7 @@ function Given({
   return (
     <ul className="tq-ds">
       <li aria-hidden="true" className={`tq-dau-bang grid gap-x-6 max-lg:hidden ${GIVEN_COLUMNS}`}>
-        <span>Bài đang giao</span>
+        <span>Bài</span>
         <span>Thời hạn</span>
         <span>Nộp đủ</span>
         <span className="max-2xl:hidden">Điểm trung bình</span>
@@ -276,12 +284,10 @@ function Matrix({
   const behind = rows.filter((m) => m.late > 0);
   const shown = behindOnly ? behind : rows;
   return (
-    <section className="mt-8">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <h2 id="theo-doi" className="text-2xl">
-          Theo dõi từng em
-        </h2>
-        {behind.length > 0 && (
+    <ListFrame
+      title="Theo dõi từng em"
+      tools={
+        behind.length > 0 && (
           <label className="tq-chip">
             <input
               type="checkbox"
@@ -291,9 +297,10 @@ function Matrix({
             />
             Chỉ em thiếu bài quá hạn ({behind.length})
           </label>
-        )}
-      </div>
-      <div className="tq-bang" tabIndex={0} role="region" aria-labelledby="theo-doi">
+        )
+      }
+    >
+      <div className="tq-bang" tabIndex={0} role="region" aria-label="Bảng theo dõi từng em">
         <table className="min-w-full">
           <thead>
             <tr>
@@ -334,12 +341,12 @@ function Matrix({
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-sm text-muc-nhat">
+      <p className="text-sm text-muc-nhat">
         {room.members.length === 0
           ? "Lớp chưa có học sinh nào."
           : "Bấm vào một ô để mở bài của em đó."}
       </p>
-    </section>
+    </ListFrame>
   );
 }
 

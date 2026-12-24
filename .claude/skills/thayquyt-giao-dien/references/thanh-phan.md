@@ -46,13 +46,17 @@ Con bọ, tên tiếng Việt, mã viết tắt, một câu gợi ý bước ti�
 
 | Tên | Dùng cho |
 |---|---|
-| `PageHead` | Đầu trang của học sinh: bảng màu của khu, tên trang, câu dẫn, nút, hình 128px. |
-| `DeskHead` | Đầu trang khu quản lý: ô biểu tượng, tên trang, nút bên phải. Gọn một hàng để nhường chỗ cho dữ liệu. |
+| `PageHead` | Đầu trang của học sinh: bảng màu của khu, tên trang, câu dẫn, nút bên phải, hình 80px. |
+| `DeskHead` | Đầu trang khu quản lý, một khung trắng: ô biểu tượng, tên trang, nút bên phải. Trạng thái và việc của cả trang đặt trong `children`, dãy phần từ `useSection` đặt ở `tabs`. |
+| `ListFrame`, `useQuickFind` | Khung của mọi danh sách: `title`, `tabs`, `tools` trên thanh công cụ, bảng dính liền bên dưới. Lưới thẻ thì thêm `cards`. `useQuickFind` là ô tìm theo tên cho danh sách đã tải hết. |
+| `Total` | Tổng số mục, đứng trong mục lọc đang mở. Không để dòng "5 khoá học" trôi ở cuối trang; danh sách một trang thì `Paged` cũng không hiện gì. |
+| `ActionLink`, `PrimaryLink` | Liên kết là một việc để bấm và đứng riêng: có khung và biểu tượng, `small` khi đứng cạnh nhãn trạng thái. Gạch chân chỉ dành cho liên kết nằm giữa câu. |
+| `CreateButton`, `Dialog` | Nút tạo mới mở biểu mẫu trong hộp thoại. Biểu mẫu không tự bọc khung. |
 | `Band` | Chỉ còn cho bảng tối (`tq-dem`) ở trang chủ, xếp hạng, thành tích. |
 | `.tq-ds`, `.tq-phu-dong` | Danh sách trong một khung; liên kết phủ cả dòng. Nút phụ trong dòng cần `relative` để nằm trên. |
 | `.tq-the`, `SeedArt` | Thẻ có đầu màu và hình, cho khoá học, dự án, lớp. |
 | `.tq-nhan` | Nhãn nhỏ có màu (`data-mau`): ngôn ngữ, độ khó, vai trò. Luôn có chữ. |
-| `FilterForm`, `useFilters` | Khung tìm và lọc, giá trị nằm trên URL. |
+| `FilterForm`, `useFilters` | Ô tìm và các ô lọc, đặt ở `tools` của `ListFrame`. Giá trị nằm trên URL. |
 | `Paged` | Danh sách chia trang: bọc quanh danh sách, tự có số lượng, số trang, ô nhảy trang và cách xử lý khi trang không còn. Danh sách mới nào chia trang cũng dùng nó, đừng viết lại. |
 | `Empty` | Trạng thái trống có hình và một việc để làm. |
 | `SiteFooter` | Chân trang. Thông tin liên hệ khai ở `lib/contact.ts`, mục trống thì không hiện. |

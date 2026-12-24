@@ -11,6 +11,7 @@ import { isAuthor } from "../../lib/teaching.ts";
 import { submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
+import { ListFrame, Total } from "../../list-frame.tsx";
 import { PageHead } from "../../page-head.tsx";
 import { RowActions, RowLink } from "../../row-actions.tsx";
 import { Paged } from "../../paged.tsx";
@@ -75,53 +76,59 @@ export function SubmissionsPage() {
           )
         }
       />
-      <nav aria-label="Bài của ai" className="mt-5 flex flex-wrap gap-1.5">
-        {tabs.map(([value, label]) => (
-          <Link
-            key={value}
-            to={`?${new URLSearchParams({ ...(value !== "all" && { scope: value }), ...only })}`}
-            aria-current={scope === value ? "true" : undefined}
-            className="tq-muc-loc"
+      <ListFrame
+        tabs={
+          <nav aria-label="Bài của ai" className="tq-loc-nhanh">
+            {tabs.map(([value, label]) => (
+              <Link
+                key={value}
+                to={`?${new URLSearchParams({ ...(value !== "all" && { scope: value }), ...only })}`}
+                aria-current={scope === value ? "true" : undefined}
+                className="tq-muc-loc"
+              >
+                {label}
+                {scope === value && <Total of={state} />}
+              </Link>
+            ))}
+          </nav>
+        }
+        tools={
+          <FilterForm
+            filters={filters}
+            search={staff ? "Tên học sinh hoặc tên bài" : "Tên bài hoặc biệt danh"}
+            keep={{ ...pick(params, ["scope"]), ...only }}
           >
-            {label}
-          </Link>
-        ))}
-      </nav>
-      <div className="mt-4">
-        <FilterForm
-          filters={filters}
-          search={staff ? "Tên học sinh hoặc tên bài" : "Tên bài hoặc biệt danh"}
-          keep={{ ...pick(params, ["scope"]), ...only }}
-        >
-          <Choice name="verdict" label="Kết quả" value={params.get("verdict")} items={KINDS} />
-          <Choice
-            name="source"
-            label="Nộp ở đâu"
-            value={params.get("source")}
-            items={options(SOURCES)}
-          />
-        </FilterForm>
-      </div>
-      <LoadView state={state} retry={retry} what="danh sách bài nộp">
-        {({ data, meta }) => (
-          <Paged meta={meta} unit="bài nộp">
-            {data.length === 0 ? (
-              <Empty image={VERDICTS.PENDING.image}>
-                <p>
-                  Không có bài nộp nào khớp.{" "}
-                  {query ? (
-                    <Link to="/bai-nop">Bỏ hết bộ lọc</Link>
-                  ) : (
-                    <Link to="/luyen-tap">Chọn một bài để làm</Link>
-                  )}
-                </p>
-              </Empty>
-            ) : (
-              <List items={data} you={staff ? "Bạn" : "Em"} />
-            )}
-          </Paged>
-        )}
-      </LoadView>
+            <Choice name="verdict" label="Kết quả" value={params.get("verdict")} items={KINDS} />
+            <Choice
+              name="source"
+              label="Nộp ở đâu"
+              value={params.get("source")}
+              items={options(SOURCES)}
+            />
+          </FilterForm>
+        }
+      >
+        <LoadView state={state} retry={retry} what="danh sách bài nộp">
+          {({ data, meta }) => (
+            <Paged meta={meta} unit="bài nộp">
+              {data.length === 0 ? (
+                <Empty image={VERDICTS.PENDING.image}>
+                  <p>
+                    Không có bài nộp nào khớp.{" "}
+                    {query ? (
+                      <Link to="/bai-nop">Bỏ hết bộ lọc</Link>
+                    ) : (
+                      <Link to="/luyen-tap">Chọn một bài để làm</Link>
+                    )}
+                  </p>
+                </Empty>
+              ) : (
+                <List items={data} you={staff ? "Bạn" : "Em"} />
+              )}
+            </Paged>
+          )}
+        </LoadView>
+      </ListFrame>
     </>
   );
 }

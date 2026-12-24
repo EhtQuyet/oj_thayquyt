@@ -1,7 +1,9 @@
 import type { QuizSummary } from "@thayquyt/contracts";
-import { Button, useConfirm } from "@thayquyt/ui";
+import { useConfirm } from "@thayquyt/ui";
 import { useState } from "react";
 import { Link } from "react-router";
+import { CreateButton } from "../../../create-button.tsx";
+import { ListFrame, useQuickFind } from "../../../list-frame.tsx";
 import { DeskHead } from "../../../page-head.tsx";
 import { classDesk } from "../../../lib/classes.ts";
 import { useLoad } from "../../../lib/use-load.ts";
@@ -12,9 +14,16 @@ import { NewForm } from "./parts.tsx";
 
 export function TeachQuizzesPage() {
   const { state, retry } = useLoad(classDesk.quizzes);
-  const [creating, setCreating] = useState(false);
   const none = state.status === "ready" && state.data.length === 0;
-  const open = creating || none;
+  const form = (
+    <NewForm
+      label="Tên bộ câu hỏi"
+      placeholder="Vòng lặp for và while"
+      action="Tạo và soạn"
+      ai
+      create={async (title) => `/soan/trac-nghiem/${(await classDesk.createQuiz(title)).id}`}
+    />
+  );
   return (
     <>
       <title>Trắc nghiệm - ThayQuyt</title>
@@ -22,40 +31,27 @@ export function TeachQuizzesPage() {
         icon="quiz"
         title="Trắc nghiệm"
         lead="Soạn một bộ câu hỏi, rồi giao cho lớp nào cũng được. Chỉ bạn thấy các bộ này."
-        actions={
-          !none && (
-            <Button
-              variant={open ? "secondary" : "primary"}
-              aria-expanded={open}
-              onClick={() => setCreating(!creating)}
-            >
-              {open ? "Để sau" : "Bộ mới"}
-            </Button>
-          )
-        }
+        actions={!none && <CreateButton label="Bộ mới">{() => form}</CreateButton>}
       />
-      {open && (
-        <NewForm
-          label="Tên bộ câu hỏi"
-          placeholder="Vòng lặp for và while"
-          action="Tạo và soạn"
-          ai
-          create={async (title) => `/soan/trac-nghiem/${(await classDesk.createQuiz(title)).id}`}
-        />
+      {none ? (
+        <div className="tq-khung mt-4 max-w-3xl p-5 sm:p-6">{form}</div>
+      ) : (
+        <LoadView state={state} retry={retry} what="các bộ câu hỏi">
+          {(items) => <List initial={items} />}
+        </LoadView>
       )}
-      <LoadView state={state} retry={retry} what="các bộ câu hỏi">
-        {(items) => <List initial={items} />}
-      </LoadView>
     </>
   );
 }
 
-const COLUMNS = "md:grid-cols-[minmax(0,1fr)_9rem_10rem_12rem]";
+const COLUMNS =
+  "md:grid-cols-[minmax(0,1fr)_9rem_10rem_11rem] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_11rem]";
 
 function List({ initial }: { initial: QuizSummary[] }) {
   const [items, setItems] = useState(initial);
   const { busy, failure, run } = useTask();
   const [ask, dialog] = useConfirm();
+  const { found, box } = useQuickFind(items);
   async function remove({ id, title }: QuizSummary) {
     const yes = await ask({
       title: `Xoá bộ "${title}"?`,
@@ -65,17 +61,18 @@ function List({ initial }: { initial: QuizSummary[] }) {
     if (yes) await run(async () => setItems(await classDesk.removeQuiz(id)));
   }
   return (
-    <div className="pt-5">
+    <ListFrame title="Các bộ của bạn" count={items.length} tools={box}>
       {dialog}
       <TaskFailure failure={failure} />
-      <ul className="tq-ds">
+      {found.length === 0 && <p>Không có bộ câu hỏi nào khớp.</p>}
+      <ul className="tq-ds" hidden={found.length === 0}>
         <li aria-hidden="true" className={`tq-dau-bang grid gap-x-6 max-md:hidden ${COLUMNS}`}>
           <span>Bộ câu hỏi</span>
           <span>Số câu</span>
           <span>Đã giao</span>
           <span>Thao tác</span>
         </li>
-        {items.map((quiz) => (
+        {found.map((quiz) => (
           <li key={quiz.id} className={`grid items-center gap-x-6 gap-y-1.5 ${COLUMNS}`}>
             <Link
               to={`/soan/trac-nghiem/${quiz.id}`}
@@ -108,6 +105,6 @@ function List({ initial }: { initial: QuizSummary[] }) {
           </li>
         ))}
       </ul>
-    </div>
+    </ListFrame>
   );
 }

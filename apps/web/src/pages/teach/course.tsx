@@ -1,7 +1,7 @@
 import { languageSchema, type TeacherCourse, updateCourseBodySchema } from "@thayquyt/contracts";
 import { TextAreaField, TextField } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { CourseCover } from "../../course-cover.tsx";
 import { api } from "../../lib/api.ts";
 import { teaching } from "../../lib/teaching.ts";
@@ -16,6 +16,7 @@ import { Standing, usePublish } from "./launch.tsx";
 import { OutlineEditor } from "./outline-editor.tsx";
 import { readiness } from "./readiness.ts";
 import { Part, StudentPreview } from "./use-editor.tsx";
+import { ActionLink } from "../../primary-link.tsx";
 import { usePanes, Workbench } from "./workbench.tsx";
 
 export function TeachCoursePage() {
@@ -99,7 +100,9 @@ function Editor({ initial }: { initial: TeacherCourse }) {
             {course.liveVersion !== null && (
               <>
                 <span>{course.learnerCount} người đã vào học</span>
-                <Link to={`/khoa-hoc/${course.slug}`}>Xem trang học sinh thấy</Link>
+                <ActionLink icon="book" small to={`/khoa-hoc/${course.slug}`}>
+                  Xem trang học sinh thấy
+                </ActionLink>
               </>
             )}
           </Standing>

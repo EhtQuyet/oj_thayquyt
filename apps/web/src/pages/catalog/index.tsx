@@ -11,6 +11,7 @@ import { doneCount, learning } from "../../lib/learning.ts";
 import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
+import { ListFrame, Total } from "../../list-frame.tsx";
 import { PageHead } from "../../page-head.tsx";
 import { Paged } from "../../paged.tsx";
 import { Choice } from "../../search-parts.tsx";
@@ -48,52 +49,58 @@ export function CatalogPage() {
     <>
       <title>Khoá học - ThayQuyt</title>
       <PageHead title="Kệ khoá học" lead="Khoá nào cũng miễn phí. Rút một cuốn ra xem thử." />
-      <div className="mt-5 grid gap-4">
-        <nav aria-label="Cấp học" className="flex flex-wrap gap-1.5">
-          {[{ code: "", name: "Tất cả" }, ...(levels.status === "ready" ? levels.data : [])].map(
-            ({ code, name }) => (
-              <Link
-                key={code}
-                to={linkWith("level", code)}
-                aria-current={code === level ? "true" : undefined}
-                className="tq-muc-loc"
-              >
-                {name}
-              </Link>
-            ),
-          )}
-        </nav>
-        <FilterForm filters={filters} search="Tên khoá học" keep={level ? { level } : {}}>
-          <Choice
-            name="language"
-            label="Ngôn ngữ"
-            value={params.get("language")}
-            items={options(LANGUAGES)}
-          />
-          <Choice
-            name="difficulty"
-            label="Độ khó"
-            value={params.get("difficulty")}
-            items={options(DIFFICULTIES)}
-          />
-        </FilterForm>
-      </div>
-
-      <LoadView state={state} retry={retry} what="khoá học">
-        {({ data, meta }) => (
-          <Paged meta={meta} unit="khoá học">
-            {data.length === 0 ? (
-              <Nothing filtered={query !== ""} />
-            ) : (
-              <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {data.map((course) => (
-                  <Book key={course.slug} course={course} mine={enrolled.get(course.slug)} />
-                ))}
-              </ul>
+      <ListFrame
+        cards
+        tabs={
+          <nav aria-label="Cấp học" className="tq-loc-nhanh">
+            {[{ code: "", name: "Tất cả" }, ...(levels.status === "ready" ? levels.data : [])].map(
+              ({ code, name }) => (
+                <Link
+                  key={code}
+                  to={linkWith("level", code)}
+                  aria-current={code === level ? "true" : undefined}
+                  className="tq-muc-loc"
+                >
+                  {name}
+                  {code === level && <Total of={state} />}
+                </Link>
+              ),
             )}
-          </Paged>
-        )}
-      </LoadView>
+          </nav>
+        }
+        tools={
+          <FilterForm filters={filters} search="Tên khoá học" keep={level ? { level } : {}}>
+            <Choice
+              name="language"
+              label="Ngôn ngữ"
+              value={params.get("language")}
+              items={options(LANGUAGES)}
+            />
+            <Choice
+              name="difficulty"
+              label="Độ khó"
+              value={params.get("difficulty")}
+              items={options(DIFFICULTIES)}
+            />
+          </FilterForm>
+        }
+      >
+        <LoadView state={state} retry={retry} what="khoá học">
+          {({ data, meta }) => (
+            <Paged meta={meta} unit="khoá học">
+              {data.length === 0 ? (
+                <Nothing filtered={query !== ""} />
+              ) : (
+                <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {data.map((course) => (
+                    <Book key={course.slug} course={course} mine={enrolled.get(course.slug)} />
+                  ))}
+                </ul>
+              )}
+            </Paged>
+          )}
+        </LoadView>
+      </ListFrame>
     </>
   );
 }

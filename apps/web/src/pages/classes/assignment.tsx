@@ -20,6 +20,7 @@ import { NotHere } from "../../not-here.tsx";
 import { PageHead } from "../../page-head.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
 import { FormFailure } from "../account/parts.tsx";
+import { ActionLink } from "../../primary-link.tsx";
 import { dueText } from "./parts.tsx";
 
 export function AssignmentPage() {
@@ -186,7 +187,11 @@ function Doors({ item, assignment, canSend, main }: ItemProps) {
             {doing ? "Làm tiếp" : work.attempts > 0 ? "Làm lại" : "Bắt đầu làm"}
           </Button>
         )}
-        {attemptId && !doing && <Link to={`/lam-bai/${attemptId}`}>Xem bài đã nộp</Link>}
+        {attemptId && !doing && (
+          <ActionLink icon="chart" to={`/lam-bai/${attemptId}`}>
+            Xem bài đã nộp
+          </ActionLink>
+        )}
         <TaskFailure failure={failure} />
       </div>
     );

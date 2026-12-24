@@ -9,7 +9,7 @@ import { doneCount, learning, lessonUrl } from "../../lib/learning.ts";
 import { useDesk } from "../../lib/desk.ts";
 import { isAuthor } from "../../lib/teaching.ts";
 import { useLoad } from "../../lib/use-load.ts";
-import { PrimaryLink } from "../../primary-link.tsx";
+import { ActionLink, PrimaryLink } from "../../primary-link.tsx";
 import { Podium } from "../achievements/podium.tsx";
 import { JudgeMachine } from "./judge-machine.tsx";
 
@@ -30,9 +30,9 @@ export function GuestHero() {
           </p>
           <p className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
             <PrimaryLink to="/dang-ky">Tạo tài khoản</PrimaryLink>
-            <Link to="/khoa-hoc" className="inline-flex min-h-11 items-center">
+            <ActionLink icon="book" to="/khoa-hoc">
               Xem các khoá học
-            </Link>
+            </ActionLink>
           </p>
         </div>
         <JudgeMachine />
@@ -64,9 +64,9 @@ function TopThree() {
         <h2 id="dan-dau" className="text-2xl">
           Dẫn đầu tuần này
         </h2>
-        <Link to="/thanh-tich/bang-xep-hang" className="inline-flex min-h-11 items-center">
+        <ActionLink icon="trophy" small to="/thanh-tich/bang-xep-hang">
           {board?.me ? `Em đang ở hạng ${board.me.rank}, xem cả bảng` : "Xem cả bảng"}
-        </Link>
+        </ActionLink>
       </div>
       <div className="mt-auto">
         {board && board.rows.length > 0 && <Podium rows={board.rows} />}
@@ -126,9 +126,9 @@ function NextLesson({ course }: { course: Enrollment }) {
         <PrimaryLink to={lessonUrl(courseId, next.id)}>
           {done === 0 && next.status === "not_started" ? "Bắt đầu học" : "Học tiếp"}
         </PrimaryLink>
-        <Link to="/luyen-tap" className="inline-flex min-h-11 items-center">
+        <ActionLink icon="code" to="/luyen-tap">
           Giải một bài code
-        </Link>
+        </ActionLink>
       </p>
     </>
   );

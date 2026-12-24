@@ -17,8 +17,8 @@ export function MeetingLink({ schedule, main = false }: { schedule: Schedule; ma
       href={meetingUrl}
       target="_blank"
       rel="noreferrer"
-      className={main ? "tq-nut" : "inline-flex min-h-11 items-center"}
-      data-kieu={main ? "primary" : undefined}
+      className="tq-nut whitespace-nowrap"
+      data-kieu={main ? "primary" : "secondary"}
     >
       Vào {MEETINGS[meetingProvider ?? "other"]}
     </a>

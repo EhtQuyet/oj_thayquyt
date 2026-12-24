@@ -18,20 +18,22 @@ export function FiguresPage() {
         icon="chart"
         title="Số liệu"
         lead="Chỉ có số đếm, không có tên ai. Tài khoản giáo viên và quản trị không tính vào số học sinh."
+        actions={
+          <nav aria-label="Khoảng thời gian" className="flex flex-wrap gap-1.5">
+            {REPORT_DAYS.map((d) => (
+              <Link
+                key={d}
+                to={`?ngay=${d}`}
+                preventScrollReset
+                aria-current={d === days ? "true" : undefined}
+                className="tq-muc-loc"
+              >
+                {d} ngày qua
+              </Link>
+            ))}
+          </nav>
+        }
       />
-      <nav aria-label="Khoảng thời gian" className="flex flex-wrap gap-1.5 pt-5">
-        {REPORT_DAYS.map((d) => (
-          <Link
-            key={d}
-            to={`?ngay=${d}`}
-            preventScrollReset
-            aria-current={d === days ? "true" : undefined}
-            className="tq-muc-loc"
-          >
-            {d} ngày qua
-          </Link>
-        ))}
-      </nav>
       <div className="pt-5">
         <Figures key={days} days={days} />
       </div>

@@ -1,10 +1,13 @@
 import type { CourseStatus, Difficulty } from "@thayquyt/contracts";
 import { createProblemInputSchema } from "@thayquyt/contracts";
 import { Button, Chips, TextField } from "@thayquyt/ui";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { CreateButton } from "../../create-button.tsx";
+import { ListFrame, useQuickFind } from "../../list-frame.tsx";
 import { DeskHead } from "../../page-head.tsx";
 import { DIFFICULTIES, options } from "../../lib/course-labels.ts";
+import { submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
 import { LoadView } from "../../load-view.tsx";
@@ -21,6 +24,7 @@ interface ShelfItem {
   status: CourseStatus;
   author: string;
   liveVersion: number | null;
+  updatedAt: string;
 }
 
 interface Props<T extends ShelfItem> {
@@ -41,9 +45,7 @@ interface Props<T extends ShelfItem> {
 export function Shelf<T extends ShelfItem>(props: Props<T>) {
   const { title, intro, load } = props;
   const { state, retry } = useLoad(load);
-  const [creating, setCreating] = useState(false);
   const none = state.status === "ready" && state.data.length === 0;
-  const open = creating || none;
   return (
     <>
       <title>{`${title} - ThayQuyt`}</title>
@@ -51,72 +53,77 @@ export function Shelf<T extends ShelfItem>(props: Props<T>) {
         title={title}
         lead={none ? intro.empty : intro.some}
         actions={
-          !none && (
-            <Button
-              variant={open ? "secondary" : "primary"}
-              aria-expanded={open}
-              onClick={() => setCreating(!creating)}
-            >
-              {open ? "Để sau" : "Bài mới"}
-            </Button>
-          )
+          !none && <CreateButton label="Bài mới">{() => <NewItem {...props} />}</CreateButton>
         }
       />
-      {open && <NewItem {...props} />}
-      {!none && (
-        <div className="pt-5">
-          <LoadView state={state} retry={retry} what="danh sách bài">
-            {(items) => <List {...props} items={items} />}
-          </LoadView>
+      {none ? (
+        <div className="tq-khung mt-4 max-w-3xl p-5 sm:p-6">
+          <NewItem {...props} />
         </div>
+      ) : (
+        <LoadView state={state} retry={retry} what="danh sách bài">
+          {(items) => <List {...props} items={items} />}
+        </LoadView>
       )}
     </>
   );
 }
 
-const COLUMNS =
-  "md:grid-cols-[minmax(0,1fr)_8rem_8rem_7rem] xl:grid-cols-[minmax(0,1fr)_9rem_9rem_19rem]";
+/** Nhiều nút (`rong`) thì trên máy tính bảng hàng nút xuống dưới tên bài. */
+const COLUMNS = {
+  gon: "md:grid-cols-[minmax(0,1fr)_8rem_8rem_7rem] 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_9rem_9rem_10rem_7rem]",
+  rong: "md:grid-cols-[minmax(0,1fr)_9rem_8rem] xl:grid-cols-[minmax(0,1fr)_9rem_8rem_18.5rem] 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_9rem_9rem_10rem_18.5rem]",
+};
 
 function List<T extends ShelfItem>({ base, extra, more, items }: Props<T> & { items: T[] }) {
   const wanted = useSearchParams()[0].get("trang-thai");
-  const shown = wanted ? items.filter((p) => p.status === wanted) : items;
+  const { found, box } = useQuickFind(items);
+  const shown = wanted ? found.filter((p) => p.status === wanted) : found;
+  const columns = COLUMNS[more ? "rong" : "gon"];
   return (
-    <>
-      <StatusTabs items={items} wanted={wanted} />
-      {shown.length === 0 && <p className="mt-6">Không có bài nào ở trạng thái này.</p>}
-      <ul className="tq-ds mt-4">
-        <li aria-hidden="true" className={`tq-dau-bang grid gap-x-6 max-md:hidden ${COLUMNS}`}>
+    <ListFrame tabs={<StatusTabs items={items} wanted={wanted} />} tools={box}>
+      {shown.length === 0 && <p>Không có bài nào khớp.</p>}
+      <ul className="tq-ds" hidden={shown.length === 0}>
+        <li aria-hidden="true" className={`tq-dau-bang grid gap-x-6 max-md:hidden ${columns}`}>
           <span>Bài</span>
+          <span className="max-2xl:hidden">Người soạn</span>
           <span>Độ khó</span>
           <span>Trạng thái</span>
-          <span>Thao tác</span>
+          <span className="max-2xl:hidden">Sửa lần cuối</span>
+          <span className={more && "max-xl:hidden"}>Thao tác</span>
         </li>
         {shown.map((item) => (
-          <li key={item.id} className={`grid items-center gap-x-6 gap-y-1.5 ${COLUMNS}`}>
+          <li key={item.id} className={`grid items-center gap-x-6 gap-y-1.5 ${columns}`}>
             <div className="min-w-0">
               <Link to={`${base}/${item.id}`} className="tq-phu-dong wrap-anywhere">
                 {item.title}
               </Link>
               <p className="text-sm text-muc-nhat">
-                {item.author} soạn.
+                <span className="2xl:hidden">{item.author} soạn. </span>
                 {item.liveVersion !== null &&
                   item.status !== "published" &&
-                  ` Học sinh đang thấy bản ${item.liveVersion}.`}
+                  `Học sinh đang thấy bản ${item.liveVersion}.`}
               </p>
               {extra?.(item)}
             </div>
+            <span className="wrap-anywhere max-2xl:hidden">{item.author}</span>
             <DifficultyMark difficulty={item.difficulty} />
             <StatusLamp status={item.status} />
-            <RowActions>
-              <RowLink to={`${base}/${item.id}`} icon="edit" about={item.title}>
-                Soạn
-              </RowLink>
-              {more?.(item)}
-            </RowActions>
+            <time dateTime={item.updatedAt} className="text-sm text-muc-nhat max-2xl:hidden">
+              {submittedAt(item.updatedAt)}
+            </time>
+            <div className={more && "md:max-xl:col-span-3"}>
+              <RowActions>
+                <RowLink to={`${base}/${item.id}`} icon="edit" about={item.title}>
+                  Soạn
+                </RowLink>
+                {more?.(item)}
+              </RowActions>
+            </div>
           </li>
         ))}
       </ul>
-    </>
+    </ListFrame>
   );
 }
 
@@ -131,12 +138,7 @@ function NewItem<T extends ShelfItem>({ base, placeholder, create }: Props<T>) {
     },
   });
   return (
-    <form
-      noValidate
-      aria-label="Bài mới"
-      className="tq-khung mt-5 grid max-w-3xl gap-5 p-5 sm:p-7"
-      onSubmit={(e) => void onSubmit(e)}
-    >
+    <form noValidate aria-label="Bài mới" className="grid gap-5" onSubmit={(e) => void onSubmit(e)}>
       <TextField
         name="title"
         label="Tên bài"

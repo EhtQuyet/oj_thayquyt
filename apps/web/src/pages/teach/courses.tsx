@@ -7,6 +7,8 @@ import {
 import { Button, Chips, TextField } from "@thayquyt/ui";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { CreateButton } from "../../create-button.tsx";
+import { ListFrame, useQuickFind } from "../../list-frame.tsx";
 import { DeskHead } from "../../page-head.tsx";
 import { CourseCover, SeedArt } from "../../course-cover.tsx";
 import { api } from "../../lib/api.ts";
@@ -21,9 +23,7 @@ import { StatusLamp, StatusTabs } from "./launch.tsx";
 
 export function TeachCoursesPage() {
   const { state, retry } = useLoad(teaching.courses);
-  const [creating, setCreating] = useState(false);
   const none = state.status === "ready" && state.data.length === 0;
-  const open = creating || none;
   return (
     <>
       <title>Xưởng khoá học - ThayQuyt</title>
@@ -36,23 +36,20 @@ export function TeachCoursesPage() {
         }
         actions={
           !none && (
-            <Button
-              variant={open ? "secondary" : "primary"}
-              aria-expanded={open}
-              onClick={() => setCreating(!creating)}
-            >
-              {open ? "Để sau" : "Khoá mới"}
-            </Button>
+            <CreateButton label="Khoá mới" wide>
+              {() => <NewCourse />}
+            </CreateButton>
           )
         }
       />
-      {open && <NewCourse />}
-      {!none && (
-        <div className="pt-5">
-          <LoadView state={state} retry={retry} what="kệ sách">
-            {(courses) => <Shelf courses={courses} />}
-          </LoadView>
+      {none ? (
+        <div className="tq-khung mt-4 p-5 sm:p-7">
+          <NewCourse />
         </div>
+      ) : (
+        <LoadView state={state} retry={retry} what="kệ sách">
+          {(courses) => <Shelf courses={courses} />}
+        </LoadView>
       )}
     </>
   );
@@ -61,12 +58,12 @@ export function TeachCoursesPage() {
 function Shelf({ courses }: { courses: TeacherCourseSummary[] }) {
   const [params] = useSearchParams();
   const wanted = params.get("trang-thai");
-  const shown = wanted ? courses.filter((c) => c.status === wanted) : courses;
+  const { found, box } = useQuickFind(courses);
+  const shown = wanted ? found.filter((c) => c.status === wanted) : found;
   return (
-    <>
-      <StatusTabs items={courses} wanted={wanted} />
-      {shown.length === 0 && <p className="mt-6">Không có khoá nào ở trạng thái này.</p>}
-      <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <ListFrame cards tabs={<StatusTabs items={courses} wanted={wanted} />} tools={box}>
+      {shown.length === 0 && <p>Không có khoá nào khớp.</p>}
+      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {shown.map((course) => (
           <li key={course.id} className="tq-the">
             <SeedArt seed={course.id} />
@@ -87,7 +84,7 @@ function Shelf({ courses }: { courses: TeacherCourseSummary[] }) {
           </li>
         ))}
       </ul>
-    </>
+    </ListFrame>
   );
 }
 
@@ -111,7 +108,7 @@ function NewCourse() {
     <form
       noValidate
       aria-label="Khoá mới"
-      className="mt-5 grid items-start gap-x-12 tq-khung gap-y-8 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_17rem]"
+      className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_17rem]"
       onSubmit={(e) => void onSubmit(e)}
       onChange={(e) => {
         const data = new FormData(e.currentTarget);

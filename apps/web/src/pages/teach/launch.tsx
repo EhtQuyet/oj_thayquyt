@@ -33,7 +33,7 @@ export function StatusTabs({
     })),
   ].filter((t) => t.value === "" || t.count > 0);
   return (
-    <nav aria-label="Trạng thái" className="flex flex-wrap gap-1.5">
+    <nav aria-label="Trạng thái" className="tq-loc-nhanh">
       {tabs.map(({ value, label, count }) => (
         <Link
           key={value}
@@ -41,7 +41,8 @@ export function StatusTabs({
           aria-current={value === (wanted ?? "") ? "true" : undefined}
           className="tq-muc-loc"
         >
-          {label} ({count})
+          {label}
+          <span className="tq-so-muc">{count}</span>
         </Link>
       ))}
     </nav>

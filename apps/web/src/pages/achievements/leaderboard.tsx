@@ -10,6 +10,7 @@ import { moment } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { AchievementNav } from "./nav.tsx";
+import { ActionLink } from "../../primary-link.tsx";
 import { Podium, Ranks } from "./podium.tsx";
 
 const isPeriod = (value: string | null): value is Period => value !== null && value in PERIODS;
@@ -125,9 +126,9 @@ function Me({ me, listed }: { me: Leaderboard["me"]; listed: boolean }) {
           <>
             <p>Em đang không có tên ở đây, điểm vẫn được tính như thường.</p>
             <p className="mt-1">
-              <Link to="/ho-so" className="inline-flex min-h-11 items-center">
+              <ActionLink icon="person" to="/ho-so">
                 Bật trong hồ sơ
-              </Link>
+              </ActionLink>
             </p>
           </>
         ) : (
@@ -145,9 +146,9 @@ function Me({ me, listed }: { me: Leaderboard["me"]; listed: boolean }) {
               </p>
             )}
             <p className="mt-1">
-              <Link to="/ho-so" className="inline-flex min-h-11 items-center">
-                Đổi biệt danh, màu bọ hoặc ẩn tên
-              </Link>
+              <ActionLink icon="person" to="/ho-so">
+                Đổi biệt danh
+              </ActionLink>
             </p>
           </>
         )}

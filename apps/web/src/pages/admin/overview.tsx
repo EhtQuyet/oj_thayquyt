@@ -14,6 +14,7 @@ import { DeskHead } from "../../page-head.tsx";
 import { VerdictLamp } from "../practice/results.tsx";
 import { actionName } from "./audit.tsx";
 import { DailyCharts } from "./day-bars.tsx";
+import { ActionLink } from "../../primary-link.tsx";
 import { troubles } from "./judge.tsx";
 
 const ROWS = 6;
@@ -56,9 +57,11 @@ function Block({
 }) {
   return (
     <section className="min-w-0">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
         <h2 className="text-2xl">{title}</h2>
-        <Link to={more.to}>{more.label}</Link>
+        <ActionLink icon="next" small to={more.to}>
+          {more.label}
+        </ActionLink>
       </div>
       {children}
     </section>

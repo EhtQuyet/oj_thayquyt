@@ -9,7 +9,7 @@ interface Props {
   back?: { to: string; label: ReactNode };
   /** Một câu dưới tên trang. */
   lead?: ReactNode;
-  /** Nút hoặc liên kết, nằm dưới câu dẫn ở trang công khai, bên phải tên trang ở khu quản lý. */
+  /** Nút hoặc liên kết, nằm bên phải tên trang; màn hẹp thì xuống dưới. */
   actions?: ReactNode;
 }
 
@@ -37,33 +37,47 @@ export function PageHead({
       <div className="min-w-0">
         {back && <Back {...back} />}
         <h1 className="wrap-anywhere">{title}</h1>
-        {lead && <div className="mt-1.5 max-w-prose sm:text-lg">{lead}</div>}
-        {actions && (
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">{actions}</div>
-        )}
+        {lead && <div className="mt-0.5 max-w-prose">{lead}</div>}
         {children}
       </div>
-      <Art name={art ?? SECTIONS[section].art} size={128} />
+      {actions && <div className="flex flex-wrap items-center gap-x-5 gap-y-3">{actions}</div>}
+      <Art name={art ?? SECTIONS[section].art} size={80} />
     </div>
   );
 }
 
-/** Đầu trang của khu quản lý: gọn một hàng, nhường chỗ cho dữ liệu. */
-export function DeskHead({ title, back, lead, actions, icon }: Props & { icon?: IconName }) {
+/** Đầu trang của khu quản lý: một khung gọn, các phần của trang nằm ở mép dưới khung. */
+export function DeskHead({
+  title,
+  back,
+  lead,
+  actions,
+  icon,
+  tabs,
+  children,
+}: Props & {
+  icon?: IconName;
+  /** Dãy phần của trang, từ `useSection`. */
+  tabs?: ReactNode;
+  /** Trạng thái và việc của cả trang, đứng giữa tên trang và dãy phần. */
+  children?: ReactNode;
+}) {
   const section = sectionOf(useLocation().pathname);
   return (
-    <div className="tq-mo">
+    <div className="tq-dau-ban">
       {back && <Back {...back} />}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <span className="tq-o-hinh max-sm:hidden">
           <Icon name={icon ?? SECTIONS[section].icon} />
         </span>
         <div className="min-w-0 flex-1 basis-60">
-          <h1 className="text-3xl wrap-anywhere">{title}</h1>
+          <h1 className="text-2xl wrap-anywhere">{title}</h1>
           {lead && <div className="text-muc-nhat">{lead}</div>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
       </div>
+      {children}
+      {tabs}
     </div>
   );
 }

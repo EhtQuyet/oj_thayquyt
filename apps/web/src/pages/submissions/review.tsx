@@ -1,12 +1,12 @@
 import type { ReviewDetail } from "@thayquyt/contracts";
 import { Button, CodeLines } from "@thayquyt/ui";
 import { type ReactNode, useState } from "react";
-import { Link } from "react-router";
 import { SOURCES } from "../../lib/judging.ts";
 import { FILE_NAMES, LANGUAGE_CODES } from "../../lib/problems.ts";
 import { submittedAt } from "../../lib/time.ts";
 import { PageHead } from "../../page-head.tsx";
 import { numbers, Output, VerdictLamp } from "../practice/results.tsx";
+import { ActionLink } from "../../primary-link.tsx";
 import { type Spot, TestGrid } from "../practice/test-grid.tsx";
 
 /** Mở sẵn test trượt đầu tiên, vì đó là thứ người xem cần tìm. */
@@ -96,7 +96,8 @@ export function ReviewView({
             <span>{FILE_NAMES[languageCode]}</span>
             <button
               type="button"
-              className="min-h-11 px-2 underline"
+              className="tq-nut tq-nut-nho"
+              data-kieu="secondary"
               onClick={() =>
                 void navigator.clipboard.writeText(sourceCode).then(
                   () => setCopied(true),
@@ -110,12 +111,16 @@ export function ReviewView({
           <CodeLines code={sourceCode.trimEnd()} />
         </section>
       </div>
-      <p className="mt-5 flex flex-wrap gap-x-6 gap-y-1">
-        <Link to={others({ student: student.id, problem: problem.slug })}>
+      <p className="mt-5 flex flex-wrap gap-3">
+        <ActionLink icon="bolt" to={others({ student: student.id, problem: problem.slug })}>
           Các lần nộp khác của em này ở bài này
-        </Link>
-        <Link to={others({ student: student.id })}>Mọi bài em này nộp</Link>
-        <Link to={others({ problem: problem.slug })}>Mọi người nộp bài này</Link>
+        </ActionLink>
+        <ActionLink icon="person" to={others({ student: student.id })}>
+          Mọi bài em này nộp
+        </ActionLink>
+        <ActionLink icon="people" to={others({ problem: problem.slug })}>
+          Mọi người nộp bài này
+        </ActionLink>
       </p>
     </>
   );

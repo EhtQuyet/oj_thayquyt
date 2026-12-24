@@ -58,8 +58,8 @@ export function Paged({
       ) : (
         <div className="tq-lat-ruot">{children}</div>
       )}
-      <div className="tq-lat-thanh" data-mot={last === 1 || undefined}>
-        <p role="status" className={total === 0 ? "sr-only" : "text-muc-nhat"}>
+      <div className={last === 1 ? "sr-only" : "tq-lat-thanh"}>
+        <p role="status" className="text-muc-nhat">
           {last > 1 && !gone && (
             <>
               <b>

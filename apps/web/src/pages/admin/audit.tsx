@@ -1,6 +1,7 @@
 import type { AuditEntry } from "@thayquyt/contracts";
 import { type ReactNode, useCallback } from "react";
 import { Link, useSearchParams } from "react-router";
+import { ListFrame, Total } from "../../list-frame.tsx";
 import { DeskHead } from "../../page-head.tsx";
 import { ACCOUNT_STATUSES, accounts, ROLE_NAMES } from "../../lib/admin.ts";
 import { clockAt, dayOf } from "../../lib/time.ts";
@@ -173,34 +174,42 @@ export function AuditPage() {
           )
         }
       />
-      <nav aria-label="Lọc theo loại" className="mt-5 flex flex-wrap gap-1.5">
-        {Object.entries({ "": "Tất cả", ...GROUPS }).map(([code, label]) => (
-          <Link
-            key={code}
-            to={to(code)}
-            aria-current={code === group ? "true" : undefined}
-            className="tq-muc-loc"
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
-      <LoadView state={state} retry={retry} what="nhật ký">
-        {({ data, meta }) => (
-          <Paged meta={meta} unit="dòng">
-            {byDay(data).map(([day, entries]) => (
-              <section key={day} className="mb-6">
-                <h2 className="mb-2 font-chinh text-base font-semibold">{day}</h2>
-                <ul className="tq-ds">
-                  {entries.map((entry) => (
-                    <Entry key={entry.id} entry={entry} />
-                  ))}
-                </ul>
-              </section>
+      <ListFrame
+        tabs={
+          <nav aria-label="Lọc theo loại" className="tq-loc-nhanh">
+            {Object.entries({ "": "Tất cả", ...GROUPS }).map(([code, label]) => (
+              <Link
+                key={code}
+                to={to(code)}
+                aria-current={code === group ? "true" : undefined}
+                className="tq-muc-loc"
+              >
+                {label}
+                {code === group && <Total of={state} />}
+              </Link>
             ))}
-          </Paged>
-        )}
-      </LoadView>
+          </nav>
+        }
+      >
+        <LoadView state={state} retry={retry} what="nhật ký">
+          {({ data, meta }) => (
+            <Paged meta={meta} unit="dòng">
+              {byDay(data).map(([day, entries]) => (
+                <section key={day}>
+                  <h2 className="border-t border-ke bg-khu-nhat px-5 py-2 font-chinh text-sm font-semibold">
+                    {day}
+                  </h2>
+                  <ul className="tq-ds">
+                    {entries.map((entry) => (
+                      <Entry key={entry.id} entry={entry} />
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </Paged>
+          )}
+        </LoadView>
+      </ListFrame>
     </>
   );
 }

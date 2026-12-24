@@ -1,7 +1,7 @@
 import type { ProblemDetail } from "@thayquyt/contracts";
 import { Button, IconButton, TextAreaField } from "@thayquyt/ui";
-import { Link } from "react-router";
 import type { Outcome } from "../../lib/judging.ts";
+import { ActionLink } from "../../primary-link.tsx";
 import { RunResult, SubmissionResult } from "./results.tsx";
 
 interface Props {
@@ -84,7 +84,9 @@ export function Bench(props: Props) {
             )}
             {practising && (
               <p className="mt-4">
-                <Link to={`/bai-nop?problem=${problem.slug}`}>Các lần đã nộp bài này</Link>
+                <ActionLink icon="bolt" to={`/bai-nop?problem=${problem.slug}`}>
+                  Các lần đã nộp bài này
+                </ActionLink>
               </p>
             )}
           </div>

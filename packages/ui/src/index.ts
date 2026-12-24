@@ -5,6 +5,7 @@ export * from "./chips.tsx";
 export * from "./code.tsx";
 export * from "./code-editor.tsx";
 export * from "./confirm.tsx";
+export * from "./dialog.tsx";
 export * from "./field.tsx";
 export * from "./health-bar.tsx";
 export * from "./icon.tsx";

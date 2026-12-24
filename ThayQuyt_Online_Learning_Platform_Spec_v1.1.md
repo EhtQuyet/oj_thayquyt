@@ -1782,6 +1782,19 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Mỗi câu một khung, đáp án có chữ cái A, B, C, D; đáp án ngắn xếp hai cột. Lưới câu, số câu đã làm và đồng hồ luôn ở trong tầm mắt.
 - Kết quả: khung điểm và lưới câu đứng yên bên trái, từng câu ở bên phải, có bộ lọc. Câu sai đánh dấu đỏ kèm chữ, không chỉ dùng màu.
 
+### Màn danh sách
+Mọi danh sách dùng chung một khuôn, từ trên xuống:
+
+1. Đầu trang gọn: trang học sinh là bảng màu có hình 80px (`PageHead`), khu quản lý là một khung trắng (`DeskHead`). Tên trang, một câu dẫn và nút chính nằm chung một hàng. Trang nhiều phần thì dãy phần nằm ở mép dưới của chính khung đó, không lặp lại tên phần bằng một tiêu đề lớn.
+2. Khung danh sách (`ListFrame`): lọc nhanh bên trái, ô tìm và bộ lọc bên phải, bảng dính liền bên dưới, phân trang ở đáy. Không để thanh lọc và bảng thành hai khối rời.
+3. Cột chia theo tỉ lệ để không có khoảng trống lớn giữa bảng; cột thao tác dồn về mép phải.
+
+Số lượng đứng ngay trong mục lọc đang mở hoặc cạnh tên danh sách, không thành một dòng chữ trôi ở cuối trang. Việc để bấm luôn là nút có khung và biểu tượng; chữ gạch chân chỉ dùng giữa câu.
+
+Trang công khai và trang học sinh giữ khung vừa (1408px); chỉ khu làm việc nhiều cột như bàn viết code và khu quản lý mới giãn hết màn.
+
+Danh sách tải hết một lần thì có ô tìm theo tên, gõ không dấu cũng ra. Tạo mới mở trong hộp thoại (`CreateButton`) để danh sách đứng yên; khi chưa có mục nào thì biểu mẫu hiện sẵn trên trang. Trên điện thoại, các mục lọc nhanh và dãy phần cuộn ngang.
+
 ### Trang lớp của giáo viên
 - "Cần chú ý" đứng đầu, mỗi dòng có nút đi thẳng tới việc. Sau đó là bảng bài đang giao, rồi bảng từng em; lọc được các em thiếu bài quá hạn. Bấm một ô là mở bài của em đó.
 

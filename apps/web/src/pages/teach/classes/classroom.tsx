@@ -14,6 +14,8 @@ import {
 import { Button, Icon, TextAreaField, TextField, useConfirm } from "@thayquyt/ui";
 import { type FormEvent, useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
+import { CreateButton } from "../../../create-button.tsx";
+import { ListFrame } from "../../../list-frame.tsx";
 import { DeskHead } from "../../../page-head.tsx";
 import { Lamp } from "../../../lamp.tsx";
 import { fieldErrors } from "../../../lib/api.ts";
@@ -30,7 +32,7 @@ import { examPhase, MeetingLink, sessionTime } from "../../classes/parts.tsx";
 import { initials } from "../../../lib/initials.ts";
 import { RowActions, RowButton, RowLink } from "../../../row-actions.tsx";
 import { Bar, Homework, memberProgress } from "./homework.tsx";
-import { Head, MomentField, NewForm, type PaneProps, useSection } from "./parts.tsx";
+import { MomentField, NewForm, type PaneProps, useSection } from "./parts.tsx";
 import { Report } from "./report.tsx";
 
 export function TeachClassroomPage() {
@@ -90,15 +92,17 @@ function View({ initial }: { initial: TeacherClassroom }) {
             {copied ? "Đã chép link" : "Chép link mời"}
           </Button>
         }
+        tabs={tabs}
       />
-      {tabs}
-      <div className="pt-6">
-        {here === "bai-giao" && <Homework {...pane} />}
-        {here === "ky-thi" && <Exams {...pane} />}
-        {here === "lich" && <Sessions {...pane} />}
-        {here === "lop" && <Members {...pane} />}
-        {here === "bao-cao" && <Report id={room.id} />}
-      </div>
+      {here === "bai-giao" && <Homework {...pane} />}
+      {here === "ky-thi" && <Exams {...pane} />}
+      {here === "lich" && <Sessions {...pane} />}
+      {here === "lop" && <Members {...pane} />}
+      {here === "bao-cao" && (
+        <div className="pt-4">
+          <Report id={room.id} />
+        </div>
+      )}
     </>
   );
 }
@@ -121,26 +125,30 @@ const inviteLink = (joinCode: string) => `${location.origin}/lop?ma=${joinCode}`
 const LAMPS = { unset: undefined, soon: undefined, open: "vang", over: "xanh" } as const;
 const PHASES = { unset: "Chưa đặt giờ", soon: "Chờ tới giờ", open: "Đang mở", over: "Đã đóng" };
 
-const EXAM_COLUMNS = "lg:grid-cols-[minmax(0,1fr)_17rem_8rem_8rem]";
+const EXAM_COLUMNS =
+  "lg:grid-cols-[minmax(0,1fr)_17rem_8rem_8rem] xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_minmax(0,0.7fr)_8rem]";
 
 function Exams({ room }: PaneProps) {
   const [now] = useState(() => Date.now());
   return (
-    <>
-      <Head
-        title="Kỳ thi"
-        action="Kỳ thi mới"
-        form={() => (
-          <NewForm
-            label="Tên kỳ thi"
-            placeholder="Kiểm tra giữa kỳ"
-            action="Tạo và soạn"
-            create={async (title) =>
-              `/soan/ky-thi/${(await classDesk.createExam(room.id, title)).id}`
-            }
-          />
-        )}
-      />
+    <ListFrame
+      title="Kỳ thi"
+      count={room.exams.length}
+      tools={
+        <CreateButton label="Kỳ thi mới">
+          {() => (
+            <NewForm
+              label="Tên kỳ thi"
+              placeholder="Kiểm tra giữa kỳ"
+              action="Tạo và soạn"
+              create={async (title) =>
+                `/soan/ky-thi/${(await classDesk.createExam(room.id, title)).id}`
+              }
+            />
+          )}
+        </CreateButton>
+      }
+    >
       {room.exams.length === 0 ? (
         <p>Chưa có kỳ thi nào. Kỳ thi có giờ mở, giờ đóng và đồng hồ riêng cho từng em.</p>
       ) : (
@@ -185,7 +193,7 @@ function Exams({ room }: PaneProps) {
           })}
         </ul>
       )}
-    </>
+    </ListFrame>
   );
 }
 
@@ -275,14 +283,16 @@ function Sessions({ room, onChange }: PaneProps) {
           )}
         </div>
         {editing && (
-          <SessionForm
-            initial={s}
-            action="Lưu và báo cho lớp"
-            send={async (body) => {
-              onChange(await classDesk.saveSchedule(s.id, body));
-              setOpen(null);
-            }}
-          />
+          <div className="mt-3 max-w-3xl border-t border-ke py-4">
+            <SessionForm
+              initial={s}
+              action="Lưu và báo cho lớp"
+              send={async (body) => {
+                onChange(await classDesk.saveSchedule(s.id, body));
+                setOpen(null);
+              }}
+            />
+          </div>
         )}
         {rolling && (
           <RollCall
@@ -300,30 +310,40 @@ function Sessions({ room, onChange }: PaneProps) {
   return (
     <>
       {dialog}
-      <Head
-        title="Lịch học"
-        action="Thêm buổi học"
-        form={(close) => (
-          <SessionForm
-            repeatable
-            action="Thêm và báo cho lớp"
-            send={async (body) => {
-              onChange(await classDesk.addSchedule(room.id, body));
-              close();
-            }}
-          />
+      <ListFrame
+        title="Buổi học sắp tới"
+        count={ahead.length}
+        tools={
+          <CreateButton label="Thêm buổi học">
+            {(close) => (
+              <SessionForm
+                repeatable
+                action="Thêm và báo cho lớp"
+                send={async (body) => {
+                  onChange(await classDesk.addSchedule(room.id, body));
+                  close();
+                }}
+              />
+            )}
+          </CreateButton>
+        }
+      >
+        <TaskFailure failure={failure} />
+        {ahead.length === 0 ? (
+          <p>Chưa có buổi nào sắp tới.</p>
+        ) : (
+          <ul className="tq-ds">
+            {(all ? ahead : ahead.slice(0, SOON)).map((s) => row(s, false))}
+          </ul>
         )}
-      />
-      <TaskFailure failure={failure} />
-      {ahead.length === 0 && <p>Chưa có buổi nào sắp tới.</p>}
-      <ul className={ahead.length > 0 ? "tq-ds" : ""}>
-        {(all ? ahead : ahead.slice(0, SOON)).map((s) => row(s, false))}
-      </ul>
-      {ahead.length > SOON && (
-        <Button variant="secondary" className="mt-4" onClick={() => setAll(!all)}>
-          {all ? "Thu gọn" : `Xem thêm ${ahead.length - SOON} buổi`}
-        </Button>
-      )}
+        {ahead.length > SOON && (
+          <p>
+            <Button variant="secondary" onClick={() => setAll(!all)}>
+              {all ? "Thu gọn" : `Xem thêm ${ahead.length - SOON} buổi`}
+            </Button>
+          </p>
+        )}
+      </ListFrame>
       {past.length > 0 && (
         <details className="mt-8">
           <summary className="min-h-11 cursor-pointer text-xl">
@@ -477,7 +497,7 @@ function SessionForm({
     <form
       noValidate
       aria-label="Buổi học"
-      className="tq-khung mt-6 grid max-w-3xl gap-5 p-5 sm:grid-cols-2"
+      className="grid gap-5 sm:grid-cols-2"
       onSubmit={(e) => void save(e)}
     >
       <div className="sm:col-span-2">
@@ -579,12 +599,9 @@ function Members({ room, onChange }: PaneProps) {
     if (yes) await run(async () => onChange(await classDesk.removeMember(room.id, id)));
   }
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
       {dialog}
-      <section aria-labelledby="hoc-sinh" className="min-w-0">
-        <h2 id="hoc-sinh" className="mb-3 text-2xl">
-          Học sinh
-        </h2>
+      <ListFrame title="Học sinh" count={room.members.length}>
         <TaskFailure failure={failure} />
         {room.members.length === 0 ? (
           <p>Chưa có ai vào lớp. Gửi mã hoặc link mời cho các em.</p>
@@ -627,8 +644,8 @@ function Members({ room, onChange }: PaneProps) {
             })}
           </ul>
         )}
-      </section>
-      <div className="grid min-w-0 gap-6 md:max-xl:grid-cols-2">
+      </ListFrame>
+      <div className="grid min-w-0 gap-4 xl:mt-4 md:max-xl:grid-cols-2">
         <section aria-labelledby="ma-lop" className="tq-khung min-w-0 p-5">
           <h2 id="ma-lop" className="text-xl">
             Mời học sinh

@@ -23,7 +23,7 @@ import {
   TextField,
 } from "@thayquyt/ui";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { DIFFICULTIES, options } from "../../lib/course-labels.ts";
 import {
   CHECKERS,
@@ -48,6 +48,7 @@ import {
   StudentPreview,
   useEditor,
 } from "./use-editor.tsx";
+import { ActionLink } from "../../primary-link.tsx";
 import { usePanes, Workbench } from "./workbench.tsx";
 
 export function TeachProblemPage() {
@@ -128,8 +129,12 @@ function Editor({ initial }: { initial: TeacherProblem }) {
           <Standing status={problem.status} liveVersion={problem.liveVersion}>
             {problem.liveVersion !== null && (
               <>
-                <Link to={`/luyen-tap/${problem.slug}`}>Xem trang học sinh thấy</Link>
-                <Link to={`/bai-nop?problem=${problem.slug}`}>Các bài đã nộp</Link>
+                <ActionLink icon="book" small to={`/luyen-tap/${problem.slug}`}>
+                  Xem trang học sinh thấy
+                </ActionLink>
+                <ActionLink icon="bolt" small to={`/bai-nop?problem=${problem.slug}`}>
+                  Các bài đã nộp
+                </ActionLink>
               </>
             )}
           </Standing>

@@ -238,12 +238,7 @@ function Player({ url }: { url: string }) {
         </div>
       )}
       <p className="mt-2">
-        <a
-          href={url}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex min-h-11 items-center"
-        >
+        <a href={url} target="_blank" rel="noreferrer" className="tq-nut" data-kieu="secondary">
           Mở trên Scratch để xem khối lệnh
         </a>
       </p>

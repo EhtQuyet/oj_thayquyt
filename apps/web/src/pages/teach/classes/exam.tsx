@@ -10,6 +10,7 @@ import {
 import { Button, IconButton, TextAreaField, TextField, useConfirm } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
+import { ListFrame } from "../../../list-frame.tsx";
 import { DeskHead } from "../../../page-head.tsx";
 import { Lamp } from "../../../lamp.tsx";
 import { num } from "../../../lib/class-labels.ts";
@@ -73,9 +74,10 @@ function View({ initial }: { initial: TeacherExam }) {
             Mỗi em làm {exam.durationMinutes} phút, {exam.points} điểm.
           </>
         }
-      />
-      <Publish exam={exam} unsaved={editor.unsaved} onChange={setItem} />
-      {tabs}
+        tabs={tabs}
+      >
+        <Publish exam={exam} unsaved={editor.unsaved} onChange={setItem} />
+      </DeskHead>
       {here === "theo-doi" ? (
         <Rows exam={exam} onChange={setItem} />
       ) : live ? (
@@ -136,7 +138,7 @@ function Publish({
     if (yes) await move("publish");
   }
   return (
-    <div className="mt-4">
+    <div className="mt-3 border-t border-ke pt-3">
       {dialog}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <Lamp den={live ? "xanh" : undefined}>
@@ -179,22 +181,24 @@ function Rows({ exam, onChange }: { exam: TeacherExam; onChange: (exam: TeacherE
       if (fresh) onChange(fresh);
     });
   return (
-    <section aria-label="Bài thi của từng em" className="pt-8">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
-        <p className="text-lg">
-          {count("SUBMITTED")} em đã nộp, {count("IN_PROGRESS")} đang làm, {count("NOT_STARTED")}{" "}
-          chưa vào. Tính tới {moment(exam.serverNow)}.
-        </p>
+    <ListFrame
+      title="Bài thi của từng em"
+      tools={
         <Button variant="secondary" disabled={busy} onClick={() => void reload()}>
           Xem mới nhất
         </Button>
-      </div>
+      }
+    >
+      <p>
+        {count("SUBMITTED")} em đã nộp, {count("IN_PROGRESS")} đang làm, {count("NOT_STARTED")} chưa
+        vào. Tính tới {moment(exam.serverNow)}.
+      </p>
       <TaskFailure failure={failure} />
       <ul className="tq-ds">
         {exam.rows.map((r) => (
           <li
             key={r.userId}
-            className="grid items-center gap-x-6 md:grid-cols-[minmax(0,1fr)_10rem_12rem_9rem]"
+            className="grid items-center gap-x-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_9rem]"
           >
             {r.attemptId ? (
               <Link
@@ -219,7 +223,7 @@ function Rows({ exam, onChange }: { exam: TeacherExam; onChange: (exam: TeacherE
           </li>
         ))}
       </ul>
-    </section>
+    </ListFrame>
   );
 }
 
