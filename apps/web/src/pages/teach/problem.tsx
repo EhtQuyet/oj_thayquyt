@@ -1,4 +1,5 @@
 import {
+  type Checker,
   languageCodeSchema,
   MAX_GROUPS,
   MAX_SAMPLES,
@@ -10,14 +11,29 @@ import {
   type TeacherProblem,
   TOTAL_POINTS,
 } from "@thayquyt/contracts";
-import { Button, Chips, IconButton, TextAreaField, TextField } from "@thayquyt/ui";
+import {
+  Button,
+  Chips,
+  CodeEditor,
+  IconButton,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from "@thayquyt/ui";
 import { type ReactNode, useCallback } from "react";
 import { Link, useParams } from "react-router";
 import { DeskHead } from "../../page-head.tsx";
 import { DIFFICULTIES, options } from "../../lib/course-labels.ts";
-import { LANGUAGE_CODES, problemBank } from "../../lib/problems.ts";
+import {
+  CHECKERS,
+  FILE_NAMES,
+  LANGUAGE_CODES,
+  problemBank,
+  tolerance,
+} from "../../lib/problems.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
+import { SolutionView } from "../practice/solution.tsx";
 import { StatementView } from "../practice/statement.tsx";
 import { Launch, Track } from "./launch.tsx";
 import type { Check } from "./readiness.ts";
@@ -163,13 +179,25 @@ function Editor({ initial }: { initial: TeacherProblem }) {
               />
             </Groups>
             <Settings content={content} errors={errors} onChange={edit} />
+            <SolutionPart
+              solution={content.solution}
+              errors={errors}
+              onChange={(change) => edit({ solution: { ...content.solution, ...change } })}
+            />
           </fieldset>
         </form>
         <StudentPreview title={content.title}>
           <StatementView
             statement={statement}
+            checker={{ ...content.checker, digits: Number(content.checker.digits) }}
             scoring={groups.map((g) => ({ name: g.name, points: Number(g.points) || 0 }))}
           />
+          {Object.values(content.solution).some((part) => part.trim() !== "") && (
+            <section className="mt-8 border-t border-ke pt-6">
+              <h2 className="mb-2 text-xl">Lời giải</h2>
+              <SolutionView solution={content.solution} />
+            </section>
+          )}
         </StudentPreview>
       </div>
     </>
@@ -381,7 +409,7 @@ function Settings({
   errors: Errors;
   onChange: (change: Partial<SaveProblemBody>) => void;
 }) {
-  const { languages } = content;
+  const { languages, checker } = content;
   return (
     <Part title="Luật chấm">
       <Chips
@@ -435,6 +463,77 @@ function Settings({
           error={errors.memoryLimitMb}
         />
       </div>
+      <div className="grid gap-3">
+        <Chips
+          name="checker"
+          legend="Cách so đáp án"
+          options={Object.entries(CHECKERS).map(([value, { name }]) => ({ value, label: name }))}
+          value={checker.mode}
+          onChange={(mode) => onChange({ checker: { ...checker, mode: mode as Checker["mode"] } })}
+        />
+        <p className="text-sm text-muc-nhat">{CHECKERS[checker.mode].hint}</p>
+        {checker.mode === "real" && (
+          <div className="sm:max-w-60">
+            <SelectField
+              name="checker.digits"
+              label="Được lệch tối đa"
+              value={String(checker.digits)}
+              onChange={(e) => onChange({ checker: { ...checker, digits: e.target.value } })}
+            >
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((digits) => (
+                <option key={digits} value={digits}>
+                  {tolerance(digits)}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+        )}
+      </div>
+    </Part>
+  );
+}
+
+function SolutionPart({
+  solution,
+  errors,
+  onChange,
+}: {
+  solution: SaveProblemBody["solution"];
+  errors: Errors;
+  onChange: (change: Partial<SaveProblemBody["solution"]>) => void;
+}) {
+  return (
+    <Part
+      title="Lời giải"
+      note="Không bắt buộc. Học sinh xem được khi đã giải đúng, hoặc khi bài giao hết hạn và không nhận nộp muộn."
+    >
+      <TextAreaField
+        name="solution.text"
+        label="Cách làm"
+        hint="Nói ý chính trước, rồi mới tới từng bước."
+        rows={4}
+        maxLength={10_000}
+        className="tq-tu-gian tq-doc text-[1.0625rem] leading-relaxed"
+        value={solution.text}
+        onChange={(e) => onChange({ text: e.target.value })}
+        error={errors["solution.text"]}
+      />
+      {languageCodeSchema.options.map((code) => (
+        <div key={code} className="min-w-0">
+          <p className="mb-1">Code mẫu {LANGUAGE_CODES[code]}</p>
+          <div className="tq-dem tq-khung">
+            <CodeEditor
+              label={`Code mẫu ${LANGUAGE_CODES[code]}, tệp ${FILE_NAMES[code]}`}
+              name={`solution.${code}`}
+              value={solution[code]}
+              onChange={(e) => onChange({ [code]: e.target.value })}
+            />
+          </div>
+          {errors[`solution.${code}`] && (
+            <p className="mt-1 text-sm text-but-do">{errors[`solution.${code}`]}</p>
+          )}
+        </div>
+      ))}
     </Part>
   );
 }

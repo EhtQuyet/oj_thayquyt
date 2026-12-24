@@ -80,6 +80,8 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-05.13 Chạy thử không phải nộp bài: không tạo submission, không tính điểm, XP, số lần nộp hay thống kê. Kết quả chỉ giữ tạm thời.
 - FR-05.14 Mục "Bài nộp" trên menu chính, cho mọi người đã đăng nhập. Ai cũng thấy kết quả các bài luyện tập, kèm biệt danh của em đã chọn hiện công khai. Chỉ người được xem code mới thấy tên thật và nút mở code. Bài giao và bài thi của người khác chỉ hiện với giáo viên của lớp và admin.
 - FR-05.15 Người ra đề nhập cả bộ test từ một tệp zip và tải bộ test về theo cùng chuẩn (tài liệu 05 mục 6.1).
+- FR-05.16 Người ra đề chọn cách so đáp án cho từng bài: giống hệt, số thực có sai số, không kể hoa thường, không kể thứ tự dòng, không kể thứ tự số. Đề tự ghi rõ điều đó cho học sinh.
+- FR-05.17 Bài tập có lời giải (cách làm, code mẫu C++ và Python), không bắt buộc. Học sinh xem được khi đã giải đúng ngoài phòng thi, hoặc khi mọi bài giao có bài đó đã hết hạn và không nhận nộp muộn. Đang làm bài có tính giờ thì mọi lời giải đều đóng.
 
 ### FR-06 Scratch activities
 - FR-06.1 Bài Scratch có hướng dẫn, mục tiêu, tài nguyên và tiêu chí đánh giá.

@@ -1,10 +1,12 @@
 import {
+  type Checker,
   type CourseAction,
   type CreateProblemInput,
   type LanguageCode,
   problemDetailResponseSchema,
   problemListResponseSchema,
   type SaveProblemBody,
+  solutionResponseSchema,
   teacherProblemResponseSchema,
   teacherProblemsResponseSchema,
 } from "@thayquyt/contracts";
@@ -13,6 +15,39 @@ import { authorized } from "./session.ts";
 
 export const LANGUAGE_CODES: Record<LanguageCode, string> = { cpp17: "C++17", python3: "Python 3" };
 export const FILE_NAMES: Record<LanguageCode, string> = { cpp17: "main.cpp", python3: "main.py" };
+
+/** Cách so đáp án: tên cho người ra đề, và câu nói với học sinh (rỗng là không cần nói). */
+export const CHECKERS: Record<Checker["mode"], { name: string; hint: string }> = {
+  exact: {
+    name: "Giống hệt",
+    hint: "Chỉ bỏ qua khoảng trắng cuối dòng và dòng trống ở cuối. Hợp với hầu hết các bài.",
+  },
+  real: {
+    name: "Số thực có sai số",
+    hint: "Lệch trong mức cho phép vẫn đúng. Hai số nguyên thì vẫn phải bằng nhau.",
+  },
+  nocase: { name: "Không kể hoa thường", hint: "YES, Yes và yes như nhau." },
+  lines: {
+    name: "Không kể thứ tự dòng",
+    hint: "In đủ các dòng là đúng, dòng nào trước cũng được.",
+  },
+  words: {
+    name: "Không kể thứ tự số",
+    hint: "In đủ các số hoặc từ là đúng, theo thứ tự nào cũng được, xuống dòng ở đâu cũng được.",
+  },
+};
+export const tolerance = (digits: number) =>
+  (10 ** -digits).toLocaleString("vi-VN", { maximumFractionDigits: 9 });
+/** Câu ghi dưới phần Kết quả của đề. */
+export function checkerNote({ mode, digits }: Checker): string {
+  return {
+    exact: "",
+    real: `Số thực lệch không quá ${tolerance(digits)} so với đáp án vẫn được tính đúng. Với số lớn thì tính theo tỉ lệ.`,
+    nocase: "Viết hoa hay viết thường đều được.",
+    lines: "In các dòng theo thứ tự nào cũng được.",
+    words: "In theo thứ tự nào cũng được, cách nhau bằng dấu cách hoặc xuống dòng.",
+  }[mode];
+}
 
 export const seconds = (ms: number) => `${(ms / 1000).toLocaleString("vi-VN")} giây`;
 
@@ -24,6 +59,13 @@ export const practice = {
     const path = `/problems/${encodeURIComponent(slug)}`;
     return (await orNull(request(path, problemDetailResponseSchema, { signal })))?.data ?? null;
   },
+  /** null khi chưa tới lúc xem. */
+  solution: async (slug: string) =>
+    (
+      await authorized(`/problems/${encodeURIComponent(slug)}/solution`, solutionResponseSchema, {
+        method: "GET",
+      })
+    ).data,
 };
 
 const problem = async (method: Method, path: string, body?: unknown) =>

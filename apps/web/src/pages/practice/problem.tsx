@@ -29,6 +29,7 @@ import { OriginNote } from "../../origin-note.tsx";
 import { Bench } from "./bench.tsx";
 import { CodeArea } from "./code-area/index.tsx";
 import { DifficultyMark } from "./difficulty.tsx";
+import { SolutionBox } from "./solution.tsx";
 import { StatementView } from "./statement.tsx";
 
 export function ProblemPage() {
@@ -133,7 +134,14 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
           tabIndex={0}
           className={`tq-khung min-w-0 p-5 lg:overflow-y-auto ${hide("de")}`}
         >
-          <StatementView statement={problem.statement} scoring={problem.scoring} />
+          <StatementView
+            statement={problem.statement}
+            checker={problem.checker}
+            scoring={problem.scoring}
+          />
+          {problem.hasSolution && origin?.kind !== "exam" && (
+            <SolutionBox slug={problem.slug} signedIn={userId !== null} />
+          )}
         </section>
         <Divider value={left} onChange={setLeft} />
         <div className="tq-cot-code" data-mo={(userId !== null && bench.open) || undefined}>

@@ -364,6 +364,8 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-05.13 Chạy thử không phải nộp bài: không tạo submission, không tính điểm, XP, số lần nộp hay thống kê. Kết quả chỉ giữ tạm thời.
 - FR-05.14 Mục "Bài nộp" trên menu chính, cho mọi người đã đăng nhập. Ai cũng thấy kết quả các bài luyện tập, kèm biệt danh của em đã chọn hiện công khai. Chỉ người được xem code mới thấy tên thật và nút mở code. Bài giao và bài thi của người khác chỉ hiện với giáo viên của lớp và admin.
 - FR-05.15 Người ra đề nhập cả bộ test từ một tệp zip và tải bộ test về theo cùng chuẩn (tài liệu 05 mục 6.1).
+- FR-05.16 Người ra đề chọn cách so đáp án cho từng bài: giống hệt, số thực có sai số, không kể hoa thường, không kể thứ tự dòng, không kể thứ tự số. Đề tự ghi rõ điều đó cho học sinh.
+- FR-05.17 Bài tập có lời giải (cách làm, code mẫu C++ và Python), không bắt buộc. Học sinh xem được khi đã giải đúng ngoài phòng thi, hoặc khi mọi bài giao có bài đó đã hết hạn và không nhận nộp muộn. Đang làm bài có tính giờ thì mọi lời giải đều đóng.
 
 ### FR-06 Scratch activities
 - FR-06.1 Bài Scratch có hướng dẫn, mục tiêu, tài nguyên và tiêu chí đánh giá.
@@ -765,7 +767,7 @@ Không tải video YouTube về storage.
 ## 5. Problem and Judge
 
 ### problems
-`id, slug UNIQUE, title, difficulty, languages, time_limit_ms, memory_limit_mb, allow_custom_run, statement_json, test_groups_json, status, review_note, published_version_id nullable, created_by, created_at, updated_at`
+`id, slug UNIQUE, title, difficulty, languages, time_limit_ms, memory_limit_mb, allow_custom_run, checker_json, solution_json, statement_json, test_groups_json, status, review_note, published_version_id nullable, created_by, created_at, updated_at`
 - Bản đang soạn. Trạng thái và quyền chuyển trạng thái giống `courses`: draft, review, published, archived.
 - `languages`: mảng mã nội bộ (`cpp17`, `python3`). Mã Judge0 tương ứng nằm trong cấu hình của Judge Worker, không nằm trong database.
 - `statement_json`: `story`, `inputFormat`, `outputFormat`, `constraints` (văn bản thường, không có HTML) và `samples` (`input`, `output`, `note`), tối đa 5 ví dụ.
@@ -775,10 +777,10 @@ Không tải video YouTube về storage.
 Giới hạn: 20 nhóm, 50 test mỗi nhóm, 20000 ký tự mỗi ô, 300000 ký tự cho cả bộ test. Bộ test nằm trong PostgreSQL ở mức này; test lớn hơn cần object storage, cách lưu TBD.
 
 ### problem_versions
-`id, problem_id, version, title, difficulty, languages, time_limit_ms, memory_limit_mb, allow_custom_run, statement_json, test_groups_json, search_text, published_by, created_at`
+`id, problem_id, version, title, difficulty, languages, time_limit_ms, memory_limit_mb, allow_custom_run, checker_json, solution_json, statement_json, test_groups_json, search_text, published_by, created_at`
 Unique `(problem_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản. Học sinh chỉ đọc bản mà `problems.published_version_id` trỏ tới. Nhờ đó sửa bộ test không làm đổi kết quả của bài đã nộp.
 
-Checker riêng (nhiều đáp án đúng, sai số thực) chưa có. Cách so hiện tại ở tài liệu 05 mục 6.
+`checker_json`: `mode`, `digits`, xem tài liệu 05 mục 6. `solution_json`: `text`, `cpp17`, `python3`; để riêng cột vì chỉ mở cho người đủ điều kiện.
 
 ### submissions
 `id, problem_id, problem_version_id, user_id, client_request_id, language_code, source_code, status, verdict nullable, score nullable, group_results_json nullable, compile_output nullable, execution_time_ms, memory_kb, submitted_at, queued_at, judged_at, updated_at`
@@ -1046,12 +1048,20 @@ Khác với Judge0:
 
 Cách đang dùng:
 - Mỗi test là một lần gọi máy chấm, chạy lần lượt trong một bài nộp. Tối ưu bằng batch sau khi đo tải.
-- Đáp án được so trong worker và không gửi sang máy chấm. Bỏ qua khoảng trắng cuối dòng và dòng trống ở cuối; mọi khác biệt còn lại đều tính là sai.
+- Đáp án được so trong worker và không gửi sang máy chấm. Cách so do người ra đề chọn, xem bảng dưới.
 - Điểm theo nhóm: đúng hết các test trong nhóm mới có điểm. Nhóm dừng ở test hỏng đầu tiên, các nhóm sau vẫn được chấm. Lỗi dịch thì dừng cả bài.
 - Verdict chung là ACCEPTED, hoặc verdict của nhóm hỏng đầu tiên.
 - Giới hạn gửi sang Judge0 không vượt trần mặc định của nó (20 giây wall time, 512000 KB bộ nhớ), vì vượt trần thì cả lượt chạy bị từ chối.
 
-Checker đặc biệt chưa có. Khi làm thì chạy trong môi trường tin cậy riêng, không chạy checker do người dùng tùy ý cung cấp.
+| Cách so (`checker.mode`) | Đúng khi |
+|---|---|
+| `exact`, mặc định | Giống hệt từng dòng. Chỉ bỏ qua khoảng trắng cuối dòng và dòng trống ở cuối |
+| `real` | So từng số, từng từ. Số thực lệch tuyệt đối hoặc lệch theo tỉ lệ không quá 10 mũ trừ `digits` (1 tới 9). Hai bên cùng là số nguyên thì phải bằng nhau |
+| `nocase` | Như `exact` nhưng không kể hoa thường |
+| `lines` | Đủ các dòng, thứ tự nào cũng được |
+| `words` | Đủ các số, các từ, thứ tự nào cũng được, xuống dòng ở đâu cũng được |
+
+Cách so nằm trong phiên bản của đề, nên đổi cách so không làm đổi kết quả bài đã nộp. Checker do người ra đề tự viết chưa có: khi làm thì chạy trong môi trường riêng, không chạy ngay trong worker.
 
 ### 6.1 Tệp zip bộ test
 
@@ -1271,7 +1281,8 @@ Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nh�
 | Method | Endpoint | Mô tả |
 |---|---|---|
 | GET | `/problems` | Danh sách bài đang mở, lọc theo `difficulty`, `language`, `q`, `page`. Mỗi bài kèm `triers`, `solvers`: số em đã thử và đã giải được |
-| GET | `/problems/:slug` | Đề bài, ví dụ, giới hạn, tên và điểm từng nhóm test |
+| GET | `/problems/:slug` | Đề bài, ví dụ, giới hạn, cách so đáp án, tên và điểm từng nhóm test, `hasSolution` |
+| GET | `/problems/:slug/solution` | Lời giải, phải đăng nhập. `data` là null khi chưa tới lúc xem |
 | POST | `/problems/:problemId/runs` | Chạy thử với input tự nhập, nếu bài cho phép |
 | GET | `/runs/:runId` | Trạng thái/kết quả chạy thử của chính mình |
 | POST | `/problems/:problemId/submissions` | Nộp bài |
@@ -1555,7 +1566,7 @@ Vai trò, cách ẩn bài của người khác, bảng `action` và audit giốn
 |---|---|---|
 | GET | `/teacher/problems` | Danh sách bài, bài chờ duyệt đứng đầu |
 | POST | `/teacher/problems` | Tạo bài nháp: `title`, `difficulty` |
-| GET, PUT | `/teacher/problems/:id` | Xem, lưu cả bài gồm đề, ví dụ, bộ test và luật chấm |
+| GET, PUT | `/teacher/problems/:id` | Xem, lưu cả bài gồm đề, ví dụ, bộ test, luật chấm, cách so và lời giải |
 | POST | `/teacher/problems/:id/transition` | Đổi trạng thái: `action`, `note` (bắt buộc khi `reject`) |
 
 Bài còn thiếu vẫn lưu được. Gửi duyệt và xuất bản cần: đủ đề bài, dữ liệu vào, kết quả; ít nhất một ví dụ, một ngôn ngữ, một nhóm test; mọi nhóm có test, mọi test có đáp án; tổng điểm đúng 100.
@@ -2081,7 +2092,7 @@ Deliverables:
 - Security review, privacy review.
 - Production runbook and support process.
 
-Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (đã chạy thật với `openai/gpt-oss-120b:nitro`). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13. Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
+Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (đã chạy thật với `openai/gpt-oss-120b:nitro`). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13; đã làm mục 1 (checker chuẩn) và mục 3 (lời giải). Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
 
 Exit criteria:
 - UAT được ký xác nhận.
@@ -2575,9 +2586,9 @@ Nhận xét: các trang chấm bài trong nước mạnh về thi đấu nhưng 
 
 | # | Tính năng | Vì sao | Đã có sẵn gì | Công |
 |---|---|---|---|---|
-| 1 | Checker chuẩn: số thực có sai số, không kể thứ tự, không kể hoa thường | Thiếu nó thì nhiều đề HSG không đưa lên được | Chỗ so đáp án trong worker | Nhỏ |
+| 1 | **Xong 24/12/2026.** Checker chuẩn: số thực có sai số, không kể thứ tự, không kể hoa thường | Thiếu nó thì nhiều đề HSG không đưa lên được | Chỗ so đáp án trong worker | Nhỏ |
 | 2 | Câu đúng/sai bốn ý theo đề tốt nghiệp THPT | Số thí sinh Tin học tăng mạnh, kho câu hỏi cùng dạng còn ít | Trắc nghiệm, kỳ thi, `true_false` một ý | Nhỏ |
-| 3 | Lời giải mở sau khi giải được hoặc sau hạn | Em làm xong biết còn cách nào hay hơn | Khối nội dung bài học, trạng thái đã giải | Nhỏ |
+| 3 | **Xong 24/12/2026.** Lời giải mở sau khi giải được hoặc sau hạn | Em làm xong biết còn cách nào hay hơn | Khối nội dung bài học, trạng thái đã giải | Nhỏ |
 | 4 | So code giống nhau trong một bài giao hay kỳ thi | Giáo viên hỏi tới đầu tiên khi chấm bài về nhà | Danh sách bài nộp | Vừa |
 | 5 | Contest có bảng điểm, mở cho nhiều lớp | Giữ học sinh quay lại, thu hút trường khác. Đã là P1 | Kỳ thi, chấm theo nhóm test | Lớn |
 | 6 | Lộ trình theo chủ đề: gắn chủ đề cho bài, gợi ý bài kế tiếp | Kho đề lớn lên thì em không biết làm gì tiếp | Danh sách luyện tập, độ khó | Vừa |

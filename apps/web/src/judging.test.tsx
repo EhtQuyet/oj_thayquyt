@@ -33,6 +33,8 @@ const problem = {
   timeLimitMs: 1500,
   memoryLimitMb: 256,
   allowCustomRun: true,
+  checker: { mode: "exact", digits: 6 },
+  hasSolution: false,
   statement: {
     story: "Tính a + b.",
     inputFormat: "",

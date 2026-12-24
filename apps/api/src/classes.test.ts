@@ -978,3 +978,36 @@ test("báo cáo lớp: đếm đúng bài thiếu, điểm, em cần giúp; ngư
   expect(await refused(other, url)).toEqual([404, "NOT_FOUND"]);
   expect(await refused(binh, url)).toEqual([403, "FORBIDDEN"]);
 });
+
+test("lời giải: mở khi giải đúng hoặc hết hạn, không mở khi còn nhận bài hay chỉ giải đúng trong phòng thi", async () => {
+  const pupil = await signUp("Nam");
+  const { id: classId } = await newClass(pupil);
+  const slug = "tong";
+  const read = async (who: Person) => (await done(who, `GET /problems/${slug}/solution`)).data;
+  await api.db
+    .update(schema.problemVersions)
+    .set({ solutionJson: { text: "Cộng lại", cpp17: "", python3: "" } })
+    .where(eq(schema.problemVersions.problemId, problemId));
+
+  const attempt = await enter(pupil, await newExam(classId));
+  await solve(pupil, 100, { examAttemptId: attempt });
+  await done(pupil, `POST /attempts/${attempt}/submit`, { answers: {} });
+  expect(await read(pupil)).toBeNull();
+
+  const strict = await assign(classId, [codeItem()], { latePolicy: "block" });
+  expect(await read(pupil)).toBeNull();
+  await setDue(strict.id, new Date(Date.now() - HOUR));
+  expect(await read(pupil)).toMatchObject({ text: "Cộng lại" });
+  // Còn một bài giao khác vẫn nhận bài này thì đóng lại.
+  await assign(classId, [codeItem()]);
+  expect(await read(pupil)).toBeNull();
+  expect(await read(stranger)).toBeNull();
+
+  await solve(pupil, 40, {});
+  expect(await read(pupil)).toBeNull();
+  await solve(pupil, 100, {});
+  expect(await read(pupil)).toMatchObject({ text: "Cộng lại" });
+  // Vào một kỳ thi khác thì lời giải đã mở cũng đóng lại.
+  await enter(pupil, await newExam(classId));
+  expect(await read(pupil)).toBeNull();
+});

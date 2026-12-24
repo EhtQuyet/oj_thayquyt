@@ -86,12 +86,20 @@ Khác với Judge0:
 
 Cách đang dùng:
 - Mỗi test là một lần gọi máy chấm, chạy lần lượt trong một bài nộp. Tối ưu bằng batch sau khi đo tải.
-- Đáp án được so trong worker và không gửi sang máy chấm. Bỏ qua khoảng trắng cuối dòng và dòng trống ở cuối; mọi khác biệt còn lại đều tính là sai.
+- Đáp án được so trong worker và không gửi sang máy chấm. Cách so do người ra đề chọn, xem bảng dưới.
 - Điểm theo nhóm: đúng hết các test trong nhóm mới có điểm. Nhóm dừng ở test hỏng đầu tiên, các nhóm sau vẫn được chấm. Lỗi dịch thì dừng cả bài.
 - Verdict chung là ACCEPTED, hoặc verdict của nhóm hỏng đầu tiên.
 - Giới hạn gửi sang Judge0 không vượt trần mặc định của nó (20 giây wall time, 512000 KB bộ nhớ), vì vượt trần thì cả lượt chạy bị từ chối.
 
-Checker đặc biệt chưa có. Khi làm thì chạy trong môi trường tin cậy riêng, không chạy checker do người dùng tùy ý cung cấp.
+| Cách so (`checker.mode`) | Đúng khi |
+|---|---|
+| `exact`, mặc định | Giống hệt từng dòng. Chỉ bỏ qua khoảng trắng cuối dòng và dòng trống ở cuối |
+| `real` | So từng số, từng từ. Số thực lệch tuyệt đối hoặc lệch theo tỉ lệ không quá 10 mũ trừ `digits` (1 tới 9). Hai bên cùng là số nguyên thì phải bằng nhau |
+| `nocase` | Như `exact` nhưng không kể hoa thường |
+| `lines` | Đủ các dòng, thứ tự nào cũng được |
+| `words` | Đủ các số, các từ, thứ tự nào cũng được, xuống dòng ở đâu cũng được |
+
+Cách so nằm trong phiên bản của đề, nên đổi cách so không làm đổi kết quả bài đã nộp. Checker do người ra đề tự viết chưa có: khi làm thì chạy trong môi trường riêng, không chạy ngay trong worker.
 
 ### 6.1 Tệp zip bộ test
 

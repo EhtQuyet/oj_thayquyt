@@ -56,6 +56,7 @@ export const ALIASES = {
   "PUT lessons/:lessonId/progress": "learning.saveProgress",
   "GET problems": "problems.list",
   "GET problems/:slug": "problems.get",
+  "GET problems/:slug/solution": "problems.solution",
   "POST problems/:problemId/submissions": "judge.submit",
   "POST problems/:problemId/runs": "judge.run",
   "GET submissions/:id": "judge.submission",

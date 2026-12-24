@@ -1,4 +1,5 @@
 import {
+  checkerSchema,
   difficultySchema,
   languageCodeSchema,
   testGroupSchema,
@@ -34,6 +35,7 @@ export function submissionStore(db: Database): SubmissionStore {
         sourceCode: taken.sourceCode,
         timeLimitMs: version.timeLimitMs,
         memoryLimitMb: version.memoryLimitMb,
+        checker: checkerSchema.parse(version.checkerJson),
         groups: testGroupSchema.array().parse(version.testGroupsJson),
       };
     },

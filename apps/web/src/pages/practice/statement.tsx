@@ -1,16 +1,20 @@
-import type { ProblemDetail, Statement } from "@thayquyt/contracts";
+import type { Checker, ProblemDetail, Statement } from "@thayquyt/contracts";
 import { IconButton } from "@thayquyt/ui";
 import { type ReactNode, useState } from "react";
+import { checkerNote } from "../../lib/problems.ts";
 
 /** Đề bài đúng như học sinh đọc. Mọi chữ là văn bản thường, không có HTML. */
 export function StatementView({
   statement,
+  checker,
   scoring,
 }: {
   statement: Statement;
+  checker: Checker;
   scoring: ProblemDetail["scoring"];
 }) {
   const { story, inputFormat, outputFormat, constraints, samples } = statement;
+  const note = checkerNote(checker);
   return (
     <div className="grid max-w-[68ch] gap-6">
       <Text>{story}</Text>
@@ -19,6 +23,7 @@ export function StatementView({
       </Part>
       <Part title="Kết quả">
         <Text>{outputFormat}</Text>
+        {note && <p className="mt-2 text-muc-nhat">{note}</p>}
       </Part>
       {constraints && (
         <Part title="Ràng buộc">

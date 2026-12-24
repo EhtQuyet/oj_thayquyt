@@ -99,7 +99,8 @@ Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nh�
 | Method | Endpoint | Mô tả |
 |---|---|---|
 | GET | `/problems` | Danh sách bài đang mở, lọc theo `difficulty`, `language`, `q`, `page`. Mỗi bài kèm `triers`, `solvers`: số em đã thử và đã giải được |
-| GET | `/problems/:slug` | Đề bài, ví dụ, giới hạn, tên và điểm từng nhóm test |
+| GET | `/problems/:slug` | Đề bài, ví dụ, giới hạn, cách so đáp án, tên và điểm từng nhóm test, `hasSolution` |
+| GET | `/problems/:slug/solution` | Lời giải, phải đăng nhập. `data` là null khi chưa tới lúc xem |
 | POST | `/problems/:problemId/runs` | Chạy thử với input tự nhập, nếu bài cho phép |
 | GET | `/runs/:runId` | Trạng thái/kết quả chạy thử của chính mình |
 | POST | `/problems/:problemId/submissions` | Nộp bài |
@@ -383,7 +384,7 @@ Vai trò, cách ẩn bài của người khác, bảng `action` và audit giốn
 |---|---|---|
 | GET | `/teacher/problems` | Danh sách bài, bài chờ duyệt đứng đầu |
 | POST | `/teacher/problems` | Tạo bài nháp: `title`, `difficulty` |
-| GET, PUT | `/teacher/problems/:id` | Xem, lưu cả bài gồm đề, ví dụ, bộ test và luật chấm |
+| GET, PUT | `/teacher/problems/:id` | Xem, lưu cả bài gồm đề, ví dụ, bộ test, luật chấm, cách so và lời giải |
 | POST | `/teacher/problems/:id/transition` | Đổi trạng thái: `action`, `note` (bắt buộc khi `reject`) |
 
 Bài còn thiếu vẫn lưu được. Gửi duyệt và xuất bản cần: đủ đề bài, dữ liệu vào, kết quả; ít nhất một ví dụ, một ngôn ngữ, một nhóm test; mọi nhóm có test, mọi test có đáp án; tổng điểm đúng 100.

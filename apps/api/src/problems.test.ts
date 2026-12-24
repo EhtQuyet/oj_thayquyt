@@ -58,6 +58,8 @@ const full = (title: string, change: Partial<SaveProblemBody> = {}): SaveProblem
   timeLimitMs: 1000,
   memoryLimitMb: 256,
   allowCustomRun: true,
+  checker: { mode: "exact", digits: 6 },
+  solution: { text: "", cpp17: "", python3: "" },
   statement: {
     story: "Cho hai số a và b.",
     inputFormat: "Một dòng gồm a và b.",
@@ -211,4 +213,31 @@ test("hai bài trùng tên có đường dẫn khác nhau", async () => {
   const [a, b] = [await newProblem("Trùng tên"), await newProblem("Trùng tên")];
   expect(a.slug).toBe("trung-ten");
   expect(b.slug).toMatch(/^trung-ten-[0-9a-f]{8}$/);
+});
+
+test("cách so và lời giải lưu theo bản xuất bản; trang công khai không lộ lời giải", async () => {
+  const { id, slug } = await published("Có lời giải", {
+    checker: { mode: "real", digits: 4 },
+    solution: { text: "LOI-GIAI", cpp17: "int main() {}\r\n", python3: "" },
+  });
+  const open = await api.call(`GET /problems/${slug}`);
+  expect(open.body.data).toMatchObject({
+    checker: { mode: "real", digits: 4 },
+    hasSolution: true,
+  });
+  expect(JSON.stringify(open.body)).not.toMatch(/LOI-GIAI|int main/);
+  const read = `GET /problems/${slug}/solution`;
+  expect((await api.call(read)).status).toBe(401);
+  expect((await send(student, read)).body.data).toBeNull();
+  expect((await send(teacher, read)).body.data).toBeNull();
+  expect((await send(editor, read)).body.data).toEqual({
+    text: "LOI-GIAI",
+    cpp17: "int main() {}",
+    python3: "",
+  });
+  const wrong = full("Có lời giải", { checker: { mode: "exact", digits: 0 } });
+  expect((await save(editor, id, wrong)).status).toBe(422);
+  const plain = await published("Không lời giải");
+  expect((await api.call(`GET /problems/${plain.slug}`)).body.data.hasSolution).toBe(false);
+  expect((await send(student, "GET /problems/khong-co/solution")).status).toBe(404);
 });

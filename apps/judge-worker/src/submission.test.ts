@@ -1,10 +1,10 @@
-import { type TestGroup, XP } from "@thayquyt/contracts";
+import { type Checker, type TestGroup, XP } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import { createTestDatabase } from "@thayquyt/db/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { sameOutput } from "./compare.ts";
 import { EngineUnavailable, type ExecutionRequest, type ExecutionResult } from "./engine.ts";
-import { sameOutput } from "./normalize.ts";
 import { failSubmission, JudgeFault, processSubmission } from "./process-submission.ts";
 import { findWaiting, submissionStore } from "./submission-store.ts";
 
@@ -240,4 +240,49 @@ test.each([
   ["1.0", "1", false],
 ])("so đáp án %j với %j là %s", (expected, actual, same) => {
   expect(sameOutput(expected, actual)).toBe(same);
+});
+
+test.each<[Checker["mode"], string, string, boolean]>([
+  ["nocase", "YES\nNo", "yes\nNO\n", true],
+  ["nocase", "YES", "Y E S", false],
+  ["real", "3.14159", "3.1416", true],
+  ["real", "3.14159", "3.15", false],
+  ["real", "2", "2.000", true],
+  ["real", "1e3 0.5", "1000\n.5", true],
+  ["real", "1000000.5", "1000100.5", true],
+  ["real", "0", "-0.001", true],
+  ["real", "0", "0.0011", false],
+  ["real", "1000000007", "1000000008", false],
+  ["real", "007", "7", true],
+  ["real", "1.5", "nan", false],
+  ["real", "1.5", "0x1", false],
+  ["real", "1.5 m", "1.5 cm", false],
+  ["real", "1.5", "1.5 1.5", false],
+  ["lines", "1 2\n3 4\n", "3  4\n\n1 2", true],
+  ["lines", "1 2\n3 4", "2 1\n3 4", false],
+  ["lines", "a\na\nb", "a\nb\nb", false],
+  ["words", "1 2 3", "3\n1 2", true],
+  ["words", "1 2 3", "1 2 2", false],
+])("cách so %s: %j với %j là %s", (mode, expected, actual, expectation) => {
+  expect(sameOutput(expected, actual, { mode, digits: 3 })).toBe(expectation);
+});
+
+test("chuỗi rất dài không làm chậm cách so số thực", () => {
+  const long = `${"1".repeat(1_000_000)}x`;
+  const start = performance.now();
+  expect(sameOutput("1.5", long, { mode: "real", digits: 6 })).toBe(false);
+  expect(performance.now() - start).toBeLessThan(500);
+});
+
+test("bài nộp được so theo cách ghi trong phiên bản của đề", async () => {
+  const use = (checkerJson: Checker) =>
+    db.update(problemVersions).set({ checkerJson }).where(eq(problemVersions.id, versionId));
+  await use({ mode: "real", digits: 2 });
+  const id = await submit();
+  await judgeWith({ "9 9": () => result({ stdout: "18.001" }) }).run(id);
+  expect(await read(id)).toMatchObject({ verdict: "ACCEPTED", score: 100 });
+  await use({ mode: "exact", digits: 6 });
+  const strict = await submit();
+  await judgeWith({ "9 9": () => result({ stdout: "18.001" }) }).run(strict);
+  expect(await read(strict)).toMatchObject({ verdict: "WRONG_ANSWER", score: 40 });
 });

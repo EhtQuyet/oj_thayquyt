@@ -112,7 +112,7 @@ Không tải video YouTube về storage.
 ## 5. Problem and Judge
 
 ### problems
-`id, slug UNIQUE, title, difficulty, languages, time_limit_ms, memory_limit_mb, allow_custom_run, statement_json, test_groups_json, status, review_note, published_version_id nullable, created_by, created_at, updated_at`
+`id, slug UNIQUE, title, difficulty, languages, time_limit_ms, memory_limit_mb, allow_custom_run, checker_json, solution_json, statement_json, test_groups_json, status, review_note, published_version_id nullable, created_by, created_at, updated_at`
 - Bản đang soạn. Trạng thái và quyền chuyển trạng thái giống `courses`: draft, review, published, archived.
 - `languages`: mảng mã nội bộ (`cpp17`, `python3`). Mã Judge0 tương ứng nằm trong cấu hình của Judge Worker, không nằm trong database.
 - `statement_json`: `story`, `inputFormat`, `outputFormat`, `constraints` (văn bản thường, không có HTML) và `samples` (`input`, `output`, `note`), tối đa 5 ví dụ.
@@ -122,10 +122,10 @@ Không tải video YouTube về storage.
 Giới hạn: 20 nhóm, 50 test mỗi nhóm, 20000 ký tự mỗi ô, 300000 ký tự cho cả bộ test. Bộ test nằm trong PostgreSQL ở mức này; test lớn hơn cần object storage, cách lưu TBD.
 
 ### problem_versions
-`id, problem_id, version, title, difficulty, languages, time_limit_ms, memory_limit_mb, allow_custom_run, statement_json, test_groups_json, search_text, published_by, created_at`
+`id, problem_id, version, title, difficulty, languages, time_limit_ms, memory_limit_mb, allow_custom_run, checker_json, solution_json, statement_json, test_groups_json, search_text, published_by, created_at`
 Unique `(problem_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản. Học sinh chỉ đọc bản mà `problems.published_version_id` trỏ tới. Nhờ đó sửa bộ test không làm đổi kết quả của bài đã nộp.
 
-Checker riêng (nhiều đáp án đúng, sai số thực) chưa có. Cách so hiện tại ở tài liệu 05 mục 6.
+`checker_json`: `mode`, `digits`, xem tài liệu 05 mục 6. `solution_json`: `text`, `cpp17`, `python3`; để riêng cột vì chỉ mở cho người đủ điều kiện.
 
 ### submissions
 `id, problem_id, problem_version_id, user_id, client_request_id, language_code, source_code, status, verdict nullable, score nullable, group_results_json nullable, compile_output nullable, execution_time_ms, memory_kb, submitted_at, queued_at, judged_at, updated_at`

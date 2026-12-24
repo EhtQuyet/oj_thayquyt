@@ -1,4 +1,5 @@
 import {
+  type Checker,
   type GroupResult,
   type LanguageCode,
   MAX_STREAM_BYTES,
@@ -6,13 +7,15 @@ import {
   type Verdict,
 } from "@thayquyt/contracts";
 import type { JudgeEngine } from "./engine.ts";
-import { sameOutput, truncate } from "./normalize.ts";
+import { sameOutput } from "./compare.ts";
+import { truncate } from "./normalize.ts";
 
 export interface SubmissionToJudge {
   languageCode: LanguageCode;
   sourceCode: string;
   timeLimitMs: number;
   memoryLimitMb: number;
+  checker: Checker;
   groups: TestGroup[];
 }
 
@@ -86,7 +89,7 @@ function summarize(
 export async function processSubmission(id: string, ctx: Context): Promise<void> {
   const submission = await ctx.store.start(id);
   if (!submission) return;
-  const { groups, languageCode, sourceCode, timeLimitMs, memoryLimitMb } = submission;
+  const { groups, languageCode, sourceCode, timeLimitMs, memoryLimitMb, checker } = submission;
   const results = await ctx.store.results(id);
   const verdicts: Verdict[] = [];
 
@@ -112,7 +115,7 @@ export async function processSubmission(id: string, ctx: Context): Promise<void>
         if (execution === "SYSTEM_ERROR" || execution === "WRONG_ANSWER") {
           throw new JudgeFault(`Máy chấm trả trạng thái ${raw.statusName}`);
         }
-        const matched = execution === "OK" && sameOutput(test.output, raw.stdout);
+        const matched = execution === "OK" && sameOutput(test.output, raw.stdout, checker);
         result = {
           groupIndex,
           testIndex,

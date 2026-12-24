@@ -35,12 +35,19 @@ const statement = {
   constraints: "",
   samples: [{ input: "1 2\n", output: "3\n", note: "" }],
 };
-const limits = { timeLimitMs: 1500, memoryLimitMb: 256, allowCustomRun: true };
+const limits = {
+  timeLimitMs: 1500,
+  memoryLimitMb: 256,
+  allowCustomRun: true,
+  checker: { mode: "exact", digits: 6 },
+};
+const none = { text: "", cpp17: "", python3: "" };
 const detail = {
   ...summary,
   ...limits,
   id: uid(40),
   statement,
+  hasSolution: false,
   scoring: [{ name: "Số nhỏ", points: 100 }],
 };
 const draft = {
@@ -48,6 +55,7 @@ const draft = {
   ...limits,
   id: uid(40),
   statement,
+  solution: none,
   status: "draft",
   author: "Cô An",
   liveVersion: null,
@@ -129,4 +137,47 @@ test("soạn bài: ô sai được chỉ ra trước khi gửi, lưu xong mới 
   expect(send.disabled).toBe(false);
   fireEvent.click(send);
   expect(await screen.findByText("Bài vừa đổi trạng thái")).toBeDefined();
+});
+
+test("người ra đề chọn cách so và viết lời giải; phần xem trước nói đúng điều học sinh sẽ đọc", async () => {
+  const path = `/teacher/problems/${draft.id}`;
+  let saved: unknown;
+  await open(`/soan/bai-tap/${draft.id}`, {
+    "POST /auth/refresh": () => session("teacher"),
+    [`GET ${path}`]: () => ok(draft),
+    [`PUT ${path}`]: (body) => {
+      saved = body;
+      return ok({ ...draft, ...(body as object) });
+    },
+  });
+  fireEvent.click(await screen.findByLabelText("Số thực có sai số"));
+  type("Được lệch tối đa", "2");
+  expect(screen.getByText(/lệch không quá 0,01 so với đáp án/)).toBeDefined();
+  type("Cách làm", "Cộng hai số.");
+  type("Code mẫu Python 3, tệp main.py", "print(1)");
+  press("Lưu bài");
+  await vi.waitFor(() => expect(saved).toBeDefined());
+  expect(saved).toMatchObject({
+    checker: { mode: "real", digits: 2 },
+    solution: { text: "Cộng hai số.", cpp17: "", python3: "print(1)" },
+  });
+});
+
+test("lời giải: chưa tới lúc thì nói rõ, giải xong bấm lại thì hiện", async () => {
+  let ready = false;
+  const routes = {
+    "POST /auth/refresh": () => session("student"),
+    "GET /problems/tong": () => ok({ ...detail, hasSolution: true }),
+    "GET /problems/tong/solution": () =>
+      ok(ready ? { text: "Cộng lại.", cpp17: "int main() {}", python3: "print(1)" } : null),
+  };
+  await open("/luyen-tap/tong", routes);
+  fireEvent.click(await screen.findByRole("button", { name: "Xem lời giải" }));
+  expect(await screen.findByText(/Chưa tới lúc xem/)).toBeDefined();
+  ready = true;
+  press("Xem lời giải");
+  expect(await screen.findByText("Cộng lại.")).toBeDefined();
+  const names = screen.getAllByRole("radio", { name: "main.py" });
+  fireEvent.click(names.find((r) => (r as HTMLInputElement).name === "code-mau") as HTMLElement);
+  expect(screen.getByText("print", { selector: ".tq-ham" })).toBeDefined();
 });

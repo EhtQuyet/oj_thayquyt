@@ -172,21 +172,24 @@ export const settle = (
     )
     .where(mineToday(userId));
 
-/** Đang thi, hoặc đang làm trắc nghiệm có tính giờ, thì không được hỏi bot. */
+/** Đang thi, hoặc đang làm trắc nghiệm có tính giờ. */
+export async function inTest(db: Database, userId: string): Promise<boolean> {
+  const busy = await db.$count(
+    attempts,
+    and(
+      eq(attempts.userId, userId),
+      eq(attempts.status, "IN_PROGRESS"),
+      or(isNotNull(attempts.examId), isNotNull(attempts.deadlineAt)),
+      sql`coalesce(${attempts.deadlineAt} > now(), true)`,
+    ),
+  );
+  return busy > 0;
+}
+
 export async function assertNotInTest(db: Database, userId: string) {
-  const [busy] = await db
-    .select({ id: attempts.id })
-    .from(attempts)
-    .where(
-      and(
-        eq(attempts.userId, userId),
-        eq(attempts.status, "IN_PROGRESS"),
-        or(isNotNull(attempts.examId), isNotNull(attempts.deadlineAt)),
-        sql`coalesce(${attempts.deadlineAt} > now(), true)`,
-      ),
-    )
-    .limit(1);
-  if (busy) throw conflict("IN_EXAM", "Em đang làm bài có tính giờ. Nộp bài xong rồi hỏi nhé.");
+  if (await inTest(db, userId)) {
+    throw conflict("IN_EXAM", "Em đang làm bài có tính giờ. Nộp bài xong rồi hỏi nhé.");
+  }
 }
 
 /** Đề đang mở cho học sinh. Không có thì bot trả lời mà không cần đề. */

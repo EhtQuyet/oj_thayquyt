@@ -378,6 +378,10 @@ const problemContent = () => ({
   timeLimitMs: integer("time_limit_ms").notNull(),
   memoryLimitMb: integer("memory_limit_mb").notNull(),
   allowCustomRun: boolean("allow_custom_run").notNull(),
+  /** Cách so đáp án, theo checkerSchema. */
+  checkerJson: jsonb("checker_json").notNull().default({ mode: "exact", digits: 6 }),
+  /** Lời giải. Tách riêng cột vì chỉ mở cho người đủ điều kiện. */
+  solutionJson: jsonb("solution_json").notNull().default({ text: "", cpp17: "", python3: "" }),
   /** Đề bài và ví dụ: phần được phép cho học sinh xem. */
   statementJson: jsonb("statement_json").notNull(),
   /** Test ẩn. Tách riêng cột để truy vấn công khai không vô tình đọc phải. */

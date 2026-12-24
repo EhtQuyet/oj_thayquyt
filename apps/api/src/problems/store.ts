@@ -1,21 +1,36 @@
 import {
+  checkerSchema,
   type CourseStatus,
+  EXACT,
+  hasSolution,
+  NO_SOLUTION,
   problemDetailSchema,
   problemGaps,
   type ProblemContent,
   saveProblemBodySchema,
+  type Solution,
+  solutionSchema,
   statementSchema,
   type TeacherProblem,
   testGroupSchema,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import { and, asc, countDistinct, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import { inTest } from "../assistant/store.ts";
 import type { AuthUser } from "../auth/sessions.ts";
 import { plain } from "../courses/text.ts";
 import { allowedActions, isEditable, isPublisher } from "../courses/workflow.ts";
 import { AppError } from "../errors.ts";
 
-const { problems, problemVersions, submissions, users } = schema;
+const {
+  assignmentItems,
+  assignments,
+  classroomMembers,
+  problems,
+  problemVersions,
+  submissions,
+  users,
+} = schema;
 type Problem = typeof problems.$inferSelect;
 
 /** Giống nhau cho bài không tồn tại và bài của người khác, để không dò được. */
@@ -32,13 +47,27 @@ export async function lockProblem(tx: Database, id: string, user: AuthUser): Pro
   return assertVisible(problem, user);
 }
 
-const toColumns = ({ statement, groups, ...rest }: ProblemContent) => ({
+const toColumns = ({ checker, statement, solution, groups, ...rest }: ProblemContent) => ({
   ...rest,
+  checkerJson: checker,
+  solutionJson: solution,
   statementJson: statement,
   testGroupsJson: groups,
 });
-const toContent = ({ statementJson, testGroupsJson, ...rest }: Problem): ProblemContent =>
-  saveProblemBodySchema.parse({ ...rest, statement: statementJson, groups: testGroupsJson });
+const toContent = ({
+  checkerJson,
+  statementJson,
+  solutionJson,
+  testGroupsJson,
+  ...rest
+}: Problem): ProblemContent =>
+  saveProblemBodySchema.parse({
+    ...rest,
+    checker: checkerJson,
+    statement: statementJson,
+    solution: solutionJson,
+    groups: testGroupsJson,
+  });
 
 /** Lưu cả bài. Bài đã xuất bản trở về bản nháp; học sinh vẫn thấy bản cũ. */
 export function saveProblem(db: Database, id: string, user: AuthUser, content: ProblemContent) {
@@ -64,6 +93,8 @@ export const newProblem = (
     timeLimitMs: 1000,
     memoryLimitMb: 256,
     allowCustomRun: true,
+    checker: EXACT,
+    solution: NO_SOLUTION,
     statement: { story: "", inputFormat: "", outputFormat: "", constraints: "", samples: [] },
     groups: [],
   });
@@ -198,21 +229,77 @@ export async function publicProblem(db: Database, slug: string) {
       timeLimitMs: problemVersions.timeLimitMs,
       memoryLimitMb: problemVersions.memoryLimitMb,
       allowCustomRun: problemVersions.allowCustomRun,
+      checker: problemVersions.checkerJson,
       statement: problemVersions.statementJson,
+      solution: problemVersions.solutionJson,
       testGroups: problemVersions.testGroupsJson,
     })
     .from(problems)
     .innerJoin(problemVersions, eq(problemVersions.id, problems.publishedVersionId))
     .where(eq(problems.slug, slug));
   if (!row) throw notFound();
-  const { testGroups, statement, ...rest } = row;
+  const { testGroups, statement, checker, solution, ...rest } = row;
   return problemDetailSchema.parse({
     ...rest,
+    checker: checkerSchema.parse(checker),
     statement: statementSchema.parse(statement),
+    hasSolution: hasSolution(solutionSchema.parse(solution)),
     // Chỉ lấy tên và điểm. Nội dung test không bao giờ rời khỏi hàm này.
     scoring: testGroupSchema
       .array()
       .parse(testGroups)
       .map(({ name, points }) => ({ name, points })),
   });
+}
+
+/**
+ * Lời giải của bản đang mở, hoặc null khi chưa tới lúc xem. Mở cho người soạn bài, cho em đã giải
+ * đúng, và cho em có bài giao đã hết hạn. Còn bài giao nào của em nhận nộp thì chưa mở theo hạn.
+ */
+export async function readSolution(
+  db: Database,
+  slug: string,
+  user: AuthUser,
+): Promise<Solution | null> {
+  const [row] = await db
+    .select({
+      id: problems.id,
+      createdBy: problems.createdBy,
+      solution: problemVersions.solutionJson,
+    })
+    .from(problems)
+    .innerJoin(problemVersions, eq(problemVersions.id, problems.publishedVersionId))
+    .where(eq(problems.slug, slug));
+  if (!row) throw notFound();
+  const solution = solutionSchema.parse(row.solution);
+  if (row.createdBy === user.id || isPublisher(user)) return solution;
+  // Đang thi thì đóng mọi lời giải, kể cả bài đã giải: cách làm bài này có thể là gợi ý cho bài kia.
+  if (await inTest(db, user.id)) return null;
+  const solved = await db.$count(
+    submissions,
+    and(
+      eq(submissions.problemId, row.id),
+      eq(submissions.userId, user.id),
+      eq(submissions.verdict, "ACCEPTED"),
+      // Giải đúng trong phòng thi mà mở lời giải thì lộ kết quả trước giờ công bố.
+      isNull(submissions.examAttemptId),
+    ),
+  );
+  if (solved > 0) return solution;
+  const given = await db
+    .select({ dueAt: assignments.dueAt, latePolicy: assignments.latePolicy })
+    .from(assignmentItems)
+    .innerJoin(assignments, eq(assignments.id, assignmentItems.assignmentId))
+    .innerJoin(classroomMembers, eq(classroomMembers.classroomId, assignments.classroomId))
+    .where(
+      and(
+        eq(assignmentItems.problemId, row.id),
+        eq(assignments.status, "published"),
+        eq(classroomMembers.userId, user.id),
+        eq(classroomMembers.status, "active"),
+      ),
+    );
+  const now = new Date();
+  const over = given.every((a) => a.latePolicy === "block" && a.dueAt !== null && a.dueAt < now);
+  return given.length > 0 && over ? solution : null;
 }

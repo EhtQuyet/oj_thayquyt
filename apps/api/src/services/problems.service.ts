@@ -22,6 +22,7 @@ import {
   newProblem,
   publicProblem,
   publicProblems,
+  readSolution,
   saveProblem,
 } from "../problems/store.ts";
 
@@ -61,6 +62,12 @@ export function problemsService(deps: Dependencies): ServiceSchema {
         access: "public",
         input: z.object({ slug: z.string().max(100) }),
         handler: async ({ input }) => ({ data: await publicProblem(db, input.slug) }),
+      }),
+
+      solution: defineAction({
+        access: "user",
+        input: z.object({ slug: z.string().max(100) }),
+        handler: async ({ input, user }) => ({ data: await readSolution(db, input.slug, user) }),
       }),
 
       listMine: defineAction({

@@ -52,6 +52,32 @@ export const testGroupSchema = z.object({
 });
 export type TestGroup = z.output<typeof testGroupSchema>;
 
+/** Cách so thứ in ra với đáp án. Không bao giờ chạy code so do người dùng gửi lên. */
+export const checkerSchema = z.object({
+  mode: z.enum(["exact", "real", "nocase", "lines", "words"]),
+  /** Chỉ dùng cho số thực: lệch tối đa 10 mũ trừ `digits`. */
+  digits: z.coerce.number<string | number>().int().min(1).max(9),
+});
+export type Checker = z.output<typeof checkerSchema>;
+export const EXACT: Checker = { mode: "exact", digits: 6 };
+
+export const MAX_SOLUTION_CODE = 20_000;
+const solutionCode = z
+  .string()
+  .max(MAX_SOLUTION_CODE, `Dài tối đa ${MAX_SOLUTION_CODE} ký tự`)
+  .regex(NO_NUL, NUL_MESSAGE)
+  .transform((v) => v.replace(/\r\n?/g, "\n").trimEnd());
+/** Lời giải của người ra đề. Ô nào trống thì học sinh không thấy ô đó. */
+export const solutionSchema = z.object({
+  text: longText(10_000),
+  cpp17: solutionCode,
+  python3: solutionCode,
+});
+export type Solution = z.output<typeof solutionSchema>;
+export const NO_SOLUTION: Solution = { text: "", cpp17: "", python3: "" };
+export const hasSolution = (solution: Solution) =>
+  Object.values(solution).some((part) => part !== "");
+
 const limits = {
   timeLimitMs: z.coerce
     .number<string | number>("Nhập thời gian")
@@ -79,7 +105,9 @@ export const saveProblemBodySchema = z.object({
   languages,
   ...limits,
   allowCustomRun: z.boolean(),
+  checker: checkerSchema,
   statement: statementSchema,
+  solution: solutionSchema,
   groups: z
     .array(testGroupSchema)
     .max(MAX_GROUPS, `Tối đa ${MAX_GROUPS} nhóm test`)
@@ -169,11 +197,17 @@ export const problemDetailSchema = problemSummarySchema.extend({
   timeLimitMs: z.number().int(),
   memoryLimitMb: z.number().int(),
   allowCustomRun: z.boolean(),
+  checker: checkerSchema,
   statement: statementSchema,
+  /** Đề có lời giải hay không. Nội dung lấy riêng, chỉ khi người xem đủ điều kiện. */
+  hasSolution: z.boolean(),
   scoring: z.array(z.object({ name: z.string(), points: z.number().int() })),
 });
 export type ProblemDetail = z.output<typeof problemDetailSchema>;
 export const problemDetailResponseSchema = z.object({ data: problemDetailSchema });
+
+/** `null` là chưa tới lúc xem. */
+export const solutionResponseSchema = z.object({ data: solutionSchema.nullable() });
 
 // ---- Soạn bài tập ----
 
