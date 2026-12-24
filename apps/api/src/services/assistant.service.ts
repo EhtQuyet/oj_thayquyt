@@ -1,12 +1,25 @@
 import {
   askBodySchema,
   type AssistantModel,
+  DRAFT_TIMEOUT_MS,
+  draftBodySchema,
+  type LanguageCode,
   QUESTIONS_PER_MINUTE,
   saveAssistantBodySchema,
 } from "@thayquyt/contracts";
+import { randomUUID } from "node:crypto";
+import { setTimeout as wait } from "node:timers/promises";
 import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
+import { draftPrompt } from "../assistant/draft-prompt.ts";
+import {
+  DraftUnreadable,
+  readDraft,
+  readJson,
+  readProblem,
+  type RunOnce,
+} from "../assistant/drafts.ts";
 import { AssistantFailure, type FailureKind } from "../assistant/openrouter.ts";
 import { systemPrompt } from "../assistant/prompt.ts";
 import {
@@ -20,11 +33,16 @@ import {
   settle,
   usedToday,
 } from "../assistant/store.ts";
+import { AUTHORS } from "../courses/workflow.ts";
 import { AppError } from "../errors.ts";
 import { enforceLimit } from "../rate-limit.ts";
 
 const ASK_TIMEOUT = 58_000;
 const MODELS_FRESH_MS = 3_600_000;
+/** Cả bộ test của bản nháp phải chạy xong trong khoảng này; phần chưa xong để trống đáp án. */
+const RUNS_MS = 40_000;
+const RUN_POLL_MS = 250;
+const RUN_LIMITS = { timeLimitMs: 2000, memoryLimitMb: 256 };
 
 /** Câu cho quản trị viên, nói rõ phải làm gì. Học sinh chỉ thấy là bot đang nghỉ. */
 const REASONS: Record<FailureKind, string> = {
@@ -40,7 +58,7 @@ const REASONS: Record<FailureKind, string> = {
 
 /** Bot hỏi đáp. Nội dung trò chuyện không lưu ở máy chủ, chỉ đếm số câu, token và tiền. */
 export function assistantService(deps: Dependencies): ServiceSchema {
-  const { config, db, limiter, assistant, onError } = deps;
+  const { config, db, limiter, assistant, judge, onError } = deps;
   const secret = config.AUTH_TOKEN_SECRET;
   const defineAction = actionFactory(deps);
   let known: { at: number; models: AssistantModel[] } | null = null;
@@ -50,6 +68,40 @@ export function assistantService(deps: Dependencies): ServiceSchema {
     error instanceof AssistantFailure
       ? new AppError(502, "ASSISTANT_FAILED", REASONS[error.kind])
       : error;
+
+  /** Chạy lời giải mẫu trên máy chấm. null khi máy chấm đang nghỉ. */
+  async function sampleRunner(languageCode: LanguageCode): Promise<RunOnce | null> {
+    if (!(await judge.online().catch(() => false))) return null;
+    const until = Date.now() + RUNS_MS;
+    return async (sourceCode, stdin) => {
+      if (Date.now() > until) return null;
+      try {
+        const run = await judge.startRun(
+          {
+            runId: randomUUID(),
+            // Mỗi lượt một mã riêng: không chiếm lượt chạy thử của người soạn, và không ai đọc được.
+            userId: randomUUID(),
+            languageCode,
+            sourceCode,
+            stdin,
+            ...RUN_LIMITS,
+            status: "QUEUED",
+            result: null,
+          },
+          randomUUID(),
+        );
+        while (run && Date.now() < until) {
+          await wait(RUN_POLL_MS);
+          const now = await judge.getRun(run.runId);
+          if (!now || now.status === "FINAL") return now?.result ?? null;
+        }
+        return null;
+      } catch (error) {
+        onError("Không chạy được lời giải mẫu", error);
+        return null;
+      }
+    };
+  }
 
   return {
     name: "assistant",
@@ -89,6 +141,52 @@ export function assistantService(deps: Dependencies): ServiceSchema {
             onError("Bot không trả lời được", error);
             // Quản trị viên sửa được nên cần biết lý do thật.
             throw user.roles.includes("admin") ? explain(error) : off();
+          }
+        },
+      }),
+
+      /** Soạn nháp cho kho nội dung. Chỉ trả về màn soạn, không lưu gì. */
+      draft: defineAction({
+        access: AUTHORS,
+        timeout: DRAFT_TIMEOUT_MS,
+        input: draftBodySchema,
+        async handler({ input, user }) {
+          const settings = await activeSettings(db, secret);
+          const { apiKey, model } = settings;
+          const resting = () =>
+            new AppError(
+              503,
+              "ASSISTANT_OFF",
+              "AI đang nghỉ. Nhờ quản trị viên xem trang Bot hỏi đáp.",
+            );
+          if (!settings.ready || !apiKey) throw resting();
+          await enforceLimit(limiter, `ask:${user.id}`, QUESTIONS_PER_MINUTE, 60);
+          const remaining = await reserve(db, user.id, settings);
+          const { system, content } = draftPrompt(input);
+          const answer = await assistant
+            .ask({ apiKey, model, system, messages: [{ role: "user", content }], draft: true })
+            .catch(async (error: unknown) => {
+              await settle(db, user.id, null);
+              if (!(error instanceof AssistantFailure)) throw error;
+              onError("AI không soạn được", error);
+              throw user.roles.includes("admin") ? explain(error) : resting();
+            });
+          await settle(db, user.id, answer);
+          try {
+            const json = readJson(answer.text);
+            const draft =
+              input.kind === "problem"
+                ? await readProblem(json, input.language, await sampleRunner(input.language))
+                : readDraft(input.kind, json);
+            return { data: { draft, remaining } };
+          } catch (error) {
+            if (!(error instanceof DraftUnreadable)) throw error;
+            onError("Bản nháp của AI không đọc được", error);
+            throw new AppError(
+              502,
+              "DRAFT_UNREADABLE",
+              "AI trả lời chưa đúng dạng nên không dùng được. Bấm soạn lại, hoặc xin ít nội dung hơn.",
+            );
           }
         },
       }),

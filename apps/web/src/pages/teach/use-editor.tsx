@@ -84,6 +84,9 @@ export function useEditor<Item extends Draft, Draft extends object, S extends z.
     unsaved: draft !== null,
     errors,
     edit: (change: Partial<Draft>) => setDraft({ ...content, ...change }),
+    /** Sửa dựa trên bản mới nhất, dùng cho việc bấm sau khi nội dung đã đổi. */
+    update: (change: (now: Draft) => Partial<Draft>) =>
+      setDraft((now) => ({ ...(now ?? item), ...change(now ?? item) })),
     leaveDialog,
     formProps,
     saveBar,

@@ -943,9 +943,9 @@
     border-color: var(--muc);
   }
   .tq-dap-an:has(:checked) {
-    border-color: var(--muc);
-    background: var(--muc);
-    color: var(--giay);
+    border-color: var(--khu-canh);
+    background: var(--khu-nhat);
+    box-shadow: inset 0 0 0 1px var(--khu-canh);
   }
   .tq-dap-an:has(:focus-visible) {
     outline: 2px solid var(--troi);
@@ -953,7 +953,106 @@
   }
   .tq-dap-an[data-ket="dung"] {
     border-color: var(--la);
+    background: #eefaf2;
     box-shadow: inset 0 0 0 1px var(--la);
+  }
+  .tq-dap-an[data-ket="sai"] {
+    border-color: var(--but-do);
+    background: #fff3f2;
+    box-shadow: inset 0 0 0 1px var(--but-do);
+  }
+  /* Chữ cái của đáp án: tròn là chọn một, vuông là chọn nhiều. Chọn rồi thì tô đặc. */
+  .tq-chu-cai {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    border: 1.5px solid var(--vien);
+    border-radius: 50%;
+    background: var(--giay);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .tq-chu-cai[data-nhieu] {
+    border-radius: var(--bo-nho);
+  }
+  :checked + .tq-chu-cai,
+  .tq-chu-cai[data-chon] {
+    border-color: var(--khu-chu);
+    background: var(--khu-chu);
+    color: var(--giay);
+  }
+  [data-ket="dung"] > .tq-chu-cai[data-chon] {
+    border-color: var(--la);
+    background: var(--la);
+  }
+  [data-ket="sai"] > .tq-chu-cai[data-chon] {
+    border-color: var(--but-do);
+    background: var(--but-do);
+  }
+  /* Số câu ở đầu mỗi thẻ câu hỏi. */
+  .tq-so-de {
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--bo-vua);
+    background: var(--khu);
+    color: var(--tren-quyt);
+    font-size: 1.0625rem;
+  }
+  /* Phần đã xong trên tổng số. Luôn có chữ số đi kèm. */
+  .tq-thanh {
+    overflow: clip;
+    height: 8px;
+    border-radius: var(--bo-nho);
+    background: var(--ke);
+  }
+  .tq-thanh > span {
+    display: block;
+    height: 100%;
+    border-radius: var(--bo-nho);
+    background: var(--khu-canh);
+    transition: width var(--nhip);
+  }
+  /* Vòng điểm: phần đạt được trên tổng điểm. */
+  .tq-vong {
+    flex-shrink: 0;
+  }
+  .tq-vong > circle {
+    fill: none;
+    stroke: var(--ke);
+    stroke-width: 9;
+  }
+  .tq-vong > circle + circle {
+    stroke: var(--khu-canh);
+    transform: rotate(-90deg);
+    transform-origin: center;
+  }
+  .tq-vong > text {
+    fill: var(--muc);
+    font-family: var(--font-tieu-de);
+    font-size: 17px;
+    font-weight: 700;
+    text-anchor: middle;
+  }
+  /* Tên bên trái, số bên phải, mỗi thứ một dòng. */
+  .tq-doi-dong > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.375rem;
+  }
+  .tq-doi-dong > div + div {
+    border-top: 1px solid var(--ke);
+  }
+  .tq-doi-dong dt {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--muc-nhat);
+  }
+  .tq-doi-dong dd {
+    font-weight: 600;
   }
   .tq-dau {
     width: 16px;
@@ -987,10 +1086,43 @@
   .tq-so-cau:hover {
     border-color: var(--muc);
   }
+  .tq-luoi-cau {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    gap: 0.5rem;
+  }
+  .tq-luoi-cau .tq-so-cau {
+    width: 100%;
+  }
+  .tq-so-cau.tq-mau {
+    width: 18px;
+    height: 18px;
+    border-radius: var(--bo-nho);
+  }
+  .tq-so-cau.tq-mau::after {
+    width: 9px;
+    height: 9px;
+  }
   .tq-so-cau[data-xong] {
-    border-color: var(--muc);
-    background: var(--muc);
+    border-color: var(--khu-chu);
+    background: var(--khu-chu);
     color: var(--giay);
+  }
+  /* Sau khi chấm: đúng thì xanh đặc, sai thì đỏ có gạch chân, bỏ trống thì nét đứt. */
+  .tq-so-cau[data-ket="right"] {
+    border-color: var(--la);
+    background: var(--la);
+    color: var(--giay);
+  }
+  .tq-so-cau[data-ket="wrong"] {
+    border-color: var(--but-do);
+    background: #fff3f2;
+    color: var(--but-do);
+    font-weight: 600;
+    text-decoration: underline;
+  }
+  .tq-so-cau[data-ket="blank"] {
+    border-style: dashed;
   }
   .tq-so-cau[data-danh-dau] {
     border-color: var(--muc);
@@ -1008,6 +1140,8 @@
 
   /* Bảng theo dõi: hàng tiêu đề và cột tên đứng yên khi cuộn. */
   .tq-bang {
+    /* Giữ chữ chỉ dành cho trình đọc màn hình nằm trong khung cuộn, không thì trang bị tràn ngang. */
+    position: relative;
     overflow: auto;
     max-height: 78dvh;
     border: 1px solid var(--ke);
@@ -1048,29 +1182,30 @@
     height: 1px;
     padding: 0;
   }
-  .tq-o-bam > button {
+  .tq-o-bam > :is(a, button) {
     display: flex;
     align-items: center;
     width: 100%;
     height: 100%;
     min-height: 44px;
     padding: 0.375rem 0.875rem;
+    color: inherit;
     text-align: left;
+    text-decoration: none;
     cursor: pointer;
   }
-  .tq-o-bam > button:hover {
+  .tq-o-bam > :is(a, button):hover {
     background: var(--nen);
   }
-  .tq-o-bam > button:focus-visible {
+  .tq-o-bam > :is(a, button):focus-visible {
     outline-offset: -5px;
   }
-  .tq-o-bam > button[aria-pressed="true"] {
+  .tq-o-bam > :is(a, button)[aria-pressed="true"] {
     background: var(--muc);
     color: var(--giay);
   }
   /* Vùng đảo màu: chữ phụ và chữ đỏ bên trong cũng phải sáng lên. */
-  :is(.tq-o-bam > button, .tq-dong-chon)[aria-pressed="true"],
-  .tq-dap-an:has(:checked),
+  :is(.tq-o-bam > :is(a, button), .tq-dong-chon)[aria-pressed="true"],
   .tq-dong-minh {
     --muc-nhat: color-mix(in srgb, var(--giay) 78%, var(--muc));
     --but-do: var(--giay);
@@ -1627,6 +1762,15 @@
     color: var(--muc);
     font-weight: 500;
     text-decoration: none;
+  }
+  .tq-so-muc {
+    min-width: 1.5rem;
+    padding-inline: 0.375rem;
+    border-radius: var(--bo-nho);
+    background: color-mix(in srgb, var(--muc) 10%, transparent);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: center;
   }
   .tq-muc-loc:hover {
     background: color-mix(in srgb, var(--muc) 8%, transparent);

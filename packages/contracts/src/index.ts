@@ -8,6 +8,7 @@ export * from "./catalog.ts";
 export * from "./classrooms.ts";
 export * from "./courses.ts";
 export * from "./desk.ts";
+export * from "./drafts.ts";
 export * from "./errors.ts";
 export * from "./exams.ts";
 export * from "./files.ts";

@@ -461,12 +461,14 @@ Chỉ `admin`.
 |---|---|---|---|
 | GET | `/assistant` | đã đăng nhập | `ready`, `dailyLimit`, `remaining` (số câu còn lại hôm nay) |
 | POST | `/assistant/messages` | đã đăng nhập | `messages` (tối đa 12 tin, tin cuối là câu hỏi), `problem` (slug, không bắt buộc). Trả `reply`, `remaining` |
+| POST | `/teacher/drafts` | người soạn nội dung | AI soạn nháp. `kind` (`quiz`, `problem`, `scratch`, `course`, `lesson`), `brief`, `title`, `level`, và tuỳ loại: `count`, `modules`, `difficulty`, `language`. Trả `draft`, `remaining`; không lưu gì |
 | GET, PUT | `/admin/assistant` | `admin` | Cấu hình và số đã dùng. PUT bỏ trống `apiKey` thì giữ khoá cũ |
 | DELETE | `/admin/assistant/key` | `admin` | Xoá khoá và tắt bot |
 | GET | `/admin/assistant/models` | `admin` | Danh sách model của OpenRouter kèm giá một triệu token |
 | POST | `/admin/assistant/test` | `admin` | Gửi một câu mẫu bằng cấu hình đã lưu, kể cả khi bot đang tắt |
 
-- Mã lỗi: `ASSISTANT_OFF` (503), `ASSISTANT_LIMIT` (429), `IN_EXAM` (409), `ASSISTANT_NO_KEY` (409), `ASSISTANT_FAILED` (502, chỉ admin thấy, kèm lý do).
+- Mã lỗi: `ASSISTANT_OFF` (503), `ASSISTANT_LIMIT` (429), `IN_EXAM` (409), `ASSISTANT_NO_KEY` (409), `ASSISTANT_FAILED` (502, chỉ admin thấy, kèm lý do), `DRAFT_UNREADABLE` (502, AI trả lời sai dạng; lượt vẫn bị tính vì tiền đã trừ).
+- `/teacher/drafts` có thể mất tới 160 giây. Máy chủ đọc câu trả lời rồi dựng lại theo đúng hợp đồng: phần hỏng bị bỏ, điểm chia lại cho đủ 100, đường dẫn AI tự nghĩ ra không được nhận. Với `problem`, lời giải mẫu chạy trên máy chấm (2 giây, 256 MB mỗi lượt) để lấy đáp án; `ran` là `false` khi còn đáp án chưa kiểm được, lý do nằm ở `warnings`.
 - Model có đuôi `:batch` chạy theo lô, không trả lời ngay, nên được ẩn khỏi danh sách và tự đổi về bản thường. Đuôi `:nitro`, `:floor` dùng được.
 - Mỗi người hỏi tối đa 6 câu một phút. Lượt được giữ chỗ trước khi gọi ra ngoài và trả lại nếu không có câu trả lời.
 - Không có endpoint nào trả khoá API.

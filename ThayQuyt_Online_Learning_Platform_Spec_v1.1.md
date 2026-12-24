@@ -347,6 +347,8 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-04.3 Có Draft/Review/Published/Archived.
 - FR-04.4 Có preview trước khi xuất bản.
 - FR-04.5 Lưu phiên bản hoặc lịch sử chỉnh sửa tối thiểu cho nội dung quan trọng.
+- FR-04.6 AI soạn nháp cho trắc nghiệm, bài code, dự án Scratch, khung khoá học và bài học. AI chỉ điền vào bản nháp chưa lưu, người soạn đọc lại rồi tự bấm lưu và bỏ được bản AI soạn. Khung khoá học được bày ra xem trước, bấm ghép mới ghi vào khoá.
+- FR-04.7 Đáp án của ví dụ và test trong bài code AI soạn phải lấy từ máy chấm chạy lời giải mẫu. Không chạy được thì để trống và nói rõ, không dùng đáp án AI tự tính cho test ẩn.
 
 ### FR-05 Online Judge
 - FR-05.1 Học sinh xem đề và giới hạn.
@@ -385,6 +387,8 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-07.6 Assignment có thời hạn, số lần nộp, chính sách nộp trễ và cách lấy điểm (lần tốt nhất hoặc lần cuối).
 - FR-07.7 Người soạn chọn lúc học sinh xem được điểm và đáp án: nộp xong, sau hạn, hoặc không bao giờ.
 - FR-07.8 Sửa bộ câu hỏi không làm đổi lượt đang làm hoặc đã nộp.
+- FR-07.9 Trang kết quả có điểm, số câu đúng, chưa đúng, bỏ trống, thời gian làm, lưới câu và bộ lọc. Giáo viên xem bài của học sinh bằng đúng bản này.
+- FR-07.10 Trang lớp cho giao bài nhanh (tên, hạn, chọn bài từ kho) và theo dõi từng bài (còn bao lâu, mấy em nộp đủ, điểm trung bình) lẫn từng em.
 
 ### FR-08 Classroom and live meeting
 - FR-08.1 Giáo viên tạo lớp, mời học sinh bằng mã/link hoặc thêm trực tiếp.
@@ -426,7 +430,8 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-12.2 Bot được dặn chỉ gợi ý, không viết lời giải hoàn chỉnh. Lời dặn không phải là bảo đảm: mô hình vẫn có thể làm sai.
 - FR-12.3 Admin nhập khoá API OpenRouter, chọn model, đặt giới hạn mỗi người và cả trang trong một ngày, viết lời dặn thêm, bật hoặc tắt.
 - FR-12.4 Đang thi hoặc đang làm trắc nghiệm có tính giờ thì không hỏi được.
-- FR-12.5 Không lưu nội dung hỏi đáp; chỉ đếm số câu, token và tiền.
+- FR-12.5 AI soạn nháp (FR-04.6) dùng chung khoá, model và hạn mức với bot; mỗi lần soạn tính một câu.
+- FR-12.6 Không lưu nội dung hỏi đáp; chỉ đếm số câu, token và tiền.
 
 ## 4. User stories và acceptance criteria
 
@@ -1643,12 +1648,14 @@ Chỉ `admin`.
 |---|---|---|---|
 | GET | `/assistant` | đã đăng nhập | `ready`, `dailyLimit`, `remaining` (số câu còn lại hôm nay) |
 | POST | `/assistant/messages` | đã đăng nhập | `messages` (tối đa 12 tin, tin cuối là câu hỏi), `problem` (slug, không bắt buộc). Trả `reply`, `remaining` |
+| POST | `/teacher/drafts` | người soạn nội dung | AI soạn nháp. `kind` (`quiz`, `problem`, `scratch`, `course`, `lesson`), `brief`, `title`, `level`, và tuỳ loại: `count`, `modules`, `difficulty`, `language`. Trả `draft`, `remaining`; không lưu gì |
 | GET, PUT | `/admin/assistant` | `admin` | Cấu hình và số đã dùng. PUT bỏ trống `apiKey` thì giữ khoá cũ |
 | DELETE | `/admin/assistant/key` | `admin` | Xoá khoá và tắt bot |
 | GET | `/admin/assistant/models` | `admin` | Danh sách model của OpenRouter kèm giá một triệu token |
 | POST | `/admin/assistant/test` | `admin` | Gửi một câu mẫu bằng cấu hình đã lưu, kể cả khi bot đang tắt |
 
-- Mã lỗi: `ASSISTANT_OFF` (503), `ASSISTANT_LIMIT` (429), `IN_EXAM` (409), `ASSISTANT_NO_KEY` (409), `ASSISTANT_FAILED` (502, chỉ admin thấy, kèm lý do).
+- Mã lỗi: `ASSISTANT_OFF` (503), `ASSISTANT_LIMIT` (429), `IN_EXAM` (409), `ASSISTANT_NO_KEY` (409), `ASSISTANT_FAILED` (502, chỉ admin thấy, kèm lý do), `DRAFT_UNREADABLE` (502, AI trả lời sai dạng; lượt vẫn bị tính vì tiền đã trừ).
+- `/teacher/drafts` có thể mất tới 160 giây. Máy chủ đọc câu trả lời rồi dựng lại theo đúng hợp đồng: phần hỏng bị bỏ, điểm chia lại cho đủ 100, đường dẫn AI tự nghĩ ra không được nhận. Với `problem`, lời giải mẫu chạy trên máy chấm (2 giây, 256 MB mỗi lượt) để lấy đáp án; `ran` là `false` khi còn đáp án chưa kiểm được, lý do nằm ở `warnings`.
 - Model có đuôi `:batch` chạy theo lô, không trả lời ngay, nên được ẩn khỏi danh sách và tự đổi về bản thường. Đuôi `:nitro`, `:floor` dùng được.
 - Mỗi người hỏi tối đa 6 câu một phút. Lượt được giữ chỗ trước khi gọi ra ngoài và trả lại nếu không có câu trả lời.
 - Không có endpoint nào trả khoá API.
@@ -1770,6 +1777,16 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Học sinh: bài tiếp theo và nút học tiếp, ba bạn dẫn đầu tuần, bài cần nộp.
 - Người dạy, quản trị: số việc đang chờ và nút vào khu quản lý.
 - Khách không thấy biệt danh hay điểm của học sinh.
+
+### Làm bài và kết quả
+- Mỗi câu một khung, đáp án có chữ cái A, B, C, D; đáp án ngắn xếp hai cột. Lưới câu, số câu đã làm và đồng hồ luôn ở trong tầm mắt.
+- Kết quả: khung điểm và lưới câu đứng yên bên trái, từng câu ở bên phải, có bộ lọc. Câu sai đánh dấu đỏ kèm chữ, không chỉ dùng màu.
+
+### Trang lớp của giáo viên
+- "Cần chú ý" đứng đầu, mỗi dòng có nút đi thẳng tới việc. Sau đó là bảng bài đang giao, rồi bảng từng em; lọc được các em thiếu bài quá hạn. Bấm một ô là mở bài của em đó.
+
+### Soạn nhanh bằng AI
+- Khung nằm trên đầu trang soạn, mặc định thu gọn. Nói rõ AI sẽ nối thêm hay thay nội dung đang có. Xong thì ghi đã điền gì, chỗ nào phải xem lại, và có nút bỏ. Nút lưu vẫn là của người soạn.
 
 ### Student dashboard
 - Tiếp tục học.
@@ -1947,6 +1964,7 @@ Yêu cầu thiết kế:
 - Bảng xếp hạng mặc định ẩn, học sinh tự bật và tắt lúc nào cũng được. Nickname trùng tên thật thì không cho hiện. API không trả mã tài khoản hay tên thật. Phải đăng nhập mới xem được, kể cả phần ba hạng đầu trên trang chủ.
 - Danh sách bài nộp cho mọi người đã đăng nhập thấy đề nào vừa được nộp và kết quả, chỉ với bài luyện tập. Tên thật và code chỉ hiện với chính em và người có quyền chấm; em nào bật hiện công khai thì các bạn thấy biệt danh. Tìm bằng tên thật không ra bài của người mình không có quyền xem.
 - Bot hỏi đáp gửi câu hỏi, vài tin gần nhất và đề bài đang mở tới OpenRouter rồi tới nơi chạy model, thường ở nước ngoài. Không gửi tên, email, mã tài khoản, lớp hay test ẩn, nhưng học sinh vẫn có thể tự gõ thông tin riêng vào. Yêu cầu nào cũng đặt `data_collection: deny`, để OpenRouter không chọn nơi chạy có giữ lại dữ liệu. Máy chủ của mình không lưu nội dung. Phần này phải nằm trong đợt rà soát pháp lý trước khi bật cho học sinh thật.
+- AI soạn nháp chỉ gửi đi tên bài và phần người soạn mô tả, không kèm tên người soạn hay dữ liệu học sinh. Màn soạn nhắc đừng ghi thông tin riêng của học sinh. Code mẫu AI viết chỉ chạy trong máy chấm.
 - Vai trò `support` xem được tên, email, cấp học của mọi tài khoản để hỗ trợ, nên chỉ gán cho người đã cam kết bảo mật. Vai trò này không khoá, không đổi quyền, không đọc nhật ký.
 - Có quy trình xác minh và lấy sự đồng ý của cha mẹ/người giám hộ khi pháp luật yêu cầu.
 - Công bố chính sách quyền riêng tư dễ hiểu, phù hợp độ tuổi.
@@ -2092,7 +2110,7 @@ Deliverables:
 - Security review, privacy review.
 - Production runbook and support process.
 
-Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (đã chạy thật với `openai/gpt-oss-120b:nitro`). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13; đã làm mục 1 (checker chuẩn) và mục 3 (lời giải). Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
+Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (đã chạy thật với `openai/gpt-oss-120b:nitro`). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13; đã làm mục 1 (checker chuẩn) và mục 3 (lời giải). Xong AI soạn nháp cho kho nội dung, giao bài nhanh và bảng theo dõi trong trang lớp, trang làm bài và kết quả mới. Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
 
 Exit criteria:
 - UAT được ký xác nhận.
@@ -2542,6 +2560,7 @@ Kênh tiếp nhận: email, điện thoại và mạng xã hội ở chân trang
 | Xin bản sao dữ liệu | Người dùng tự làm | Nút tải dữ liệu ở trang tài khoản |
 | Xoá tài khoản | Admin | Xác minh người yêu cầu, ghi sổ, rồi xoá ở trang của tài khoản đó. Không lấy lại được. Dữ liệu còn trong bản sao lưu tới khi bản đó hết hạn |
 | Bot không trả lời | Admin | Vào `/quan-tri/bot`, bấm "Gửi câu mẫu" để xem lý do: sai khoá, hết tiền hay model hỏng |
+| AI soạn nháp hay báo "chưa đúng dạng" | Admin | Tìm "Bản nháp của AI không đọc được" trong log để biết lý do. Bấm soạn lại, xin ít nội dung hơn, hoặc đổi sang model lớn hơn |
 | Không vào được bằng Google | Log "Đăng nhập Google hỏng" | `invalid_client`: sai khoá. Google báo `redirect_uri_mismatch`: khai lại địa chỉ theo mục 3.2 |
 | Bot viết luôn lời giải | Admin | Thêm lời dặn ở `/quan-tri/bot` hoặc đổi model. Đổi model nào cũng nên hỏi thử vài câu xin lời giải trước khi cho học sinh dùng |
 | Quấy rối, nội dung hại trẻ | Admin | Khoá tài khoản trước, giữ chứng cứ, báo người trực và phụ huynh hoặc nhà trường |

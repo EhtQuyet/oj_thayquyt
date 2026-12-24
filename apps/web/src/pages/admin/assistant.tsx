@@ -157,6 +157,7 @@ function SettingsForm({
           name="totalDailyLimit"
           type="number"
           label="Cả trang hỏi tối đa một ngày"
+          hint="Mỗi lần thầy cô nhờ AI soạn nháp cũng tính một câu."
           defaultValue={settings.totalDailyLimit}
           error={errors.totalDailyLimit}
         />

@@ -1,6 +1,13 @@
-import { type Quiz, type Reveal, type SaveQuizBody, saveQuizBodySchema } from "@thayquyt/contracts";
+import {
+  MAX_DRAFT_QUESTIONS,
+  MAX_QUESTIONS,
+  type Quiz,
+  type Reveal,
+  type SaveQuizBody,
+  saveQuizBodySchema,
+} from "@thayquyt/contracts";
 import { Chips, TextField } from "@thayquyt/ui";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
 import { DeskHead } from "../../../page-head.tsx";
 import { classDesk } from "../../../lib/classes.ts";
@@ -8,6 +15,7 @@ import { useLoad } from "../../../lib/use-load.ts";
 import { LoadView } from "../../../load-view.tsx";
 import { NotHere } from "../../../not-here.tsx";
 import { AnswerInput, QuestionHead } from "../../attempt/question.tsx";
+import { AiDraft } from "../ai-draft.tsx";
 import { Part, StudentPreview, useEditor } from "../use-editor.tsx";
 import { type DraftQuestion, QuestionsEditor } from "./questions.tsx";
 
@@ -65,6 +73,7 @@ function Editor({ initial }: { initial: Quiz }) {
     send: (content) => classDesk.saveQuiz(initial.id, content),
   });
   const { item: quiz, content, errors, edit } = editor;
+  const [count, setCount] = useState("5");
   return (
     <>
       <title>{`${quiz.title} - Soạn trắc nghiệm`}</title>
@@ -79,6 +88,35 @@ function Editor({ initial }: { initial: Quiz }) {
             : "Soạn xong thì vào lớp, tạo bài giao và thêm bộ này vào."
         }
       />
+      <AiDraft
+        kind="quiz"
+        title={content.title}
+        about="AI viết câu hỏi, đáp án và phần giải thích, nối vào cuối bộ này."
+        placeholder="Vòng lặp for trong C++: đếm số lần lặp, tìm lỗi chạy thừa một vòng. Có vài câu đọc code."
+        options={{ count }}
+        onDraft={({ questions }) => {
+          const room = MAX_QUESTIONS - content.questions.length;
+          const added = questions.slice(0, room);
+          const ids = new Set(added.map((q) => q.id));
+          edit({ questions: [...content.questions, ...added] });
+          return {
+            text: `Đã thêm ${added.length} câu vào cuối bộ. Đọc lại từng câu rồi bấm Lưu bài.`,
+            undo: () =>
+              editor.update((now) => ({ questions: now.questions.filter((q) => !ids.has(q.id)) })),
+          };
+        }}
+      >
+        <Chips
+          name="ai-count"
+          legend="Số câu"
+          options={["5", "10", "15", String(MAX_DRAFT_QUESTIONS)].map((v) => ({
+            value: v,
+            label: `${v} câu`,
+          }))}
+          value={count}
+          onChange={setCount}
+        />
+      </AiDraft>
       <div className="mt-5 grid gap-6 lg:grid-cols-2">
         <form {...editor.formProps} className="min-w-0">
           {editor.saveBar}

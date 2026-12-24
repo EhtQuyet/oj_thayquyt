@@ -19,6 +19,7 @@ import { withMotion } from "../../lib/with-motion.ts";
 import { LessonBlocks } from "../../lesson-blocks.tsx";
 import { LoadView } from "../../load-view.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
+import { AiDraft } from "./ai-draft.tsx";
 import { PieceView } from "./piece-view.tsx";
 import { attach, type Piece, PIECE_TYPES, PIECES, place, toPiece } from "./pieces.ts";
 
@@ -249,6 +250,23 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
       <title>{`${draft.title} - Soạn bài`}</title>
       <h1 className="sr-only">Soạn bài học</h1>
       {leaveDialog}
+      <AiDraft
+        kind="lesson"
+        title={draft.title}
+        about="AI viết đoạn văn, tiêu đề nhỏ và đoạn code, ghép vào cuối bài. Ảnh và video thì thầy cô tự thêm."
+        placeholder="Giải thích biến là gì bằng hình ảnh chiếc hộp có nhãn, cách khai báo int, một lỗi hay gặp là quên gán giá trị."
+        options={{}}
+        onDraft={({ blocks }) => {
+          const added = blocks.map(toPiece);
+          const keys = new Set(added.map((p) => p.key));
+          arrange([...pieces, ...added]);
+          return {
+            text: `Đã ghép thêm ${added.length} khối vào cuối bài. Đọc lại, chạy thử các đoạn code rồi bấm Lưu bài.`,
+            undo: () =>
+              setDraft((d) => ({ ...d, pieces: d.pieces.filter((p) => !keys.has(p.key)) })),
+          };
+        }}
+      />
       <form
         noValidate
         className="tq-rong"

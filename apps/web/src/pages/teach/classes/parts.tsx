@@ -1,13 +1,19 @@
-import { fromLocalTime, toLocalTime } from "@thayquyt/contracts";
+import { fromLocalTime, type TeacherClassroom, toLocalTime } from "@thayquyt/contracts";
 import { Button, TextField } from "@thayquyt/ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { z } from "zod";
 import { useSubmit } from "../../../lib/use-submit.ts";
+import { useCreateWithAi } from "../ai-draft.tsx";
 import { FormFailure } from "../../account/parts.tsx";
 
 /** Các phần của một trang, mục đang mở nằm trên URL. Mục đầu là mặc định. */
-export function useSection<K extends string>(sections: Record<K, string>, first: NoInfer<K>) {
+export function useSection<K extends string>(
+  sections: Record<K, string>,
+  first: NoInfer<K>,
+  /** Số đứng sau tên phần, ví dụ số bài đang giao. */
+  counts: Partial<Record<NoInfer<K>, number>> = {},
+) {
   const wanted = useSearchParams()[0].get("muc");
   const names = Object.keys(sections) as K[];
   const here = names.find((n) => n === wanted) ?? first;
@@ -22,6 +28,7 @@ export function useSection<K extends string>(sections: Record<K, string>, first:
           className="tq-muc-loc"
         >
           {sections[name]}
+          {counts[name] !== undefined && <span className="tq-so-muc">{counts[name]}</span>}
         </Link>
       ))}
     </nav>
@@ -52,27 +59,66 @@ export function MomentField({
   );
 }
 
+export interface PaneProps {
+  room: TeacherClassroom;
+  onChange: (room: TeacherClassroom) => void;
+}
+
+/** Tiêu đề của một phần kèm nút tạo mới; bấm thì mở ô đặt tên. */
+export function Head({
+  title,
+  action,
+  form,
+  start = false,
+}: {
+  title: string;
+  action: string;
+  form: (close: () => void) => ReactNode;
+  start?: boolean;
+}) {
+  const [open, setOpen] = useState(start);
+  return (
+    <div className="mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-2xl">{title}</h2>
+        <Button
+          variant={open ? "secondary" : "primary"}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? "Để sau" : action}
+        </Button>
+      </div>
+      {open && form(() => setOpen(false))}
+    </div>
+  );
+}
+
 /** Đặt tên rồi tạo, phần còn lại soạn ở trang riêng. */
 export function NewForm({
   label,
   placeholder,
   action,
   max = 120,
+  ai = false,
   create,
 }: {
   label: string;
   placeholder: string;
   action: string;
   max?: number;
+  /** Có thêm nút tạo rồi mở luôn khung AI. */
+  ai?: boolean;
   /** Tạo xong thì trả về đường dẫn cần mở. */
   create: (title: string) => Promise<string>;
 }) {
   const navigate = useNavigate();
+  const { next, plain, aiButton } = useCreateWithAi();
   const { errors, failure, pending, onSubmit } = useSubmit({
     schema: z.object({
       title: z.string().trim().min(1, "Nhập tên").max(max, `Dài tối đa ${max} ký tự`),
     }),
-    send: async ({ title }) => navigate(await create(title)),
+    send: async ({ title }) => navigate(next(await create(title))),
   });
   return (
     <form
@@ -88,9 +134,12 @@ export function NewForm({
         maxLength={max}
         error={errors.title}
       />
-      <Button type="submit" disabled={pending}>
-        {pending ? "Đang tạo" : action}
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" disabled={pending} onClick={plain}>
+          {pending ? "Đang tạo" : action}
+        </Button>
+        {ai && aiButton(pending)}
+      </div>
       {failure && (
         <div className="sm:col-span-2">
           <FormFailure>{failure.message}</FormFailure>

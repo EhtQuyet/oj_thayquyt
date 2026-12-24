@@ -52,7 +52,11 @@ export interface TestApi {
   /** Kho tệp giả: khoá và ruột tệp. */
   files: Map<string, Uint8Array>;
   /** OpenRouter giả: các lần bot đã gọi, và lỗi muốn nó trả. */
-  assistant: { asked: Parameters<AssistantClient["ask"]>[0][]; fail: FailureKind | null };
+  assistant: {
+    asked: Parameters<AssistantClient["ask"]>[0][];
+    fail: FailureKind | null;
+    reply: string;
+  };
   /** Google giả: mã uỷ quyền nào ứng với ai. */
   google: Map<string, GoogleIdentity>;
   /** Gửi hết thư đang chờ và trả về các thư đó. */
@@ -119,12 +123,12 @@ export async function startTestApi(
     remove: async (key) => void files.delete(key),
     link: async (key, { name }) => `https://kho.test/${key}?ten=${encodeURIComponent(name)}`,
   };
-  const bot: TestApi["assistant"] = { asked: [], fail: null };
+  const bot: TestApi["assistant"] = { asked: [], fail: null, reply: "Câu trả lời" };
   const assistant: AssistantClient = {
     async ask(input) {
       bot.asked.push(input);
       if (bot.fail) throw new AssistantFailure(bot.fail);
-      return { text: "Câu trả lời", tokens: 120, costMicros: 45 };
+      return { text: bot.reply, tokens: 120, costMicros: 45 };
     },
     models: async () => [{ id: "hang/nho", name: "Nhỏ", inputPrice: 0.1, outputPrice: 0.5 }],
   };

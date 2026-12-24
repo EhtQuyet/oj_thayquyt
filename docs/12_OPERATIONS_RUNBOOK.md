@@ -183,6 +183,7 @@ Kênh tiếp nhận: email, điện thoại và mạng xã hội ở chân trang
 | Xin bản sao dữ liệu | Người dùng tự làm | Nút tải dữ liệu ở trang tài khoản |
 | Xoá tài khoản | Admin | Xác minh người yêu cầu, ghi sổ, rồi xoá ở trang của tài khoản đó. Không lấy lại được. Dữ liệu còn trong bản sao lưu tới khi bản đó hết hạn |
 | Bot không trả lời | Admin | Vào `/quan-tri/bot`, bấm "Gửi câu mẫu" để xem lý do: sai khoá, hết tiền hay model hỏng |
+| AI soạn nháp hay báo "chưa đúng dạng" | Admin | Tìm "Bản nháp của AI không đọc được" trong log để biết lý do. Bấm soạn lại, xin ít nội dung hơn, hoặc đổi sang model lớn hơn |
 | Không vào được bằng Google | Log "Đăng nhập Google hỏng" | `invalid_client`: sai khoá. Google báo `redirect_uri_mismatch`: khai lại địa chỉ theo mục 3.2 |
 | Bot viết luôn lời giải | Admin | Thêm lời dặn ở `/quan-tri/bot` hoặc đổi model. Đổi model nào cũng nên hỏi thử vài câu xin lời giải trước khi cho học sinh dùng |
 | Quấy rối, nội dung hại trẻ | Admin | Khoá tài khoản trước, giữ chứng cứ, báo người trực và phụ huynh hoặc nhà trường |

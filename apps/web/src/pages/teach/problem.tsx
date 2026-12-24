@@ -1,5 +1,6 @@
 import {
   type Checker,
+  type LanguageCode,
   languageCodeSchema,
   MAX_GROUPS,
   MAX_SAMPLES,
@@ -20,7 +21,7 @@ import {
   TextAreaField,
   TextField,
 } from "@thayquyt/ui";
-import { type ReactNode, useCallback } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
 import { DeskHead } from "../../page-head.tsx";
 import { DIFFICULTIES, options } from "../../lib/course-labels.ts";
@@ -35,6 +36,7 @@ import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { SolutionView } from "../practice/solution.tsx";
 import { StatementView } from "../practice/statement.tsx";
+import { AiDraft } from "./ai-draft.tsx";
 import { Launch, Track } from "./launch.tsx";
 import type { Check } from "./readiness.ts";
 import { TestPackBox } from "./test-pack.tsx";
@@ -86,6 +88,7 @@ function Editor({ initial }: { initial: TeacherProblem }) {
   const { statement, groups } = content;
   const editStatement = (change: Partial<typeof statement>) =>
     edit({ statement: { ...statement, ...change } });
+  const [language, setLanguage] = useState<LanguageCode>("cpp17");
 
   return (
     <>
@@ -122,6 +125,38 @@ function Editor({ initial }: { initial: TeacherProblem }) {
           </p>
         )}
       </Launch>
+      {problem.editable && (
+        <AiDraft
+          kind="problem"
+          title={content.title}
+          about="AI viết đề, ví dụ, bộ test và lời giải mẫu, thay cho nội dung đang có. Đáp án của test lấy từ máy chấm chạy lời giải mẫu."
+          placeholder="Cho dãy n số nguyên, đếm số cặp kề nhau có tổng chẵn. Các em đã học vòng lặp và mảng. Nhóm cuối cần n tới 100."
+          options={{ difficulty: content.difficulty, language }}
+          onDraft={({ statement: next, solution, groups: tests, ran, warnings }) => {
+            const before = { statement, solution: content.solution, groups };
+            edit({ statement: next, solution, groups: tests });
+            const count = tests.reduce((sum, g) => sum + g.tests.length, 0);
+            return {
+              text: ran
+                ? `Đã điền đề, ${tests.length} nhóm với ${count} test và lời giải mẫu. Mọi đáp án là kết quả chạy thật của lời giải mẫu. Đọc lại đề và lời giải rồi bấm Lưu bài. Test AI soạn đều nhỏ, bài cần đo tốc độ thì thêm test lớn.`
+                : `Đã điền đề và ${tests.length} nhóm với ${count} test. Chưa kiểm được hết đáp án, xem các dòng dưới đây trước khi lưu.`,
+              warnings,
+              undo: () => editor.update(() => before),
+            };
+          }}
+        >
+          <Chips
+            name="ai-language"
+            legend="Lời giải mẫu viết bằng"
+            options={[
+              { value: "cpp17", label: "C++" },
+              { value: "python3", label: "Python" },
+            ]}
+            value={language}
+            onChange={(v) => setLanguage(v as LanguageCode)}
+          />
+        </AiDraft>
+      )}
       <div className="mt-5 grid gap-6 lg:grid-cols-2">
         <form {...editor.formProps} className="min-w-0">
           {problem.editable && editor.saveBar}

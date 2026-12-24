@@ -95,6 +95,16 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Người dạy, quản trị: số việc đang chờ và nút vào khu quản lý.
 - Khách không thấy biệt danh hay điểm của học sinh.
 
+### Làm bài và kết quả
+- Mỗi câu một khung, đáp án có chữ cái A, B, C, D; đáp án ngắn xếp hai cột. Lưới câu, số câu đã làm và đồng hồ luôn ở trong tầm mắt.
+- Kết quả: khung điểm và lưới câu đứng yên bên trái, từng câu ở bên phải, có bộ lọc. Câu sai đánh dấu đỏ kèm chữ, không chỉ dùng màu.
+
+### Trang lớp của giáo viên
+- "Cần chú ý" đứng đầu, mỗi dòng có nút đi thẳng tới việc. Sau đó là bảng bài đang giao, rồi bảng từng em; lọc được các em thiếu bài quá hạn. Bấm một ô là mở bài của em đó.
+
+### Soạn nhanh bằng AI
+- Khung nằm trên đầu trang soạn, mặc định thu gọn. Nói rõ AI sẽ nối thêm hay thay nội dung đang có. Xong thì ghi đã điền gì, chỗ nào phải xem lại, và có nút bỏ. Nút lưu vẫn là của người soạn.
+
 ### Student dashboard
 - Tiếp tục học.
 - Tiến độ khóa học.

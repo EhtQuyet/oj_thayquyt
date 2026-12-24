@@ -5,6 +5,15 @@ import { classDesk } from "../../../lib/classes.ts";
 
 const TYPING_MS = 300;
 
+export const PICK_LABELS: Record<LibraryType, { label: string; empty: string }> = {
+  problem: { label: "Tìm bài code", empty: "Không có bài code nào khớp mà chưa thêm." },
+  scratch: { label: "Tìm dự án Scratch", empty: "Không có dự án nào khớp mà chưa thêm." },
+  quiz: {
+    label: "Tìm bộ trắc nghiệm của bạn",
+    empty: "Không có bộ nào khớp. Bộ câu hỏi cần có ít nhất một câu.",
+  },
+};
+
 /** Tìm trong kho rồi bấm để thêm. Nằm trong form đang soạn nên không phải là một form riêng. */
 export function LibraryPicker({
   type,

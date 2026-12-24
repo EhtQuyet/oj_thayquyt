@@ -1,5 +1,5 @@
-import { isAnswered } from "@thayquyt/contracts";
-import { Button, useConfirm } from "@thayquyt/ui";
+import { isAnswered, totalPoints } from "@thayquyt/contracts";
+import { Button, Icon, useConfirm } from "@thayquyt/ui";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { classes, type LiveAttempt } from "../../lib/classes.ts";
@@ -92,11 +92,12 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
   const blank = questions.flatMap((q, i) => (isAnswered(answers[q.id]) ? [] : [i + 1]));
   const unsent = problems.filter((p) => p.submissionCount === 0);
 
+  const left = [
+    blank.length > 0 ? `Còn trống câu ${joined(blank)}.` : "",
+    unsent.length > 0 ? `Chưa nộp code bài ${unsent.map((p) => p.title).join(", ")}.` : "",
+  ].filter(Boolean);
+
   async function hand() {
-    const left = [
-      blank.length > 0 ? `Còn trống câu ${joined(blank)}.` : "",
-      unsent.length > 0 ? `Chưa nộp code bài ${unsent.map((p) => p.title).join(", ")}.` : "",
-    ].filter(Boolean);
     const yes = await ask({
       title: "Nộp bài?",
       text: `${left.join(" ") || "Em đã trả lời hết."} Nộp rồi thì không sửa được nữa.`,
@@ -115,7 +116,19 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
     <div data-khoi="thpt">
       <title>{`${title} - Đang làm bài`}</title>
       {dialog}
-      <div className="sticky top-0 z-10 -mx-4 border-b border-muc bg-nen px-4 py-2 sm:-mx-8 sm:px-8">
+      <div className="pt-4 pb-3">
+        <h1 className="text-2xl wrap-anywhere sm:text-3xl">{title}</h1>
+        <p className="mt-1 text-muc-nhat">
+          {[
+            questions.length > 0 ? `${questions.length} câu hỏi` : "",
+            problems.length > 0 ? `${problems.length} bài code` : "",
+            `${totalPoints([...questions, ...problems])} điểm`,
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        </p>
+      </div>
+      <div className="tq-khung sticky top-2 z-10 px-3 py-2 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           {deadlineAt ? (
             <Clock deadlineAt={deadlineAt} skew={skew} onEnd={() => setOver(true)} />
@@ -138,13 +151,28 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
           </p>
         )}
       </div>
-      <h1 className="mt-6 text-3xl wrap-anywhere">{title}</h1>
-      <div className="mt-6 grid items-start gap-x-12 gap-y-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
+      <div
+        className={`mt-5 grid items-start gap-5 ${questions.length > 0 ? "lg:grid-cols-[18rem_minmax(0,1fr)]" : ""}`}
+      >
         <nav
           aria-label="Danh sách câu"
-          className="lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto"
+          className="tq-khung p-5 empty:hidden lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto"
         >
-          <ol className="flex flex-wrap gap-2 p-1">
+          {questions.length > 0 && (
+            <>
+              <p className="font-semibold">
+                Đã làm {questions.length - blank.length} trên {questions.length} câu
+              </p>
+              <div aria-hidden="true" className="tq-thanh mt-2 mb-4">
+                <span
+                  style={{
+                    width: `${((questions.length - blank.length) / questions.length) * 100}%`,
+                  }}
+                />
+              </div>
+            </>
+          )}
+          <ol className="tq-luoi-cau">
             {questions.map((q, i) => {
               const filled = isAnswered(answers[q.id]);
               const mark = marked.includes(q.id);
@@ -165,15 +193,25 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
             })}
           </ol>
           {questions.length > 0 && (
-            <p className="mt-2 text-sm text-muc-nhat">
-              Xong {questions.length - blank.length} trên {questions.length} câu. Ô có góc gập là
-              câu đang đánh dấu.
-            </p>
+            <ul
+              aria-hidden="true"
+              className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm max-sm:hidden"
+            >
+              <li className="flex items-center gap-2">
+                <span className="tq-so-cau tq-mau" data-xong /> Đã làm
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="tq-so-cau tq-mau" /> Còn trống
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="tq-so-cau tq-mau" data-danh-dau /> Xem lại sau
+              </li>
+            </ul>
           )}
         </nav>
-        <div className="min-w-0">
+        <div className="grid min-w-0 gap-5">
           {problems.length > 0 && (
-            <section aria-labelledby="bai-code" className="mb-8">
+            <section aria-labelledby="bai-code">
               <h2 id="bai-code" className="text-2xl">
                 Bài code
               </h2>
@@ -198,25 +236,21 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
               </p>
             </section>
           )}
-          <ol>
+          <ol className="grid gap-5 empty:hidden">
             {questions.map((q, i) => (
-              <li
-                key={q.id}
-                id={`cau-${i + 1}`}
-                className="scroll-mt-32 border-t border-ke pt-5 pb-8"
-              >
+              <li key={q.id} id={`cau-${i + 1}`} className="tq-khung scroll-mt-36 p-5 sm:p-6">
                 <QuestionHead
                   number={i + 1}
                   question={q}
                   extra={
-                    <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 has-focus-visible:outline-2 has-focus-visible:outline-muc">
+                    <label className="tq-chip gap-2">
                       <input
                         type="checkbox"
                         className="sr-only"
                         checked={marked.includes(q.id)}
                         onChange={() => toggleMark(q.id)}
                       />
-                      <span className="tq-dau" data-nhieu />
+                      <Icon name="flag" />
                       Xem lại sau
                     </label>
                   }
@@ -230,14 +264,24 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
               </li>
             ))}
           </ol>
-          {kind === "quiz" && (
-            <Link
-              to={`/bai-giao/${attempt.parentId}`}
-              className="inline-flex min-h-11 items-center"
-            >
-              Để sau, về bài giao
-            </Link>
-          )}
+          <div className="tq-khung flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-5">
+            <p className="min-w-0 flex-1 basis-60">
+              {left.length > 0 ? left.join(" ") : "Hết bài rồi. Em đã trả lời hết."}
+            </p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              {kind === "quiz" && (
+                <Link
+                  to={`/bai-giao/${attempt.parentId}`}
+                  className="inline-flex min-h-11 items-center"
+                >
+                  Để sau, về bài giao
+                </Link>
+              )}
+              <Button variant="secondary" disabled={submitting || over} onClick={() => void hand()}>
+                Kiểm tra rồi nộp
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

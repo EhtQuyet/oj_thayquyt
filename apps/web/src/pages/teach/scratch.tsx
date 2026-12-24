@@ -18,6 +18,7 @@ import { scratchBench } from "../../lib/scratch.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { Criteria, StepStack } from "../scratch/parts.tsx";
+import { AiDraft } from "./ai-draft.tsx";
 import { Launch, Track } from "./launch.tsx";
 import type { Check } from "./readiness.ts";
 import { Shelf } from "./shelf.tsx";
@@ -126,6 +127,23 @@ function Editor({ initial }: { initial: TeacherActivity }) {
           </p>
         )}
       </Launch>
+      {activity.editable && (
+        <AiDraft
+          kind="scratch"
+          title={content.title}
+          about="AI viết mục tiêu, các bước và cách cho điểm, thay cho nội dung đang có."
+          placeholder="Trò chơi mèo hứng táo: mèo chạy bằng phím mũi tên, táo rơi từ trên xuống, có tính điểm. Các em mới học khối lặp."
+          options={{ difficulty: content.difficulty }}
+          onDraft={(draft) => {
+            const { goal, steps, criteria } = content;
+            edit(draft);
+            return {
+              text: `Đã điền mục tiêu, ${draft.steps.length} bước và ${draft.criteria.length} tiêu chí. Làm thử trên Scratch theo các bước rồi bấm Lưu bài.`,
+              undo: () => editor.update(() => ({ goal, steps, criteria })),
+            };
+          }}
+        />
+      )}
       <div className="mt-5 grid gap-6 lg:grid-cols-2">
         <form {...editor.formProps} className="min-w-0">
           {activity.editable && editor.saveBar}

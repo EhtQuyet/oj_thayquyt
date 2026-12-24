@@ -16,6 +16,7 @@ import { useLoad } from "../../lib/use-load.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
 import { LoadView } from "../../load-view.tsx";
 import { FormFailure, LevelField } from "../account/parts.tsx";
+import { useCreateWithAi } from "./ai-draft.tsx";
 import { StatusLamp, StatusTabs } from "./launch.tsx";
 
 export function TeachCoursesPage() {
@@ -97,12 +98,13 @@ function NewCourse() {
     title: "",
     language: "cpp",
   });
+  const { next, plain, aiButton } = useCreateWithAi();
   const { errors, failure, pending, onSubmit } = useSubmit({
     schema: createCourseInputSchema,
     read: (values) => ({ ...values, language: values.language || null }),
     async send(input) {
       const course = await teaching.createCourse(input);
-      await navigate(`/soan/khoa/${course.id}`);
+      await navigate(next(`/soan/khoa/${course.id}`));
     },
   });
   return (
@@ -142,9 +144,12 @@ function NewCourse() {
         )}
         <LanguageAndDifficulty language="cpp" />
         {failure && <FormFailure>{failure.message}</FormFailure>}
-        <Button type="submit" disabled={pending} className="justify-self-start">
-          {pending ? "Đang đóng vở" : "Tạo khoá"}
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" disabled={pending} onClick={plain}>
+            {pending ? "Đang đóng vở" : "Tạo khoá"}
+          </Button>
+          {aiButton(pending)}
+        </div>
       </div>
       <div aria-hidden="true" className="max-lg:hidden">
         <CourseCover

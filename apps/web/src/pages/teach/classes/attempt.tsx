@@ -10,7 +10,7 @@ import { submittedAt } from "../../../lib/time.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { LoadView } from "../../../load-view.tsx";
 import { NotHere } from "../../../not-here.tsx";
-import { Judged, Score } from "../../attempt/result.tsx";
+import { Judged } from "../../attempt/result.tsx";
 import { VerdictLamp } from "../../practice/results.tsx";
 
 /** Một lượt làm bài dưới mắt giáo viên: từng câu, từng lần nộp code. */
@@ -50,8 +50,7 @@ function View({ attempt }: { attempt: TeacherAttempt }) {
           </>
         }
       />
-      {result && <Score result={result} />}
-      <Judged attempt={attempt} who="Học sinh" />
+      {result && <Judged attempt={attempt} result={result} who="Học sinh" />}
       <Codes attempt={attempt} />
     </>
   );
@@ -61,7 +60,7 @@ function Codes({ attempt: { submissions, problems } }: { attempt: TeacherAttempt
   if (submissions.length === 0) return null;
   const nameOf = (slug: string) => problems.find((p) => p.slug === slug)?.title ?? slug;
   return (
-    <section aria-labelledby="code-da-nop" className="max-w-4xl pt-8">
+    <section aria-labelledby="code-da-nop" className="pt-8">
       <h2 id="code-da-nop" className="mb-3 text-2xl">
         Code đã nộp
       </h2>

@@ -39,6 +39,7 @@ export function TeachQuizzesPage() {
           label="Tên bộ câu hỏi"
           placeholder="Vòng lặp for và while"
           action="Tạo và soạn"
+          ai
           create={async (title) => `/soan/trac-nghiem/${(await classDesk.createQuiz(title)).id}`}
         />
       )}

@@ -302,6 +302,13 @@ test("làm bài: tự lưu câu vừa sửa, nhắc câu trống trước khi n�
   expect(screen.getByText("Vì có biến đếm.")).toBeTruthy();
   expect(screen.getByText("Em chọn")).toBeTruthy();
   expect(screen.getByText("Đáp án đúng")).toBeTruthy();
+
+  // Lưới câu nói rõ đúng sai bằng chữ; bộ lọc chỉ giữ loại đã chọn, bấm số câu thì hiện lại.
+  expect(screen.getByRole("link", { name: "Câu 2, bỏ trống" })).toBeTruthy();
+  press("Chưa đúng (1)");
+  expect(screen.queryByText("In ra gì?")).toBeNull();
+  fireEvent.click(screen.getByRole("link", { name: "Câu 2, bỏ trống" }));
+  expect(screen.getByText("In ra gì?")).toBeTruthy();
 });
 
 test("dấu xem lại sau còn nguyên khi rời phòng thi rồi quay lại", async () => {
@@ -459,29 +466,67 @@ const given: TeacherAssignment = {
   ],
 };
 
+const room = {
+  ...classroom,
+  description: "",
+  teacher: "Cô An",
+  status: "active",
+  memberCount: 2,
+  joinCode: "AB23CD45",
+  members,
+  schedules: [],
+  assignments: [given],
+  exams: [],
+  cells: [
+    { assignmentId: uid(72), userId: uid(41), done: 1, waiting: 1, score: null, late: true },
+    { assignmentId: uid(72), userId: uid(42), done: 0, waiting: 0, score: null, late: false },
+  ],
+};
+const ROOM = `GET /teacher/classrooms/${uid(71)}`;
+
 test("lớp của giáo viên: phần cần chú ý nêu bài chờ chấm và em chưa nộp", async () => {
+  await open(`/soan/lop/${uid(71)}`, { "POST /auth/refresh": teacher, [ROOM]: () => ok(room) });
+  expect(await screen.findByText("1 bài chờ chấm. Quá hạn mà chưa nộp đủ: Lan.")).toBeTruthy();
+  const table = within(screen.getByRole("table"));
+  expect(table.getByText("Chưa nộp")).toBeTruthy();
+  expect(table.getByRole("link", { name: /Khôi, Tuần 1/ }).getAttribute("href")).toBe(
+    `/soan/bai-giao/${uid(72)}?em=${uid(41)}`,
+  );
+  expect(screen.getByText("1/2 em")).toBeTruthy();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Chỉ em thiếu bài quá hạn (1)" }));
+  expect(table.queryByText("Khôi")).toBeNull();
+  expect(table.getByText("Lan")).toBeTruthy();
+});
+
+test("giao bài nhanh: chọn từ kho rồi giao; hỏng giữa chừng thì thử lại không tạo bài thứ hai", async () => {
+  const base = `/teacher/assignments/${uid(75)}`;
+  const LIBRARY = "GET /teacher/library?type=problem&q=";
+  const CREATE = `POST /teacher/classrooms/${uid(71)}/assignments`;
+  const fresh = { ...given, id: uid(75), status: "draft", title: "Tổng hai số" };
+  let broken = true;
   await open(`/soan/lop/${uid(71)}`, {
     "POST /auth/refresh": teacher,
-    [`GET /teacher/classrooms/${uid(71)}`]: () =>
-      ok({
-        ...classroom,
-        description: "",
-        teacher: "Cô An",
-        status: "active",
-        memberCount: 2,
-        joinCode: "AB23CD45",
-        members,
-        schedules: [],
-        assignments: [given],
-        exams: [],
-        cells: [
-          { assignmentId: uid(72), userId: uid(41), done: 1, waiting: 1, score: null, late: true },
-          { assignmentId: uid(72), userId: uid(42), done: 0, waiting: 0, score: null, late: false },
-        ],
-      }),
+    [ROOM]: () => ok(room),
+    [LIBRARY]: () => ok([{ id: uid(81), title: "Tổng hai số" }]),
+    [CREATE]: () => ok(fresh),
+    [`PUT ${base}`]: () => (broken ? fail(500, "INTERNAL_ERROR", "Máy chủ gặp lỗi") : ok(fresh)),
+    [`POST ${base}/transition`]: () => ok({ ...fresh, status: "published" }),
   });
-  expect(await screen.findByText("1 bài chờ chấm. Quá hạn mà chưa nộp đủ: Lan.")).toBeTruthy();
-  expect(within(screen.getByRole("table")).getByText("Chưa nộp")).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: "Giao bài mới" }));
+  press("Giao cho 2 em");
+  expect(screen.getByText("Chọn ít nhất một bài để giao.")).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: /^Thêm/ }));
+  expect(screen.getByLabelText("Tên bài giao")).toHaveProperty("value", "Tổng hai số");
+  press("Giao cho 2 em");
+  expect(await screen.findByText("Máy chủ gặp lỗi")).toBeTruthy();
+  broken = false;
+  press("Giao cho 2 em");
+  expect(await screen.findByText(/^Đã giao "Tổng hai số"/)).toBeTruthy();
+  expect(sent(CREATE)).toHaveLength(1);
+  expect(sent(`PUT ${base}`)[1]).toMatchObject({
+    items: [{ type: "problem", refId: uid(81), points: 10 }],
+    latePolicy: "accept",
+  });
 });
 
 test("chấm tay: mở ô của em, điểm quá mức bị chặn, lưu xong bảng cập nhật", async () => {
@@ -673,4 +718,58 @@ test("bảng tải về: tên bắt đầu bằng dấu = không chạy thành c
   expect(sheetText([["=1+1", "-2", -2, 'Tèo "Tin"', "a\tb", null]])).toBe(
     `'=1+1\t'-2\t-2\t"Tèo ""Tin"""\ta b\t`,
   );
+});
+
+test("AI soạn trắc nghiệm: nối vào bản nháp, chưa lưu gì, bỏ đi thì câu cũ còn nguyên", async () => {
+  const quiz = {
+    id: uid(79),
+    title: "Vòng lặp",
+    durationMinutes: null,
+    reveal: "submit",
+    usedCount: 0,
+    updatedAt: inHours(0),
+    questions: [full[0]],
+  };
+  const DRAFT = "POST /teacher/drafts";
+  let broken = true;
+  await open(`/soan/trac-nghiem/${uid(79)}?ai=1`, {
+    "POST /auth/refresh": teacher,
+    "GET /assistant": () => ok({ ready: true, dailyLimit: 20, remaining: 9 }),
+    [`GET /teacher/quizzes/${uid(79)}`]: () => ok(quiz),
+    [DRAFT]: () =>
+      broken
+        ? fail(502, "DRAFT_UNREADABLE", "AI trả lời chưa đúng dạng")
+        : ok({ draft: { questions: [full[1]] }, remaining: 8 }),
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Soạn nháp" }));
+  expect(screen.getByText("Tả thêm một chút, ít nhất 10 ký tự")).toBeTruthy();
+  type("Muốn soạn gì", "Câu hỏi đọc code về for");
+  press("Soạn nháp");
+  expect(await screen.findByText("AI trả lời chưa đúng dạng")).toBeTruthy();
+  expect(screen.queryByText("In ra gì?")).toBeNull();
+  broken = false;
+  press("Soạn nháp");
+  expect(await screen.findByText(/Đã thêm 1 câu/)).toBeTruthy();
+  expect(sent(DRAFT)[1]).toEqual({
+    kind: "quiz",
+    title: "Vòng lặp",
+    brief: "Câu hỏi đọc code về for",
+    level: "lower",
+    count: 5,
+  });
+  expect(screen.getByText("Chưa lưu")).toBeTruthy();
+  expect(screen.getByText("In ra gì?")).toBeTruthy();
+  press("Bỏ bản AI soạn");
+  expect(screen.queryByText("In ra gì?")).toBeNull();
+  expect(screen.getAllByText("Vòng lặp nào có đếm?").length).toBeGreaterThan(0);
+  expect(calls.some((c) => c.route.startsWith("PUT"))).toBe(false);
+});
+
+test("AI đang tắt: giáo viên biết phải nhờ ai", async () => {
+  await open("/soan/trac-nghiem", {
+    "POST /auth/refresh": teacher,
+    "GET /teacher/quizzes": () => ok([]),
+  });
+  expect(await screen.findByRole("button", { name: "Tạo và soạn" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Tạo rồi soạn bằng AI" })).toBeNull();
 });

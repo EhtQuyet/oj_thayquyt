@@ -7,9 +7,15 @@ import {
   assistantStatusResponseSchema,
   type AssistantStatus,
   assistantTestResponseSchema,
+  DRAFT_TIMEOUT_MS,
+  type DraftKind,
+  type DraftRequest,
+  draftResponseSchemas,
+  type Drafts,
   type SaveAssistantBody,
 } from "@thayquyt/contracts";
 import { useEffect, useSyncExternalStore } from "react";
+import type { z } from "zod";
 import type { Method } from "./api.ts";
 import { authorized } from "./session.ts";
 
@@ -38,7 +44,27 @@ export function useAssistant(userId: string | null): AssistantStatus | null {
     refresh().catch(() => undefined);
     return () => setStatus(null);
   }, [userId]);
-  return useSyncExternalStore(subscribe, () => status);
+  return useAssistantStatus();
+}
+/** Chỉ đọc, không tự hỏi máy chủ: con bọ nổi đã hỏi rồi. */
+export const useAssistantStatus = () => useSyncExternalStore(subscribe, () => status);
+
+/** AI soạn nháp. Kết quả chưa lưu ở đâu. */
+export async function requestDraft<K extends DraftKind>(
+  kind: K,
+  body: DraftRequest,
+): Promise<Drafts[K]> {
+  const schema = draftResponseSchemas[kind] as unknown as z.ZodType<{
+    data: { draft: Drafts[K]; remaining: number };
+  }>;
+  const { data } = await authorized("/teacher/drafts", schema, {
+    method: "POST",
+    body,
+    // Máy chủ dừng trước, để người soạn thấy đúng lý do.
+    timeoutMs: DRAFT_TIMEOUT_MS + 5000,
+  });
+  if (status) setStatus({ ...status, remaining: data.remaining });
+  return data.draft;
 }
 
 export async function askAssistant(body: AskBody): Promise<string> {

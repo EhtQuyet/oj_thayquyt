@@ -142,6 +142,7 @@ export const ALIASES = {
   "GET admin/report": "admin.report",
   "GET assistant": "assistant.status",
   "POST assistant/messages": "assistant.ask",
+  "POST teacher/drafts": "assistant.draft",
   "GET admin/assistant": "assistant.settings",
   "PUT admin/assistant": "assistant.save",
   "DELETE admin/assistant/key": "assistant.removeKey",

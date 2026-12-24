@@ -17,6 +17,7 @@ import { useSubmit } from "../../lib/use-submit.ts";
 import { LoadView } from "../../load-view.tsx";
 import { FormFailure, LevelField } from "../account/parts.tsx";
 import { LanguageAndDifficulty } from "./courses.tsx";
+import { CourseAi } from "./course-ai.tsx";
 import { Launch, Track } from "./launch.tsx";
 import { OutlineEditor } from "./outline-editor.tsx";
 import { readiness } from "./readiness.ts";
@@ -41,6 +42,8 @@ function Editor({ initial }: { initial: TeacherCourse }) {
   const [course, setCourse] = useState(initial);
   /** Bìa theo điều đang gõ; null khi form chưa sửa gì. */
   const [typed, setTyped] = useState<Cover | null>(null);
+  /** Tăng lên khi AI điền nhãn vở, để form nhận chữ mới. */
+  const [filled, setFilled] = useState(0);
   const leaveDialog = useLeaveGuard(typed !== null);
   const cover = typed ?? course;
   return (
@@ -86,9 +89,25 @@ function Editor({ initial }: { initial: TeacherCourse }) {
           )}
         </Launch>
       </div>
+      {course.editable && (
+        <CourseAi
+          course={course}
+          unsaved={typed !== null}
+          onChange={(next) => {
+            setCourse(next);
+            setFilled((n) => n + 1);
+          }}
+        />
+      )}
       <div className="grid items-start gap-x-6 gap-y-8 pt-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <OutlineEditor course={course} onChange={setCourse} />
-        <Label course={course} unsaved={typed !== null} onChange={setCourse} onType={setTyped} />
+        <Label
+          key={filled}
+          course={course}
+          unsaved={typed !== null}
+          onChange={setCourse}
+          onType={setTyped}
+        />
       </div>
     </>
   );

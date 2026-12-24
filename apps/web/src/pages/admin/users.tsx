@@ -2,6 +2,7 @@ import type { AccountStatus, AdminUser } from "@thayquyt/contracts";
 import { useCallback } from "react";
 import { Link } from "react-router";
 import { FilterForm, useFilters } from "../../filters.tsx";
+import { initials } from "../../lib/initials.ts";
 import { DeskHead } from "../../page-head.tsx";
 import { ACCOUNT_STATUSES, accounts, ROLE_COLORS, ROLE_NAMES } from "../../lib/admin.ts";
 import { options } from "../../lib/course-labels.ts";
@@ -77,12 +78,6 @@ export function AccountsPage() {
     </>
   );
 }
-
-/** Chữ đầu của họ và của tên, ví dụ "Bùi Gia Khôi" thành "BK". */
-const initials = (name: string) => {
-  const words = name.trim().split(/\s+/);
-  return [words[0], words.length > 1 ? words.at(-1) : ""].map((w) => w?.[0] ?? "").join("");
-};
 
 const COLUMNS = "lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_7rem_6rem_13.5rem]";
 

@@ -23,7 +23,7 @@ import { NotHere } from "../../../not-here.tsx";
 import { TaskFailure, useTask } from "../../../task.tsx";
 import { dueText } from "../../classes/parts.tsx";
 import { type Errors, Part, removeAt, replaceAt, useEditor } from "../use-editor.tsx";
-import { LibraryPicker } from "./library.tsx";
+import { LibraryPicker, PICK_LABELS } from "./library.tsx";
 import { MomentField, useSection } from "./parts.tsx";
 import { WorkPanel } from "./work-panel.tsx";
 
@@ -167,8 +167,15 @@ function Track({
 }) {
   const { items, members, cells, id } = assignment;
   const [params, setParams] = useSearchParams();
-  const itemId = params.get("bai");
   const userId = params.get("em");
+  /** Từ bảng của lớp chỉ biết là em nào: mở mục đang chờ chấm của em đó, không có thì mục đầu tiên. */
+  const itemId =
+    params.get("bai") ??
+    (userId === null
+      ? null
+      : (cells.find((c) => c.userId === userId && c.state === "waiting")?.itemId ??
+        items[0]?.id ??
+        null));
   const open = (item: string | null, user: string | null) => {
     const next = new URLSearchParams(params);
     if (item && user) {
@@ -379,14 +386,6 @@ function Rules({ content, errors, edit }: EditProps) {
   );
 }
 
-const PICK_LABELS: Record<LibraryType, { label: string; empty: string }> = {
-  problem: { label: "Tìm bài code", empty: "Không có bài code nào khớp mà chưa thêm." },
-  scratch: { label: "Tìm dự án Scratch", empty: "Không có dự án nào khớp mà chưa thêm." },
-  quiz: {
-    label: "Tìm bộ trắc nghiệm của bạn",
-    empty: "Không có bộ nào khớp. Bộ câu hỏi cần có ít nhất một câu.",
-  },
-};
 const isPick = (type: ItemType | null): type is LibraryType =>
   LIBRARY_TYPES.some((t) => t === type);
 

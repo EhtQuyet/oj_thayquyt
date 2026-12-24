@@ -63,6 +63,8 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-04.3 Có Draft/Review/Published/Archived.
 - FR-04.4 Có preview trước khi xuất bản.
 - FR-04.5 Lưu phiên bản hoặc lịch sử chỉnh sửa tối thiểu cho nội dung quan trọng.
+- FR-04.6 AI soạn nháp cho trắc nghiệm, bài code, dự án Scratch, khung khoá học và bài học. AI chỉ điền vào bản nháp chưa lưu, người soạn đọc lại rồi tự bấm lưu và bỏ được bản AI soạn. Khung khoá học được bày ra xem trước, bấm ghép mới ghi vào khoá.
+- FR-04.7 Đáp án của ví dụ và test trong bài code AI soạn phải lấy từ máy chấm chạy lời giải mẫu. Không chạy được thì để trống và nói rõ, không dùng đáp án AI tự tính cho test ẩn.
 
 ### FR-05 Online Judge
 - FR-05.1 Học sinh xem đề và giới hạn.
@@ -101,6 +103,8 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-07.6 Assignment có thời hạn, số lần nộp, chính sách nộp trễ và cách lấy điểm (lần tốt nhất hoặc lần cuối).
 - FR-07.7 Người soạn chọn lúc học sinh xem được điểm và đáp án: nộp xong, sau hạn, hoặc không bao giờ.
 - FR-07.8 Sửa bộ câu hỏi không làm đổi lượt đang làm hoặc đã nộp.
+- FR-07.9 Trang kết quả có điểm, số câu đúng, chưa đúng, bỏ trống, thời gian làm, lưới câu và bộ lọc. Giáo viên xem bài của học sinh bằng đúng bản này.
+- FR-07.10 Trang lớp cho giao bài nhanh (tên, hạn, chọn bài từ kho) và theo dõi từng bài (còn bao lâu, mấy em nộp đủ, điểm trung bình) lẫn từng em.
 
 ### FR-08 Classroom and live meeting
 - FR-08.1 Giáo viên tạo lớp, mời học sinh bằng mã/link hoặc thêm trực tiếp.
@@ -142,7 +146,8 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-12.2 Bot được dặn chỉ gợi ý, không viết lời giải hoàn chỉnh. Lời dặn không phải là bảo đảm: mô hình vẫn có thể làm sai.
 - FR-12.3 Admin nhập khoá API OpenRouter, chọn model, đặt giới hạn mỗi người và cả trang trong một ngày, viết lời dặn thêm, bật hoặc tắt.
 - FR-12.4 Đang thi hoặc đang làm trắc nghiệm có tính giờ thì không hỏi được.
-- FR-12.5 Không lưu nội dung hỏi đáp; chỉ đếm số câu, token và tiền.
+- FR-12.5 AI soạn nháp (FR-04.6) dùng chung khoá, model và hạn mức với bot; mỗi lần soạn tính một câu.
+- FR-12.6 Không lưu nội dung hỏi đáp; chỉ đếm số câu, token và tiền.
 
 ## 4. User stories và acceptance criteria
 

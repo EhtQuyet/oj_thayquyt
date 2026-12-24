@@ -139,7 +139,7 @@ export async function reserve(
 ): Promise<number> {
   const full = (message: string) => new AppError(429, "ASSISTANT_LIMIT", message);
   if ((await usageSince(db, 1)).questions >= limits.totalDailyLimit) {
-    throw full("Hôm nay cả trang đã hỏi hết lượt. Mai em quay lại nhé.");
+    throw full("Hôm nay cả trang đã dùng hết lượt. Mai quay lại nhé.");
   }
   const [row] = await db
     .insert(assistantUsage)
@@ -150,7 +150,7 @@ export async function reserve(
       setWhere: sql`${assistantUsage.questions} < ${limits.dailyLimit}`,
     })
     .returning({ questions: assistantUsage.questions });
-  if (!row) throw full(`Em đã hỏi đủ ${limits.dailyLimit} câu hôm nay. Mai hỏi tiếp nhé.`);
+  if (!row) throw full(`Đã dùng đủ ${limits.dailyLimit} câu hôm nay. Mai hỏi tiếp nhé.`);
   return limits.dailyLimit - row.questions;
 }
 

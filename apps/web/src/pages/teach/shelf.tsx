@@ -11,6 +11,7 @@ import { LoadView } from "../../load-view.tsx";
 import { FormFailure } from "../account/parts.tsx";
 import { DifficultyMark } from "../practice/difficulty.tsx";
 import { RowActions, RowLink } from "../../row-actions.tsx";
+import { useCreateWithAi } from "./ai-draft.tsx";
 import { StatusLamp, StatusTabs } from "./launch.tsx";
 
 interface ShelfItem {
@@ -121,11 +122,12 @@ function List<T extends ShelfItem>({ base, extra, more, items }: Props<T> & { it
 
 function NewItem<T extends ShelfItem>({ base, placeholder, create }: Props<T>) {
   const navigate = useNavigate();
+  const { next, plain, aiButton } = useCreateWithAi();
   const { errors, failure, pending, onSubmit } = useSubmit({
     schema: createProblemInputSchema,
     async send(input) {
       const { id } = await create(input);
-      await navigate(`${base}/${id}`);
+      await navigate(next(`${base}/${id}`));
     },
   });
   return (
@@ -149,9 +151,12 @@ function NewItem<T extends ShelfItem>({ base, placeholder, create }: Props<T>) {
         defaultValue="basic"
       />
       {failure && <FormFailure>{failure.message}</FormFailure>}
-      <Button type="submit" disabled={pending} className="justify-self-start">
-        {pending ? "Đang tạo" : "Tạo bài"}
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" disabled={pending} onClick={plain}>
+          {pending ? "Đang tạo" : "Tạo bài"}
+        </Button>
+        {aiButton(pending)}
+      </div>
     </form>
   );
 }

@@ -1,3 +1,4 @@
+import { Icon } from "@thayquyt/ui";
 import { useEffect, useRef, useState } from "react";
 
 const TICK_MS = 500;
@@ -42,12 +43,13 @@ export function Clock({
     if (over) end.current();
   }, [over]);
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-2.5">
+      <Icon name="clock" />
       <span>{over ? "Hết giờ" : "Còn"}</span>
       <span
         role="timer"
         aria-label="Thời gian còn lại"
-        className={`rounded-md border border-muc font-ma px-3 py-2 text-base ${near ? "bg-muc text-giay" : "bg-giay"}`}
+        className={`rounded-md border border-muc px-3 py-1.5 font-ma text-lg font-medium ${near ? "bg-muc text-giay" : "bg-giay"}`}
       >
         {countdown(left)}
       </span>
