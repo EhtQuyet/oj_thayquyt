@@ -2,7 +2,7 @@ import { type Quiz, type Reveal, type SaveQuizBody, saveQuizBodySchema } from "@
 import { Chips, TextField } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { Link, useParams } from "react-router";
-import { Band } from "../../../band.tsx";
+import { DeskHead } from "../../../page-head.tsx";
 import { classDesk } from "../../../lib/classes.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { LoadView } from "../../../load-view.tsx";
@@ -69,18 +69,17 @@ function Editor({ initial }: { initial: Quiz }) {
     <>
       <title>{`${quiz.title} - Soạn trắc nghiệm`}</title>
       {editor.leaveDialog}
-      <Band className="pt-4 pb-6">
-        <Link to="/soan/trac-nghiem" className="inline-flex min-h-11 items-center">
-          Trắc nghiệm
-        </Link>
-        <h1 className="text-4xl wrap-anywhere">{quiz.title}</h1>
-        <p className="mt-2 text-lg">
-          {quiz.usedCount > 0
+      <DeskHead
+        icon="quiz"
+        title={quiz.title}
+        back={{ to: "/soan/trac-nghiem", label: "Trắc nghiệm" }}
+        lead={
+          quiz.usedCount > 0
             ? `Đang nằm trong ${quiz.usedCount} bài giao. Sửa ở đây chỉ đổi đề cho lượt làm mới.`
-            : "Soạn xong thì vào lớp, tạo bài giao và thêm bộ này vào."}
-        </p>
-      </Band>
-      <div className="grid gap-x-12 gap-y-12 lg:grid-cols-2">
+            : "Soạn xong thì vào lớp, tạo bài giao và thêm bộ này vào."
+        }
+      />
+      <div className="mt-5 grid gap-6 lg:grid-cols-2">
         <form {...editor.formProps} className="min-w-0">
           {editor.saveBar}
           <div className="grid gap-10 pt-6">

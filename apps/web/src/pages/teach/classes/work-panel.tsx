@@ -38,7 +38,7 @@ export function WorkPanel(props: Props) {
       ref={panel}
       tabIndex={-1}
       aria-label="Bài của học sinh"
-      className="tq-khung min-w-0 scroll-mt-4 self-start p-5 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2.5rem)] lg:overflow-y-auto"
+      className="tq-khung min-w-0 scroll-mt-4 self-start p-5 lg:sticky lg:top-[calc(var(--dau)+1rem)] lg:max-h-[calc(100dvh-var(--dau)-2.5rem)] lg:overflow-y-auto"
     >
       <div className="float-right -mt-2 -mr-2">
         <IconButton icon="close" label="Đóng bài đang xem" onClick={onClose} />

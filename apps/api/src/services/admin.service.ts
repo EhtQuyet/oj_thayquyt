@@ -1,7 +1,9 @@
 import {
   adjustXpInputSchema,
   auditListQuerySchema,
+  eraseUserInputSchema,
   idInputSchema,
+  platformReportQuerySchema,
   type RoleCode,
   setRolesInputSchema,
   setStatusInputSchema,
@@ -10,9 +12,11 @@ import {
 import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
 import { listAudit } from "../admin/audit-list.ts";
+import { platformReport } from "../admin/report.ts";
 import {
   adjustXp,
   clearNickname,
+  eraseAccount,
   listUsers,
   loadUser,
   setRoles,
@@ -97,6 +101,22 @@ export function adminService(deps: Dependencies): ServiceSchema {
           await clearNickname(db, user, id);
           return { data: await loadUser(db, user, id) };
         },
+      }),
+
+      /** Không quay lại được. Chỉ dùng khi chủ tài khoản hoặc người giám hộ yêu cầu xoá. */
+      erase: defineAction({
+        access: ["admin"],
+        input: eraseUserInputSchema,
+        async handler({ input, user }) {
+          await eraseAccount(db, user, input);
+          return { data: await loadUser(db, user, input.id) };
+        },
+      }),
+
+      report: defineAction({
+        access: ["admin"],
+        input: platformReportQuerySchema,
+        handler: async ({ input }) => ({ data: await platformReport(db, input.days) }),
       }),
 
       auditLogs: defineAction({

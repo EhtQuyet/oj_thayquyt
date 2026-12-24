@@ -1,5 +1,5 @@
-import type { RouteObject } from "react-router";
-import { PublicLayout } from "./layout.tsx";
+import { Navigate, type RouteObject } from "react-router";
+import { type PageWidth, PublicLayout } from "./layout.tsx";
 import { LoginPage } from "./pages/account/login.tsx";
 import { ForgotPasswordPage, ResetPasswordPage } from "./pages/account/password.tsx";
 import { ProfilePage } from "./pages/account/profile.tsx";
@@ -28,6 +28,7 @@ import { ScratchActivityPage } from "./pages/scratch/activity.tsx";
 import { ScratchPage } from "./pages/scratch/index.tsx";
 import { AuditPage } from "./pages/admin/audit.tsx";
 import { JudgeRoomPage } from "./pages/admin/judge.tsx";
+import { FiguresPage } from "./pages/admin/figures.tsx";
 import { AdminShell } from "./pages/admin/shell.tsx";
 import { AccountPage } from "./pages/admin/user.tsx";
 import { AccountsPage } from "./pages/admin/users.tsx";
@@ -49,6 +50,9 @@ import { TeachQuizzesPage } from "./pages/teach/classes/quizzes.tsx";
 import { TeachShell } from "./pages/teach/shell.tsx";
 import { RequireUser } from "./require-user.tsx";
 
+const GON: PageWidth = "gon";
+const RONG: PageWidth = "rong";
+
 export const routes: RouteObject[] = [
   {
     element: <PublicLayout />,
@@ -57,7 +61,7 @@ export const routes: RouteObject[] = [
       { path: "khoa-hoc", element: <CatalogPage /> },
       { path: "khoa-hoc/:slug", element: <CoursePage /> },
       { path: "luyen-tap", element: <PracticePage /> },
-      { path: "luyen-tap/:slug", element: <ProblemPage /> },
+      { path: "luyen-tap/:slug", handle: RONG, element: <ProblemPage /> },
       { path: "scratch", element: <ScratchPage /> },
       { path: "scratch/:slug", element: <ScratchActivityPage /> },
       { path: "dang-ky", element: <RegisterPage /> },
@@ -67,22 +71,23 @@ export const routes: RouteObject[] = [
       {
         element: <RequireUser />,
         children: [
-          { path: "bai-nop", element: <SubmissionsPage /> },
+          { path: "bai-nop", handle: GON, element: <SubmissionsPage /> },
           { path: "bai-nop/:id", element: <SubmissionPage /> },
-          { path: "du-an", element: <MyProjectsPage /> },
+          { path: "du-an", handle: GON, element: <MyProjectsPage /> },
           { path: "ho-so", element: <ProfilePage /> },
           { path: "lop", element: <ClassesPage /> },
           { path: "lop/:id", element: <ClassroomPage /> },
-          { path: "bai-giao/:id", element: <AssignmentPage /> },
-          { path: "thi/:id", element: <ExamLobbyPage /> },
+          { path: "bai-giao/:id", handle: GON, element: <AssignmentPage /> },
+          { path: "thi/:id", handle: GON, element: <ExamLobbyPage /> },
           { path: "lam-bai/:attemptId", element: <AttemptPage /> },
-          { path: "thong-bao", element: <NoticesPage /> },
+          { path: "thong-bao", handle: GON, element: <NoticesPage /> },
           { path: "thanh-tich", element: <AchievementsPage /> },
           { path: "thanh-tich/bang-xep-hang", element: <LeaderboardPage /> },
           { path: "hoc", element: <DashboardPage /> },
           { path: "hoc/:courseId/:lessonId", element: <LearnPage /> },
           {
             path: "soan",
+            handle: RONG,
             element: <TeachShell />,
             children: [
               { index: true, element: <TeachCoursesPage /> },
@@ -105,7 +110,9 @@ export const routes: RouteObject[] = [
           },
           {
             path: "quan-tri",
+            handle: RONG,
             children: [
+              { index: true, element: <Navigate to="nguoi-dung" replace /> },
               {
                 element: <AdminShell roles={["admin", "support"]} />,
                 children: [
@@ -116,6 +123,7 @@ export const routes: RouteObject[] = [
               {
                 element: <AdminShell roles={["admin"]} />,
                 children: [
+                  { path: "so-lieu", element: <FiguresPage /> },
                   { path: "nhat-ky", element: <AuditPage /> },
                   { path: "may-cham", element: <JudgeRoomPage /> },
                 ],

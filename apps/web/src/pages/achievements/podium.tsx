@@ -15,7 +15,7 @@ export function Podium({ rows }: { rows: Row[] }) {
           <span className="tq-buc-bo">
             <Bug color={row.bugColor} size={row.rank === 1 ? 80 : 64} />
           </span>
-          <p className="mt-3 font-tieu text-lg leading-snug font-semibold wrap-anywhere">
+          <p className="mt-3 font-tieu text-lg leading-snug max-sm:min-h-[2lh] font-semibold wrap-anywhere">
             {nameOf(row)}
           </p>
           <p className="text-muc-nhat">{xpText(row.xp)}</p>
@@ -32,7 +32,7 @@ export function Podium({ rows }: { rows: Row[] }) {
 /** Các hạng sau bục. Thanh dài theo XP, so với người đứng đầu. */
 export function Ranks({ rows, top }: { rows: Row[]; top: number }) {
   return (
-    <ol className="border-t border-muc" aria-label="Các hạng tiếp theo">
+    <ol className="tq-ds" aria-label="Các hạng tiếp theo">
       {rows.map((row, i) => (
         <li key={i} className={`tq-hang ${row.me ? "tq-dong-minh" : ""}`}>
           <span className="font-ma">

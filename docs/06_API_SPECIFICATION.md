@@ -87,13 +87,14 @@ Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nh�
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/problems` | Danh sách bài đang mở, lọc theo `difficulty`, `language`, `q`, `page` |
+| GET | `/problems` | Danh sách bài đang mở, lọc theo `difficulty`, `language`, `q`, `page`. Mỗi bài kèm `triers`, `solvers`: số em đã thử và đã giải được |
 | GET | `/problems/:slug` | Đề bài, ví dụ, giới hạn, tên và điểm từng nhóm test |
 | POST | `/problems/:problemId/runs` | Chạy thử với input tự nhập, nếu bài cho phép |
 | GET | `/runs/:runId` | Trạng thái/kết quả chạy thử của chính mình |
 | POST | `/problems/:problemId/submissions` | Nộp bài |
 | GET | `/submissions/:submissionId` | Trạng thái/kết quả bài nộp của chính mình |
 | GET | `/me/submissions` | Lịch sử nộp, lọc theo `problem` (slug), `page` |
+| GET | `/me/problems` | Các bài em đã nộp: `slug`, `solved`, `best` (điểm cao nhất), để đánh dấu trong danh sách luyện tập |
 | GET | `/judge/status` | Máy chấm có đang hoạt động không: `{ "online": true }` |
 | GET | `/problems/:problemId/statistics` | Thống kê được phép công khai |
 

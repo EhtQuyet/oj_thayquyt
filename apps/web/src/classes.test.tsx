@@ -1,6 +1,7 @@
 import type { Assignment, Attempt, Question, TeacherAssignment } from "@thayquyt/contracts";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { sheetText } from "./lib/sheet.ts";
 import { calls, fail, ok, open, press, session, type, uid } from "./testing.tsx";
 
 const student = () => session("student");
@@ -455,7 +456,7 @@ test("chấm tay: mở ô của em, điểm quá mức bị chặn, lưu xong b�
       return ok({ ...detail, work: graded, manualScore: 4.5, feedback: "Rõ ràng." });
     },
   });
-  press((await screen.findByRole("button", { name: /^Khôi/ })).getAttribute("aria-label") ?? "");
+  fireEvent.click(await screen.findByRole("button", { name: /^Khôi/ }));
   expect(await screen.findByText("Là làm đi làm lại")).toBeTruthy();
   type("Điểm (trên 5)", "6");
   press("Lưu điểm");
@@ -529,4 +530,79 @@ test("soạn trắc nghiệm: câu thiếu đáp án tự mở ra với lỗi; �
       questions: [expect.objectContaining({ type: "short", accepted: ["for"], options: [] })],
     }),
   ]);
+});
+
+test("báo cáo lớp: nêu em cần giúp kèm lý do, chưa có điểm thì nói chưa có", async () => {
+  const quiet = {
+    id: uid(42),
+    displayName: "Lan",
+    assigned: 3,
+    done: 1,
+    missing: 2,
+    late: 0,
+    assignmentPercent: null,
+    examPercent: null,
+    examsMissed: 1,
+    lastWorkAt: null,
+    help: ["missing", "quiet"],
+  };
+  await open(`/soan/lop/${uid(71)}?muc=bao-cao`, {
+    "POST /auth/refresh": teacher,
+    [`GET /teacher/classrooms/${uid(71)}`]: () =>
+      ok({
+        ...classroom,
+        description: "",
+        teacher: "Cô An",
+        status: "active",
+        memberCount: 2,
+        joinCode: "AB23CD45",
+        members,
+        schedules: [],
+        assignments: [given],
+        exams: [],
+        cells: [],
+      }),
+    [`GET /teacher/classrooms/${uid(71)}/report`]: () =>
+      ok({
+        classroom,
+        createdAt: inHours(0),
+        students: [
+          {
+            ...quiet,
+            id: uid(41),
+            displayName: "Khôi",
+            missing: 0,
+            assignmentPercent: 80,
+            help: [],
+          },
+          quiet,
+        ],
+        assignments: [
+          {
+            id: uid(72),
+            title: "Tuần 1",
+            dueAt: null,
+            expected: 2,
+            done: 1,
+            graded: 1,
+            percent: 80,
+          },
+        ],
+        exams: [],
+      }),
+  });
+  expect(
+    await screen.findByText("Thiếu 2 bài đã quá hạn. Chưa nộp bài nào trong lớp."),
+  ).toBeTruthy();
+  const row = within(screen.getByRole("region", { name: "Từng em" })).getByRole("row", {
+    name: /^Lan/,
+  });
+  expect(within(row).getAllByText("Chưa có")).toHaveLength(2);
+  expect(screen.getByText("1 trên 2 em")).toBeTruthy();
+});
+
+test("bảng tải về: tên bắt đầu bằng dấu = không chạy thành công thức trong Excel", () => {
+  expect(sheetText([["=1+1", "-2", -2, 'Tèo "Tin"', "a\tb", null]])).toBe(
+    `'=1+1\t'-2\t-2\t"Tèo ""Tin"""\ta b\t`,
+  );
 });

@@ -12,9 +12,9 @@ Thiết kế thân thiện, hiện đại, dễ học; phù hợp học sinh ti�
 
 ### 1.1 Định hướng hình ảnh: "Robotics Lab"
 
-Nguồn là `design.md` ở gốc dự án: bàn thí nghiệm robot, nền trắng xám, chữ rõ, một màu cam cho hành động chính.
+Nguồn là `design.md` ở gốc dự án: bàn thí nghiệm robot, chữ rõ, mỗi khu một màu, một màu cam cho hành động chính.
 
-- **Mặt bàn**: mảng phẳng, khung trắng viền mảnh, bo góc nhẹ, nhiều khoảng trống. Dễ đọc là ưu tiên đầu tiên.
+- **Mặt bàn**: khung trắng bo góc, cạnh dưới đậm như phím bấm, hoạ tiết nền rất mờ. Mỗi khu (khoá học, luyện tập, Scratch, lớp, xếp hạng) có màu, biểu tượng và hình riêng. Dễ đọc là ưu tiên đầu tiên.
 - **Lũ bọ**: mỗi verdict có một con bọ riêng, vẽ kiểu ma trận điểm. Giao diện trêu con bọ, không chê học sinh.
 - **Lộ trình**: bài học là dãy ô nối dây trên giấy kẻ ô, tiến độ là thanh chia vạch.
 - **Màn thiết bị**: vùng tối cho code và máy chấm, có đèn trạng thái và ô nhớ chạy bằng dữ liệu thật.
@@ -159,7 +159,7 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 ## 4. Design system
 
 - Dùng design tokens cho màu, spacing, radius, typography.
-- Bảng màu theo `design.md`: chữ `#17191c`, nền `#f2f3f5`, mặt khung `#ffffff`, cam `#ff6a00` chỉ cho hành động chính, chữ trên nền cam là chữ đen để đủ tương phản. Luôn gọi qua token.
+- Bảng màu theo `packages/ui/src/tokens.css`: chữ `#1a2138`, nền `#eef2f9`, mặt khung `#ffffff`, cam `#ff6a00` chỉ cho hành động chính, chữ trên nền cam là chữ đen để đủ tương phản. Luôn gọi qua token.
 - Font: Space Grotesk (tiêu đề), Inter (chữ giao diện và đoạn đọc), IBM Plex Mono (code, mã, đồng hồ). Cả ba đủ dấu tiếng Việt. Tự lưu font, không tải từ bên thứ ba.
 - Không dùng màu sắc làm tín hiệu duy nhất cho verdict; luôn có text/icon.
 - Component cơ bản: Button, Input, Select, Dialog, Tabs, Table, Card, Badge, Toast, Empty State, Skeleton.

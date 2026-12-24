@@ -1,3 +1,5 @@
+// Phải đứng đầu: các khuôn dữ liệu đọc cấu hình này ngay khi được nạp.
+import "./zod-config.ts";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";

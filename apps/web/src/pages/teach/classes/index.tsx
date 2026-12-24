@@ -1,8 +1,8 @@
 import type { TeacherClassroomSummary } from "@thayquyt/contracts";
-import { Button } from "@thayquyt/ui";
+import { Art, Button, Icon } from "@thayquyt/ui";
 import { useState } from "react";
 import { Link } from "react-router";
-import { Band } from "../../../band.tsx";
+import { DeskHead } from "../../../page-head.tsx";
 import { classDesk } from "../../../lib/classes.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { LoadView } from "../../../load-view.tsx";
@@ -17,17 +17,15 @@ export function TeachClassesPage() {
   return (
     <>
       <title>Lớp - ThayQuyt</title>
-      <Band className="pt-8 pb-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl sm:text-4xl">Lớp</h1>
-            <p className="mt-3 max-w-prose text-lg">
-              {none
-                ? "Đặt tên lớp trước. Có lớp rồi thì sẽ có mã để học sinh tự vào."
-                : "Chọn một lớp để giao bài, đặt lịch và theo dõi."}
-            </p>
-          </div>
-          {!none && (
+      <DeskHead
+        title="Lớp"
+        lead={
+          none
+            ? "Đặt tên lớp trước. Có lớp rồi thì sẽ có mã để học sinh tự vào."
+            : "Chọn một lớp để giao bài, đặt lịch và theo dõi."
+        }
+        actions={
+          !none && (
             <Button
               variant={open ? "secondary" : "primary"}
               aria-expanded={open}
@@ -35,18 +33,18 @@ export function TeachClassesPage() {
             >
               {open ? "Để sau" : "Lớp mới"}
             </Button>
-          )}
-        </div>
-        {open && (
-          <NewForm
-            label="Tên lớp"
-            placeholder="Tin 8A, sáng thứ Bảy"
-            action="Tạo lớp"
-            max={80}
-            create={async (name) => `/soan/lop/${(await classDesk.create({ name })).id}`}
-          />
-        )}
-      </Band>
+          )
+        }
+      />
+      {open && (
+        <NewForm
+          label="Tên lớp"
+          placeholder="Tin 8A, sáng thứ Bảy"
+          action="Tạo lớp"
+          max={80}
+          create={async (name) => `/soan/lop/${(await classDesk.create({ name })).id}`}
+        />
+      )}
       <LoadView state={state} retry={retry} what="danh sách lớp">
         {(items) => <List items={items} />}
       </LoadView>
@@ -56,21 +54,27 @@ export function TeachClassesPage() {
 
 function List({ items }: { items: TeacherClassroomSummary[] }) {
   return (
-    <ul className="pt-6">
+    <ul className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
       {items.map(({ id, name, status, memberCount, teacher }) => (
-        <li
-          key={id}
-          className="grid items-center gap-x-6 border-b border-ke py-3 md:grid-cols-[minmax(0,1fr)_14rem_9rem_6rem]"
-        >
-          <Link
-            to={`/soan/lop/${id}`}
-            className="inline-flex min-h-11 items-center justify-self-start wrap-anywhere"
-          >
-            {name}
-          </Link>
-          <span className="text-muc-nhat wrap-anywhere">{teacher}</span>
-          <span>{memberCount} học sinh</span>
-          <span className="text-muc-nhat">{status === "archived" && "Đã cất"}</span>
+        <li key={id} className="tq-the" data-cat={status === "archived" || undefined}>
+          <div className="tq-dau-lop">
+            <div className="min-w-0">
+              <h2 className="text-xl wrap-anywhere">
+                <Link to={`/soan/lop/${id}`} className="tq-phu-dong">
+                  {name}
+                </Link>
+              </h2>
+              {status === "archived" && <span className="tq-nhan mt-1">Đã cất</span>}
+            </div>
+            <Art name="board" size={64} />
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 p-5">
+            <span className="flex items-center gap-2 font-medium">
+              <Icon name="people" />
+              {memberCount} học sinh
+            </span>
+            <span className="min-w-0 text-muc-nhat wrap-anywhere">{teacher}</span>
+          </div>
         </li>
       ))}
     </ul>

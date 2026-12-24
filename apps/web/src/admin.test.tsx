@@ -156,3 +156,67 @@ test("mã tài khoản lạ thì nói không có, không báo lỗi mạng", asy
   await open(PAGE, { ...as("admin"), [`GET ${USER}`]: () => fail(404, "NOT_FOUND") });
   expect(await screen.findByText("Không có tài khoản này")).toBeDefined();
 });
+
+test("số liệu: chưa có ai thì ghi chưa có chứ không ra phần trăm vô nghĩa", async () => {
+  const none = {
+    newStudents: 0,
+    startedStudents: 0,
+    activeStudents: 0,
+    returningStudents: 0,
+    lessonsCompleted: 0,
+    enrollments: 0,
+    coursesCompleted: 0,
+    submissions: 0,
+    judged: 0,
+    broken: 0,
+    typicalSeconds: null,
+    slowSeconds: null,
+    scratchSubmissions: 0,
+    activeClassrooms: 0,
+    examSeats: 0,
+    examsTaken: 0,
+  };
+  const current = { ...none, newStudents: 4, startedStudents: 3, slowSeconds: 2.5 };
+  await open("/quan-tri/so-lieu?ngay=7", {
+    ...as("admin"),
+    "GET /admin/report?days=7": () =>
+      ok({
+        from: "2026-12-16T01:00:00.000Z",
+        to: "2026-12-23T01:00:00.000Z",
+        current,
+        previous: none,
+      }),
+  });
+  const row = await screen.findByRole("row", { name: /Em mới đã bắt đầu học/ });
+  expect(
+    within(row)
+      .getAllByRole("cell")
+      .map((c) => c.textContent),
+  ).toEqual(["75%", "Chưa có"]);
+  expect(screen.getByText("2,5 giây")).toBeTruthy();
+});
+
+test("xoá tài khoản: phải gõ email, gửi đúng một lần rồi hết thao tác", async () => {
+  await open(PAGE, {
+    ...as("admin"),
+    [`GET ${USER}`]: () => ok({ ...nam, actions: [...nam.actions, "erase"] }),
+    [`POST ${USER}/erase`]: () =>
+      ok({
+        ...nam,
+        displayName: "Tài khoản đã xoá",
+        status: "deleted",
+        student: null,
+        actions: [],
+      }),
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Xoá tài khoản" }));
+  press("Xoá hẳn");
+  expect(await screen.findByText("Gõ lại email của tài khoản này")).toBeDefined();
+  expect(body(`POST ${USER}/erase`)).toHaveLength(0);
+  type("Gõ lại email của tài khoản", nam.email);
+  type("Lý do", "Phụ huynh yêu cầu");
+  press("Xoá hẳn");
+  expect(await screen.findByText("Đã xoá tài khoản.")).toBeDefined();
+  expect(body(`POST ${USER}/erase`)).toEqual([{ email: nam.email, reason: "Phụ huynh yêu cầu" }]);
+  expect(screen.queryByRole("button", { name: "Xoá tài khoản" })).toBeNull();
+});

@@ -1,6 +1,7 @@
 import {
   adjustXpBodySchema,
   type AdminUserDetail,
+  eraseUserBodySchema,
   type RoleCode,
   setStatusBodySchema,
   type UserAction,
@@ -8,7 +9,7 @@ import {
 import { Button, TextField, useConfirm } from "@thayquyt/ui";
 import { type ReactNode, useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
-import { Band } from "../../band.tsx";
+import { DeskHead } from "../../page-head.tsx";
 import { accounts, ROLES } from "../../lib/admin.ts";
 import { ApiRequestError } from "../../lib/api.ts";
 import { useSession } from "../../lib/session.ts";
@@ -69,42 +70,47 @@ function View({ initial }: { initial: AdminUserDetail }) {
   return (
     <>
       <title>{`${user.displayName} - ThayQuyt`}</title>
-      <Band className="pt-8 pb-8">
-        <h1 className="text-3xl wrap-anywhere sm:text-4xl">{user.displayName}</h1>
-        <p className="mt-2 wrap-anywhere">{user.email}</p>
-        <div className="mt-3">
-          <StatusLamp status={user.status} />
-        </div>
-        <dl className="tq-khung tq-o-nho mt-6">
-          <Fact name="Tạo tài khoản">{submittedAt(user.createdAt)}</Fact>
-          <Fact name="Đăng nhập gần nhất">
-            {user.lastLoginAt ? submittedAt(user.lastLoginAt) : "Chưa lần nào"}
-          </Fact>
-          <Fact name="Email">{user.emailVerified ? "Đã xác nhận" : "Chưa xác nhận"}</Fact>
-          {student && (
-            <>
-              <Fact name="Đang học">
-                {student.educationLevel.name}
-                {student.grade !== null && `, lớp ${student.grade}`}
-              </Fact>
-              <Fact name="Biệt danh">
-                {student.publicNickname ?? "Chưa đặt"}
-                {student.showOnLeaderboard && " (đang hiện)"}
-              </Fact>
-              <Fact name="XP">{user.xp.toLocaleString("vi-VN")}</Fact>
-            </>
-          )}
-        </dl>
-        <p role="status" className="mt-4 empty:hidden">
-          {done}
-        </p>
-        {isAdmin && (
-          <p className="mt-4">
-            <Link to={`/quan-tri/nhat-ky?user=${user.id}`}>Xem nhật ký của tài khoản này</Link>
-          </p>
+      <DeskHead
+        icon="person"
+        title={user.displayName}
+        back={{ to: "/quan-tri/nguoi-dung", label: "Tài khoản" }}
+        lead={<span className="wrap-anywhere">{user.email}</span>}
+        actions={<StatusLamp status={user.status} />}
+      />
+      <dl className="tq-khung tq-o-nho mt-5">
+        <Fact name="Tạo tài khoản">{submittedAt(user.createdAt)}</Fact>
+        <Fact name="Đăng nhập gần nhất">
+          {user.lastLoginAt ? submittedAt(user.lastLoginAt) : "Chưa lần nào"}
+        </Fact>
+        <Fact name="Email">{user.emailVerified ? "Đã xác nhận" : "Chưa xác nhận"}</Fact>
+        {student && (
+          <>
+            <Fact name="Đang học">
+              {student.educationLevel.name}
+              {student.grade !== null && `, lớp ${student.grade}`}
+            </Fact>
+            <Fact name="Biệt danh">
+              {student.publicNickname ?? "Chưa đặt"}
+              {student.showOnLeaderboard && " (đang hiện)"}
+            </Fact>
+            <Fact name="XP">{user.xp.toLocaleString("vi-VN")}</Fact>
+          </>
         )}
-      </Band>
-      <div className="mt-10 grid items-start gap-12 lg:grid-cols-2">
+      </dl>
+      <p role="status" className="mt-4 empty:hidden">
+        {done}
+      </p>
+      {isAdmin && (
+        <p className="mt-4">
+          <Link
+            to={`/quan-tri/nhat-ky?user=${user.id}`}
+            className="inline-flex min-h-11 items-center"
+          >
+            Xem nhật ký của tài khoản này
+          </Link>
+        </p>
+      )}
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
         <RolesPart user={user} onChange={onChange} />
         {actions.some((a) => a !== "roles") && <Actions user={user} onChange={onChange} />}
       </div>
@@ -202,7 +208,7 @@ function RolesPart({ user, onChange }: PartProps) {
 function Actions({ user, onChange }: PartProps) {
   const can = (action: UserAction) => user.actions.includes(action);
   /** Mỗi lúc chỉ mở một biểu mẫu, để không điền nhầm lý do của việc này vào việc kia. */
-  const [open, setOpen] = useState<"status" | "xp" | null>(null);
+  const [open, setOpen] = useState<"status" | "xp" | "erase" | null>(null);
   const { busy, failure, run } = useTask();
   const [ask, dialog] = useConfirm();
   const finish: PartProps["onChange"] = (next, message) => {
@@ -233,7 +239,7 @@ function Actions({ user, onChange }: PartProps) {
         Thao tác
       </h2>
       <TaskFailure failure={failure} />
-      <ul className="border-t border-muc">
+      <ul className="tq-ds">
         {can("send_reset") && (
           <Action text="Người này quên mật khẩu.">
             <Button variant="secondary" disabled={busy} onClick={() => void sendReset()}>
@@ -284,6 +290,24 @@ function Actions({ user, onChange }: PartProps) {
             </Button>
           </Action>
         )}
+        {can("erase") && (
+          <Action
+            text="Chủ tài khoản hoặc phụ huynh yêu cầu xoá dữ liệu."
+            form={
+              open === "erase" && (
+                <EraseForm user={user} onChange={finish} onClose={() => setOpen(null)} />
+              )
+            }
+          >
+            <Button
+              variant="danger"
+              aria-expanded={open === "erase"}
+              onClick={() => setOpen("erase")}
+            >
+              Xoá tài khoản
+            </Button>
+          </Action>
+        )}
       </ul>
       {dialog}
     </section>
@@ -292,7 +316,7 @@ function Actions({ user, onChange }: PartProps) {
 
 function Action({ text, form, children }: { text: string; form?: ReactNode; children: ReactNode }) {
   return (
-    <li className="border-b border-ke py-3">
+    <li>
       {form || (
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <p className="min-w-0 flex-1 basis-52">{text}</p>
@@ -333,6 +357,46 @@ function StatusForm({ user, onChange, onClose }: FormProps) {
       <div className="flex flex-wrap gap-3">
         <Button type="submit" variant={locking ? "danger" : "secondary"} disabled={pending}>
           {locking ? "Khoá tài khoản" : "Mở khoá"}
+        </Button>
+        <Button variant="secondary" onClick={onClose}>
+          Thôi
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function EraseForm({ user, onChange, onClose }: FormProps) {
+  const { errors, failure, pending, onSubmit } = useSubmit({
+    schema: eraseUserBodySchema,
+    send: async (body) => onChange(await accounts.erase(user.id, body), "Đã xoá tài khoản."),
+  });
+  return (
+    <form noValidate className="grid gap-4" onSubmit={(e) => void onSubmit(e)}>
+      <h3 className="text-xl wrap-anywhere">Xoá {user.displayName}</h3>
+      <p>
+        Hồ sơ, bài học, bài nộp, điểm, lời phê và chỗ trong lớp bị xoá hẳn, không lấy lại được. Bảng
+        điểm của lớp cũng mất tên em này. Bản sao lưu cũ còn giữ tới khi hết hạn.
+      </p>
+      <TextField
+        autoFocus
+        name="email"
+        label="Gõ lại email của tài khoản"
+        autoComplete="off"
+        hint={user.email}
+        error={errors.email}
+      />
+      <TextField
+        name="reason"
+        label="Lý do"
+        maxLength={200}
+        hint="Ghi vào nhật ký. Đừng ghi tên hay thông tin của em."
+        error={errors.reason}
+      />
+      {failure && <FormFailure>{failure.message}</FormFailure>}
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" variant="danger" disabled={pending}>
+          {pending ? "Đang xoá" : "Xoá hẳn"}
         </Button>
         <Button variant="secondary" onClick={onClose}>
           Thôi

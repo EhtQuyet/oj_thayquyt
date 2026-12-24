@@ -45,7 +45,7 @@ export function GuestHero() {
 function OwnHero({ children }: { children: ReactNode }) {
   return (
     <Band className="tq-dem">
-      <div className={`${SPLIT} min-h-104 pt-10`}>
+      <div className={`${SPLIT} pt-8`}>
         <div className="min-w-0 lg:self-center lg:pb-10">{children}</div>
         <TopThree />
       </div>
@@ -84,7 +84,7 @@ export function StudentHero({ name }: { name: string }) {
   const current = list?.find((e) => e.nextLessonId !== null);
   return (
     <OwnHero>
-      <h1 className="text-5xl wrap-anywhere xl:text-6xl">Chào {name.trim().split(/\s+/).at(-1)}</h1>
+      <h1 className="text-4xl wrap-anywhere sm:text-5xl">Chào {name.trim().split(/\s+/).at(-1)}</h1>
       {current && <NextLesson course={current} />}
       {list && !current && (
         <>

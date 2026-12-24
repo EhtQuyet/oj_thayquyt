@@ -1,4 +1,5 @@
 import {
+  classReportResponseSchema,
   type Answers,
   assignmentListResponseSchema,
   assignmentResponseSchema,
@@ -20,7 +21,7 @@ import {
   teacherExamResponseSchema,
 } from "@thayquyt/contracts";
 import { schema } from "@thayquyt/db";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { byName } from "./classes/shared.ts";
 import { startTestApi, type TestApi } from "./testing.ts";
@@ -751,7 +752,13 @@ test("bài code trong kỳ thi: giấu kết quả tới lúc công bố, không
     404,
     "NOT_FOUND",
   ]);
+  const counted = async () => [
+    await done(khoi, "GET /problems"),
+    await done(khoi, "GET /me/problems"),
+  ];
+  const before = await counted();
   const submissionId = await solve(khoi, 50, { examAttemptId: attemptId });
+  expect(await counted()).toEqual(before);
   const read = async () =>
     submissionResponseSchema.parse(await done(khoi, `GET /submissions/${submissionId}`)).data;
   expect(await read()).toMatchObject({ hidden: true, verdict: null, score: null, groups: [] });
@@ -827,4 +834,70 @@ test("học sinh xếp theo tên gọi, đúng thứ tự chữ cái tiếng Vi�
     "Bùi Lan",
     "Đặng Lan",
   ]);
+});
+
+// ---- Báo cáo ----
+
+test("báo cáo lớp: đếm đúng bài thiếu, điểm, em cần giúp; người khác không mở được", async () => {
+  // Học sinh riêng, vì các test trước còn để lại lượt thi đang mở.
+  const [binh, lan] = [await signUp("Bình"), await signUp("Lan")];
+  const { id: classId } = await newClass(binh, lan);
+  const url = `GET /teacher/classrooms/${classId}/report`;
+  const first = await assign(classId, [codeItem()]);
+  const second = await assign(classId, [codeItem()], { title: "Tuần 2" });
+  await assign(classId, [codeItem()], { title: "Chưa mở", opensAt: inHours(1) });
+  await solve(binh, 100, { assignmentItemId: first.items[0] });
+  await solve(binh, 50, { assignmentItemId: second.items[0] });
+  const yesterday = new Date(Date.now() - 24 * HOUR);
+  const { classroomMembers } = schema;
+  const joined = (who: Person, joinedAt: Date) =>
+    api.db
+      .update(classroomMembers)
+      .set({ joinedAt })
+      .where(and(eq(classroomMembers.classroomId, classId), eq(classroomMembers.userId, who.id)));
+  await joined(binh, new Date(Date.now() - 30 * 24 * HOUR));
+  await joined(lan, new Date(Date.now() - 30 * 24 * HOUR));
+  await setDue(first.id, yesterday);
+  await setDue(second.id, yesterday);
+  const examId = await newExam(classId);
+  await api.db
+    .update(exams)
+    .set({ startsAt: new Date(yesterday.getTime() - HOUR), endsAt: yesterday })
+    .where(eq(exams.id, examId));
+
+  const read = async () => classReportResponseSchema.parse(await done(teacher, url)).data;
+  const report = await read();
+  expect(report.students).toMatchObject([
+    {
+      displayName: "Bình",
+      assigned: 2,
+      done: 2,
+      missing: 0,
+      late: 2,
+      assignmentPercent: 75,
+      examPercent: null,
+      examsMissed: 1,
+      help: [],
+    },
+    {
+      displayName: "Lan",
+      assigned: 2,
+      done: 0,
+      missing: 2,
+      assignmentPercent: null,
+      lastWorkAt: null,
+      help: ["missing", "quiet"],
+    },
+  ]);
+  expect(report.assignments).toMatchObject([
+    { title: "Tuần 2", expected: 2, done: 1, graded: 1, percent: 50 },
+    { title: "Tuần 1", expected: 2, done: 1, graded: 1, percent: 100 },
+  ]);
+  expect(report.exams).toMatchObject([{ expected: 2, taken: 0, percent: null }]);
+
+  // Vào lớp sau hạn thì không bị tính thiếu bài cũ.
+  await joined(lan, new Date());
+  expect((await read()).students[1]).toMatchObject({ assigned: 0, missing: 0, help: [] });
+  expect(await refused(other, url)).toEqual([404, "NOT_FOUND"]);
+  expect(await refused(binh, url)).toEqual([403, "FORBIDDEN"]);
 });

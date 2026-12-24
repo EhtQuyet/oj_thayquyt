@@ -3,7 +3,7 @@ import { createProblemInputSchema } from "@thayquyt/contracts";
 import { Button, Chips, TextField } from "@thayquyt/ui";
 import { type ReactNode, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Band } from "../../band.tsx";
+import { DeskHead } from "../../page-head.tsx";
 import { DIFFICULTIES, options } from "../../lib/course-labels.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
@@ -43,13 +43,11 @@ export function Shelf<T extends ShelfItem>(props: Props<T>) {
   return (
     <>
       <title>{`${title} - ThayQuyt`}</title>
-      <Band className="pt-8 pb-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl sm:text-4xl">{title}</h1>
-            <p className="mt-3 max-w-prose text-lg">{none ? intro.empty : intro.some}</p>
-          </div>
-          {!none && (
+      <DeskHead
+        title={title}
+        lead={none ? intro.empty : intro.some}
+        actions={
+          !none && (
             <Button
               variant={open ? "secondary" : "primary"}
               aria-expanded={open}
@@ -57,12 +55,12 @@ export function Shelf<T extends ShelfItem>(props: Props<T>) {
             >
               {open ? "Để sau" : "Bài mới"}
             </Button>
-          )}
-        </div>
-        {open && <NewItem {...props} />}
-      </Band>
+          )
+        }
+      />
+      {open && <NewItem {...props} />}
       {!none && (
-        <div className="py-8">
+        <div className="pt-5">
           <LoadView state={state} retry={retry} what="danh sách bài">
             {(items) => <List {...props} items={items} />}
           </LoadView>
@@ -79,17 +77,14 @@ function List<T extends ShelfItem>({ base, extra, items }: Props<T> & { items: T
     <>
       <StatusTabs items={items} wanted={wanted} />
       {shown.length === 0 && <p className="mt-6">Không có bài nào ở trạng thái này.</p>}
-      <ul>
+      <ul className="tq-ds mt-4">
         {shown.map((item) => (
           <li
             key={item.id}
-            className="grid items-center gap-x-6 border-b border-ke py-3 md:grid-cols-[minmax(0,1fr)_12rem_10rem]"
+            className="grid items-center gap-x-6 md:grid-cols-[minmax(0,1fr)_12rem_10rem]"
           >
             <div className="min-w-0">
-              <Link
-                to={`${base}/${item.id}`}
-                className="inline-flex min-h-11 items-center wrap-anywhere"
-              >
+              <Link to={`${base}/${item.id}`} className="tq-phu-dong wrap-anywhere">
                 {item.title}
               </Link>
               <p className="text-sm text-muc-nhat">
@@ -100,7 +95,7 @@ function List<T extends ShelfItem>({ base, extra, items }: Props<T> & { items: T
               </p>
               {extra?.(item)}
             </div>
-            <DifficultyMark aligned difficulty={item.difficulty} />
+            <DifficultyMark difficulty={item.difficulty} />
             <StatusLamp status={item.status} />
           </li>
         ))}
@@ -122,7 +117,7 @@ function NewItem<T extends ShelfItem>({ base, placeholder, create }: Props<T>) {
     <form
       noValidate
       aria-label="Bài mới"
-      className="tq-khung mt-8 grid max-w-3xl gap-5 p-5 sm:p-7"
+      className="tq-khung mt-5 grid max-w-3xl gap-5 p-5 sm:p-7"
       onSubmit={(e) => void onSubmit(e)}
     >
       <TextField

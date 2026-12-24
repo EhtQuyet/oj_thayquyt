@@ -91,7 +91,7 @@ export function OutlineEditor({
         <section
           key={module.id}
           aria-label={`Chương ${m + 1}`}
-          className="mt-6"
+          className="tq-khung mt-5 px-5 pt-3 pb-5"
           onDragOver={(e) => over(e, module.id, module.lessons.length)}
           onDrop={drop}
         >

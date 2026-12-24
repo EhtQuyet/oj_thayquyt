@@ -7,7 +7,6 @@ import {
 import { Button, TextAreaField, TextField } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { Band } from "../../band.tsx";
 import { Lamp } from "../../lamp.tsx";
 import { ITEM_TYPES, num, workLabel } from "../../lib/class-labels.ts";
 import { classes } from "../../lib/classes.ts";
@@ -16,6 +15,7 @@ import { useLoad } from "../../lib/use-load.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
 import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
+import { PageHead } from "../../page-head.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
 import { FormFailure } from "../account/parts.tsx";
 import { dueText } from "./parts.tsx";
@@ -70,28 +70,28 @@ function View({ initial }: { initial: Assignment }) {
   return (
     <>
       <title>{`${title} - ThayQuyt`}</title>
-      <Band className="pt-4 pb-8">
-        <Link to={`/lop/${classroom.id}`} className="inline-flex min-h-11 items-center">
-          {classroom.name}
-        </Link>
-        <h1 className="text-4xl wrap-anywhere sm:text-5xl">{title}</h1>
-        <p className="mt-3 text-lg">
-          {dueText(assignment.dueAt)}.{" "}
-          {score === null ? `Tổng ${points} điểm.` : `Em được ${num(score)} trên ${points} điểm.`}
-        </p>
-        <p className="mt-1 text-muc-nhat">{rules(assignment).join(" ")}</p>
+      <PageHead
+        title={title}
+        back={{ to: `/lop/${classroom.id}`, label: classroom.name }}
+        art="slip"
+        lead={
+          <>
+            {dueText(assignment.dueAt)}.{" "}
+            {score === null ? `Tổng ${points} điểm.` : `Em được ${num(score)} trên ${points} điểm.`}
+          </>
+        }
+      >
+        <p className="mt-1">{rules(assignment).join(" ")}</p>
         {instructions && (
-          <p className="tq-doc mt-4 max-w-prose whitespace-pre-line wrap-anywhere">
-            {instructions}
-          </p>
+          <p className="mt-3 max-w-prose whitespace-pre-line wrap-anywhere">{instructions}</p>
         )}
-      </Band>
+      </PageHead>
       {locked ? (
-        <p className="py-8 text-lg">
+        <p className="tq-khung mt-5 p-6 text-lg">
           {opensAt ? `Bài mở lúc ${moment(opensAt)}. Quay lại lúc đó nhé.` : "Bài chưa có mục nào."}
         </p>
       ) : (
-        <ol className="pt-4">
+        <ol className="mt-5 grid gap-5">
           {items.map((item, i) => (
             <Item
               key={item.id}
@@ -124,7 +124,7 @@ function Item(props: ItemProps) {
   const { den, text } = workLabel(work, points);
   const written = type === "text" || type === "url";
   return (
-    <li className="border-b border-ke py-6">
+    <li className="tq-khung p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
         <h2 className="min-w-0 text-2xl wrap-anywhere">
           {number}. {written ? ITEM_TYPES[type] : title}

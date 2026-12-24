@@ -1,7 +1,7 @@
 import type { AuditEntry } from "@thayquyt/contracts";
 import { type ReactNode, useCallback } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Band } from "../../band.tsx";
+import { DeskHead } from "../../page-head.tsx";
 import { ACCOUNT_STATUSES, accounts, ROLE_NAMES } from "../../lib/admin.ts";
 import { submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -38,6 +38,7 @@ const ACTIONS: Record<string, string> = {
   "user.adjust_xp": "Điều chỉnh XP",
   "user.send_reset": "Gửi thư đặt lại mật khẩu",
   "user.clear_nickname": "Gỡ biệt danh",
+  "user.erase": "Xoá tài khoản",
   "role.granted": "Thêm vai trò",
   "role.revoked": "Bỏ vai trò",
   "classroom.add_member": "Thêm học sinh vào lớp",
@@ -137,20 +138,21 @@ export function AuditPage() {
   return (
     <>
       <title>Nhật ký - ThayQuyt</title>
-      <Band className="pt-8 pb-8">
-        <h1 className="text-3xl sm:text-4xl">Nhật ký</h1>
-        <p className="mt-3">
-          {user ? (
+      <DeskHead
+        icon="clock"
+        title="Nhật ký"
+        lead={
+          user ? (
             <>
               Đang xem riêng <Link to={`/quan-tri/nguoi-dung/${user}`}>một tài khoản</Link>.{" "}
               <Link to="/quan-tri/nhat-ky">Xem tất cả</Link>
             </>
           ) : (
             "Ai đã đổi gì, lúc nào. Nhật ký không sửa hay xoá được từ trang này."
-          )}
-        </p>
-      </Band>
-      <nav aria-label="Lọc theo loại" className="mt-6 flex flex-wrap gap-x-6">
+          )
+        }
+      />
+      <nav aria-label="Lọc theo loại" className="mt-5 flex flex-wrap gap-1.5">
         {Object.entries({ "": "Tất cả", ...GROUPS }).map(([code, label]) => (
           <Link
             key={code}
@@ -168,7 +170,7 @@ export function AuditPage() {
             <p role="status" className="mt-6 mb-3 text-muc-nhat">
               {meta.total} dòng
             </p>
-            <ul className="border-t border-muc">
+            <ul className="tq-ds">
               {data.map((entry) => (
                 <Entry key={entry.id} entry={entry} />
               ))}
@@ -185,7 +187,7 @@ function Entry({ entry }: { entry: AuditEntry }) {
   const { action, actor, resourceType, resourceId, resourceName, createdAt } = entry;
   const group = GROUPS[resourceType] ?? resourceType;
   return (
-    <li className="grid gap-x-6 border-b border-ke py-3 md:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)]">
+    <li className="grid gap-x-6 md:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)]">
       <div className="text-muc-nhat">
         <time dateTime={createdAt}>{submittedAt(createdAt)}</time>
         <p className="wrap-anywhere">

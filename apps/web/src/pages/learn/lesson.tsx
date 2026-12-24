@@ -2,12 +2,13 @@ import type { LearningCourse, LearningLesson } from "@thayquyt/contracts";
 import { Button, HealthBar, LessonPath } from "@thayquyt/ui";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { Band } from "../../band.tsx";
 import { duration, LESSON_TYPES } from "../../lib/course-labels.ts";
 import { learning, lessonUrl, toPath } from "../../lib/learning.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LessonBlocks } from "../../lesson-blocks.tsx";
 import { LoadView } from "../../load-view.tsx";
+import { NotHere } from "../../not-here.tsx";
+import { PageHead } from "../../page-head.tsx";
 import { PrimaryLink } from "../../primary-link.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
 
@@ -18,27 +19,18 @@ export function LearnPage() {
   return (
     <LoadView page state={state} retry={retry} what="khoá học">
       {(course) =>
-        course ? (
-          <Player key={course.courseId} initial={course} />
-        ) : (
-          <Band>
-            <NotHere what="khoá" />
-          </Band>
-        )
+        course ? <Player key={course.courseId} initial={course} /> : <Missing what="khoá" />
       }
     </LoadView>
   );
 }
 
-function NotHere({ what }: { what: "khoá" | "bài" }) {
+function Missing({ what }: { what: "khoá" | "bài" }) {
   return (
-    <div className="py-10">
-      <h1 className="text-4xl">Chưa mở được {what} này</h1>
-      <p className="mt-3">
-        Em chưa vào học, hoặc thầy cô đã cất {what} này đi. <Link to="/hoc">Khoá đang học</Link>{" "}
-        hoặc <Link to="/khoa-hoc">tất cả khoá học</Link>.
-      </p>
-    </div>
+    <NotHere title={`Chưa mở được ${what} này`}>
+      Em chưa vào học, hoặc thầy cô đã cất {what} này đi. <Link to="/hoc">Khoá đang học</Link> hoặc{" "}
+      <Link to="/khoa-hoc">tất cả khoá học</Link>.
+    </NotHere>
   );
 }
 
@@ -51,39 +43,25 @@ function Player({ initial }: { initial: LearningCourse }) {
   const done = all.filter((l) => l.status === "completed").length;
   return (
     <div data-khoi={course.educationLevel.code} className="text-(length:--co-chu)">
-      <Band className="pt-3 pb-7">
-        <div className="flex flex-wrap items-center justify-between gap-x-8">
-          <Link
-            to={`/khoa-hoc/${course.slug}`}
-            className="inline-flex min-h-11 items-center wrap-anywhere"
-          >
-            {course.title}
-          </Link>
-          <div className="flex items-center gap-3">
-            <p className="text-muc-nhat">
-              Xong {done} trên {all.length} bài
-            </p>
-            <div className="w-32 sm:w-48">
-              <HealthBar done={done} total={all.length} />
-            </div>
-          </div>
-        </div>
-        {lesson && (
-          <>
-            <h1 className="mt-2 text-4xl wrap-anywhere">{lesson.title}</h1>
-            <p className="mt-2 text-muc-nhat">
-              {LESSON_TYPES[lesson.type]}, khoảng {duration(lesson.durationMinutes)}
-            </p>
-          </>
-        )}
-      </Band>
-      <div className="grid gap-x-12 pt-8 lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <aside className="mb-6 lg:mb-0">
-          <details className="border-y border-ke lg:hidden">
-            <summary className="cursor-pointer py-3">Mục lục</summary>
+      <PageHead
+        title={lesson?.title ?? course.title}
+        back={{ to: `/khoa-hoc/${course.slug}`, label: course.title }}
+        art="board"
+        lead={lesson && `${LESSON_TYPES[lesson.type]}, khoảng ${duration(lesson.durationMinutes)}`}
+      />
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <aside className="tq-khung min-w-0 px-4 py-3 lg:sticky lg:top-[calc(var(--dau)+1rem)] lg:max-h-[calc(100dvh-var(--dau)-2rem)] lg:overflow-y-auto lg:py-4">
+          <HealthBar done={done} total={all.length} />
+          <p className="mt-2 text-sm text-muc-nhat">
+            Xong {done} trên {all.length} bài
+          </p>
+          <details className="lg:hidden">
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium">
+              Mục lục
+            </summary>
             <Contents course={course} current={lessonId} />
           </details>
-          <div className="hidden lg:block">
+          <div className="mt-2 hidden lg:block">
             <Contents course={course} current={lessonId} />
           </div>
         </aside>
@@ -107,10 +85,12 @@ function Contents({ course, current }: { course: LearningCourse; current: string
                 <Link
                   to={lessonUrl(course.courseId, lesson.id)}
                   aria-current={lesson.id === current ? "page" : undefined}
-                  className="flex min-h-11 items-center justify-between gap-3 rounded-md px-2 text-muc no-underline hover:underline aria-[current]:bg-muc aria-[current]:text-giay"
+                  className="tq-muc-bai"
                 >
                   <span className="wrap-anywhere">{lesson.title}</span>
-                  {lesson.status === "completed" && <span className="shrink-0 text-sm">xong</span>}
+                  {lesson.status === "completed" && (
+                    <span className="shrink-0 text-sm text-la">xong</span>
+                  )}
                 </Link>
               </li>
             ))}
@@ -138,7 +118,7 @@ function LessonLoader({
         lesson && lesson.courseId === props.course.courseId ? (
           <Lesson lesson={lesson} {...props} />
         ) : (
-          <NotHere what="bài" />
+          <Missing what="bài" />
         )
       }
     </LoadView>
@@ -166,11 +146,12 @@ function Lesson({ lesson, course, onProgress }: LessonProps & { lesson: Learning
     });
 
   return (
-    <article className="min-w-0">
+    <article className="tq-khung min-w-0 p-5 sm:p-8">
       <title>{`${lesson.title} - ${course.title}`}</title>
-      <LessonBlocks blocks={lesson.content.blocks} />
-
-      <div className="mt-10 max-w-[68ch] border-t border-ke pt-6">
+      <div className="mx-auto max-w-[68ch]">
+        <LessonBlocks blocks={lesson.content.blocks} />
+      </div>
+      <div className="mx-auto mt-10 max-w-[68ch] border-t border-ke pt-6">
         {status !== "completed" ? (
           <Button disabled={busy} onClick={() => void finish()}>
             {busy ? "Đang lưu" : following ? "Học xong, sang bài tiếp" : "Học xong bài này"}
@@ -184,7 +165,10 @@ function Lesson({ lesson, course, onProgress }: LessonProps & { lesson: Learning
         {previous && (
           <p className="mt-4">
             Bài trước:{" "}
-            <Link to={lessonUrl(course.courseId, previous.id)} className="wrap-anywhere">
+            <Link
+              to={lessonUrl(course.courseId, previous.id)}
+              className="inline-flex min-h-11 items-center wrap-anywhere"
+            >
               {previous.title}
             </Link>
           </p>

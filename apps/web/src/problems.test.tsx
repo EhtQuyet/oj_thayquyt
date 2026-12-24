@@ -62,11 +62,12 @@ const code = (label: string) => screen.findByLabelText<HTMLTextAreaElement>(labe
 test("danh sách luyện tập lọc được và nói rõ khi không có bài khớp", async () => {
   const meta = { page: 1, pageSize: 20, total: 1 };
   const router = await open("/luyen-tap", {
-    "GET /problems?": () => ok([summary], { meta }),
+    "GET /problems?": () => ok([{ ...summary, triers: 4, solvers: 3 }], { meta }),
     "GET /problems?difficulty=advanced": () => ok([], { meta: { ...meta, total: 0 } }),
   });
   const link = await screen.findByRole("link", { name: "Tổng hai số" });
   expect(link.getAttribute("href")).toBe("/luyen-tap/tong");
+  expect(screen.getByText("3/4 bạn giải được")).toBeDefined();
   type("Độ khó", "advanced");
   press("Tìm");
   expect(await screen.findByRole("link", { name: "Bỏ hết bộ lọc" })).toBeDefined();

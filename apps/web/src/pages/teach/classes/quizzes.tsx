@@ -2,7 +2,7 @@ import type { QuizSummary } from "@thayquyt/contracts";
 import { Button, useConfirm } from "@thayquyt/ui";
 import { useState } from "react";
 import { Link } from "react-router";
-import { Band } from "../../../band.tsx";
+import { DeskHead } from "../../../page-head.tsx";
 import { classDesk } from "../../../lib/classes.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { LoadView } from "../../../load-view.tsx";
@@ -17,15 +17,12 @@ export function TeachQuizzesPage() {
   return (
     <>
       <title>Trắc nghiệm - ThayQuyt</title>
-      <Band className="pt-8 pb-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl sm:text-4xl">Trắc nghiệm</h1>
-            <p className="mt-3 max-w-prose text-lg">
-              Soạn một bộ câu hỏi, rồi giao cho lớp nào cũng được. Chỉ bạn thấy các bộ này.
-            </p>
-          </div>
-          {!none && (
+      <DeskHead
+        icon="quiz"
+        title="Trắc nghiệm"
+        lead="Soạn một bộ câu hỏi, rồi giao cho lớp nào cũng được. Chỉ bạn thấy các bộ này."
+        actions={
+          !none && (
             <Button
               variant={open ? "secondary" : "primary"}
               aria-expanded={open}
@@ -33,17 +30,17 @@ export function TeachQuizzesPage() {
             >
               {open ? "Để sau" : "Bộ mới"}
             </Button>
-          )}
-        </div>
-        {open && (
-          <NewForm
-            label="Tên bộ câu hỏi"
-            placeholder="Vòng lặp for và while"
-            action="Tạo và soạn"
-            create={async (title) => `/soan/trac-nghiem/${(await classDesk.createQuiz(title)).id}`}
-          />
-        )}
-      </Band>
+          )
+        }
+      />
+      {open && (
+        <NewForm
+          label="Tên bộ câu hỏi"
+          placeholder="Vòng lặp for và while"
+          action="Tạo và soạn"
+          create={async (title) => `/soan/trac-nghiem/${(await classDesk.createQuiz(title)).id}`}
+        />
+      )}
       <LoadView state={state} retry={retry} what="các bộ câu hỏi">
         {(items) => <List initial={items} />}
       </LoadView>
@@ -64,18 +61,18 @@ function List({ initial }: { initial: QuizSummary[] }) {
     if (yes) await run(async () => setItems(await classDesk.removeQuiz(id)));
   }
   return (
-    <div className="pt-6">
+    <div className="pt-5">
       {dialog}
       <TaskFailure failure={failure} />
-      <ul>
+      <ul className="tq-ds">
         {items.map((quiz) => (
           <li
             key={quiz.id}
-            className="grid items-center gap-x-6 border-b border-ke py-2 md:grid-cols-[minmax(0,1fr)_11rem_13rem_6rem]"
+            className="grid items-center gap-x-6 md:grid-cols-[minmax(0,1fr)_11rem_13rem_6rem]"
           >
             <Link
               to={`/soan/trac-nghiem/${quiz.id}`}
-              className="inline-flex min-h-11 items-center justify-self-start wrap-anywhere"
+              className="tq-phu-dong justify-self-start wrap-anywhere"
             >
               {quiz.title}
             </Link>
@@ -88,7 +85,7 @@ function List({ initial }: { initial: QuizSummary[] }) {
             {quiz.usedCount === 0 && (
               <Button
                 variant="danger"
-                className="justify-self-start"
+                className="relative justify-self-start"
                 disabled={busy}
                 aria-label={`Xoá bộ ${quiz.title}`}
                 onClick={() => void remove(quiz)}

@@ -13,7 +13,7 @@ import {
 import { Button, Chips, IconButton, TextAreaField, TextField, useConfirm } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { Band } from "../../../band.tsx";
+import { DeskHead } from "../../../page-head.tsx";
 import { Lamp } from "../../../lamp.tsx";
 import { ITEM_TYPES, num } from "../../../lib/class-labels.ts";
 import { classDesk } from "../../../lib/classes.ts";
@@ -65,16 +65,16 @@ function View({ initial }: { initial: TeacherAssignment }) {
     <>
       <title>{`${assignment.title} - ThayQuyt`}</title>
       {editor.leaveDialog}
-      <Band className="pt-4 pb-6">
-        <Link to={`/soan/lop/${classroom.id}`} className="inline-flex min-h-11 items-center">
-          {classroom.name}
-        </Link>
-        <h1 className="text-3xl wrap-anywhere sm:text-4xl">{assignment.title}</h1>
-        <p className="mt-2 text-lg">
-          {dueText(assignment.dueAt)}. {assignment.itemCount} mục, {assignment.points} điểm.
-        </p>
-        <Publish assignment={assignment} unsaved={editor.unsaved} onChange={setItem} />
-      </Band>
+      <DeskHead
+        title={assignment.title}
+        back={{ to: `/soan/lop/${classroom.id}`, label: classroom.name }}
+        lead={
+          <>
+            {dueText(assignment.dueAt)}. {assignment.itemCount} mục, {assignment.points} điểm.
+          </>
+        }
+      />
+      <Publish assignment={assignment} unsaved={editor.unsaved} onChange={setItem} />
       {tabs}
       {here === "theo-doi" ? (
         <Track assignment={assignment} onChange={setItem} />
@@ -198,7 +198,7 @@ function Track({
     <div
       className={`grid items-start gap-x-10 gap-y-8 pt-8 ${seeing ? "lg:grid-cols-[minmax(0,1fr)_29rem]" : ""}`}
     >
-      <section aria-labelledby="bang-diem" className="min-w-0">
+      <section className="min-w-0">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <h2 id="bang-diem" className="text-2xl">
             {waiting.length > 0 ? `${waiting.length} bài chờ chấm` : "Bài của từng em"}
@@ -238,9 +238,9 @@ function Track({
                       <button
                         type="button"
                         aria-pressed={item.id === itemId && m.id === userId}
-                        aria-label={`${m.displayName}, mục ${item.title}`}
                         onClick={() => open(item.id, m.id)}
                       >
+                        <span className="sr-only">{`${m.displayName}, mục ${item.title}: `}</span>
                         <CellText cell={cellOf(item.id, m.id)} points={item.points} />
                       </button>
                     </td>
@@ -406,12 +406,12 @@ function Items({ content: { items }, errors, edit }: EditProps) {
   return (
     <Part title="Các mục" note="Học sinh làm theo thứ tự này, nhưng mở mục nào trước cũng được.">
       {errors.items && <p className="text-but-do">{errors.items}</p>}
-      <ol className={items.length > 0 ? "border-t border-ke" : ""}>
+      <ol className={items.length > 0 ? "tq-ds" : ""}>
         {items.map((item, i) => {
           const written = !isPick(item.type);
           const name = item.title || `mục ${i + 1}`;
           return (
-            <li key={item.id ?? `moi-${i}`} className="border-b border-ke py-4">
+            <li key={item.id ?? `moi-${i}`}>
               <div className="flex items-start justify-between gap-3">
                 <h3 className="min-w-0 pt-2 text-xl wrap-anywhere">
                   {i + 1}. {written ? ITEM_TYPES[item.type] : item.title}

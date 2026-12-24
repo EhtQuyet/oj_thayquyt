@@ -46,7 +46,15 @@ Con bọ, tên tiếng Việt, mã viết tắt, một câu gợi ý bước ti�
 
 | Tên | Dùng cho |
 |---|---|
-| `Band` | Phần mở đầu mỗi trang: mặt trắng tràn ngang, có vạch ngăn với phần dưới. Thêm `tq-dem` cho trang chủ, xếp hạng, thành tích. |
+| `PageHead` | Đầu trang của học sinh: bảng màu của khu, tên trang, câu dẫn, nút, hình 128px. |
+| `DeskHead` | Đầu trang khu quản lý: ô biểu tượng, tên trang, nút bên phải. Gọn một hàng để nhường chỗ cho dữ liệu. |
+| `Band` | Chỉ còn cho bảng tối (`tq-dem`) ở trang chủ, xếp hạng, thành tích. |
+| `.tq-ds`, `.tq-phu-dong` | Danh sách trong một khung; liên kết phủ cả dòng. Nút phụ trong dòng cần `relative` để nằm trên. |
+| `.tq-the`, `SeedArt` | Thẻ có đầu màu và hình, cho khoá học, dự án, lớp. |
+| `.tq-nhan` | Nhãn nhỏ có màu (`data-mau`): ngôn ngữ, độ khó, vai trò. Luôn có chữ. |
+| `FilterForm`, `useFilters` | Khung tìm và lọc, giá trị nằm trên URL. |
+| `Empty` | Trạng thái trống có hình và một việc để làm. |
+| `SiteFooter` | Chân trang. Thông tin liên hệ khai ở `lib/contact.ts`, mục trống thì không hiện. |
 | `DeskNav` | Thanh bên của khu quản lý, có số việc đang chờ. |
 | `AccountMenu`, `.tq-chuong` | Menu dưới tên người dùng; chuông thông báo kèm số chưa đọc. |
 | `Bug`, `BugPicker` | Con bọ màu đại diện cho một học sinh, luôn đứng cạnh biệt danh. Trên nền tối thì đặt vào ô sáng. |
@@ -58,7 +66,7 @@ Con bọ, tên tiếng Việt, mã viết tắt, một câu gợi ý bước ti�
 | `VerdictPanel plain` | Kết quả không do máy chấm code đưa ra (dự án Scratch): bỏ mã AC/WA. |
 | `Shelf` | Kệ của giáo viên: lọc theo trạng thái, danh sách, nút tạo mới. Dùng chung cho bài tập và Scratch. |
 | `useEditor`, `Part`, `StudentPreview` | Khung trang soạn: thanh lưu, báo lỗi, chặn rời trang, cột xem trước. |
-| `.tq-khung` | Khung trắng, viền 1px, bo 10px. |
+| `.tq-khung` | Khung trắng, viền 1px, cạnh dưới dày, bo 18px. |
 | `HealthBar` | Tiến độ, mỗi vạch một bài. Luôn có chữ "Xong 3 trên 8 bài" đi kèm. |
 | `.tq-doc` | Đoạn đọc dài. |
 | `Chips` | Chọn một trong 2 tới 5 mục. Nhiều hơn thì `SelectField`. |
@@ -79,7 +87,7 @@ Kéo thả luôn đi kèm nút lên, xuống để dùng được bằng bàn ph
 
 ## Danh sách và bảng
 
-Dòng kẻ `--ke` 1px, không bọc khung từng dòng. Số căn phải, `font-variant-numeric: tabular-nums`. Ngày giờ viết kiểu Việt Nam: "20:00 thứ Sáu, 25/12". Màn hẹp thì chuyển thành dòng hai tầng, không thu nhỏ chữ.
+Một khung cho cả danh sách, dòng kẻ `--ke` 1px bên trong. Số căn phải, `font-variant-numeric: tabular-nums`. Ngày giờ viết kiểu Việt Nam: "20:00 thứ Sáu, 25/12". Màn hẹp thì chuyển thành dòng hai tầng, không thu nhỏ chữ.
 
 ## Lời phê
 

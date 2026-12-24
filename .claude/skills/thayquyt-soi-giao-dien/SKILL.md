@@ -22,7 +22,7 @@ Bước này bắt buộc với **mọi** lần tạo hoặc sửa giao diện: 
 Mở trang thật, chụp ở 360px và 1366px. Chụp cả trạng thái trống, lỗi, đang sửa và sau khi bấm nút chính, không chỉ màn đầu tiên. Đặt cạnh ảnh trang chủ rồi trả lời:
 
 0. **Cùng một nhà.** Ba tính chất có đủ không: *tinh nghịch* (một điểm nghịch lấy từ năm ý tưởng gốc), *hiện đại* (gọn, rõ thứ bậc, không form xám xếp dọc), *công nghệ* (màn thiết bị, đèn trạng thái, ô nhớ, khối ghép; đều phản ánh dữ liệu thật)? Thiếu một cái là chưa xong.
-   Riêng Robotics Lab: đếm nút cam (một), tìm bóng đổ, viền dày, góc bo ngoài ba nấc, chữ dưới 13px, và chữ xám nằm trên nền đảo màu.
+   Riêng Robotics Lab: đếm nút cam (một), tìm bóng mờ, góc bo ngoài ba nấc, chữ nằm trần trên hoạ tiết nền, trang không mang màu của khu, chữ dưới 13px, và chữ xám nằm trên nền đảo màu.
    Chủ dự án từng chê giao diện khó nhìn: đọc thử một đoạn dài ở 360px, phải nheo mắt là chưa đạt.
 
 1. **Che logo.** Còn nhận ra đây là chỗ học lập trình cho học sinh Việt Nam không, hay dán sang trang bán phần mềm kế toán cũng hợp?

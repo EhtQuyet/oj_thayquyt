@@ -7,7 +7,7 @@ import {
 import { Button, TextAreaField, TextField } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
-import { Band } from "../../band.tsx";
+import { DeskHead } from "../../page-head.tsx";
 import { CourseCover } from "../../course-cover.tsx";
 import { api } from "../../lib/api.ts";
 import { teaching } from "../../lib/teaching.ts";
@@ -47,46 +47,46 @@ function Editor({ initial }: { initial: TeacherCourse }) {
     <>
       <title>{`${course.title} - Soạn khoá học`}</title>
       {leaveDialog}
-      <Band className="pt-4 pb-10">
-        <Link to="/soan" className="inline-flex min-h-11 items-center">
-          Xưởng khoá học
-        </Link>
-        <div className="mt-2 grid items-start gap-x-10 gap-y-6 md:grid-cols-[15rem_minmax(0,1fr)]">
-          <div aria-hidden="true" className="max-md:hidden">
-            <CourseCover title={cover.title || "Chưa có tên"} language={cover.language} />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-4xl wrap-anywhere">{course.title}</h1>
-            <Track status={course.status} liveVersion={course.liveVersion} />
-            <Launch
-              status={course.status}
-              actions={course.actions}
-              reviewNote={course.reviewNote}
-              checks={readiness(course)}
-              unsaved={typed ? "Lưu nhãn vở trước rồi mới gửi đi được." : undefined}
-              ready="Đèn xanh hết. Khoá sẵn sàng lên kệ."
-              archive={{
-                title: `Cất khoá "${course.title}"?`,
-                text:
-                  course.liveVersion === null
-                    ? "Khoá rời khỏi danh sách đang soạn. Bạn lấy ra soạn tiếp được."
-                    : `${course.learnerCount} người đang học sẽ không mở được bài nữa. Tiến độ của họ vẫn được giữ.`,
-              }}
-              send={async (action, note) =>
-                setCourse(await teaching.transition(course.id, action, note))
-              }
-            >
-              {course.liveVersion !== null && (
-                <p>
-                  {course.learnerCount} người đã vào học.{" "}
-                  <Link to={`/khoa-hoc/${course.slug}`}>Xem trang học sinh thấy</Link>
-                </p>
-              )}
-            </Launch>
-          </div>
+      <DeskHead
+        title={course.title}
+        back={{ to: "/soan", label: "Xưởng khoá học" }}
+        lead={<Track status={course.status} liveVersion={course.liveVersion} />}
+      />
+      <div className="mt-5 grid items-start gap-x-6 md:grid-cols-[14rem_minmax(0,1fr)]">
+        <div aria-hidden="true" className="max-md:hidden">
+          <CourseCover
+            seed={course.id}
+            title={cover.title || "Chưa có tên"}
+            language={cover.language}
+          />
         </div>
-      </Band>
-      <div className="grid gap-x-12 gap-y-12 pt-9 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <Launch
+          status={course.status}
+          actions={course.actions}
+          reviewNote={course.reviewNote}
+          checks={readiness(course)}
+          unsaved={typed ? "Lưu nhãn vở trước rồi mới gửi đi được." : undefined}
+          ready="Đèn xanh hết. Khoá sẵn sàng lên kệ."
+          archive={{
+            title: `Cất khoá "${course.title}"?`,
+            text:
+              course.liveVersion === null
+                ? "Khoá rời khỏi danh sách đang soạn. Bạn lấy ra soạn tiếp được."
+                : `${course.learnerCount} người đang học sẽ không mở được bài nữa. Tiến độ của họ vẫn được giữ.`,
+          }}
+          send={async (action, note) =>
+            setCourse(await teaching.transition(course.id, action, note))
+          }
+        >
+          {course.liveVersion !== null && (
+            <p>
+              {course.learnerCount} người đã vào học.{" "}
+              <Link to={`/khoa-hoc/${course.slug}`}>Xem trang học sinh thấy</Link>
+            </p>
+          )}
+        </Launch>
+      </div>
+      <div className="grid items-start gap-x-6 gap-y-8 pt-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <OutlineEditor course={course} onChange={setCourse} />
         <Label course={course} unsaved={typed !== null} onChange={setCourse} onType={setTyped} />
       </div>

@@ -18,7 +18,7 @@ import { openProblemItem } from "../classes/assignments.ts";
 import { assertNotInExam, openExamAttempt } from "../classes/attempts.ts";
 import { AppError } from "../errors.ts";
 import { monitorSubmissions, resetBroken } from "../judge/monitor.ts";
-import { listSubmissions, loadSubmission, openProblem } from "../judge/store.ts";
+import { listSubmissions, listTried, loadSubmission, openProblem } from "../judge/store.ts";
 import { enforceLimit } from "../rate-limit.ts";
 
 const { problems, submissions } = schema;
@@ -61,6 +61,11 @@ export function judgeService(deps: Dependencies): ServiceSchema {
   return {
     name: "judge",
     actions: {
+      tried: defineAction({
+        access: "user",
+        handler: async ({ user }) => ({ data: await listTried(db, user.id) }),
+      }),
+
       status: defineAction({
         access: "public",
         handler: async () => ({ data: { online: await judge.online().catch(() => false) } }),

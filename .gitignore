@@ -4,6 +4,9 @@ dist
 .env.*
 !.env.example
 *.log
+# Bản sao lưu database, kể cả đã mã hoá.
+*.tqsl
+*.tqsl.dang-ghi
 coverage
 .DS_Store
 *.tsbuildinfo

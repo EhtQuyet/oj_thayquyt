@@ -1,5 +1,6 @@
 import type { GroupResult, Run, Submission, Verdict } from "@thayquyt/contracts";
-import { VerdictPanel, VERDICTS } from "@thayquyt/ui";
+import { Icon, VerdictPanel, VERDICTS } from "@thayquyt/ui";
+import type { CSSProperties } from "react";
 import { clockAt } from "../../lib/time.ts";
 
 const HINTS: Record<Verdict, string> = {
@@ -13,7 +14,7 @@ const HINTS: Record<Verdict, string> = {
 };
 
 /** Con số của phiếu kết quả. */
-const numbers = (timeMs: number | null, memoryKb: number | null) =>
+export const numbers = (timeMs: number | null, memoryKb: number | null) =>
   [
     timeMs === null ? null : `${timeMs} ms`,
     memoryKb === null ? null : `${(memoryKb / 1024).toFixed(1)} MB`,
@@ -75,9 +76,9 @@ export function SubmissionResult({
 
 function Groups({ groups }: { groups: GroupResult[] }) {
   return (
-    <ul aria-label="Điểm từng phần" className="border-t border-ke">
+    <ul aria-label="Điểm từng phần">
       {groups.map(({ name, points, earned, verdict }, i) => (
-        <li key={i} className="flex items-center gap-3 border-b border-ke py-1.5">
+        <li key={i} className="flex items-center gap-3 border-t border-ke py-2 first:border-t-0">
           <VerdictLamp verdict={verdict} />
           <span className="min-w-0 flex-1 wrap-anywhere">{name}</span>
           <span className="shrink-0">
@@ -89,37 +90,36 @@ function Groups({ groups }: { groups: GroupResult[] }) {
   );
 }
 
-/** Đèn và tên ngắn của kết quả, dùng trong danh sách thay cho con bọ. */
+/** Kết quả chấm trong danh sách: mã viết tắt, tên và điểm, màu riêng cho từng kiểu lỗi. */
 export function VerdictLamp({
   verdict,
+  score = null,
   pending = "Chưa chấm",
 }: {
   verdict: Verdict | null;
+  score?: number | null;
   pending?: string;
 }) {
   if (verdict === null) {
     return (
-      <span className="inline-flex items-center gap-2 text-muc-nhat">
-        <span className="tq-led" />
+      <span className="tq-nhan">
+        <Icon name="clock" />
         {pending}
       </span>
     );
   }
-  const { label, short } = VERDICTS[verdict];
-  const lamp = verdict === "ACCEPTED" ? "xanh" : verdict === "SYSTEM_ERROR" ? undefined : "do";
+  const { label, short, color } = VERDICTS[verdict];
   return (
-    <span className="inline-flex shrink-0 items-center gap-2" title={label}>
-      <span className="tq-led" data-den={lamp} />
+    <span className="tq-nhan tq-ket" style={{ "--mau": color } as CSSProperties} title={label}>
       {short ? (
         <>
-          <span aria-hidden="true" className="font-ma w-9 text-xs">
-            {short}
-          </span>
+          <b aria-hidden="true">{short}</b>
           <span className="sr-only">{label}</span>
         </>
       ) : (
         label
       )}
+      {score !== null && <span className="font-ma">{score} điểm</span>}
     </span>
   );
 }

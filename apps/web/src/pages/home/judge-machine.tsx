@@ -119,9 +119,9 @@ export function JudgeMachine() {
       onPointerDown={() => (settled.current = true)}
       onFocus={() => (settled.current = true)}
     >
-      <h3 id="may-cham" className="font-chinh text-lg">
+      <h2 id="may-cham" className="font-chinh text-lg">
         Bài mẫu: đếm số chữ số của n
-      </h3>
+      </h2>
       <div className="tq-dem tq-khung mt-3 bg-nen">
         <fieldset className="flex min-w-0 border-b border-ke bg-giay">
           <legend className="sr-only">Chọn bản code</legend>

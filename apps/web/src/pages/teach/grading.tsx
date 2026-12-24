@@ -1,7 +1,7 @@
 import type { GradingSummary } from "@thayquyt/contracts";
 import { useCallback } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Band } from "../../band.tsx";
+import { DeskHead } from "../../page-head.tsx";
 import { grading } from "../../lib/scratch.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
@@ -40,19 +40,20 @@ export function GradingListPage() {
   return (
     <>
       <title>Chấm dự án Scratch - ThayQuyt</title>
-      <Band className="pt-8 pb-8">
-        <h1 className="text-3xl sm:text-4xl">Chấm dự án</h1>
-        <p className="mt-3 max-w-prose text-lg">
-          {activity ? (
+      <DeskHead
+        icon="grade"
+        title="Chấm dự án"
+        lead={
+          activity ? (
             <>
               Đang xem riêng một dự án. <Link to="/soan/cham">Xem tất cả</Link>
             </>
           ) : (
             "Dự án Scratch học sinh đã nộp. Ai nộp trước đứng trước."
-          )}
-        </p>
-      </Band>
-      <nav aria-label="Trạng thái" className="mt-8 flex flex-wrap gap-x-6 border-b border-ke">
+          )
+        }
+      />
+      <nav aria-label="Trạng thái" className="mt-5 flex flex-wrap gap-1.5">
         {tabs.map(({ label, to, here }) => (
           <Link key={label} to={to} aria-current={here ? "true" : undefined} className="tq-muc-loc">
             {label}
@@ -77,16 +78,13 @@ export function GradingListPage() {
 
 function List({ items }: { items: GradingSummary[] }) {
   return (
-    <ul>
+    <ul className="tq-ds mt-4">
       {items.map(({ id, student, activity, score, submittedAt: at }) => (
         <li
           key={id}
-          className="grid items-center gap-x-6 border-b border-ke py-2 md:grid-cols-[14rem_minmax(0,1fr)_6rem_11rem]"
+          className="grid items-center gap-x-6 md:grid-cols-[14rem_minmax(0,1fr)_6rem_11rem]"
         >
-          <Link
-            to={`/soan/cham/${id}`}
-            className="inline-flex min-h-11 items-center justify-self-start wrap-anywhere"
-          >
+          <Link to={`/soan/cham/${id}`} className="tq-phu-dong justify-self-start wrap-anywhere">
             {student}
           </Link>
           <span className="wrap-anywhere">{activity.title}</span>

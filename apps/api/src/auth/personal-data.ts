@@ -1,0 +1,254 @@
+import { type Database, schema } from "@thayquyt/db";
+import { and, asc, eq, inArray, or } from "drizzle-orm";
+import { hashPassword, newToken } from "./crypto.ts";
+import { loadMe } from "./me.ts";
+
+const {
+  assignmentAnswers,
+  assignmentGrades,
+  assignmentItems,
+  assignments,
+  attempts,
+  auditLogs,
+  classroomMembers,
+  classrooms,
+  courses,
+  enrollments,
+  exams,
+  lessonProgress,
+  lessons,
+  notifications,
+  outboxEvents,
+  problems,
+  refreshSessions,
+  scratchActivities,
+  scratchSubmissions,
+  studentProfiles,
+  submissions,
+  submissionTestResults,
+  teacherProfiles,
+  userActionTokens,
+  userRoles,
+  users,
+  xpTransactions,
+} = schema;
+
+/**
+ * Mọi thứ ThayQuyt giữ về một người, để chính người đó tải về.
+ * Điểm bài thi và trắc nghiệm không nằm ở đây, vì có thể chưa tới lúc công bố; trang của bài hiện khi được phép.
+ */
+export async function personalData(db: Database, userId: string) {
+  const mine = <T extends { userId: typeof submissions.userId }>(table: T) =>
+    eq(table.userId, userId);
+  const [
+    me,
+    [account],
+    learning,
+    courseList,
+    code,
+    projects,
+    answers,
+    graded,
+    taken,
+    rooms,
+    xp,
+    notes,
+  ] = await Promise.all([
+    loadMe(db, userId),
+    db
+      .select({
+        createdAt: users.createdAt,
+        lastLoginAt: users.lastLoginAt,
+        emailVerifiedAt: users.emailVerifiedAt,
+        ageGroup: studentProfiles.ageGroup,
+        birthYear: studentProfiles.birthYear,
+      })
+      .from(users)
+      .leftJoin(studentProfiles, eq(studentProfiles.userId, users.id))
+      .where(eq(users.id, userId)),
+    db
+      .select({
+        lesson: lessons.title,
+        status: lessonProgress.status,
+        startedAt: lessonProgress.startedAt,
+        completedAt: lessonProgress.completedAt,
+      })
+      .from(lessonProgress)
+      .innerJoin(lessons, eq(lessons.id, lessonProgress.lessonId))
+      .where(eq(lessonProgress.userId, userId))
+      .orderBy(asc(lessonProgress.startedAt)),
+    db
+      .select({
+        course: courses.title,
+        enrolledAt: enrollments.enrolledAt,
+        completedAt: enrollments.completedAt,
+      })
+      .from(enrollments)
+      .innerJoin(courses, eq(courses.id, enrollments.courseId))
+      .where(eq(enrollments.userId, userId)),
+    db
+      .select({
+        problem: problems.title,
+        inExam: submissions.examAttemptId,
+        language: submissions.languageCode,
+        submittedAt: submissions.submittedAt,
+        verdict: submissions.verdict,
+        score: submissions.score,
+        sourceCode: submissions.sourceCode,
+      })
+      .from(submissions)
+      .innerJoin(problems, eq(problems.id, submissions.problemId))
+      .where(mine(submissions))
+      .orderBy(asc(submissions.submittedAt)),
+    db
+      .select({
+        activity: scratchActivities.title,
+        projectUrl: scratchSubmissions.projectUrl,
+        note: scratchSubmissions.note,
+        submittedAt: scratchSubmissions.submittedAt,
+        score: scratchSubmissions.score,
+        feedback: scratchSubmissions.feedback,
+      })
+      .from(scratchSubmissions)
+      .innerJoin(scratchActivities, eq(scratchActivities.id, scratchSubmissions.activityId))
+      .where(eq(scratchSubmissions.userId, userId))
+      .orderBy(asc(scratchSubmissions.submittedAt)),
+    db
+      .select({
+        question: assignmentItems.prompt,
+        content: assignmentAnswers.content,
+        submittedAt: assignmentAnswers.submittedAt,
+      })
+      .from(assignmentAnswers)
+      .innerJoin(assignmentItems, eq(assignmentItems.id, assignmentAnswers.assignmentItemId))
+      .where(eq(assignmentAnswers.userId, userId))
+      .orderBy(asc(assignmentAnswers.submittedAt)),
+    db
+      .select({
+        assignment: assignments.title,
+        score: assignmentGrades.score,
+        feedback: assignmentGrades.feedback,
+        gradedAt: assignmentGrades.gradedAt,
+      })
+      .from(assignmentGrades)
+      .innerJoin(assignmentItems, eq(assignmentItems.id, assignmentGrades.assignmentItemId))
+      .innerJoin(assignments, eq(assignments.id, assignmentItems.assignmentId))
+      .where(eq(assignmentGrades.userId, userId)),
+    db
+      .select({
+        exam: exams.title,
+        startedAt: attempts.startedAt,
+        submittedAt: attempts.submittedAt,
+        answers: attempts.answersJson,
+      })
+      .from(attempts)
+      .leftJoin(exams, eq(exams.id, attempts.examId))
+      .where(eq(attempts.userId, userId))
+      .orderBy(asc(attempts.startedAt)),
+    db
+      .select({
+        classroom: classrooms.name,
+        status: classroomMembers.status,
+        joinedAt: classroomMembers.joinedAt,
+      })
+      .from(classroomMembers)
+      .innerJoin(classrooms, eq(classrooms.id, classroomMembers.classroomId))
+      .where(eq(classroomMembers.userId, userId)),
+    db
+      .select({
+        points: xpTransactions.points,
+        reason: xpTransactions.reason,
+        createdAt: xpTransactions.createdAt,
+      })
+      .from(xpTransactions)
+      .where(eq(xpTransactions.userId, userId))
+      .orderBy(asc(xpTransactions.createdAt)),
+    db
+      .select({
+        title: notifications.title,
+        body: notifications.body,
+        createdAt: notifications.createdAt,
+      })
+      .from(notifications)
+      .where(eq(notifications.userId, userId))
+      .orderBy(asc(notifications.createdAt)),
+  ]);
+  const { id, email, displayName, roles, student } = me;
+  return {
+    createdAt: new Date(),
+    account: { id, email, displayName, roles, ...account },
+    student,
+    courses: courseList,
+    lessons: learning,
+    classrooms: rooms,
+    submissions: code.map(({ inExam, verdict, score, ...rest }) =>
+      inExam ? { ...rest, inExam: true } : { ...rest, verdict, score },
+    ),
+    scratchProjects: projects,
+    writtenAnswers: answers,
+    grades: graded,
+    quizzesAndExams: taken,
+    xp,
+    notifications: notes,
+  };
+}
+
+/**
+ * Xoá mọi thứ gắn với một người. Dòng tài khoản ở lại dưới dạng vô danh,
+ * vì nhật ký và nội dung người đó từng soạn còn trỏ tới.
+ */
+export async function eraseUser(tx: Database, userId: string) {
+  const ownSubmissions = tx
+    .select({ id: submissions.id })
+    .from(submissions)
+    .where(eq(submissions.userId, userId));
+  await tx
+    .delete(submissionTestResults)
+    .where(inArray(submissionTestResults.submissionId, ownSubmissions));
+  // Bài nộp trỏ tới lượt thi nên phải đi trước.
+  for (const table of [
+    submissions,
+    scratchSubmissions,
+    attempts,
+    assignmentAnswers,
+    assignmentGrades,
+    classroomMembers,
+    lessonProgress,
+    enrollments,
+    notifications,
+    xpTransactions,
+    userActionTokens,
+    refreshSessions,
+    userRoles,
+    studentProfiles,
+    teacherProfiles,
+  ]) {
+    await tx.delete(table).where(eq(table.userId, userId));
+  }
+  await tx
+    .delete(outboxEvents)
+    .where(and(eq(outboxEvents.aggregateType, "user"), eq(outboxEvents.aggregateId, userId)));
+  // Nhật ký giữ lại việc đã làm, bỏ phần nội dung có thể nhận ra người.
+  await tx
+    .update(auditLogs)
+    .set({ beforeJson: null, afterJson: null })
+    .where(
+      and(
+        eq(auditLogs.resourceType, "user"),
+        eq(auditLogs.resourceId, userId),
+        or(eq(auditLogs.action, "user.clear_nickname"), eq(auditLogs.action, "user.adjust_xp")),
+      ),
+    );
+  await tx
+    .update(users)
+    .set({
+      email: `da-xoa-${userId}@thayquyt.invalid`,
+      displayName: "Tài khoản đã xoá",
+      avatarUrl: null,
+      passwordHash: await hashPassword(newToken()),
+      emailVerifiedAt: null,
+      lastLoginAt: null,
+      status: "deleted",
+    })
+    .where(eq(users.id, userId));
+}

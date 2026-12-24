@@ -20,44 +20,71 @@ export function AchievementsPage() {
   );
 }
 
+/** Huy hiệu chưa có mà em đã đi được xa nhất. Chưa làm gì thì không đoán. */
+const nearest = (badges: Badge[]) =>
+  badges
+    .filter((b) => b.earnedAt === null && b.need > 1 && b.done > 0)
+    .sort((a, b) => b.done / b.need - a.done / a.need)[0];
+
 function View({ total, week, badges, recent }: Achievements) {
-  const earned = badges.filter((b) => b.earnedAt !== null).length;
+  const earned = badges.filter((b) => b.earnedAt !== null);
+  const near = nearest(badges);
+  const sorted = [...earned, ...badges.filter((b) => b.earnedAt === null)];
   return (
     <>
-      <Band className="tq-dem pt-4 pb-10">
-        <AchievementNav />
-        <h1 className="text-4xl sm:text-5xl">Thành tích</h1>
-        <p className="tq-bang-diem mt-4">
-          <b>{total.toLocaleString("vi-VN")}</b> XP
-        </p>
-        <p className="mt-4 text-lg">
-          {week > 0
-            ? `Tuần này được ${xpText(week)}.`
-            : total > 0
-              ? "Tuần này chưa có thêm điểm. Điểm cũ vẫn còn nguyên."
-              : "Học xong một bài hoặc giải đúng một bài code là có điểm đầu tiên."}
-        </p>
+      <AchievementNav />
+      <Band className="tq-dem py-8">
+        <div className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_auto]">
+          <div>
+            <h1 className="text-4xl sm:text-5xl">Thành tích</h1>
+            <p className="tq-bang-diem mt-4">
+              <b>{total.toLocaleString("vi-VN")}</b> XP
+            </p>
+            <p className="mt-4 text-lg">
+              {week > 0
+                ? `Tuần này được ${xpText(week)}.`
+                : total > 0
+                  ? "Tuần này chưa có thêm điểm. Điểm cũ vẫn còn nguyên."
+                  : "Học xong một bài hoặc giải đúng một bài code là có điểm đầu tiên."}
+            </p>
+          </div>
+          {near && (
+            <div className="flex min-w-0 items-center gap-5">
+              <Medal code={near.code} earned />
+              <div className="min-w-0 flex-1">
+                <p className="text-muc-nhat">Huy hiệu gần em nhất</p>
+                <p className="font-tieu text-xl font-bold">{BADGE_TEXTS[near.code].name}</p>
+                <p className="mt-0.5 mb-2">
+                  Còn {near.need - near.done} {BADGE_TEXTS[near.code].unit} nữa
+                </p>
+                <span aria-hidden="true" className="tq-ti-le block w-full lg:w-56">
+                  <span style={{ width: `${Math.round((near.done / near.need) * 100)}%` }} />
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
       </Band>
-      <div className="mt-10 grid gap-12">
-        <section aria-labelledby="huy-hieu">
-          <h2 id="huy-hieu" className="text-2xl">
-            Huy hiệu
-          </h2>
-          <p className="mt-1 mb-4 text-muc-nhat">
-            Đã có {earned} trên {badges.length}. Huy hiệu đã được thì không mất.
-          </p>
-          <ul className="tq-khung tq-tu">
-            {badges.map((badge) => (
-              <BadgeCell key={badge.code} badge={badge} />
-            ))}
-          </ul>
-        </section>
+      <section aria-labelledby="huy-hieu" className="mt-8">
+        <h2 id="huy-hieu" className="text-2xl">
+          Huy hiệu
+        </h2>
+        <p className="mt-1 mb-4 text-muc-nhat">
+          Đã có {earned.length} trên {badges.length}. Huy hiệu đã được thì không mất.
+        </p>
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {sorted.map((badge) => (
+            <BadgeCell key={badge.code} badge={badge} />
+          ))}
+        </ul>
+      </section>
+      <div className="mt-10 grid items-start gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         {recent.length > 0 && (
-          <section aria-labelledby="gan-day">
+          <section aria-labelledby="gan-day" className="min-w-0">
             <h2 id="gan-day" className="mb-3 text-2xl">
               Điểm gần đây
             </h2>
-            <ul className="border-t border-muc">
+            <ul className="tq-ds">
               {recent.map((entry) => (
                 <EntryRow key={entry.id} entry={entry} />
               ))}
@@ -73,7 +100,7 @@ function View({ total, week, badges, recent }: Achievements) {
 function BadgeCell({ badge: { code, done, need, earnedAt } }: { badge: Badge }) {
   const { name, how, unit } = BADGE_TEXTS[code];
   return (
-    <li>
+    <li className="tq-khung tq-the-huy-hieu" data-co={earnedAt !== null || undefined}>
       <Medal code={code} earned={earnedAt !== null} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h3 className="text-xl">{name}</h3>
@@ -96,15 +123,16 @@ function BadgeCell({ badge: { code, done, need, earnedAt } }: { badge: Badge }) 
 
 function EntryRow({ entry: { source, points, reason, createdAt } }: { entry: XpEntry }) {
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 border-b border-ke py-2 sm:grid-cols-[minmax(0,1fr)_14rem_5rem_11rem]">
-      <span className="wrap-anywhere">{reason}</span>
-      <span className="text-muc-nhat max-sm:order-1">{SOURCES[source]}</span>
-      <span className={`text-right tabular-nums ${points < 0 ? "text-but-do" : ""}`}>
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5">
+      <div className="min-w-0">
+        <p className="font-medium wrap-anywhere">{reason}</p>
+        <p className="text-sm text-muc-nhat">
+          <span>{SOURCES[source]}</span>, <time dateTime={createdAt}>{submittedAt(createdAt)}</time>
+        </p>
+      </div>
+      <span className="tq-nhan font-semibold tabular-nums" data-mau={points < 0 ? "do" : "la"}>
         {points > 0 ? `+${points}` : `−${-points}`}
       </span>
-      <time dateTime={createdAt} className="text-right text-muc-nhat max-sm:order-2 max-sm:text-sm">
-        {submittedAt(createdAt)}
-      </time>
     </li>
   );
 }
@@ -124,18 +152,15 @@ const RULES = [
 
 function Rules() {
   return (
-    <section aria-labelledby="cach-tinh">
+    <section aria-labelledby="cach-tinh" className="min-w-0">
       <h2 id="cach-tinh" className="mb-3 text-2xl">
         Cách tính XP
       </h2>
-      <dl className="max-w-3xl border-t border-muc">
+      <dl className="tq-ds">
         {RULES.map(({ what, points }) => (
-          <div
-            key={what}
-            className="flex items-baseline justify-between gap-x-6 border-b border-ke py-2"
-          >
+          <div key={what} className="flex items-baseline justify-between gap-x-6">
             <dt>{what}</dt>
-            <dd className="shrink-0 tabular-nums">{points}</dd>
+            <dd className="shrink-0 font-semibold tabular-nums">{points}</dd>
           </div>
         ))}
       </dl>

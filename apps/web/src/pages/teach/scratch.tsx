@@ -12,7 +12,7 @@ import {
 import { Button, Chips, IconButton, TextAreaField, TextField } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { Link, useParams } from "react-router";
-import { Band } from "../../band.tsx";
+import { DeskHead } from "../../page-head.tsx";
 import { DIFFICULTIES, options } from "../../lib/course-labels.ts";
 import { scratchBench } from "../../lib/scratch.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -92,45 +92,41 @@ function Editor({ initial }: { initial: TeacherActivity }) {
     <>
       <title>{`${activity.title} - Soạn dự án Scratch`}</title>
       {editor.leaveDialog}
-      <Band className="pt-4 pb-10">
-        <Link to="/soan/scratch" className="inline-flex min-h-11 items-center">
-          Xưởng Scratch
-        </Link>
-        <h1 className="mt-2 text-4xl wrap-anywhere">{activity.title}</h1>
-        <Track status={activity.status} liveVersion={activity.liveVersion} />
-        <Launch
-          status={activity.status}
-          actions={activity.actions}
-          reviewNote={activity.reviewNote}
-          checks={checksOf(activity)}
-          unsaved={editor.unsaved ? "Lưu bài trước rồi mới gửi đi được." : undefined}
-          ready="Đèn xanh hết. Dự án sẵn sàng cho học sinh làm."
-          archive={{
-            title: `Cất dự án "${activity.title}"?`,
-            text:
-              activity.liveVersion === null
-                ? "Dự án rời khỏi danh sách đang soạn. Bạn lấy ra soạn tiếp được."
-                : "Học sinh sẽ không mở được dự án này nữa. Bài đã nộp vẫn còn và vẫn chấm được.",
-          }}
-          send={async (action, note) =>
-            editor.setItem(await scratchBench.transition(activity.id, action, note))
-          }
-        >
-          {(activity.liveVersion !== null || activity.waitingCount > 0) && (
-            <p className="flex flex-wrap gap-x-6">
-              {activity.liveVersion !== null && (
-                <Link to={`/scratch/${activity.slug}`}>Xem trang học sinh thấy</Link>
-              )}
-              {activity.waitingCount > 0 && (
-                <Link to={`/soan/cham?bai=${activity.id}`}>
-                  {activity.waitingCount} bài chờ chấm
-                </Link>
-              )}
-            </p>
-          )}
-        </Launch>
-      </Band>
-      <div className="grid gap-x-12 gap-y-12 lg:grid-cols-2">
+      <DeskHead
+        title={activity.title}
+        back={{ to: "/soan/scratch", label: "Xưởng Scratch" }}
+        lead={<Track status={activity.status} liveVersion={activity.liveVersion} />}
+      />
+      <Launch
+        status={activity.status}
+        actions={activity.actions}
+        reviewNote={activity.reviewNote}
+        checks={checksOf(activity)}
+        unsaved={editor.unsaved ? "Lưu bài trước rồi mới gửi đi được." : undefined}
+        ready="Đèn xanh hết. Dự án sẵn sàng cho học sinh làm."
+        archive={{
+          title: `Cất dự án "${activity.title}"?`,
+          text:
+            activity.liveVersion === null
+              ? "Dự án rời khỏi danh sách đang soạn. Bạn lấy ra soạn tiếp được."
+              : "Học sinh sẽ không mở được dự án này nữa. Bài đã nộp vẫn còn và vẫn chấm được.",
+        }}
+        send={async (action, note) =>
+          editor.setItem(await scratchBench.transition(activity.id, action, note))
+        }
+      >
+        {(activity.liveVersion !== null || activity.waitingCount > 0) && (
+          <p className="flex flex-wrap gap-x-6">
+            {activity.liveVersion !== null && (
+              <Link to={`/scratch/${activity.slug}`}>Xem trang học sinh thấy</Link>
+            )}
+            {activity.waitingCount > 0 && (
+              <Link to={`/soan/cham?bai=${activity.id}`}>{activity.waitingCount} bài chờ chấm</Link>
+            )}
+          </p>
+        )}
+      </Launch>
+      <div className="mt-5 grid gap-6 lg:grid-cols-2">
         <form {...editor.formProps} className="min-w-0">
           {activity.editable && editor.saveBar}
           <fieldset disabled={!activity.editable} className="grid min-w-0 gap-10 pt-6">

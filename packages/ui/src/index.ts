@@ -1,3 +1,4 @@
+export * from "./art.tsx";
 export * from "./bug.tsx";
 export * from "./button.tsx";
 export * from "./chips.tsx";

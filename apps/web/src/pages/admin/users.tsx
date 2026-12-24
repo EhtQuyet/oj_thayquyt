@@ -1,9 +1,9 @@
 import type { AccountStatus, AdminUser } from "@thayquyt/contracts";
-import { Button, TextField } from "@thayquyt/ui";
 import { useCallback } from "react";
-import { Link, useSearchParams } from "react-router";
-import { Band } from "../../band.tsx";
-import { ACCOUNT_STATUSES, accounts, ROLE_NAMES } from "../../lib/admin.ts";
+import { Link } from "react-router";
+import { FilterForm, useFilters } from "../../filters.tsx";
+import { DeskHead } from "../../page-head.tsx";
+import { ACCOUNT_STATUSES, accounts, ROLE_COLORS, ROLE_NAMES } from "../../lib/admin.ts";
 import { options } from "../../lib/course-labels.ts";
 import { submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -19,40 +19,16 @@ export function StatusLamp({ status }: { status: AccountStatus }) {
 }
 
 export function AccountsPage() {
-  const [params, setParams] = useSearchParams();
-  const query = new URLSearchParams(
-    FILTERS.flatMap((name) => {
-      const value = params.get(name);
-      return value ? [[name, value]] : [];
-    }),
-  ).toString();
+  const filters = useFilters(FILTERS);
+  const { params, query } = filters;
   const load = useCallback(() => accounts.list(new URLSearchParams(query)), [query]);
   const { state, retry } = useLoad(load);
   return (
     <>
       <title>Tài khoản - ThayQuyt</title>
-      <Band className="pt-8 pb-8">
-        <h1 className="text-3xl sm:text-4xl">Tài khoản</h1>
-        <form
-          key={query}
-          role="search"
-          className="mt-6 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_13rem_11rem_auto]"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const next = new URLSearchParams();
-            for (const [name, value] of new FormData(e.currentTarget)) {
-              if (typeof value === "string" && value.trim()) next.set(name, value.trim());
-            }
-            setParams(next);
-          }}
-        >
-          <TextField
-            name="q"
-            type="search"
-            label="Tên hoặc email"
-            maxLength={100}
-            defaultValue={params.get("q") ?? ""}
-          />
+      <DeskHead icon="person" title="Tài khoản" />
+      <div className="mt-5">
+        <FilterForm filters={filters} search="Tên hoặc email">
           <Choice
             name="role"
             label="Vai trò"
@@ -65,15 +41,12 @@ export function AccountsPage() {
             value={params.get("status")}
             items={options(ACCOUNT_STATUSES)}
           />
-          <Button type="submit" variant="secondary">
-            Tìm
-          </Button>
-        </form>
-      </Band>
+        </FilterForm>
+      </div>
       <LoadView state={state} retry={retry} what="danh sách tài khoản">
         {({ data, meta }) => (
           <>
-            <p role="status" className="mt-8 mb-3 text-muc-nhat">
+            <p role="status" className="mt-5 mb-3 text-muc-nhat">
               {meta.total} tài khoản
             </p>
             {data.length === 0 ? (
@@ -81,7 +54,17 @@ export function AccountsPage() {
                 Không có tài khoản nào khớp. <Link to="/quan-tri/nguoi-dung">Bỏ hết bộ lọc</Link>
               </p>
             ) : (
-              <ul className="border-t border-muc">
+              <ul className="tq-ds">
+                {/* Từng dòng đã tự nói đủ cho trình đọc màn hình. */}
+                <li
+                  aria-hidden="true"
+                  className={`tq-dau-bang grid gap-x-6 max-md:hidden ${COLUMNS}`}
+                >
+                  <span>Tài khoản</span>
+                  <span>Vai trò</span>
+                  <span>Trạng thái</span>
+                  <span className="text-right">Đăng nhập gần nhất</span>
+                </li>
                 {data.map((user) => (
                   <Row key={user.id} user={user} />
                 ))}
@@ -95,21 +78,38 @@ export function AccountsPage() {
   );
 }
 
+/** Chữ đầu của họ và của tên, ví dụ "Bùi Gia Khôi" thành "BK". */
+const initials = (name: string) => {
+  const words = name.trim().split(/\s+/);
+  return [words[0], words.length > 1 ? words.at(-1) : ""].map((w) => w?.[0] ?? "").join("");
+};
+
+const COLUMNS = "md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_9rem_11rem]";
+
 function Row({ user }: { user: AdminUser }) {
   return (
-    <li className="grid items-center gap-x-6 border-b border-ke py-2 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_9rem_11rem]">
-      <div className="min-w-0">
-        <Link
-          to={`/quan-tri/nguoi-dung/${user.id}`}
-          className="inline-flex min-h-11 items-center wrap-anywhere"
-        >
-          {user.displayName}
-        </Link>
-        <p className="text-sm text-muc-nhat wrap-anywhere">{user.email}</p>
+    <li className={`flex flex-wrap items-center gap-x-3 gap-y-2 md:grid md:gap-x-6 ${COLUMNS}`}>
+      <div className="flex min-w-0 items-center gap-3 max-md:w-full">
+        <span aria-hidden="true" className="tq-chu-dau">
+          {initials(user.displayName)}
+        </span>
+        <div className="min-w-0">
+          <Link to={`/quan-tri/nguoi-dung/${user.id}`} className="tq-phu-dong wrap-anywhere">
+            {user.displayName}
+          </Link>
+          <p className="text-sm text-muc-nhat wrap-anywhere">{user.email}</p>
+        </div>
       </div>
-      <span>{user.roles.map((r) => ROLE_NAMES[r]).join(", ")}</span>
+      <span className="flex flex-wrap gap-1.5">
+        {user.roles.map((r) => (
+          <span key={r} className="tq-nhan" data-mau={ROLE_COLORS[r]}>
+            {ROLE_NAMES[r]}
+          </span>
+        ))}
+        {user.roles.length === 0 && <span className="text-muc-nhat">Chưa có vai trò</span>}
+      </span>
       <StatusLamp status={user.status} />
-      <span className="text-muc-nhat md:text-right">
+      <span className="text-muc-nhat max-md:text-sm md:text-right">
         {user.lastLoginAt ? (
           <>
             <span className="md:sr-only">Đăng nhập lúc </span>

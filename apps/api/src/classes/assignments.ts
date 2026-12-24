@@ -181,7 +181,7 @@ export async function listForStudent(
   );
 }
 
-async function closeAttempts(db: Database, itemIds: string[], userId?: string) {
+export async function closeAttempts(db: Database, itemIds: string[], userId?: string) {
   if (itemIds.length === 0) return;
   await closeExpired(
     db,

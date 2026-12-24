@@ -7,6 +7,7 @@ import {
   submissionListResponseSchema,
   submissionResponseSchema,
   type SubmitBody,
+  triedProblemsResponseSchema,
 } from "@thayquyt/contracts";
 import { useEffect, useRef, useState } from "react";
 import { ApiRequestError, orNull, request } from "./api.ts";
@@ -18,6 +19,9 @@ const POLL = { first: 500, normal: 2000, slow: 10_000, patienceMs: 60_000 };
 export const judging = {
   history: (query: URLSearchParams) =>
     authorized(`/me/submissions?${query}`, submissionListResponseSchema, { method: "GET" }),
+  /** Bài nào em đã thử, bài nào đã giải được. */
+  tried: async () =>
+    (await authorized("/me/problems", triedProblemsResponseSchema, { method: "GET" })).data,
   /** null khi không có hoặc là bài của người khác. */
   submission: async (id: string) => {
     const path = `/submissions/${encodeURIComponent(id)}`;

@@ -11,6 +11,10 @@ const COLORS = {
   b: "#7FA8D9",
   s: "#81868F",
   p: "#9C6B3F",
+  o: "#FF6A00",
+  d: "#D69400",
+  e: "#D3D7DD",
+  n: "#2B3560",
 };
 
 const BUG = `
@@ -254,6 +258,126 @@ kkkrrrrkkrrrrkkk
 k..krrrkkrrrk..k
 ....kkkkkkkk....
 ................`,
+  // Hình đầu trang của từng khu.
+  cup: `
+................
+...kkkkkkkkkk...
+.kkkyyyyyywwkkk.
+.kykyyyyyywykyk.
+.kykyyyyyywykyk.
+.kykyyyyyyyykyk.
+..kkyyyyyyyykk..
+...kdyyyyyydk...
+....kdyyyydk....
+.....kkddkk.....
+......kddk......
+......kddk......
+....kkkkkkkk....
+....krrrrrrk....
+....kkkkkkkk....
+................`,
+  "co-dich": `
+................
+..kk............
+..kkkkkkkkkkkk..
+..kkgggwwwgggk..
+..kkgggwwwgggk..
+..kkwwwgggwwk...
+..kkwwwgggwk....
+..kkwwwgggwwk...
+..kkgggwwwgggk..
+..kkgggwwwgggk..
+..kkkkkkkkkkkk..
+..kk............
+..kk............
+..kk............
+.kkkkkkkkkkkkk..
+................`,
+  "may-tinh": `
+................
+.kkkkkkkkkkkkkk.
+.kssssssssssssk.
+.ksnnnnnnnnnnsk.
+.ksnynnnnnnnnsk.
+.ksnnynnbbbnnsk.
+.ksnynnnnnnnnsk.
+.ksnnnnnnnnnnsk.
+.ksnnggggnnnnsk.
+.ksnnnnwwwwnnsk.
+.ksnnnnnnnnnnsk.
+.kssssssssssssk.
+.kkkkkkkkkkkkkk.
+kwewewewewewewwk
+kwwwwkkkkkkwwwwk
+kkkkkkkkkkkkkkkk`,
+  "bang-lop": `
+................
+kkkkkkkkkkkkkkkk
+kppppppppppppppk
+kpggggggggggggpk
+kpgwwgwggwwwggpk
+kpggggggggggggpk
+kpgwwwwwggggggpk
+kpggggggggggggpk
+kpgwwwggggyyggpk
+kpggggggggggggpk
+kppppppppwwppppk
+kkkkkkkkkkkkkkkk
+...kpk....kpk...
+..kpk......kpk..
+..kk........kk..
+................`,
+  "phieu-cham": `
+...kkkkkkkkkk...
+..kwwwwwwwwwwk..
+..kwkkkkkkwwwk..
+..kwwwwwwwwwwk..
+..kwggwbbbbbwk..
+..kwggwwwwwwwk..
+..kwwwwwwwwwwk..
+..kwggwbbbbwwk..
+..kwggwwwwwwwk..
+..kwwwwwwwwwwk..
+..kwrrwbbbbbwk..
+..kwrrwwwwwwwk..
+..kwwwwwwwwwwk..
+..kwkwwkwwkwwk..
+..kkkkkkkkkkkk..
+................`,
+  chuong: `
+................
+.......kk.......
+......kyyk......
+.....kyyyyk.....
+....kywyyyyk....
+...kywyyyyyyk...
+...kywyyyyyyk...
+...kywyyyyyyk...
+...kyyyyyyydk...
+...kyyyyyyydk...
+..kyyyyyyyyddk..
+.kyyyyyyyyyyddk.
+.kkkkkkkkkkkkkk.
+......kddk......
+.......kk.......
+................`,
+  "hop-do": `
+................
+................
+.....kkkkkk.....
+....kk....kk....
+....kk....kk....
+.kkkkkkkkkkkkkk.
+kooooooooooooook
+kowooooooooooook
+kooooooooooooook
+kkkkkkyyyykkkkkk
+kooookyyyykooook
+kooookkkkkkooook
+kooooooooooooook
+kooooooooooooook
+.kkkkkkkkkkkkkk.
+................`,
   "khoi-ghep": `
 ................
 .kkkkkkkkkkkkk..
@@ -301,6 +425,34 @@ const images = Object.entries(SPRITES).map(([name, grid]) => [name, toSvg(name, 
 for (const [name, color] of Object.entries(SHELLS)) {
   images.push([`ban-${name}`, toSvg(name, BUG, { ...COLORS, r: color })]);
 }
+/** Hoạ tiết nền: vài bóng bọ và dấu ngoặc nhọn thưa trên lưới chấm, một màu, rất nhạt. */
+const FAINT = "#E5EBF5";
+const BRACE = "..kk/.k../.k../k.../.k../.k../..kk";
+const shape = (rows, x, y, size) =>
+  rows
+    .flatMap((row, j) =>
+      [...row.matchAll(/k+/g)].map(
+        (m) =>
+          `<rect x="${x + m.index * size}" y="${y + j * size}" width="${m[0].length * size}" height="${size}"/>`,
+      ),
+    )
+    .join("");
+const mirror = (rows) => rows.map((r) => [...r].reverse().join(""));
+const solid = BUG.trim()
+  .split("\n")
+  .map((r) => r.replace(/[krw]/g, "k"));
+const outline = BUG.trim()
+  .split("\n")
+  .map((r) => r.replace(/[rw]/g, "."));
+const dots = Array.from({ length: 400 }, (_, i) => {
+  const [x, y] = [(i % 20) * 28 + 13, Math.floor(i / 20) * 28 + 13];
+  return `<rect x="${x}" y="${y}" width="2" height="2"/>`;
+}).join("");
+writeFileSync(
+  "packages/ui/src/bo/nen.svg",
+  `<svg xmlns="http://www.w3.org/2000/svg" width="560" height="560" shape-rendering="crispEdges" fill="${FAINT}">${dots}${shape(outline, 60, 70, 4)}${shape(BRACE.split("/"), 330, 60, 5)}${shape(mirror(BRACE.split("/")), 368, 60, 5)}${shape(solid, 400, 290, 3)}${shape(["..kk", ".kk.", "kk..", ".kk.", "..kk"], 90, 380, 6)}${shape(["kk..", ".kk.", "..kk", ".kk.", "kk.."], 134, 380, 6)}${shape(["k.k", ".k.", "k.k"], 290, 470, 6)}</svg>\n`,
+);
+
 writeFileSync("apps/web/public/favicon.svg", toSvg("favicon", BUG));
 for (const [name, svg] of images) {
   for (const dir of ["packages/ui/src/bo", ".claude/skills/thayquyt-giao-dien/assets/bo"]) {

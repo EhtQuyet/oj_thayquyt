@@ -2,7 +2,6 @@ import type { ExamLobby } from "@thayquyt/contracts";
 import { Button } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { Band } from "../../band.tsx";
 import { REVEAL_NOTES } from "../../lib/class-labels.ts";
 import { classes } from "../../lib/classes.ts";
 import { duration } from "../../lib/course-labels.ts";
@@ -10,6 +9,7 @@ import { moment } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
+import { PageHead } from "../../page-head.tsx";
 import { PrimaryLink } from "../../primary-link.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
 import { examPhase } from "../classes/parts.tsx";
@@ -54,12 +54,13 @@ function View({ lobby }: { lobby: ExamLobby & { skew: number } }) {
   return (
     <>
       <title>{`${title} - ThayQuyt`}</title>
-      <Band className="pt-4 pb-10">
-        <Link to={`/lop/${classroom.id}`} className="inline-flex min-h-11 items-center">
-          {classroom.name}
-        </Link>
-        <h1 className="text-4xl wrap-anywhere sm:text-5xl">{title}</h1>
-        <dl className="tq-khung tq-o-nho mt-6 max-w-4xl">
+      <PageHead
+        title={title}
+        back={{ to: `/lop/${classroom.id}`, label: classroom.name }}
+        art="slip"
+      />
+      <div className="tq-khung mt-5 p-5 sm:p-7">
+        <dl className="tq-khung tq-o-nho">
           {facts.map(({ name, value }) => (
             <div key={name}>
               <dt>{name}</dt>
@@ -80,7 +81,7 @@ function View({ lobby }: { lobby: ExamLobby & { skew: number } }) {
         <div className="mt-6">
           <Door lobby={lobby} />
         </div>
-      </Band>
+      </div>
     </>
   );
 }

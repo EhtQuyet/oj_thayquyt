@@ -7,8 +7,8 @@ import {
 import { Button, Chips, TextField } from "@thayquyt/ui";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Band } from "../../band.tsx";
-import { CourseCover } from "../../course-cover.tsx";
+import { DeskHead } from "../../page-head.tsx";
+import { CourseCover, SeedArt } from "../../course-cover.tsx";
 import { api } from "../../lib/api.ts";
 import { DIFFICULTIES, LANGUAGES, options } from "../../lib/course-labels.ts";
 import { teaching } from "../../lib/teaching.ts";
@@ -26,17 +26,15 @@ export function TeachCoursesPage() {
   return (
     <>
       <title>Xưởng khoá học - ThayQuyt</title>
-      <Band className="pt-8 pb-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl sm:text-4xl">Xưởng khoá học</h1>
-            <p className="mt-3 max-w-prose text-lg">
-              {none
-                ? "Đặt tên cho khoá đầu tiên. Bìa sách bên cạnh đổi theo lúc bạn gõ."
-                : "Chọn một cuốn để soạn tiếp, hoặc đóng một cuốn mới."}
-            </p>
-          </div>
-          {!none && (
+      <DeskHead
+        title="Xưởng khoá học"
+        lead={
+          none
+            ? "Đặt tên cho khoá đầu tiên. Bìa sách bên cạnh đổi theo lúc bạn gõ."
+            : "Chọn một cuốn để soạn tiếp, hoặc đóng một cuốn mới."
+        }
+        actions={
+          !none && (
             <Button
               variant={open ? "secondary" : "primary"}
               aria-expanded={open}
@@ -44,12 +42,12 @@ export function TeachCoursesPage() {
             >
               {open ? "Để sau" : "Khoá mới"}
             </Button>
-          )}
-        </div>
-        {open && <NewCourse />}
-      </Band>
+          )
+        }
+      />
+      {open && <NewCourse />}
       {!none && (
-        <div className="py-8">
+        <div className="pt-5">
           <LoadView state={state} retry={retry} what="kệ sách">
             {(courses) => <Shelf courses={courses} />}
           </LoadView>
@@ -67,21 +65,24 @@ function Shelf({ courses }: { courses: TeacherCourseSummary[] }) {
     <>
       <StatusTabs items={courses} wanted={wanted} />
       {shown.length === 0 && <p className="mt-6">Không có khoá nào ở trạng thái này.</p>}
-      <ul className="mt-7 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {shown.map((course) => (
-          <li key={course.id}>
-            <Link to={`/soan/khoa/${course.id}`} className="tq-sach block text-muc no-underline">
-              <CourseCover title={course.title} language={course.language} />
-              <span className="mt-3 flex">
-                <StatusLamp status={course.status} />
-              </span>
+          <li key={course.id} className="tq-the">
+            <SeedArt seed={course.id} />
+            <div className="flex flex-1 flex-col items-start gap-1.5 p-5">
+              <StatusLamp status={course.status} />
+              <h2 className="mt-1 text-lg wrap-anywhere">
+                <Link to={`/soan/khoa/${course.id}`} className="tq-phu-dong">
+                  {course.title}
+                </Link>
+              </h2>
               {course.liveVersion !== null && course.status === "draft" && (
-                <span className="block text-sm">Học sinh đang thấy bản {course.liveVersion}</span>
+                <p className="text-sm">Học sinh đang thấy bản {course.liveVersion}</p>
               )}
-              <span className="mt-1 block text-sm text-muc-nhat">
+              <p className="mt-auto text-sm text-muc-nhat">
                 {course.educationLevel.name}, {course.author} soạn. {course.learnerCount} người học.
-              </span>
-            </Link>
+              </p>
+            </div>
           </li>
         ))}
       </ul>
@@ -108,7 +109,7 @@ function NewCourse() {
     <form
       noValidate
       aria-label="Khoá mới"
-      className="mt-8 grid items-start gap-x-12 tq-khung gap-y-8 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_17rem]"
+      className="mt-5 grid items-start gap-x-12 tq-khung gap-y-8 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_17rem]"
       onSubmit={(e) => void onSubmit(e)}
       onChange={(e) => {
         const data = new FormData(e.currentTarget);
@@ -146,7 +147,11 @@ function NewCourse() {
         </Button>
       </div>
       <div aria-hidden="true" className="max-lg:hidden">
-        <CourseCover title={cover.title || "Tên khoá hiện ở đây"} language={cover.language} />
+        <CourseCover
+          seed="moi"
+          title={cover.title || "Tên khoá hiện ở đây"}
+          language={cover.language}
+        />
       </div>
     </form>
   );

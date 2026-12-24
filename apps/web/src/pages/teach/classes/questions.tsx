@@ -70,13 +70,13 @@ export function QuestionsEditor({
       note={questions.length > 0 ? `${questions.length} câu, tổng ${total} điểm.` : undefined}
     >
       {errors.questions && <p className="text-but-do">{errors.questions}</p>}
-      <ol className={questions.length > 0 ? "border-t border-ke" : ""}>
+      <ol className={questions.length > 0 ? "tq-ds" : ""}>
         {questions.map((q, i) => {
           const wrong = Object.keys(errors).some((key) => key.startsWith(`questions.${i}.`));
           // Câu có lỗi thì tự mở, để ô cần sửa không bị giấu.
           const open = q.id === openId || wrong;
           return (
-            <li key={q.id} className="border-b border-ke py-2">
+            <li key={q.id}>
               <div className="flex items-center justify-between gap-3">
                 <button
                   type="button"

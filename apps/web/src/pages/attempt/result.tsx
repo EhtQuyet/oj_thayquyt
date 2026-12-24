@@ -1,10 +1,9 @@
 import type { Attempt } from "@thayquyt/contracts";
 import { useEffect } from "react";
-import { Link } from "react-router";
-import { Band } from "../../band.tsx";
 import { num } from "../../lib/class-labels.ts";
 import { classes, type LiveAttempt } from "../../lib/classes.ts";
 import { submittedAt } from "../../lib/time.ts";
+import { PageHead } from "../../page-head.tsx";
 import { JudgedQuestion } from "./question.tsx";
 
 const JUDGING_MS = 5000;
@@ -36,12 +35,12 @@ export function AttemptResult({
   return (
     <>
       <title>{`Bài đã nộp: ${title} - ThayQuyt`}</title>
-      <Band className="pt-4 pb-8">
-        <Link to={back.to} className="inline-flex min-h-11 items-center">
-          {back.label}
-        </Link>
-        <h1 className="text-4xl wrap-anywhere sm:text-5xl">{title}</h1>
-        {at && <p className="mt-3 text-lg">Đã nhận bài lúc {submittedAt(at)}.</p>}
+      <PageHead
+        title={title}
+        back={back}
+        art="slip"
+        lead={at && `Đã nhận bài lúc ${submittedAt(at)}.`}
+      >
         {result ? (
           <Score result={result} />
         ) : (
@@ -53,7 +52,7 @@ export function AttemptResult({
                 : "Điểm và đáp án hiện ở đây sau hạn nộp."}
           </p>
         )}
-      </Band>
+      </PageHead>
       {result && <Judged attempt={attempt} />}
     </>
   );
@@ -61,10 +60,10 @@ export function AttemptResult({
 
 export function Score({ result }: { result: NonNullable<Attempt["result"]> }) {
   return (
-    <p aria-live="polite" className="mt-4 text-2xl">
+    <p aria-live="polite" className="mt-3 font-tieu text-2xl font-bold">
       {num(result.score)} trên {num(result.total)} điểm
       {result.judging && (
-        <span className="block text-lg text-muc-nhat">
+        <span className="block text-lg font-normal">
           Máy còn đang chấm code nên điểm có thể tăng.
         </span>
       )}
@@ -82,12 +81,9 @@ export function Judged({ attempt, who }: { attempt: Attempt; who?: string }) {
           <h2 id="bai-code" className="text-2xl">
             Bài code
           </h2>
-          <ul className="mt-3 border-t border-ke">
+          <ul className="mt-3 tq-ds">
             {problems.map((p) => (
-              <li
-                key={p.slug}
-                className="flex flex-wrap justify-between gap-x-6 border-b border-ke py-2"
-              >
+              <li key={p.slug} className="flex flex-wrap justify-between gap-x-6">
                 <span className="min-w-0 wrap-anywhere">{p.title}</span>
                 <span>
                   {p.submissionCount === 0

@@ -2,11 +2,12 @@ import type { CourseAction, CourseStatus } from "@thayquyt/contracts";
 import { Button, TextAreaField, useConfirm } from "@thayquyt/ui";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Link } from "react-router";
+import { Lamp } from "../../lamp.tsx";
 import { options, STATUSES } from "../../lib/course-labels.ts";
 import { TaskFailure, useTask } from "../../task.tsx";
 import type { Check } from "./readiness.ts";
 
-const LAMPS: Record<CourseStatus, string | undefined> = {
+const LAMPS: Record<CourseStatus, "vang" | "xanh" | undefined> = {
   draft: undefined,
   review: "vang",
   published: "xanh",
@@ -14,12 +15,7 @@ const LAMPS: Record<CourseStatus, string | undefined> = {
 };
 
 export function StatusLamp({ status }: { status: CourseStatus }) {
-  return (
-    <span className="inline-flex items-center gap-2">
-      <span className="tq-led" data-den={LAMPS[status]} />
-      {STATUSES[status]}
-    </span>
-  );
+  return <Lamp den={LAMPS[status]}>{STATUSES[status]}</Lamp>;
 }
 
 /** Hàng lọc theo trạng thái, chỉ hiện trạng thái đang có thứ gì đó. Mục đang chọn nằm trên URL. */
@@ -38,7 +34,7 @@ export function StatusTabs({
     })),
   ].filter((t) => t.value === "" || t.count > 0);
   return (
-    <nav aria-label="Trạng thái" className="flex flex-wrap gap-x-6 border-b border-ke">
+    <nav aria-label="Trạng thái" className="flex flex-wrap gap-1.5">
       {tabs.map(({ value, label, count }) => (
         <Link
           key={value}
@@ -68,7 +64,7 @@ export function Track({
   }
   return (
     <>
-      <ol className="mt-4 flex flex-wrap gap-x-7 gap-y-2" aria-label="Chặng xuất bản">
+      <ol className="mt-1 flex flex-wrap gap-x-7 gap-y-2" aria-label="Chặng xuất bản">
         {STAGES.map((stage) => {
           const here = stage === status;
           return (
@@ -146,7 +142,7 @@ export function Launch(props: Props) {
   }
 
   return (
-    <section aria-label="Xuất bản" className="tq-khung mt-6">
+    <section aria-label="Xuất bản" className="tq-khung mt-5">
       {dialog}
       {checking && (
         <ol

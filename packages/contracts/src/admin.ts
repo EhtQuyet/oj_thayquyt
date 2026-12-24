@@ -41,6 +41,7 @@ export const userActionSchema = z.enum([
   "adjust_xp",
   "send_reset",
   "clear_nickname",
+  "erase",
 ]);
 export type UserAction = z.infer<typeof userActionSchema>;
 

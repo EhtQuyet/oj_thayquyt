@@ -1,20 +1,19 @@
 import type { Difficulty } from "@thayquyt/contracts";
 import { DIFFICULTIES } from "../../lib/course-labels.ts";
 
-const BUGS: Record<Difficulty, number> = { basic: 1, intermediate: 2, advanced: 3 };
+const LOOKS: Record<Difficulty, { bugs: number; color: string }> = {
+  basic: { bugs: 1, color: "la" },
+  intermediate: { bugs: 2, color: "vang" },
+  advanced: { bugs: 3, color: "do" },
+};
 
-/** Độ khó đếm bằng số con bọ phải bắt, luôn kèm chữ. `aligned` để chữ thẳng cột trong danh sách. */
-export function DifficultyMark({
-  difficulty,
-  aligned = false,
-}: {
-  difficulty: Difficulty;
-  aligned?: boolean;
-}) {
+/** Độ khó đếm bằng số con bọ phải bắt, luôn kèm chữ. */
+export function DifficultyMark({ difficulty }: { difficulty: Difficulty }) {
+  const { bugs, color } = LOOKS[difficulty];
   return (
-    <span className="inline-flex items-center gap-2">
-      <span aria-hidden="true" className={`flex ${aligned ? "w-[3.25rem]" : ""}`}>
-        {Array.from({ length: BUGS[difficulty] }, (_, i) => (
+    <span className="tq-nhan justify-self-start" data-mau={color}>
+      <span aria-hidden="true" className="flex">
+        {Array.from({ length: bugs }, (_, i) => (
           <img key={i} src="/favicon.svg" alt="" width="16" height="16" />
         ))}
       </span>

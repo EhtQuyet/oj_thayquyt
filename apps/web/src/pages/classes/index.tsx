@@ -1,12 +1,12 @@
 import { joinClassroomInputSchema, JOIN_CODE_LENGTH, type MyClassroom } from "@thayquyt/contracts";
-import { Button, TextField } from "@thayquyt/ui";
+import { Button, Icon, TextField } from "@thayquyt/ui";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Band } from "../../band.tsx";
 import { classes } from "../../lib/classes.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
 import { LoadView } from "../../load-view.tsx";
+import { PageHead } from "../../page-head.tsx";
 import { FormFailure } from "../account/parts.tsx";
 import { isOn, MeetingLink, sessionTime } from "./parts.tsx";
 
@@ -19,13 +19,20 @@ export function ClassesPage() {
       <LoadView page state={state} retry={retry} what="các lớp của em">
         {(list) => (
           <>
-            <Band className="pt-10 pb-10">
-              <h1 className="text-4xl sm:text-5xl">
-                {list.length === 0 ? "Vào lớp" : "Lớp của em"}
-              </h1>
+            <PageHead
+              title={list.length === 0 ? "Vào lớp" : "Lớp của em"}
+              lead={list.length === 0 && "Có mã lớp thầy cô đưa là vào được ngay."}
+            />
+            <div
+              className={
+                list.length > 0
+                  ? "mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]"
+                  : "mt-5 max-w-xl"
+              }
+            >
+              {list.length > 0 && <List list={list} />}
               <JoinForm code={code} main={list.length === 0 || code !== ""} />
-            </Band>
-            {list.length > 0 && <List list={list} />}
+            </div>
           </>
         )}
       </LoadView>
@@ -46,7 +53,7 @@ function JoinForm({ code, main }: { code: string; main: boolean }) {
     <form
       noValidate
       aria-label="Vào lớp"
-      className="tq-khung mt-6 grid max-w-xl items-end gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto]"
+      className="tq-khung grid gap-4 p-5"
       onSubmit={(e) => void onSubmit(e)}
     >
       <TextField
@@ -62,11 +69,7 @@ function JoinForm({ code, main }: { code: string; main: boolean }) {
       <Button type="submit" variant={main ? "primary" : "secondary"} disabled={pending}>
         {pending ? "Đang vào" : "Vào lớp"}
       </Button>
-      {failure && (
-        <div className="sm:col-span-2">
-          <FormFailure>{failure.message}</FormFailure>
-        </div>
-      )}
+      {failure && <FormFailure>{failure.message}</FormFailure>}
     </form>
   );
 }
@@ -74,32 +77,43 @@ function JoinForm({ code, main }: { code: string; main: boolean }) {
 function List({ list }: { list: MyClassroom[] }) {
   const [now] = useState(() => Date.now());
   return (
-    <ul className="mt-8 border-t border-ke">
-      {list.map(({ id, name, teacher, nextSession }) => (
-        <li
-          key={id}
-          className="grid items-center gap-x-8 gap-y-1 border-b border-ke py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
-        >
-          <div className="min-w-0">
-            <h2 className="text-2xl">
-              <Link to={`/lop/${id}`} className="inline-flex min-h-11 items-center wrap-anywhere">
-                {name}
-              </Link>
-            </h2>
-            <p className="text-muc-nhat">{teacher}</p>
-          </div>
-          {nextSession ? (
-            <p className="min-w-0 wrap-anywhere">
-              {isOn(nextSession, now) ? "Đang học: " : "Buổi tới: "}
-              {nextSession.title}
-              <span className="block text-muc-nhat">{sessionTime(nextSession)}</span>
-            </p>
-          ) : (
-            <p className="text-muc-nhat">Chưa có lịch học sắp tới.</p>
-          )}
-          {nextSession && <MeetingLink schedule={nextSession} />}
-        </li>
-      ))}
+    <ul className="grid gap-5 xl:grid-cols-2">
+      {list.map(({ id, name, teacher, nextSession }) => {
+        const on = nextSession !== null && isOn(nextSession, now);
+        return (
+          <li key={id} className="tq-the">
+            <div className="flex items-center gap-4 p-5">
+              <span className="tq-o-hinh">
+                <Icon name="people" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-xl">
+                  <Link to={`/lop/${id}`} className="tq-phu-dong wrap-anywhere">
+                    {name}
+                  </Link>
+                </h2>
+                <p className="text-muc-nhat">{teacher}</p>
+              </div>
+            </div>
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-ke px-5 py-3">
+              {nextSession ? (
+                <>
+                  <div className="min-w-0 flex-1 basis-52">
+                    <p className="font-medium wrap-anywhere">{nextSession.title}</p>
+                    <p className="text-sm text-muc-nhat">
+                      {on ? "Đang học, " : "Buổi tới: "}
+                      {sessionTime(nextSession)}
+                    </p>
+                  </div>
+                  <MeetingLink schedule={nextSession} main={on} />
+                </>
+              ) : (
+                <p className="text-muc-nhat">Chưa có lịch học sắp tới.</p>
+              )}
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }

@@ -2,7 +2,7 @@ import type { TeacherAttempt } from "@thayquyt/contracts";
 import { CodeLines } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { Link, useParams } from "react-router";
-import { Band } from "../../../band.tsx";
+import { DeskHead } from "../../../page-head.tsx";
 import { num } from "../../../lib/class-labels.ts";
 import { classDesk } from "../../../lib/classes.ts";
 import { FILE_NAMES } from "../../../lib/problems.ts";
@@ -38,19 +38,19 @@ function View({ attempt }: { attempt: TeacherAttempt }) {
   return (
     <>
       <title>{`${student}: ${title} - ThayQuyt`}</title>
-      <Band className="pt-4 pb-8">
-        <Link
-          to={kind === "exam" ? `/soan/ky-thi/${parentId}` : `/soan/bai-giao/${parentId}`}
-          className="inline-flex min-h-11 items-center wrap-anywhere"
-        >
-          {title}
-        </Link>
-        <h1 className="text-4xl wrap-anywhere">{student}</h1>
-        <p className="mt-2 text-lg">
-          Vào làm {submittedAt(startedAt)}, {at ? `nộp ${submittedAt(at)}.` : "chưa nộp."}
-        </p>
-        {result && <Score result={result} />}
-      </Band>
+      <DeskHead
+        title={student}
+        back={{
+          to: kind === "exam" ? `/soan/ky-thi/${parentId}` : `/soan/bai-giao/${parentId}`,
+          label: title,
+        }}
+        lead={
+          <>
+            Vào làm {submittedAt(startedAt)}, {at ? `nộp ${submittedAt(at)}.` : "chưa nộp."}
+          </>
+        }
+      />
+      {result && <Score result={result} />}
       <Judged attempt={attempt} who="Học sinh" />
       <Codes attempt={attempt} />
     </>
@@ -65,9 +65,9 @@ function Codes({ attempt: { submissions, problems } }: { attempt: TeacherAttempt
       <h2 id="code-da-nop" className="mb-3 text-2xl">
         Code đã nộp
       </h2>
-      <ul className="border-t border-ke">
+      <ul className="tq-ds">
         {submissions.map((s) => (
-          <li key={s.id} className="border-b border-ke py-2">
+          <li key={s.id}>
             <details>
               <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-6">
                 <span className="min-w-0 flex-1 basis-60 underline decoration-2 underline-offset-4 wrap-anywhere">

@@ -1,31 +1,45 @@
-import { Icon } from "@thayquyt/ui";
-import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
-import { AccountMenu } from "./account-menu.tsx";
+import { Icon, type IconName } from "@thayquyt/ui";
+import { Link, Outlet, ScrollRestoration, useLocation, useMatches } from "react-router";
+import { AccountMenu, type AccountLink } from "./account-menu.tsx";
 import { DeskNav, deskHome, inDesk } from "./desk-nav.tsx";
+import { type Section, SECTIONS, sectionOf } from "./lib/khu.ts";
 import { useSession } from "./lib/session.ts";
 import { useUnread } from "./lib/unread.ts";
+import { SiteFooter } from "./site-footer.tsx";
+
+/** Bề rộng nội dung, khai trong `handle` của route. Trang ít cột thì co, bảng và khu làm việc thì giãn. */
+const WIDTHS = { gon: "max-w-248", vua: "max-w-352", rong: "max-w-480" };
+export type PageWidth = keyof typeof WIDTHS;
+
+function usePageWidth() {
+  const asked = useMatches().findLast((m) => m.handle !== undefined)?.handle;
+  return WIDTHS[(asked as PageWidth | undefined) ?? "vua"];
+}
 
 export function PublicLayout() {
-  const desk = inDesk(useLocation().pathname);
+  const { pathname } = useLocation();
+  const desk = inDesk(pathname);
+  const width = usePageWidth();
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div
+      className="tq-trang flex min-h-dvh flex-col"
+      data-khu={sectionOf(pathname)}
+      data-thi={pathname.startsWith("/lam-bai/") || undefined}
+    >
       <a
         href="#noi-dung"
         className="sr-only focus:not-sr-only focus:absolute focus:z-40 focus:bg-giay focus:p-3"
       >
         Tới nội dung chính
       </a>
-      <header className="border-b border-ke bg-giay px-4 sm:px-8">
-        <nav
-          aria-label="Chính"
-          className="flex flex-wrap items-center gap-x-2 sm:gap-x-3 lg:gap-x-6 2xl:gap-x-10"
-        >
+      <header className="tq-dau-trang">
+        <nav aria-label="Chính" className="mx-auto w-full max-w-480">
           <Link
             to="/"
-            className="inline-flex min-h-14 items-center gap-2.5 font-tieu text-xl font-semibold text-muc no-underline sm:min-h-16"
+            className="inline-flex min-h-11 items-center gap-2 font-tieu text-xl font-bold text-muc no-underline"
           >
             <img src="/favicon.svg" alt="" width="32" height="32" />
-            <span className="sr-only sm:not-sr-only">ThayQuyt</span>
+            ThayQuyt
           </Link>
           <MainLinks />
           <AccountLinks />
@@ -35,60 +49,73 @@ export function PublicLayout() {
       <div className={desk ? "tq-ban" : "flex flex-1 flex-col"}>
         {desk && <DeskNav />}
         <main id="noi-dung" className="min-w-0 flex-1 px-4 pb-16 sm:px-8">
-          <div className="mx-auto max-w-480">
+          <div className={`mx-auto ${width}`}>
             <Outlet />
           </div>
         </main>
       </div>
       {/* Khu quản lý là chỗ làm việc, không cần chân trang giới thiệu. */}
-      {!desk && (
-        <footer className="border-t border-ke bg-giay px-4 py-8 text-sm sm:px-8">
-          <div className="mx-auto max-w-480">
-            <p className="font-tieu text-base font-semibold">ThayQuyt</p>
-            <p className="mt-1 text-muc-nhat">
-              Học lập trình miễn phí cho học sinh Việt Nam. Trang đang được xây dựng.
-            </p>
-          </div>
-        </footer>
-      )}
+      {!desk && <SiteFooter width={width} />}
     </div>
   );
 }
 
-const LINK = "inline-flex min-h-11 items-center whitespace-nowrap no-underline hover:underline";
+const LINK =
+  "inline-flex min-h-11 items-center whitespace-nowrap font-semibold no-underline hover:underline";
 
-/** Ở màn hẹp nằm thành hàng thứ hai để không ép tên trang và nút tài khoản. */
+/** Dưới 1024px nằm ở đáy màn hình. */
 function MainLinks() {
   const session = useSession();
   const { pathname } = useLocation();
   const desk = session.status === "user" ? deskHome(session.user.roles) : null;
-  const item = (to: string, label: string, className = "") => (
-    <NavLink to={to} className={`tq-muc-chinh ${className}`}>
+  const face = (icon: IconName, label: string) => (
+    <>
+      <span>
+        <Icon name={icon} />
+      </span>
       {label}
-    </NavLink>
+    </>
+  );
+  const item = (section: Section, to: string, label: string, className = "") => (
+    <Link
+      to={to}
+      data-khu={section}
+      className={`tq-muc-chinh ${className}`}
+      // Trang con như bài nộp hay kỳ thi cũng làm sáng mục của khu mình.
+      aria-current={
+        pathname === to
+          ? "page"
+          : !inDesk(pathname) && sectionOf(pathname) === section
+            ? "true"
+            : undefined
+      }
+    >
+      {face(SECTIONS[section].icon, label)}
+    </Link>
   );
   return (
-    <div className="order-last flex w-full flex-wrap gap-x-1.75 max-sm:text-sm sm:order-none sm:w-auto sm:gap-x-3 sm:max-lg:text-[0.9375rem] lg:gap-x-5 2xl:gap-x-8">
-      {item("/khoa-hoc", "Khoá học")}
-      {item("/luyen-tap", "Luyện tập")}
-      {item("/scratch", "Scratch")}
+    <div className="tq-menu">
+      {item("khoa-hoc", "/khoa-hoc", "Khoá học")}
+      {item("luyen-tap", "/luyen-tap", "Luyện tập")}
+      {item("scratch", "/scratch", "Scratch")}
       {/* Người dạy và quản trị không học ở đây: chỗ này nhường cho khu quản lý. */}
       {session.status === "user" && !desk && (
         <>
-          {item("/hoc", "Đang học")}
-          {item("/lop", "Lớp")}
+          {item("dang-hoc", "/hoc", "Đang học")}
+          {item("lop", "/lop", "Lớp")}
         </>
       )}
-      {/* Học sinh dùng màn hẹp hết chỗ trên một hàng: lối vào nằm trong nút tên tài khoản. */}
+      {/* Thanh đáy trên điện thoại chỉ đủ năm mục: học sinh vào từ nút tên tài khoản. */}
       {session.status === "user" &&
-        item("/thanh-tich/bang-xep-hang", "Xếp hạng", desk ? "" : "max-sm:hidden")}
+        item("xep-hang", "/thanh-tich/bang-xep-hang", "Xếp hạng", desk ? "" : "max-sm:hidden")}
       {desk && (
         <Link
           to={desk}
+          data-khu="chung"
           className="tq-muc-chinh"
           aria-current={inDesk(pathname) ? "true" : undefined}
         >
-          Quản lý
+          {face("tools", "Quản lý")}
         </Link>
       )}
     </div>
@@ -102,11 +129,11 @@ function AccountLinks() {
   if (session.status === "loading") return null;
   if (session.status !== "user") {
     return (
-      <div className="ml-auto flex items-center gap-x-3 sm:gap-x-5">
+      <div className="ml-auto flex items-center gap-x-3 sm:gap-x-5 lg:ml-0">
         <Link to="/dang-nhap" className={LINK}>
           Đăng nhập
         </Link>
-        <Link to="/dang-ky" className="tq-nut px-3 sm:px-5">
+        <Link to="/dang-ky" className="tq-nut whitespace-nowrap px-3 sm:px-5">
           Đăng ký
         </Link>
       </div>
@@ -114,7 +141,7 @@ function AccountLinks() {
   }
   const { displayName, roles } = session.user;
   return (
-    <div className="ml-auto flex min-w-0 items-center justify-end gap-x-3 sm:gap-x-5">
+    <div className="ml-auto flex min-w-0 items-center justify-end gap-x-2 lg:ml-0">
       <Link
         to="/thong-bao"
         aria-label={unread > 0 ? `Thông báo, ${unread} chưa đọc` : "Thông báo"}
@@ -125,16 +152,17 @@ function AccountLinks() {
       </Link>
       <AccountMenu
         name={displayName}
+        bug={session.user.student?.bugColor}
         links={[
-          ["/ho-so", "Hồ sơ"],
-          ["/thanh-tich", "Thành tích"],
-          ["/thanh-tich/bang-xep-hang", "Bảng xếp hạng"],
-          ["/bai-nop", "Bài đã nộp"],
+          ["/ho-so", "Hồ sơ", "person"],
+          ["/thanh-tich", "Thành tích", "trophy"],
+          ["/thanh-tich/bang-xep-hang", "Bảng xếp hạng", "chart"],
+          ["/bai-nop", "Bài đã nộp", "code"],
           ...(deskHome(roles)
             ? ([
-                ["/hoc", "Khoá đang học"],
-                ["/lop", "Lớp đang tham gia"],
-              ] as [string, string][])
+                ["/hoc", "Khoá đang học", "flag"],
+                ["/lop", "Lớp đang tham gia", "people"],
+              ] as AccountLink[])
             : []),
         ]}
       />

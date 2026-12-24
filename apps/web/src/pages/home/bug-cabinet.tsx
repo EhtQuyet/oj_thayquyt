@@ -81,7 +81,7 @@ export function BugCabinet() {
   return (
     <section
       aria-labelledby="tu-bo"
-      className="grid gap-x-14 gap-y-8 pt-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+      className="grid gap-x-10 gap-y-6 pt-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
     >
       <div className="min-w-0">
         <h2 id="tu-bo" className="text-3xl sm:text-4xl">

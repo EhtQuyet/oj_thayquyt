@@ -4,3 +4,6 @@ packages:
 allowBuilds:
   esbuild: true
   msgpackr-extract: false
+overrides:
+  # monaco-editor ghim bản DOMPurify cũ, có lỗ hổng đã công bố. Bỏ dòng này khi monaco-editor đã nâng.
+  dompurify: ^3.5.0

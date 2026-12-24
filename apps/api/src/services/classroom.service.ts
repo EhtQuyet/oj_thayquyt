@@ -27,6 +27,7 @@ import {
   saveSchedule,
   updateClassroom,
 } from "../classes/classrooms.ts";
+import { classReport } from "../classes/report.ts";
 import { CLASS_ROLES } from "../classes/shared.ts";
 import { enforceLimit } from "../rate-limit.ts";
 
@@ -81,6 +82,12 @@ export function classroomService(deps: Dependencies): ServiceSchema {
         access: CLASS_ROLES,
         input: idInputSchema,
         handler: ({ input, user }) => show(input.id, user),
+      }),
+
+      report: defineAction({
+        access: CLASS_ROLES,
+        input: idInputSchema,
+        handler: async ({ input, user }) => ({ data: await classReport(db, input.id, user) }),
       }),
 
       update: defineAction({

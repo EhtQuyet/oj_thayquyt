@@ -11,7 +11,7 @@ import {
 import { Button, TextAreaField, TextField, useConfirm } from "@thayquyt/ui";
 import { type FormEvent, type ReactNode, useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
-import { Band } from "../../../band.tsx";
+import { DeskHead } from "../../../page-head.tsx";
 import { Lamp } from "../../../lamp.tsx";
 import { fieldErrors } from "../../../lib/api.ts";
 import { num } from "../../../lib/class-labels.ts";
@@ -25,6 +25,7 @@ import { TaskFailure, useTask } from "../../../task.tsx";
 import { FormFailure } from "../../account/parts.tsx";
 import { dueText, examPhase, MeetingLink, sessionTime } from "../../classes/parts.tsx";
 import { MomentField, NewForm, useSection } from "./parts.tsx";
+import { Report } from "./report.tsx";
 
 export function TeachClassroomPage() {
   const { id = "" } = useParams();
@@ -45,7 +46,13 @@ export function TeachClassroomPage() {
   );
 }
 
-const SECTIONS = { "bai-giao": "Bài giao", "ky-thi": "Kỳ thi", lich: "Lịch học", lop: "Học sinh" };
+const SECTIONS = {
+  "bai-giao": "Bài giao",
+  "ky-thi": "Kỳ thi",
+  lich: "Lịch học",
+  lop: "Học sinh",
+  "bao-cao": "Báo cáo",
+};
 
 interface PaneProps {
   room: TeacherClassroom;
@@ -60,25 +67,26 @@ function View({ initial }: { initial: TeacherClassroom }) {
   return (
     <>
       <title>{`${room.name} - ThayQuyt`}</title>
-      <Band className="pt-4 pb-6">
-        <Link to="/soan/lop" className="inline-flex min-h-11 items-center">
-          Lớp
-        </Link>
-        <h1 className="text-3xl wrap-anywhere sm:text-4xl">{room.name}</h1>
-        <p className="mt-2 text-lg">
-          {room.memberCount} học sinh. Mã lớp{" "}
-          <span className="font-ma text-base">{room.joinCode}</span>
-        </p>
-        {room.status === "archived" && (
-          <p className="mt-2 text-but-do">Lớp đã cất. Học sinh không mở được.</p>
-        )}
-      </Band>
+      <DeskHead
+        title={room.name}
+        back={{ to: "/soan/lop", label: "Lớp" }}
+        lead={
+          <>
+            {room.memberCount} học sinh. Mã lớp{" "}
+            <span className="font-ma font-medium text-muc">{room.joinCode}</span>
+            {room.status === "archived" && (
+              <span className="block text-but-do">Lớp đã cất. Học sinh không mở được.</span>
+            )}
+          </>
+        }
+      />
       {tabs}
-      <div className="pt-8">
+      <div className="pt-6">
         {here === "bai-giao" && <Homework {...pane} />}
         {here === "ky-thi" && <Exams {...pane} />}
         {here === "lich" && <Sessions {...pane} />}
         {here === "lop" && <Members {...pane} />}
+        {here === "bao-cao" && <Report id={room.id} />}
       </div>
     </>
   );
@@ -98,9 +106,9 @@ function Head({
 }) {
   const [open, setOpen] = useState(start);
   return (
-    <div className="mb-6">
+    <div className="mb-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-3xl">{title}</h2>
+        <h2 className="text-2xl">{title}</h2>
         <Button
           variant={open ? "secondary" : "primary"}
           aria-expanded={open}
@@ -144,10 +152,10 @@ function Homework({ room }: PaneProps) {
         )}
       />
       {notes.length > 0 && (
-        <ul className="mb-10 border-t border-ke">
+        <ul className="mb-10 tq-ds">
           {notes.map(({ key, link, title, text }) => (
-            <li key={key} className="border-b border-ke py-2">
-              <Link to={link} className="inline-flex min-h-11 items-center wrap-anywhere">
+            <li key={key}>
+              <Link to={link} className="tq-phu-dong wrap-anywhere">
                 {title}
               </Link>
               <p className="wrap-anywhere">{text}</p>
@@ -164,15 +172,15 @@ function Homework({ room }: PaneProps) {
           <h2 id="bai-khac" className="mb-3 text-2xl">
             Bài chưa giao và đã cất
           </h2>
-          <ul className="border-t border-ke">
+          <ul className="tq-ds">
             {others.map((a) => (
               <li
                 key={a.id}
-                className="grid items-center gap-x-6 border-b border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem]"
+                className="grid items-center gap-x-6 md:grid-cols-[minmax(0,1fr)_19rem]"
               >
                 <Link
                   to={`/soan/bai-giao/${a.id}`}
-                  className="inline-flex min-h-11 items-center justify-self-start wrap-anywhere"
+                  className="tq-phu-dong justify-self-start wrap-anywhere"
                 >
                   {a.title}
                 </Link>
@@ -216,11 +224,17 @@ function attention(room: TeacherClassroom, given: TeacherAssignmentSummary[], no
   });
 }
 
+/** Bài hẹn giờ mà chưa tới lúc: học sinh chưa làm được nên không tính là thiếu bài. */
+const notOpen = (a: TeacherAssignmentSummary, now: number) =>
+  a.opensAt !== null && Date.parse(a.opensAt) > now;
+
 function Matrix({ room, given }: { room: TeacherClassroom; given: TeacherAssignmentSummary[] }) {
+  const [now] = useState(() => Date.now());
+  const columns = given.toSorted((a, b) => Number(notOpen(a, now)) - Number(notOpen(b, now)));
   const cellOf = (userId: string, assignmentId: string) =>
     room.cells.find((c) => c.userId === userId && c.assignmentId === assignmentId);
   return (
-    <section aria-labelledby="theo-doi">
+    <section>
       <h2 id="theo-doi" className="mb-3 text-2xl">
         Theo dõi
       </h2>
@@ -229,7 +243,7 @@ function Matrix({ room, given }: { room: TeacherClassroom; given: TeacherAssignm
           <thead>
             <tr>
               <th scope="col">Học sinh</th>
-              {given.map((a) => (
+              {columns.map((a) => (
                 <th key={a.id} scope="col" className="min-w-44 max-w-64">
                   <Link
                     to={`/soan/bai-giao/${a.id}`}
@@ -249,9 +263,9 @@ function Matrix({ room, given }: { room: TeacherClassroom; given: TeacherAssignm
                 <th scope="row" className="max-w-40 min-w-32 wrap-anywhere sm:max-w-56 sm:min-w-44">
                   {m.displayName}
                 </th>
-                {given.map((a) => (
+                {columns.map((a) => (
                   <td key={a.id}>
-                    <Progress cell={cellOf(m.id, a.id)} assignment={a} />
+                    <Progress cell={cellOf(m.id, a.id)} assignment={a} closed={notOpen(a, now)} />
                   </td>
                 ))}
               </tr>
@@ -267,12 +281,14 @@ function Matrix({ room, given }: { room: TeacherClassroom; given: TeacherAssignm
 function Progress({
   cell,
   assignment: { itemCount, points },
+  closed,
 }: {
   cell: ProgressCell | undefined;
   assignment: TeacherAssignmentSummary;
+  closed: boolean;
 }) {
   if (!cell || (cell.done === 0 && cell.score === null)) {
-    return <span className="text-muc-nhat">Chưa nộp</span>;
+    return <span className="text-muc-nhat">{closed ? "Chưa mở" : "Chưa nộp"}</span>;
   }
   const full = cell.done >= itemCount;
   return (
@@ -311,18 +327,18 @@ function Exams({ room }: PaneProps) {
       {room.exams.length === 0 ? (
         <p>Chưa có kỳ thi nào. Kỳ thi có giờ mở, giờ đóng và đồng hồ riêng cho từng em.</p>
       ) : (
-        <ul className="border-t border-ke">
+        <ul className="tq-ds">
           {room.exams.map((exam) => {
             const phase = examPhase(exam, now);
             const live = exam.status === "published";
             return (
               <li
                 key={exam.id}
-                className="grid items-center gap-x-6 border-b border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem_12rem]"
+                className="grid items-center gap-x-6 md:grid-cols-[minmax(0,1fr)_19rem_12rem]"
               >
                 <Link
                   to={`/soan/ky-thi/${exam.id}`}
-                  className="inline-flex min-h-11 items-center justify-self-start wrap-anywhere"
+                  className="tq-phu-dong justify-self-start wrap-anywhere"
                 >
                   {exam.title}
                 </Link>
@@ -377,9 +393,9 @@ function Sessions({ room, onChange }: PaneProps) {
       />
       <TaskFailure failure={failure} />
       {ahead.length === 0 && <p>Chưa có buổi nào sắp tới.</p>}
-      <ul className={ahead.length > 0 ? "border-t border-ke" : ""}>
+      <ul className={ahead.length > 0 ? "tq-ds" : ""}>
         {ahead.map((s) => (
-          <li key={s.id} className="border-b border-ke py-2">
+          <li key={s.id}>
             <div className="grid items-center gap-x-6 md:grid-cols-[minmax(0,1fr)_19rem_25rem]">
               <span className="py-1 wrap-anywhere">{s.title}</span>
               <span className="text-muc-nhat">{sessionTime(s)}</span>
@@ -417,12 +433,9 @@ function Sessions({ room, onChange }: PaneProps) {
       {past.length > 0 && (
         <details className="mt-8">
           <summary className="min-h-11 cursor-pointer text-xl">{past.length} buổi đã qua</summary>
-          <ul className="mt-2 border-t border-ke">
+          <ul className="mt-2 tq-ds">
             {past.map((s) => (
-              <li
-                key={s.id}
-                className="grid gap-x-6 border-b border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem]"
-              >
+              <li key={s.id} className="grid gap-x-6 md:grid-cols-[minmax(0,1fr)_19rem]">
                 <span className="wrap-anywhere">
                   {s.title}
                   {s.cancelled && " (nghỉ)"}
@@ -582,12 +595,9 @@ function Members({ room, onChange }: PaneProps) {
         </section>
         <h2 className="text-2xl">Học sinh ({room.members.length})</h2>
         <TaskFailure failure={failure} />
-        <ul className="mt-3 border-t border-ke">
+        <ul className="mt-3 tq-ds">
           {room.members.map((m) => (
-            <li
-              key={m.id}
-              className="flex items-center justify-between gap-6 border-b border-ke py-2"
-            >
+            <li key={m.id} className="flex items-center justify-between gap-6">
               <span className="min-w-0 wrap-anywhere">{m.displayName}</span>
               <Button
                 variant="secondary"

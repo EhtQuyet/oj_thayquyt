@@ -1,13 +1,13 @@
 import type { Notification } from "@thayquyt/contracts";
-import { Button } from "@thayquyt/ui";
+import { Button, Icon, type IconName } from "@thayquyt/ui";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Band } from "../../band.tsx";
 import { notices } from "../../lib/classes.ts";
 import { submittedAt } from "../../lib/time.ts";
 import { setUnread } from "../../lib/unread.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
+import { PageHead } from "../../page-head.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
 
 export function NoticesPage() {
@@ -30,10 +30,12 @@ function View({ initial }: { initial: Reply }) {
   useEffect(() => setUnread(meta.unread), [meta.unread]);
   return (
     <>
-      <Band className="pt-10 pb-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <h1 className="text-4xl sm:text-5xl">Thông báo</h1>
-          {meta.unread > 0 && (
+      <PageHead
+        title="Thông báo"
+        art="bell"
+        lead={data.length === 0 && "Chưa có gì. Bài mới, lịch học và điểm của lớp sẽ hiện ở đây."}
+        actions={
+          meta.unread > 0 && (
             <Button
               variant="secondary"
               disabled={busy}
@@ -41,35 +43,44 @@ function View({ initial }: { initial: Reply }) {
             >
               Đánh dấu đã đọc hết
             </Button>
-          )}
-        </div>
-        {data.length === 0 && (
-          <p className="mt-3 text-lg">
-            Chưa có gì. Bài mới, lịch học và điểm của lớp sẽ hiện ở đây.
-          </p>
-        )}
+          )
+        }
+      >
         <TaskFailure failure={failure} />
-      </Band>
-      <ul className="mt-4">
-        {data.map((n) => (
-          <Row key={n.id} notice={n} />
-        ))}
-      </ul>
+      </PageHead>
+      {data.length > 0 && (
+        <ul className="tq-ds mt-5">
+          {data.map((n) => (
+            <Row key={n.id} notice={n} />
+          ))}
+        </ul>
+      )}
     </>
   );
 }
 
+/** Loại việc đọc từ đường dẫn của thông báo, để mỗi loại có một hình. */
+const KINDS: [prefix: string, icon: IconName][] = [
+  ["/bai-giao", "edit"],
+  ["/thi", "clock"],
+  ["/du-an", "block"],
+  ["/lop", "people"],
+];
+
 function Row({ notice: { id, title, body, link, read, createdAt } }: { notice: Notification }) {
+  const icon = KINDS.find(([prefix]) => link.startsWith(prefix))?.[1] ?? "bell";
   return (
-    <li className="grid gap-x-6 border-b border-ke py-3 md:grid-cols-[7rem_minmax(0,1fr)_11rem]">
-      <span className="inline-flex min-h-11 items-center gap-2 max-md:min-h-0">
-        <span className="tq-led" data-den={read ? undefined : "vang"} />
-        {read ? "Đã đọc" : "Mới"}
+    <li
+      className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1 md:grid-cols-[auto_minmax(0,1fr)_auto_10rem]"
+      data-khu={read ? undefined : "lop"}
+    >
+      <span className="tq-o-hinh" data-nhat={read || undefined}>
+        <Icon name={icon} />
       </span>
       <div className="min-w-0">
         <Link
           to={link}
-          className="inline-flex min-h-11 items-center wrap-anywhere"
+          className={`tq-phu-dong wrap-anywhere ${read ? "tq-da-doc" : ""}`}
           onClick={() => {
             // Đọc hay chưa không quan trọng bằng việc mở được trang, nên hỏng thì bỏ qua.
             if (!read)
@@ -81,9 +92,15 @@ function Row({ notice: { id, title, body, link, read, createdAt } }: { notice: N
         >
           {title}
         </Link>
-        {body && <p className="wrap-anywhere">{body}</p>}
+        {body && <p className="text-sm text-muc-nhat wrap-anywhere">{body}</p>}
       </div>
-      <time dateTime={createdAt} className="self-center text-muc-nhat md:text-right">
+      <span
+        className={read ? "text-sm text-muc-nhat max-md:sr-only" : "tq-nhan max-md:col-start-2"}
+        data-mau={read ? undefined : "cam"}
+      >
+        {read ? "Đã đọc" : "Mới"}
+      </span>
+      <time dateTime={createdAt} className="text-sm text-muc-nhat max-md:col-start-2 md:text-right">
         {submittedAt(createdAt)}
       </time>
     </li>

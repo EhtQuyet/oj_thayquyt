@@ -177,12 +177,9 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
               <h2 id="bai-code" className="text-2xl">
                 Bài code
               </h2>
-              <ul className="mt-3 border-t border-ke">
+              <ul className="mt-3 tq-ds">
                 {problems.map((p) => (
-                  <li
-                    key={p.slug}
-                    className="flex flex-wrap items-center justify-between gap-x-6 border-b border-ke py-2"
-                  >
+                  <li key={p.slug} className="flex flex-wrap items-center justify-between gap-x-6">
                     <Link
                       to={`/luyen-tap/${p.slug}?thi=${attempt.id}`}
                       className="inline-flex min-h-11 items-center wrap-anywhere"

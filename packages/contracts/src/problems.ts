@@ -146,10 +146,22 @@ export const problemSummarySchema = z.object({
   languages,
 });
 export type ProblemSummary = z.infer<typeof problemSummarySchema>;
+/** Số người đã nộp và số người làm đúng hết. Bài nộp trong phòng thi không tính vào đây. */
+export const problemListItemSchema = problemSummarySchema.extend({
+  triers: z.number().int(),
+  solvers: z.number().int(),
+});
+export type ProblemListItem = z.infer<typeof problemListItemSchema>;
 export const problemListResponseSchema = z.object({
-  data: z.array(problemSummarySchema),
+  data: z.array(problemListItemSchema),
   meta: z.object({ page: z.number(), pageSize: z.number(), total: z.number() }),
 });
+
+/** Các bài người đang đăng nhập đã nộp ít nhất một lần, trừ bài nộp trong phòng thi. */
+export const triedProblemsResponseSchema = z.object({
+  data: z.array(z.object({ slug: z.string(), solved: z.boolean(), best: z.number().nullable() })),
+});
+export type TriedProblem = z.infer<typeof triedProblemsResponseSchema>["data"][number];
 
 /** Thứ học sinh thấy. Không có test ẩn, chỉ có tên và điểm của từng nhóm. */
 export const problemDetailSchema = problemSummarySchema.extend({

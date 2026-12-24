@@ -5,6 +5,7 @@ import {
   type Attempt,
   attemptResponseSchema,
   type Answers,
+  classReportResponseSchema,
   classroomResponseSchema,
   type CreateClassroomInput,
   type ExamAction,
@@ -105,6 +106,8 @@ export const classDesk = {
   list: () => call("GET", "/teacher/classrooms", teacherClassroomsResponseSchema),
   create: (body: CreateClassroomInput) => room("POST", "/classrooms", body),
   get: (id: string) => find(`/teacher/classrooms/${at(id)}`, teacherClassroomResponseSchema),
+  report: (id: string) =>
+    call("GET", `/teacher/classrooms/${at(id)}/report`, classReportResponseSchema),
   update: (id: string, body: UpdateClassroomBody) => room("PATCH", `/classrooms/${id}`, body),
   changeCode: (id: string) => room("POST", `/classrooms/${id}/join-code`),
   addMember: (id: string, email: string) => room("POST", `/classrooms/${id}/members`, { email }),

@@ -2,7 +2,8 @@ import { type GradingDetail, reviewBodySchema, TOTAL_POINTS } from "@thayquyt/co
 import { Button, TextAreaField, TextField } from "@thayquyt/ui";
 import { type SubmitEvent, useCallback, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { Band } from "../../band.tsx";
+import { NotHere } from "../../not-here.tsx";
+import { DeskHead } from "../../page-head.tsx";
 import { fieldErrors } from "../../lib/api.ts";
 import { grading } from "../../lib/scratch.ts";
 import { useSession } from "../../lib/session.ts";
@@ -24,12 +25,9 @@ export function GradePage() {
         detail ? (
           <Grade key={`${detail.id}:${detail.submittedAt}`} initial={detail} />
         ) : (
-          <Band className="py-10">
-            <h1 className="text-4xl">Không có bài nộp này</h1>
-            <p className="mt-3">
-              Có thể đây là bài của giáo viên khác. <Link to="/soan/cham">Về danh sách chấm</Link>
-            </p>
-          </Band>
+          <NotHere title="Không có bài nộp này">
+            Có thể đây là bài của giáo viên khác. <Link to="/soan/cham">Về danh sách chấm</Link>
+          </NotHere>
         )
       }
     </LoadView>
@@ -91,17 +89,14 @@ function Grade({ initial }: { initial: GradingDetail }) {
     <>
       <title>{`Chấm bài của ${detail.student} - ThayQuyt`}</title>
       {leaveDialog}
-      <Band className="pt-4 pb-8">
-        <Link to="/soan/cham" className="inline-flex min-h-11 items-center">
-          Chấm dự án
-        </Link>
-        <h1 className="mt-1 text-4xl wrap-anywhere">{detail.student}</h1>
-        <p className="mt-2 text-lg wrap-anywhere">
-          {detail.activity.title}, nộp lúc {submittedAt(detail.submittedAt)}
-        </p>
-      </Band>
-      <div className="mt-8 grid items-start gap-x-12 gap-y-10 lg:grid-cols-2">
-        <section aria-label="Dự án" className="grid min-w-0 gap-5">
+      <DeskHead
+        icon="grade"
+        title={detail.student}
+        back={{ to: "/soan/cham", label: "Chấm dự án" }}
+        lead={`${detail.activity.title}, nộp lúc ${submittedAt(detail.submittedAt)}`}
+      />
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-2">
+        <section aria-label="Dự án" className="tq-khung grid min-w-0 gap-5 p-5">
           <Player url={detail.projectUrl} />
           <div>
             <p className="text-muc-nhat">Yêu cầu</p>
@@ -115,7 +110,12 @@ function Grade({ initial }: { initial: GradingDetail }) {
           )}
         </section>
         <div className="grid min-w-0 gap-10">
-          <form ref={form} noValidate className="grid gap-5" onSubmit={(e) => void save(e)}>
+          <form
+            ref={form}
+            noValidate
+            className="tq-khung grid gap-5 p-5"
+            onSubmit={(e) => void save(e)}
+          >
             <h2 className="text-2xl">Cho điểm</h2>
             <ul className="border-t border-ke">
               {criteria.map((c, i) => (
@@ -182,8 +182,8 @@ function Grade({ initial }: { initial: GradingDetail }) {
             </div>
             <TaskFailure failure={failure} />
           </form>
-          <section aria-labelledby="xem-truoc" className="min-w-0">
-            <p id="xem-truoc" className="border-b border-muc pb-2 text-muc-nhat">
+          <section aria-labelledby="xem-truoc" className="tq-khung min-w-0 p-5">
+            <p id="xem-truoc" className="border-b border-ke pb-2 text-muc-nhat">
               Học sinh sẽ thấy
             </p>
             <div className="mt-4">
@@ -229,7 +229,12 @@ function Player({ url }: { url: string }) {
         </div>
       )}
       <p className="mt-2">
-        <a href={url} target="_blank" rel="noreferrer">
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex min-h-11 items-center"
+        >
           Mở trên Scratch để xem khối lệnh
         </a>
       </p>

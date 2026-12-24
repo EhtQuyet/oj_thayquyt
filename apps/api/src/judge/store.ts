@@ -7,7 +7,7 @@ import {
   testGroupSchema,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull, max, sql } from "drizzle-orm";
 import { isRevealed } from "../classes/attempts.ts";
 import { AppError } from "../errors.ts";
 
@@ -65,6 +65,19 @@ export async function listSubmissions(
     submissionSummarySchema.parse({ ...r, submittedAt: r.submittedAt.toISOString() }),
   );
 }
+
+/** Mỗi bài đã nộp một dòng: giải được chưa và điểm cao nhất. Bài nộp trong phòng thi thì bỏ qua. */
+export const listTried = (db: Database, userId: string) =>
+  db
+    .select({
+      slug: problems.slug,
+      solved: sql<boolean>`coalesce(bool_or(${submissions.verdict} = 'ACCEPTED'), false)`,
+      best: max(submissions.score),
+    })
+    .from(submissions)
+    .innerJoin(problems, eq(problems.id, submissions.problemId))
+    .where(and(eq(submissions.userId, userId), isNull(submissions.examAttemptId)))
+    .groupBy(problems.slug);
 
 /** Chỉ chủ bài nộp đọc được; bài của người khác trả 404 như không có. */
 export async function loadSubmission(

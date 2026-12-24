@@ -3,6 +3,7 @@ import {
   type LoginInput,
   type Me,
   meResponseSchema,
+  personalDataResponseSchema,
   type RegisterInput,
   sessionResponseSchema,
   type UpdateMeInput,
@@ -80,6 +81,10 @@ export async function updateMe(input: UpdateMeInput): Promise<void> {
   const { data } = await authorized("/me", meResponseSchema, { method: "PATCH", body: input });
   set({ status: "user", user: data }, accessToken);
 }
+
+/** Mọi thứ ThayQuyt giữ về người đang đăng nhập. */
+export const myData = async () =>
+  (await authorized("/me/data", personalDataResponseSchema, { method: "GET" })).data;
 
 function subscribe(notify: () => void) {
   listeners.add(notify);

@@ -1,12 +1,14 @@
-import { updateMeInputSchema } from "@thayquyt/contracts";
+import { EXPORTS_PER_HOUR, updateMeInputSchema } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import { eq } from "drizzle-orm";
 import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
 import { educationLevelId, loadMe } from "../auth/me.ts";
+import { personalData } from "../auth/personal-data.ts";
 import { invalid } from "../classes/shared.ts";
 import { plain } from "../courses/text.ts";
+import { enforceLimit } from "../rate-limit.ts";
 
 const { studentProfiles, users } = schema;
 
@@ -40,7 +42,7 @@ async function settleVisibility(tx: Database, userId: string, wanted: boolean | 
 }
 
 export function meService(deps: Dependencies): ServiceSchema {
-  const { db } = deps;
+  const { db, limiter } = deps;
   const defineAction = actionFactory(deps);
   return {
     name: "me",
@@ -48,6 +50,14 @@ export function meService(deps: Dependencies): ServiceSchema {
       get: defineAction({
         access: "user",
         handler: async ({ user }) => ({ data: await loadMe(db, user.id) }),
+      }),
+
+      data: defineAction({
+        access: "user",
+        async handler({ user }) {
+          await enforceLimit(limiter, `export:${user.id}`, EXPORTS_PER_HOUR, 3600);
+          return { data: await personalData(db, user.id) };
+        },
       }),
 
       update: defineAction({

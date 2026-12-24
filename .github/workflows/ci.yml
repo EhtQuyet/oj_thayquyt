@@ -59,6 +59,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Migration và seed chạy lại được
         run: pnpm db:migrate && pnpm db:migrate && pnpm db:seed && pnpm db:seed
+      - name: Sao lưu rồi khôi phục được
+        env:
+          BACKUP_DIR: ${{ runner.temp }}/sao-luu
+          BACKUP_PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          export BACKUP_KEY="$(openssl rand -base64 32)"
+          pnpm db:backup && pnpm db:drill
       - name: Schema khớp với migration đã commit
         run: pnpm db:generate && test -z "$(git status --porcelain packages/db/migrations)"
 

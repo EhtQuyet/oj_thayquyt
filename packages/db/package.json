@@ -12,6 +12,10 @@
     "typecheck": "tsc -p .",
     "generate": "drizzle-kit generate",
     "migrate": "node --env-file-if-exists=../../.env src/cli/migrate.ts",
+    "backup": "node --env-file-if-exists=../../.env src/cli/backup.ts",
+    "restore": "node --env-file-if-exists=../../.env src/cli/restore.ts",
+    "drill": "node --env-file-if-exists=../../.env src/cli/drill.ts",
+    "clean": "node --env-file-if-exists=../../.env src/cli/clean.ts",
     "role": "node --env-file-if-exists=../../.env src/cli/role.ts",
     "seed": "node --env-file-if-exists=../../.env src/cli/seed.ts"
   },

@@ -1,9 +1,11 @@
 import {
   judgeMonitorResponseSchema,
+  problemListResponseSchema,
   runResponseSchema,
   type RunRecord,
   submissionListResponseSchema,
   submissionResponseSchema,
+  triedProblemsResponseSchema,
 } from "@thayquyt/contracts";
 import { schema } from "@thayquyt/db";
 import { eq } from "drizzle-orm";
@@ -158,6 +160,35 @@ test("kết quả không để lộ test ẩn; lịch sử lọc theo bài", asy
   expect((await list("mo")).data.map((s) => s.id)).toEqual([id]);
   expect((await list("khong-chay-thu")).meta.total).toBe(0);
   expect((await list("khong-co")).data).toEqual([]);
+});
+
+test("danh sách bài đếm người đã nộp, người đã giải và cho biết em giải được bài nào", async () => {
+  const slug = "dem-nguoi";
+  const id = await problem(slug);
+  const row = async () =>
+    problemListResponseSchema
+      .parse((await api.call(`GET /problems?q=${slug}`)).body)
+      .data.find((p) => p.slug === slug);
+  const tried = async (who: typeof an) =>
+    triedProblemsResponseSchema
+      .parse((await api.call("GET /me/problems", { token: who.token })).body)
+      .data.find((p) => p.slug === slug);
+  expect(await row()).toMatchObject({ triers: 0, solvers: 0 });
+  expect(await tried(an)).toBeUndefined();
+
+  const judged = async (who: typeof an, verdict: string, score: number) => {
+    const { body } = await submit(code(), who, id);
+    const done = { status: "FINAL", verdict, score };
+    await api.db.update(submissions).set(done).where(eq(submissions.id, body.data.id));
+  };
+  await judged(an, "WRONG_ANSWER", 40);
+  expect(await tried(an)).toEqual({ slug, solved: false, best: 40 });
+  await judged(an, "ACCEPTED", 100);
+  await judged(an, "ACCEPTED", 100);
+  await submit(code(), binh, id);
+  expect(await row()).toMatchObject({ triers: 2, solvers: 1 });
+  expect(await tried(an)).toEqual({ slug, solved: true, best: 100 });
+  expect(await tried(binh)).toEqual({ slug, solved: false, best: null });
 });
 
 test("chạy thử: mỗi người một lượt, không trả mã nguồn, theo cấu hình của bài", async () => {

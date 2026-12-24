@@ -46,11 +46,11 @@ export function LeaderboardPage() {
   return (
     <>
       <title>Bảng xếp hạng - ThayQuyt</title>
-      <Band className="tq-dem pt-4">
-        <AchievementNav />
-        <div className="grid items-end gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <AchievementNav />
+      <Band className="tq-dem pt-8">
+        <div className="grid items-end gap-x-12 gap-y-8 lg:grid-cols-2">
           <div className="lg:self-center lg:pb-10">
-            <h1 className="text-5xl xl:text-6xl">Bảng xếp hạng</h1>
+            <h1 className="text-4xl sm:text-5xl">Bảng xếp hạng</h1>
             <p className="mt-4 max-w-prose text-lg">
               Học xong bài, giải đúng bài code, làm dự án Scratch là có XP. Ở đây chỉ có những bạn
               tự bật, và chỉ hiện biệt danh.
@@ -86,18 +86,18 @@ function Board({ since, rows, me, period }: Leaderboard & { period: Period }) {
   const rest = rows.slice(3);
   const left = daysLeft(period, since, now);
   return (
-    <div className="mt-8 grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <div className="grid content-start gap-10 lg:order-last">
-        <Me me={me} listed={rows.some((r) => r.me)} />
-        <Ways />
-      </div>
-      <section aria-label="Danh sách" className="min-w-0">
+    <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]">
+      <Me me={me} listed={rows.some((r) => r.me)} />
+      <section
+        aria-label="Danh sách"
+        className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1"
+      >
         <p role="status" className="mb-3 text-muc-nhat">
           {since ? `Tính từ ${moment(since)}.` : "Tính từ ngày đầu."}
           {left && ` ${left}`}
         </p>
         {rows.length === 0 && (
-          <div className="tq-khung o-ly p-8">
+          <div className="tq-khung p-8">
             <p className="font-tieu text-2xl font-semibold">Bục đang trống</p>
             <p className="mt-2">Chưa có ai trên bảng trong khoảng này.</p>
           </div>
@@ -105,6 +105,7 @@ function Board({ since, rows, me, period }: Leaderboard & { period: Period }) {
         {rest.length > 0 && <Ranks rows={rest} top={rows[0]?.xp ?? 1} />}
         {rows.length > 0 && rest.length === 0 && <p>Chưa có ai đứng sau ba bạn trên bục.</p>}
       </section>
+      <Ways />
     </div>
   );
 }
@@ -117,14 +118,16 @@ function Me({ me, listed }: { me: Leaderboard["me"]; listed: boolean }) {
   const gap = me?.next ? me.next.xp - me.xp : 0;
   const tasks = Math.ceil(gap / XP.problem.intermediate);
   return (
-    <section aria-label="Vị trí của em" className="tq-khung flex gap-4 p-5">
+    <section aria-label="Vị trí của em" className="tq-khung flex gap-4 p-5 lg:col-start-2">
       <Bug color={bugColor} size={64} />
       <div className="min-w-0">
         {!showOnLeaderboard ? (
           <>
             <p>Em đang không có tên ở đây, điểm vẫn được tính như thường.</p>
-            <p className="mt-2">
-              <Link to="/ho-so">Bật trong hồ sơ</Link>
+            <p className="mt-1">
+              <Link to="/ho-so" className="inline-flex min-h-11 items-center">
+                Bật trong hồ sơ
+              </Link>
             </p>
           </>
         ) : (
@@ -141,8 +144,10 @@ function Me({ me, listed }: { me: Leaderboard["me"]; listed: boolean }) {
                 trung bình.
               </p>
             )}
-            <p className="mt-2">
-              <Link to="/ho-so">Đổi biệt danh, màu bọ hoặc ẩn tên</Link>
+            <p className="mt-1">
+              <Link to="/ho-so" className="inline-flex min-h-11 items-center">
+                Đổi biệt danh, màu bọ hoặc ẩn tên
+              </Link>
             </p>
           </>
         )}
@@ -160,17 +165,14 @@ const WAYS = [
 
 function Ways() {
   return (
-    <section aria-labelledby="kiem-xp">
+    <section aria-labelledby="kiem-xp" className="lg:col-start-2">
       <h2 id="kiem-xp" className="mb-2 text-xl">
         Kiếm XP ở đâu
       </h2>
-      <ul className="border-t border-muc">
+      <ul className="tq-ds">
         {WAYS.map(({ to, label, points }) => (
-          <li
-            key={to}
-            className="flex min-h-12 items-center justify-between gap-4 border-b border-ke"
-          >
-            <Link to={to} className="inline-flex min-h-11 items-center">
+          <li key={to} className="flex min-h-12 items-center justify-between gap-4">
+            <Link to={to} className="tq-phu-dong">
               {label}
             </Link>
             <span className="text-right text-muc-nhat">{points}</span>

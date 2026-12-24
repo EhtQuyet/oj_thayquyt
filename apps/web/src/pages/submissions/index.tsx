@@ -1,50 +1,55 @@
 import type { SubmissionSummary } from "@thayquyt/contracts";
 import { VERDICTS } from "@thayquyt/ui";
 import { useCallback } from "react";
-import { Link, useSearchParams } from "react-router";
-import { Band } from "../../band.tsx";
+import { Link } from "react-router";
+import { Empty } from "../../empty.tsx";
+import { useFilters } from "../../filters.tsx";
 import { judging } from "../../lib/judging.ts";
-import { LANGUAGE_CODES } from "../../lib/problems.ts";
+import { submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
+import { PageHead } from "../../page-head.tsx";
 import { Pages } from "../../search-parts.tsx";
-import { VerdictLamp } from "../practice/results.tsx";
-import { submittedAt } from "../../lib/time.ts";
+import { LanguageTag } from "../practice/language-tag.tsx";
+import { numbers, VerdictLamp } from "../practice/results.tsx";
+
+const FILTERS = ["problem", "page"];
 
 export function SubmissionsPage() {
-  const [params] = useSearchParams();
+  const { params, query } = useFilters(FILTERS);
   const problem = params.get("problem");
-  const query = new URLSearchParams(
-    ["problem", "page"].flatMap((name) => {
-      const value = params.get(name);
-      return value ? [[name, value]] : [];
-    }),
-  ).toString();
   const load = useCallback(() => judging.history(new URLSearchParams(query)), [query]);
   const { state, retry } = useLoad(load);
 
   return (
     <>
       <title>Bài đã nộp - ThayQuyt</title>
-      <Band className="pt-10 pb-8">
-        <h1 className="text-4xl sm:text-5xl">Bài đã nộp</h1>
-        {problem && (
-          <p className="mt-3">
-            Đang xem riêng một bài.{" "}
-            <Link to={`/luyen-tap/${encodeURIComponent(problem)}`}>Quay lại làm bài</Link> hoặc{" "}
-            <Link to="/bai-nop">xem tất cả</Link>.
-          </p>
-        )}
-      </Band>
+      <PageHead
+        title="Bài đã nộp"
+        art="slip"
+        lead={
+          problem ? (
+            <>
+              Đang xem riêng một bài.{" "}
+              <Link to={`/luyen-tap/${encodeURIComponent(problem)}`}>Quay lại làm bài</Link> hoặc{" "}
+              <Link to="/bai-nop">xem tất cả</Link>.
+            </>
+          ) : (
+            "Mọi lần nộp của em, lần mới nhất ở trên cùng."
+          )
+        }
+      />
       <LoadView state={state} retry={retry} what="các bài đã nộp">
         {({ data, meta }) => (
-          <>
-            <p role="status" className="mt-8 mb-3 text-muc-nhat">
-              {meta.total} lần nộp
-            </p>
-            {data.length === 0 ? <Empty /> : <List submissions={data} />}
-            <Pages query={query} page={meta.page} last={Math.ceil(meta.total / meta.pageSize)} />
-          </>
+          <div className="mt-5">
+            {data.length === 0 ? <Nothing /> : <List submissions={data} />}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6">
+              <p role="status" className="text-muc-nhat">
+                {meta.total} lần nộp
+              </p>
+              <Pages query={query} page={meta.page} last={Math.ceil(meta.total / meta.pageSize)} />
+            </div>
+          </div>
         )}
       </LoadView>
     </>
@@ -53,25 +58,30 @@ export function SubmissionsPage() {
 
 function List({ submissions }: { submissions: SubmissionSummary[] }) {
   return (
-    <ul className="border-t border-muc">
-      {submissions.map(({ id, problem, verdict, score, languageCode, submittedAt: at }) => (
+    <ul className="tq-ds">
+      {submissions.map((s) => (
         <li
-          key={id}
-          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 border-b border-ke py-2 sm:grid-cols-[minmax(0,1fr)_8rem_6rem_6rem_10rem]"
+          key={s.id}
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-1.5 md:grid-cols-[13.5rem_minmax(0,1fr)_auto_9rem_9rem]"
         >
-          <Link
-            to={`/bai-nop/${id}`}
-            className="inline-flex min-h-11 items-center justify-self-start wrap-anywhere"
-          >
-            {problem.title}
-          </Link>
-          <VerdictLamp verdict={verdict} pending="Đang chờ" />
-          <span className="max-sm:order-1 max-sm:text-right">
-            {score === null ? "" : `${score} điểm`}
+          <span className="max-md:order-2 max-md:col-span-2">
+            <VerdictLamp verdict={s.verdict} score={s.score} pending="Đang chờ" />
           </span>
-          <span className="text-muc-nhat max-sm:hidden">{LANGUAGE_CODES[languageCode]}</span>
-          <time dateTime={at} className="text-muc-nhat sm:text-right">
-            {submittedAt(at)}
+          <Link
+            to={`/bai-nop/${s.id}`}
+            className="tq-phu-dong inline-flex min-h-11 items-center text-lg wrap-anywhere"
+          >
+            {s.problem.title}
+          </Link>
+          <LanguageTag code={s.languageCode} />
+          <span className="text-sm text-muc-nhat tabular-nums max-md:order-3">
+            {numbers(s.executionTimeMs, s.memoryKb).join(", ")}
+          </span>
+          <time
+            dateTime={s.submittedAt}
+            className="text-right text-sm text-muc-nhat max-md:order-3"
+          >
+            {submittedAt(s.submittedAt)}
           </time>
         </li>
       ))}
@@ -79,13 +89,12 @@ function List({ submissions }: { submissions: SubmissionSummary[] }) {
   );
 }
 
-function Empty() {
+function Nothing() {
   return (
-    <div className="flex flex-wrap items-center gap-6 py-4">
-      <img src={VERDICTS.PENDING.image} alt="" width="96" height="96" />
+    <Empty image={VERDICTS.PENDING.image}>
       <p>
         Chưa có lần nộp nào. <Link to="/luyen-tap">Chọn một bài để làm</Link>
       </p>
-    </div>
+    </Empty>
   );
 }

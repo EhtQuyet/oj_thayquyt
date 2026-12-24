@@ -3,7 +3,9 @@ import {
   type AdjustXpBody,
   adminUserResponseSchema,
   auditListResponseSchema,
+  type EraseUserBody,
   judgeMonitorResponseSchema,
+  platformReportResponseSchema,
   type RoleCode,
   type SetRolesBody,
   type SetStatusBody,
@@ -22,6 +24,10 @@ export const judgeRoom = {
   },
 };
 
+export const platformReport = async (days: number) =>
+  (await authorized(`/admin/report?days=${days}`, platformReportResponseSchema, { method: "GET" }))
+    .data;
+
 export const ROLES: Record<RoleCode, { name: string; can: string }> = {
   student: { name: "Học sinh", can: "Học bài, làm bài, vào lớp." },
   teacher: { name: "Giáo viên", can: "Soạn bài, mở lớp, giao bài, chấm bài." },
@@ -33,6 +39,14 @@ export const ROLES: Record<RoleCode, { name: string; can: string }> = {
 export const ROLE_NAMES = Object.fromEntries(
   Object.entries(ROLES).map(([code, { name }]) => [code, name]),
 ) as Record<RoleCode, string>;
+
+/** Màu nhãn vai trò, để lướt danh sách thấy ngay ai có quyền cao. Chữ vẫn luôn đi kèm. */
+export const ROLE_COLORS: Partial<Record<RoleCode, string>> = {
+  teacher: "troi",
+  content_editor: "tim",
+  support: "vang",
+  admin: "do",
+};
 
 export const ACCOUNT_STATUSES: Record<AccountStatus, string> = {
   active: "Đang dùng",
@@ -57,6 +71,7 @@ export const accounts = {
   adjustXp: (id: string, body: AdjustXpBody) => change(`/admin/users/${id}/xp`, "POST", body),
   sendReset: (id: string) => change(`/admin/users/${id}/reset-mail`, "POST"),
   clearNickname: (id: string) => change(`/admin/users/${id}/nickname`, "DELETE"),
+  erase: (id: string, body: EraseUserBody) => change(`/admin/users/${id}/erase`, "POST", body),
   audit: (query: URLSearchParams) =>
     authorized(`/admin/audit-logs?${query}`, auditListResponseSchema, { method: "GET" }),
 };

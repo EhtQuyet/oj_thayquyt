@@ -2,7 +2,7 @@ import type { JudgeMonitor, MonitoredSubmission, QueueCounts } from "@thayquyt/c
 import { Button } from "@thayquyt/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Band } from "../../band.tsx";
+import { DeskHead } from "../../page-head.tsx";
 import { judgeRoom } from "../../lib/admin.ts";
 import { LANGUAGE_CODES } from "../../lib/problems.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -97,45 +97,48 @@ function Room({ initial }: { initial: JudgeMonitor }) {
   const list = troubles(monitor);
   return (
     <>
-      <Band className="pt-8 pb-8">
-        <h1 className="text-3xl sm:text-4xl">Máy chấm</h1>
-        <p className="mt-4 flex items-center gap-3 text-lg">
-          <span className="tq-led" data-den={online ? "xanh" : "do"} />
-          {online ? "Đang chạy" : "Đang nghỉ"}
-        </p>
-        {list.length > 0 ? (
-          <ul className="mt-3 grid max-w-prose list-disc gap-1 pl-6">
-            {list.map((text) => (
-              <li key={text}>{text}</li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-3">Không có gì phải xử lý.</p>
-        )}
-        <dl className="tq-khung tq-o-nho mt-6">
-          <Figure name="Đang chờ">{submissions.queued} bài</Figure>
-          <Figure name="Đang chấm">{submissions.running} bài</Figure>
-          <Figure name="Chờ lâu nhất">
-            {submissions.oldestAt
-              ? waitText(secondsBetween(submissions.oldestAt, checkedAt))
-              : "Không có"}
-          </Figure>
-          <Figure name="Chấm xong trong giờ qua">{lastHour.judged} bài</Figure>
-          <Figure name="Thường mất">
-            {lastHour.typicalSeconds === null
-              ? "Chưa có số liệu"
-              : lastHour.typicalSeconds < 60
-                ? `${lastHour.typicalSeconds.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} giây`
-                : waitText(lastHour.typicalSeconds)}
-          </Figure>
-        </dl>
-        <p role="status" className="mt-4 text-sm text-muc-nhat">
-          {lost
-            ? `Mất liên lạc với máy chủ. Số liệu lúc ${submittedAt(checkedAt)}.`
-            : `Số liệu lúc ${submittedAt(checkedAt)}, tự cập nhật mỗi 10 giây.`}
-        </p>
-      </Band>
-      <div className="mt-10 grid gap-12">
+      <DeskHead
+        icon="chip"
+        title="Máy chấm"
+        lead={
+          <span className="mt-1 flex items-center gap-3 text-lg text-muc">
+            <span className="tq-led" data-den={online ? "xanh" : "do"} />
+            {online ? "Đang chạy" : "Đang nghỉ"}
+          </span>
+        }
+      />
+      {list.length > 0 ? (
+        <ul className="mt-3 grid max-w-prose list-disc gap-1 pl-6">
+          {list.map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3">Không có gì phải xử lý.</p>
+      )}
+      <dl className="tq-khung tq-o-nho mt-6">
+        <Figure name="Đang chờ">{submissions.queued} bài</Figure>
+        <Figure name="Đang chấm">{submissions.running} bài</Figure>
+        <Figure name="Chờ lâu nhất">
+          {submissions.oldestAt
+            ? waitText(secondsBetween(submissions.oldestAt, checkedAt))
+            : "Không có"}
+        </Figure>
+        <Figure name="Chấm xong trong giờ qua">{lastHour.judged} bài</Figure>
+        <Figure name="Thường mất">
+          {lastHour.typicalSeconds === null
+            ? "Chưa có số liệu"
+            : lastHour.typicalSeconds < 60
+              ? `${lastHour.typicalSeconds.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} giây`
+              : waitText(lastHour.typicalSeconds)}
+        </Figure>
+      </dl>
+      <p role="status" className="mt-4 text-sm text-muc-nhat">
+        {lost
+          ? `Mất liên lạc với máy chủ. Số liệu lúc ${submittedAt(checkedAt)}.`
+          : `Số liệu lúc ${submittedAt(checkedAt)}, tự cập nhật mỗi 10 giây.`}
+      </p>
+      <div className="mt-8 grid gap-8">
         <section>
           <h2 className="mb-3 text-2xl">Hàng đợi</h2>
           {queues ? <Queues queues={queues} /> : <p>Chưa đọc được vì không kết nối được Redis.</p>}
@@ -198,36 +201,38 @@ function Queues({ queues }: { queues: { submissions: QueueCounts; runs: QueueCou
     { name: "Chạy thử", ...queues.runs },
   ];
   return (
-    <table className="w-full max-w-3xl border-t border-muc text-right tabular-nums">
-      <thead className="text-muc-nhat">
-        <tr className="border-b border-ke">
-          <th scope="col" className="py-2 text-left font-normal">
-            Loại
-          </th>
-          <th scope="col" className="py-2 pl-3 font-normal">
-            Đang chờ
-          </th>
-          <th scope="col" className="py-2 pl-3 font-normal">
-            Đang chạy
-          </th>
-          <th scope="col" className="py-2 pl-3 font-normal">
-            Đợi thử lại
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(({ name, waiting, active, delayed }) => (
-          <tr key={name} className="border-b border-ke">
-            <th scope="row" className="py-2 text-left font-normal">
-              {name}
+    <div className="tq-khung px-5 py-1">
+      <table className="w-full text-right tabular-nums">
+        <thead className="text-muc-nhat">
+          <tr className="border-b border-ke">
+            <th scope="col" className="py-2 text-left font-normal">
+              Loại
             </th>
-            <td>{waiting}</td>
-            <td>{active}</td>
-            <td>{delayed}</td>
+            <th scope="col" className="py-2 pl-3 font-normal">
+              Đang chờ
+            </th>
+            <th scope="col" className="py-2 pl-3 font-normal">
+              Đang chạy
+            </th>
+            <th scope="col" className="py-2 pl-3 font-normal">
+              Đợi thử lại
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map(({ name, waiting, active, delayed }) => (
+            <tr key={name} className="border-b border-ke last:border-b-0">
+              <th scope="row" className="py-2 text-left font-normal">
+                {name}
+              </th>
+              <td>{waiting}</td>
+              <td>{active}</td>
+              <td>{delayed}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -239,11 +244,11 @@ function SubmissionRows({
   children: (item: MonitoredSubmission) => ReactNode;
 }) {
   return (
-    <ul className="border-t border-muc">
+    <ul className="tq-ds">
       {items.map((item) => (
         <li
           key={item.id}
-          className="grid items-center gap-x-6 gap-y-1 border-b border-ke py-3 md:grid-cols-[minmax(0,1fr)_7rem_11rem_12rem]"
+          className="grid items-center gap-x-6 gap-y-1 md:grid-cols-[minmax(0,1fr)_7rem_11rem_12rem]"
         >
           <Link to={`/luyen-tap/${item.problem.slug}`} className="justify-self-start wrap-anywhere">
             {item.problem.title}

@@ -10,7 +10,6 @@ import {
   useState,
 } from "react";
 import { Link, useLocation, useParams } from "react-router";
-import { Band } from "../../band.tsx";
 import {
   adoptDrafts,
   carryDrafts,
@@ -24,6 +23,7 @@ import { originBody, originUrl, useOrigin } from "../../lib/origin.ts";
 import { FILE_NAMES, practice, seconds } from "../../lib/problems.ts";
 import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
+import { NotHere } from "../../not-here.tsx";
 import { LoadView } from "../../load-view.tsx";
 import { OriginNote } from "../../origin-note.tsx";
 import { Bench } from "./bench.tsx";
@@ -44,13 +44,10 @@ export function ProblemPage() {
 
 function Missing() {
   return (
-    <Band className="py-10">
-      <h1 className="text-4xl">Không có bài này</h1>
-      <p className="mt-3">
-        Có thể bài đã được cất đi hoặc đường dẫn bị gõ sai.{" "}
-        <Link to="/luyen-tap">Xem các bài đang mở</Link>
-      </p>
-    </Band>
+    <NotHere title="Không có bài này">
+      Có thể bài đã được cất đi hoặc đường dẫn bị gõ sai.{" "}
+      <Link to="/luyen-tap">Xem các bài đang mở</Link>
+    </NotHere>
   );
 }
 
@@ -87,8 +84,8 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
   return (
     <>
       <title>{`${problem.title} - Luyện tập`}</title>
-      <Band className="py-3">
-        <div className="tq-rong flex flex-wrap items-center gap-x-6 gap-y-1">
+      <div className="tq-mo tq-rong tq-dau-bai">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
           <Link
             to={origin ? originUrl(origin) : "/luyen-tap"}
             className="inline-flex min-h-11 items-center"
@@ -105,7 +102,7 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
               />
             </div>
           )}
-          <ul className="flex flex-wrap gap-x-6 text-muc-nhat lg:ml-auto">
+          <ul className="flex flex-wrap items-center gap-x-5 lg:ml-auto">
             {/* Phòng thi không có bọ, và độ khó là gợi ý không cần thiết lúc đó. */}
             {origin?.kind !== "exam" && (
               <li>
@@ -116,8 +113,8 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
             <li>{problem.memoryLimitMb} MB</li>
           </ul>
         </div>
-      </Band>
-      <nav aria-label="Phần đang xem" className="flex gap-6 border-b border-ke lg:hidden">
+      </div>
+      <nav aria-label="Phần đang xem" className="mt-3 flex gap-1.5 lg:hidden">
         {panes.map((name) => (
           <button
             key={name}
@@ -134,7 +131,7 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
         <section
           aria-label="Đề bài"
           tabIndex={0}
-          className={`min-w-0 lg:overflow-y-auto lg:pr-4 lg:pb-6 ${hide("de")}`}
+          className={`tq-khung min-w-0 p-5 lg:overflow-y-auto ${hide("de")}`}
         >
           <StatementView statement={problem.statement} scoring={problem.scoring} />
         </section>

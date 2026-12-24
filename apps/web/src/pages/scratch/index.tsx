@@ -2,12 +2,14 @@ import { type ActivitySummary, difficultySchema } from "@thayquyt/contracts";
 import { VERDICTS } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Band } from "../../band.tsx";
+import { SeedArt } from "../../course-cover.tsx";
+import { Empty } from "../../empty.tsx";
 import { DIFFICULTIES, options } from "../../lib/course-labels.ts";
 import { scratch } from "../../lib/scratch.ts";
 import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
+import { PageHead } from "../../page-head.tsx";
 import { Pages } from "../../search-parts.tsx";
 import { DifficultyMark } from "../practice/difficulty.tsx";
 
@@ -28,40 +30,42 @@ export function ScratchPage() {
   return (
     <div data-khoi="tieu-hoc" className="text-(length:--co-chu)">
       <title>Làm dự án Scratch - ThayQuyt</title>
-      <Band className="grid items-center gap-8 pt-10 pb-8 md:grid-cols-[minmax(0,1fr)_auto]">
-        <div>
-          <h1 className="text-4xl sm:text-5xl">Làm dự án Scratch</h1>
-          <p className="mt-3">Trò chơi, truyện kể, phim hoạt hình của chính em.</p>
-          {signedIn && (
-            <Link to="/du-an" className="mt-2 inline-flex min-h-(--cham) items-center">
+      <PageHead
+        title="Làm dự án Scratch"
+        lead="Trò chơi, truyện kể, phim hoạt hình của chính em."
+        actions={
+          signedIn && (
+            <Link to="/du-an" className="tq-nut" data-kieu="secondary">
               Dự án em đã nộp
             </Link>
-          )}
-        </div>
-        <ol className="tq-khoi" aria-label="Cách làm">
+          )
+        }
+      />
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+        <nav aria-label="Độ khó" className="flex flex-wrap gap-1.5">
+          {[{ value: "", label: "Tất cả" }, ...options(DIFFICULTIES)].map(({ value, label }) => (
+            <Link
+              key={value}
+              to={value ? `?difficulty=${value}` : "?"}
+              aria-current={value === difficulty ? "true" : undefined}
+              className="tq-muc-loc min-h-(--cham)"
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <ol className="tq-khoi tq-khoi-ngang" aria-label="Cách làm">
           <li className="bg-(--manh-mo-dau)">chọn một dự án</li>
           <li className="bg-(--manh-chu)">làm từng bước trong Scratch</li>
           <li className="bg-(--manh-video)">dán link để nộp</li>
         </ol>
-      </Band>
-      <nav aria-label="Độ khó" className="mt-6 flex flex-wrap gap-x-6 border-b border-ke">
-        {[{ value: "", label: "Tất cả" }, ...options(DIFFICULTIES)].map(({ value, label }) => (
-          <Link
-            key={value}
-            to={value ? `?difficulty=${value}` : "?"}
-            aria-current={value === difficulty ? "true" : undefined}
-            className="tq-muc-loc min-h-(--cham)"
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
+      </div>
       <LoadView state={state} retry={retry} what="các dự án">
         {({ data, meta }) => (
-          <>
-            {data.length === 0 ? <Empty filtered={difficulty !== ""} /> : <List items={data} />}
+          <div className="mt-5">
+            {data.length === 0 ? <Nothing filtered={difficulty !== ""} /> : <List items={data} />}
             <Pages query={query} page={meta.page} last={Math.ceil(meta.total / meta.pageSize)} />
-          </>
+          </div>
         )}
       </LoadView>
     </div>
@@ -70,31 +74,30 @@ export function ScratchPage() {
 
 function List({ items }: { items: ActivitySummary[] }) {
   return (
-    <ul className="grid gap-x-16 lg:grid-cols-2 2xl:grid-cols-3">
+    <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {items.map(({ slug, title, difficulty, goal }) => (
-        <li key={slug} className="border-b border-ke py-4">
-          <h2 className="text-2xl">
-            <Link
-              to={`/scratch/${slug}`}
-              className="inline-flex min-h-(--cham) items-center wrap-anywhere"
-            >
-              {title}
-            </Link>
-          </h2>
-          <p className="line-clamp-3 max-w-[60ch] wrap-anywhere">{goal}</p>
-          <p className="mt-1">
-            <DifficultyMark difficulty={difficulty} />
-          </p>
+        <li key={slug} className="tq-the">
+          <SeedArt seed={slug} />
+          <div className="flex flex-1 flex-col items-start gap-2 p-5">
+            <h2 className="text-2xl">
+              <Link to={`/scratch/${slug}`} className="tq-phu-dong wrap-anywhere">
+                {title}
+              </Link>
+            </h2>
+            <p className="line-clamp-3 wrap-anywhere">{goal}</p>
+            <p className="mt-auto pt-2">
+              <DifficultyMark difficulty={difficulty} />
+            </p>
+          </div>
         </li>
       ))}
     </ul>
   );
 }
 
-function Empty({ filtered }: { filtered: boolean }) {
+function Nothing({ filtered }: { filtered: boolean }) {
   return (
-    <div className="flex flex-wrap items-center gap-6 py-8">
-      <img src={VERDICTS.WRONG_ANSWER.image} alt="" width="128" height="128" />
+    <Empty image={VERDICTS.WRONG_ANSWER.image}>
       {filtered ? (
         <p>
           Chưa có dự án nào ở mức này. <Link to="/scratch">Xem tất cả</Link>
@@ -102,6 +105,6 @@ function Empty({ filtered }: { filtered: boolean }) {
       ) : (
         <p>Chưa có dự án nào. Thầy cô đang soạn những dự án đầu tiên.</p>
       )}
-    </div>
+    </Empty>
   );
 }

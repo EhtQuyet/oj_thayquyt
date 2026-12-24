@@ -1,11 +1,12 @@
 import type { Classroom, Schedule } from "@thayquyt/contracts";
+import { Icon } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
-import { Band } from "../../band.tsx";
 import { classes } from "../../lib/classes.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
+import { PageHead } from "../../page-head.tsx";
 import { AssignmentList, ExamList, isOn, isTodo, MeetingLink, sessionTime } from "./parts.tsx";
 
 export function ClassroomPage() {
@@ -37,19 +38,14 @@ function View({ room }: { room: Classroom }) {
   return (
     <>
       <title>{`${name} - ThayQuyt`}</title>
-      <Band className="pt-4 pb-8">
-        <Link to="/lop" className="inline-flex min-h-11 items-center">
-          Lớp của em
-        </Link>
-        <h1 className="text-4xl wrap-anywhere sm:text-5xl">{name}</h1>
-        <p className="mt-2 text-lg">{teacher} dạy.</p>
+      <PageHead title={name} back={{ to: "/lop", label: "Lớp của em" }} lead={`${teacher} dạy.`}>
         {description && (
-          <p className="tq-doc mt-3 max-w-prose whitespace-pre-line wrap-anywhere">{description}</p>
+          <p className="mt-2 max-w-prose whitespace-pre-line wrap-anywhere">{description}</p>
         )}
-        {next && <Next session={next} on={isOn(next, now)} />}
-      </Band>
-      <div className="grid gap-12 pt-8">
-        <section aria-labelledby="bai-giao">
+      </PageHead>
+      {next && <Next session={next} on={isOn(next, now)} />}
+      <div className="mt-6 grid items-start gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section aria-labelledby="bai-giao" className="min-w-0">
           <h2 id="bai-giao" className="mb-3 text-2xl">
             Bài cần nộp
           </h2>
@@ -65,20 +61,22 @@ function View({ room }: { room: Classroom }) {
             </>
           )}
         </section>
-        {exams.length > 0 && (
-          <section aria-labelledby="ky-thi">
-            <h2 id="ky-thi" className="mb-3 text-2xl">
-              Kỳ thi
+        <div className="grid min-w-0 gap-8">
+          {exams.length > 0 && (
+            <section aria-labelledby="ky-thi" className="min-w-0">
+              <h2 id="ky-thi" className="mb-3 text-2xl">
+                Kỳ thi
+              </h2>
+              <ExamList items={exams} now={now} />
+            </section>
+          )}
+          <section aria-labelledby="lich-hoc" className="min-w-0">
+            <h2 id="lich-hoc" className="mb-3 text-2xl">
+              Lịch học
             </h2>
-            <ExamList items={exams} now={now} />
+            {ahead.length > 0 ? <Sessions items={ahead} /> : <p>Chưa có buổi nào sắp tới.</p>}
           </section>
-        )}
-        <section aria-labelledby="lich-hoc">
-          <h2 id="lich-hoc" className="mb-3 text-2xl">
-            Lịch học
-          </h2>
-          {ahead.length > 0 ? <Sessions items={ahead} /> : <p>Chưa có buổi nào sắp tới.</p>}
-        </section>
+        </div>
       </div>
     </>
   );
@@ -86,12 +84,17 @@ function View({ room }: { room: Classroom }) {
 
 function Next({ session, on }: { session: Schedule; on: boolean }) {
   return (
-    <div className="tq-khung mt-6 flex max-w-3xl flex-wrap items-center justify-between gap-x-8 gap-y-3 p-4">
-      <p className="min-w-0 wrap-anywhere">
-        {on ? "Đang học: " : "Buổi tới: "}
-        {session.title}
-        <span className="block text-muc-nhat">{sessionTime(session)}</span>
-      </p>
+    <div className="tq-khung mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 p-5">
+      <span className="tq-o-hinh">
+        <Icon name="clock" />
+      </span>
+      <div className="min-w-0 flex-1 basis-60">
+        <p className="font-tieu text-lg font-bold wrap-anywhere">
+          {on ? "Đang học: " : "Buổi tới: "}
+          {session.title}
+        </p>
+        <p className="text-muc-nhat">{sessionTime(session)}</p>
+      </div>
       <MeetingLink schedule={session} main={on} />
       {!session.meetingUrl && <p className="text-muc-nhat">Buổi này chưa có link.</p>}
     </div>
@@ -100,15 +103,20 @@ function Next({ session, on }: { session: Schedule; on: boolean }) {
 
 function Sessions({ items }: { items: Schedule[] }) {
   return (
-    <ul className="border-t border-ke">
+    <ul className="tq-ds">
       {items.map((s) => (
-        <li
-          key={s.id}
-          className="grid items-center gap-x-6 border-b border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem_10rem]"
-        >
-          <span className="py-1 wrap-anywhere">{s.title}</span>
-          <span className="text-muc-nhat">{sessionTime(s)}</span>
-          {s.cancelled ? <span className="text-but-do">Nghỉ</span> : <MeetingLink schedule={s} />}
+        <li key={s.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-1">
+          <div className="min-w-0">
+            <p className="font-medium wrap-anywhere">{s.title}</p>
+            <p className="text-sm text-muc-nhat">{sessionTime(s)}</p>
+          </div>
+          {s.cancelled ? (
+            <span className="tq-nhan" data-mau="do">
+              Nghỉ
+            </span>
+          ) : (
+            <MeetingLink schedule={s} />
+          )}
         </li>
       ))}
     </ul>

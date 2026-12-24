@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useLoad } from "../../lib/use-load.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
 import { api } from "../../lib/api.ts";
-import { updateMe, useSession } from "../../lib/session.ts";
+import { myData, updateMe, useSession } from "../../lib/session.ts";
+import { saveFile } from "../../lib/sheet.ts";
+import { TaskFailure, useTask } from "../../task.tsx";
 import { AccountPage, FormFailure, LevelField } from "./parts.tsx";
 
 const GRADES: Record<string, number[]> = {
@@ -39,8 +41,34 @@ export function ProfilePage() {
           </div>
         )}
         {state.status === "ready" && <ProfileForm user={user} levels={state.data} />}
+        {state.status === "ready" && <OwnData />}
       </AccountPage>
     </div>
+  );
+}
+
+/** Quyền xem và xoá dữ liệu của mình (docs/08 mục 4). */
+function OwnData() {
+  const { busy, failure, run } = useTask();
+  const save = () =>
+    run(async () => {
+      const text = JSON.stringify(await myData(), null, 2);
+      saveFile("thayquyt-du-lieu-cua-toi.json", new Blob([text], { type: "application/json" }));
+    });
+  return (
+    <section aria-labelledby="du-lieu" className="mt-8 border-t border-ke pt-6">
+      <h2 id="du-lieu" className="text-xl">
+        Dữ liệu của bạn
+      </h2>
+      <p className="mt-2 mb-4">
+        Tải về mọi thứ ThayQuyt đang giữ về bạn: hồ sơ, bài đã học, bài đã nộp, điểm và lời phê.
+        Muốn xoá tài khoản thì nhờ thầy cô hoặc người quản trị.
+      </p>
+      <Button variant="secondary" disabled={busy} onClick={() => void save()}>
+        {busy ? "Đang gom dữ liệu" : "Tải dữ liệu của tôi"}
+      </Button>
+      <TaskFailure failure={failure} />
+    </section>
   );
 }
 

@@ -5,6 +5,7 @@ import { Link, useLocation } from "react-router";
 import { canSupport } from "./lib/admin.ts";
 import { isTeacher } from "./lib/classes.ts";
 import { useDesk } from "./lib/desk.ts";
+import { sectionOf } from "./lib/khu.ts";
 import { useSession } from "./lib/session.ts";
 import { isAuthor } from "./lib/teaching.ts";
 
@@ -76,6 +77,7 @@ const GROUPS: { name: string; items: (Item & { show: (roles: RoleCode[]) => bool
     name: "Hệ thống",
     items: [
       { to: "/quan-tri/nguoi-dung", label: "Tài khoản", icon: "person", show: canSupport },
+      { to: "/quan-tri/so-lieu", label: "Số liệu", icon: "chart", show: isAdmin },
       { to: "/quan-tri/nhat-ky", label: "Nhật ký", icon: "clock", show: isAdmin },
       { to: "/quan-tri/may-cham", label: "Máy chấm", icon: "chip", show: isAdmin },
     ],
@@ -137,7 +139,7 @@ export function DeskNav() {
               {own.map((item) => {
                 const count = item.count ? (desk?.[item.count] ?? 0) : 0;
                 return (
-                  <li key={item.to}>
+                  <li key={item.to} data-khu={sectionOf(item.to)}>
                     <Link
                       to={item.to}
                       aria-current={item === here ? "page" : undefined}

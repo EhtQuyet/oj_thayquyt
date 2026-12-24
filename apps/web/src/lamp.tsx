@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 
-/** Đèn trạng thái, luôn có chữ đi kèm. */
-export function Lamp({ den, children }: { den?: "xanh" | "vang" | "do"; children: ReactNode }) {
+const COLORS = { xanh: "la", vang: "cam", do: "do" } as const;
+
+/** Nhãn trạng thái: đèn, màu nền và luôn có chữ. */
+export function Lamp({ den, children }: { den?: keyof typeof COLORS; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="tq-nhan justify-self-start" data-mau={den && COLORS[den]}>
       <span className="tq-led" data-den={den} />
       <span className="min-w-0">{children}</span>
     </span>

@@ -10,7 +10,7 @@ import {
 import { Button, IconButton, TextAreaField, TextField, useConfirm } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
-import { Band } from "../../../band.tsx";
+import { DeskHead } from "../../../page-head.tsx";
 import { Lamp } from "../../../lamp.tsx";
 import { num } from "../../../lib/class-labels.ts";
 import { classDesk } from "../../../lib/classes.ts";
@@ -62,22 +62,19 @@ function View({ initial }: { initial: TeacherExam }) {
     <>
       <title>{`${exam.title} - ThayQuyt`}</title>
       {editor.leaveDialog}
-      <Band className="pt-4 pb-6">
-        <Link
-          to={`/soan/lop/${exam.classroom.id}?muc=ky-thi`}
-          className="inline-flex min-h-11 items-center"
-        >
-          {exam.classroom.name}
-        </Link>
-        <h1 className="text-3xl wrap-anywhere sm:text-4xl">{exam.title}</h1>
-        <p className="mt-2 text-lg">
-          {exam.startsAt && exam.endsAt
-            ? `${period(exam.startsAt, exam.endsAt)}. `
-            : "Chưa đặt giờ. "}
-          Mỗi em làm {exam.durationMinutes} phút, {exam.points} điểm.
-        </p>
-        <Publish exam={exam} unsaved={editor.unsaved} onChange={setItem} />
-      </Band>
+      <DeskHead
+        title={exam.title}
+        back={{ to: `/soan/lop/${exam.classroom.id}?muc=ky-thi`, label: exam.classroom.name }}
+        lead={
+          <>
+            {exam.startsAt && exam.endsAt
+              ? `${period(exam.startsAt, exam.endsAt)}. `
+              : "Chưa đặt giờ. "}
+            Mỗi em làm {exam.durationMinutes} phút, {exam.points} điểm.
+          </>
+        }
+      />
+      <Publish exam={exam} unsaved={editor.unsaved} onChange={setItem} />
       {tabs}
       {here === "theo-doi" ? (
         <Rows exam={exam} onChange={setItem} />
@@ -87,12 +84,9 @@ function View({ initial }: { initial: TeacherExam }) {
           {exam.problems.length > 0 && (
             <>
               <h2 className="mb-3 text-2xl">Bài code</h2>
-              <ul className="mb-8 border-t border-ke">
+              <ul className="mb-8 tq-ds">
                 {exam.problems.map((p) => (
-                  <li
-                    key={p.id}
-                    className="flex justify-between gap-6 border-b border-ke py-2 wrap-anywhere"
-                  >
+                  <li key={p.id} className="flex justify-between gap-6 wrap-anywhere">
                     {p.title} <span className="shrink-0">{p.points} điểm</span>
                   </li>
                 ))}
@@ -102,7 +96,9 @@ function View({ initial }: { initial: TeacherExam }) {
           {exam.questions.length > 0 && (
             <>
               <h2 className="mb-3 text-2xl">Câu hỏi</h2>
-              <QuestionsPreview questions={exam.questions} />
+              <div className="tq-khung px-5 pb-2">
+                <QuestionsPreview questions={exam.questions} />
+              </div>
             </>
           )}
         </div>
@@ -194,11 +190,11 @@ function Rows({ exam, onChange }: { exam: TeacherExam; onChange: (exam: TeacherE
         </Button>
       </div>
       <TaskFailure failure={failure} />
-      <ul className="border-t border-ke">
+      <ul className="tq-ds">
         {exam.rows.map((r) => (
           <li
             key={r.userId}
-            className="grid items-center gap-x-6 border-b border-ke py-2 md:grid-cols-[minmax(0,1fr)_10rem_12rem_9rem]"
+            className="grid items-center gap-x-6 md:grid-cols-[minmax(0,1fr)_10rem_12rem_9rem]"
           >
             {r.attemptId ? (
               <Link

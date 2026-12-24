@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 const TOKEN =
   /("[^"]*")|\b(long|int|double|char|bool|void|string|struct|const|using|namespace|while|for|do|if|elif|else|break|continue|return|def|in|and|or|not|import)\b|\b(\d+)\b|\b(\w+)(?=\()/g;
@@ -29,10 +29,31 @@ interface Props {
   error?: number;
 }
 
+/** Đoạn dài hơn khung thì phải tới được bằng phím để cuộn ngang. Đoạn trang trí thì không. */
+function useScrolls() {
+  const ref = useRef<HTMLOListElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const list = ref.current;
+    if (!list || typeof ResizeObserver === "undefined") return;
+    if (list.closest('[aria-hidden="true"]')) return;
+    const measure = new ResizeObserver(() => setScrolls(list.scrollWidth > list.clientWidth));
+    measure.observe(list);
+    return () => measure.disconnect();
+  }, []);
+  return [ref, scrolls] as const;
+}
+
 /** Đặt trong vùng .tq-dem: màu code được chọn cho nền tối. */
 export function CodeLines({ code, active, error }: Props) {
+  const [ref, scrolls] = useScrolls();
   return (
-    <ol className="tq-code">
+    <ol
+      ref={ref}
+      className="tq-code"
+      tabIndex={scrolls ? 0 : undefined}
+      aria-label={scrolls ? "Đoạn code, cuộn ngang được" : undefined}
+    >
       {code.split("\n").map((line, i) => {
         const mark = i + 1 === active ? "chay" : i + 1 === error ? "loi" : undefined;
         return (

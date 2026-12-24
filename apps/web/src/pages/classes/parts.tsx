@@ -51,7 +51,7 @@ export function AssignmentList({
   showClass?: boolean;
 }) {
   return (
-    <ul className="border-t border-ke">
+    <ul className="tq-ds">
       {items.map((a) => {
         const soon = !a.open && a.opensAt !== null && now < Date.parse(a.opensAt);
         const { den, text } = soon
@@ -60,18 +60,17 @@ export function AssignmentList({
         return (
           <li
             key={a.id}
-            className="grid items-center gap-x-6 border-b border-ke py-2 md:grid-cols-[minmax(0,1fr)_15rem_14rem]"
+            className="grid items-center gap-x-5 gap-y-1.5 sm:grid-cols-[minmax(0,1fr)_auto]"
           >
             <div className="min-w-0">
-              <Link
-                to={`/bai-giao/${a.id}`}
-                className="inline-flex min-h-11 items-center wrap-anywhere"
-              >
+              <Link to={`/bai-giao/${a.id}`} className="tq-phu-dong text-lg wrap-anywhere">
                 {a.title}
               </Link>
-              {showClass && <p className="text-sm text-muc-nhat">{a.classroom.name}</p>}
+              <p className="text-sm text-muc-nhat">
+                {showClass && `${a.classroom.name}. `}
+                {dueText(a.dueAt)}
+              </p>
             </div>
-            <span className="text-muc-nhat">{dueText(a.dueAt)}</span>
             <Lamp den={den}>{text}</Lamp>
           </li>
         );
@@ -92,7 +91,7 @@ export function examPhase(
 
 export function ExamList({ items, now }: { items: ExamSummary[]; now: number }) {
   return (
-    <ul className="border-t border-ke">
+    <ul className="tq-ds">
       {items.map((exam) => {
         const phase = examPhase(exam, now);
         const lamp =
@@ -106,17 +105,16 @@ export function ExamList({ items, now }: { items: ExamSummary[]; now: number }) 
         return (
           <li
             key={exam.id}
-            className="grid items-center gap-x-6 border-b border-ke py-2 md:grid-cols-[minmax(0,1fr)_19rem_10rem]"
+            className="grid items-center gap-x-5 gap-y-1.5 sm:grid-cols-[minmax(0,1fr)_auto]"
           >
-            <Link
-              to={`/thi/${exam.id}`}
-              className="inline-flex min-h-11 items-center justify-self-start wrap-anywhere"
-            >
-              {exam.title}
-            </Link>
-            <span className="text-muc-nhat">
-              {exam.startsAt && exam.endsAt && period(exam.startsAt, exam.endsAt)}
-            </span>
+            <div className="min-w-0">
+              <Link to={`/thi/${exam.id}`} className="tq-phu-dong text-lg wrap-anywhere">
+                {exam.title}
+              </Link>
+              <p className="text-sm text-muc-nhat">
+                {exam.startsAt && exam.endsAt && period(exam.startsAt, exam.endsAt)}
+              </p>
+            </div>
             <Lamp den={lamp.den}>{lamp.text}</Lamp>
           </li>
         );

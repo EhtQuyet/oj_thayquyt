@@ -49,6 +49,9 @@ interface Options {
   signal?: AbortSignal;
 }
 
+/** Máy chủ treo thì sau chừng này báo lỗi, không để nút "Đang gửi" đứng mãi. */
+const TIMEOUT_MS = 20_000;
+
 export async function request<T>(
   path: string,
   schema: z.ZodType<T>,
@@ -57,10 +60,11 @@ export async function request<T>(
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
+  const limit = AbortSignal.timeout(TIMEOUT_MS);
   const response = await fetch(`/api/v1${path}`, {
     method,
     headers,
-    signal,
+    signal: signal ? AbortSignal.any([signal, limit]) : limit,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const reply: unknown = await response.json().catch(() => null);

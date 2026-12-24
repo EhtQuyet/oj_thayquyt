@@ -6,14 +6,15 @@ import {
 import { Button, TextAreaField, TextField } from "@thayquyt/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
-import { Band } from "../../band.tsx";
 import { type Origin, originBody, originUrl, useOrigin } from "../../lib/origin.ts";
 import { scratch } from "../../lib/scratch.ts";
 import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
 import { LoadView } from "../../load-view.tsx";
+import { NotHere } from "../../not-here.tsx";
 import { OriginNote } from "../../origin-note.tsx";
+import { PageHead } from "../../page-head.tsx";
 import { PrimaryLink } from "../../primary-link.tsx";
 import { FormFailure } from "../account/parts.tsx";
 import { DifficultyMark } from "../practice/difficulty.tsx";
@@ -36,12 +37,9 @@ export function ScratchActivityPage() {
 
 function Missing() {
   return (
-    <Band className="py-10">
-      <h1 className="text-4xl">Không có dự án này</h1>
-      <p className="mt-3">
-        Có thể thầy cô đã cất nó đi. <Link to="/scratch">Chọn dự án khác</Link>
-      </p>
-    </Band>
+    <NotHere title="Không có dự án này">
+      Có thể thầy cô đã cất nó đi. <Link to="/scratch">Chọn dự án khác</Link>
+    </NotHere>
   );
 }
 
@@ -92,33 +90,33 @@ function View({ activity }: { activity: ActivityDetail }) {
   return (
     <>
       <title>{`${title} - Scratch - ThayQuyt`}</title>
-      <Band className="pt-4 pb-8">
-        <Link
-          to={origin ? originUrl(origin) : "/scratch"}
-          className="inline-flex min-h-(--cham) items-center"
-        >
-          {origin ? "Về bài giao" : "Các dự án Scratch"}
-        </Link>
-        <h1 className="text-4xl wrap-anywhere sm:text-5xl">{title}</h1>
-        <p className="mt-3 max-w-[60ch] whitespace-pre-line wrap-anywhere">{goal}</p>
-        <p className="mt-2">
+      <PageHead
+        title={title}
+        back={
+          origin
+            ? { to: originUrl(origin), label: "Về bài giao" }
+            : { to: "/scratch", label: "Các dự án Scratch" }
+        }
+        lead={<p className="whitespace-pre-line wrap-anywhere">{goal}</p>}
+      >
+        <p className="mt-3">
           <DifficultyMark difficulty={difficulty} />
         </p>
         {origin && signedIn && <OriginNote origin={origin} round={latest?.submittedAt ?? ""} />}
-      </Band>
+      </PageHead>
       {latest && (
         <section
           ref={result}
           tabIndex={-1}
           aria-label="Lần nộp gần nhất"
           aria-live="polite"
-          className="tq-khung mt-8 max-w-3xl p-5"
+          className="tq-khung mt-5 max-w-3xl p-5"
         >
           <ProjectResult submission={latest} />
         </section>
       )}
       <StepMap count={steps.length} at={at} stepUrl={stepUrl} />
-      <div className="mt-8 grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         {step === undefined ? (
           <HandIn
             activityId={id}
@@ -127,7 +125,7 @@ function View({ activity }: { activity: ActivityDetail }) {
             onSent={sent}
           />
         ) : (
-          <section aria-label={`Bước ${at + 1}`} className="min-w-0">
+          <section aria-label={`Bước ${at + 1}`} className="tq-khung min-w-0 p-5 sm:p-6">
             <StepBlock number={at + 1} text={step} />
             <div className="mt-8 flex flex-wrap gap-4">
               <PrimaryLink
@@ -144,7 +142,7 @@ function View({ activity }: { activity: ActivityDetail }) {
             </div>
           </section>
         )}
-        <aside className="grid min-w-0 gap-8">
+        <aside className="tq-khung grid min-w-0 gap-6 p-5 sm:p-6">
           <Materials {...activity} />
           <section>
             <h2 className="mb-2 text-2xl">Thầy cô sẽ xem</h2>
@@ -169,7 +167,7 @@ function StepMap({
   const statusOf = (i: number) => (i < at ? "done" : i === at ? "current" : "todo");
   const NAMES = { done: "đã qua", current: "đang làm", todo: "chưa tới" };
   return (
-    <nav aria-label="Các bước" className="tq-khung mt-8">
+    <nav aria-label="Các bước" className="tq-khung mt-5">
       <ol className="tq-lo-co o-ly">
         {Array.from({ length: count + 1 }, (_, i) => {
           const last = i === count;
@@ -214,7 +212,7 @@ function HandIn({
       onSent(await scratch.submit(activityId, { ...body, ...originBody(origin) })),
   });
   return (
-    <section aria-labelledby="nop-du-an" className="min-w-0">
+    <section aria-labelledby="nop-du-an" className="tq-khung min-w-0 p-5 sm:p-6">
       <h2 id="nop-du-an" className="text-3xl">
         Nộp dự án
       </h2>
@@ -222,7 +220,7 @@ function HandIn({
       {session.status === "user" ? (
         <form
           noValidate
-          className="tq-khung mt-6 grid gap-5 p-5"
+          className="mt-6 grid gap-5 border-t border-ke pt-6"
           onSubmit={(e) => void onSubmit(e)}
         >
           <TextField

@@ -13,7 +13,7 @@ import {
 import { Button, Chips, IconButton, TextAreaField, TextField } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { Link, useParams } from "react-router";
-import { Band } from "../../band.tsx";
+import { DeskHead } from "../../page-head.tsx";
 import { DIFFICULTIES, options } from "../../lib/course-labels.ts";
 import { LANGUAGE_CODES, problemBank } from "../../lib/problems.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -74,38 +74,36 @@ function Editor({ initial }: { initial: TeacherProblem }) {
     <>
       <title>{`${problem.title} - Soạn bài tập`}</title>
       {editor.leaveDialog}
-      <Band className="pt-4 pb-10">
-        <Link to="/soan/bai-tap" className="inline-flex min-h-11 items-center">
-          Xưởng bài tập
-        </Link>
-        <h1 className="mt-2 text-4xl wrap-anywhere">{problem.title}</h1>
-        <Track status={problem.status} liveVersion={problem.liveVersion} />
-        <Launch
-          status={problem.status}
-          actions={problem.actions}
-          reviewNote={problem.reviewNote}
-          checks={checksOf(problem)}
-          unsaved={editor.unsaved ? "Lưu bài trước rồi mới gửi đi được." : undefined}
-          ready="Đèn xanh hết. Bài sẵn sàng cho học sinh làm."
-          archive={{
-            title: `Cất bài "${problem.title}"?`,
-            text:
-              problem.liveVersion === null
-                ? "Bài rời khỏi danh sách đang soạn. Bạn lấy ra soạn tiếp được."
-                : "Học sinh sẽ không mở được bài này nữa. Bạn lấy ra soạn tiếp được.",
-          }}
-          send={async (action, note) =>
-            editor.setItem(await problemBank.transition(problem.id, action, note))
-          }
-        >
-          {problem.liveVersion !== null && (
-            <p>
-              <Link to={`/luyen-tap/${problem.slug}`}>Xem trang học sinh thấy</Link>
-            </p>
-          )}
-        </Launch>
-      </Band>
-      <div className="grid gap-x-12 gap-y-12 lg:grid-cols-2">
+      <DeskHead
+        title={problem.title}
+        back={{ to: "/soan/bai-tap", label: "Xưởng bài tập" }}
+        lead={<Track status={problem.status} liveVersion={problem.liveVersion} />}
+      />
+      <Launch
+        status={problem.status}
+        actions={problem.actions}
+        reviewNote={problem.reviewNote}
+        checks={checksOf(problem)}
+        unsaved={editor.unsaved ? "Lưu bài trước rồi mới gửi đi được." : undefined}
+        ready="Đèn xanh hết. Bài sẵn sàng cho học sinh làm."
+        archive={{
+          title: `Cất bài "${problem.title}"?`,
+          text:
+            problem.liveVersion === null
+              ? "Bài rời khỏi danh sách đang soạn. Bạn lấy ra soạn tiếp được."
+              : "Học sinh sẽ không mở được bài này nữa. Bạn lấy ra soạn tiếp được.",
+        }}
+        send={async (action, note) =>
+          editor.setItem(await problemBank.transition(problem.id, action, note))
+        }
+      >
+        {problem.liveVersion !== null && (
+          <p>
+            <Link to={`/luyen-tap/${problem.slug}`}>Xem trang học sinh thấy</Link>
+          </p>
+        )}
+      </Launch>
+      <div className="mt-5 grid gap-6 lg:grid-cols-2">
         <form {...editor.formProps} className="min-w-0">
           {problem.editable && editor.saveBar}
           {/* Không khoá ô trong lúc lưu, để người soạn gõ tiếp được. */}

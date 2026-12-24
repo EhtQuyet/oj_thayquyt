@@ -9,7 +9,6 @@ import {
 import { Button, Chips, TextField } from "@thayquyt/ui";
 import { type DragEvent, Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { Band } from "../../band.tsx";
 import { ApiRequestError, fieldErrors } from "../../lib/api.ts";
 import { LESSON_TYPES, options } from "../../lib/course-labels.ts";
 import { teaching } from "../../lib/teaching.ts";
@@ -52,14 +51,16 @@ function BackLink({ lesson }: { lesson: TeacherLesson }) {
 
 function ReadOnly({ lesson }: { lesson: TeacherLesson }) {
   return (
-    <Band className="pt-4 pb-16">
+    <div className="tq-mo pb-8">
       <title>{`${lesson.title} - Xem bài`}</title>
+      <h1 className="sr-only">Xem bài học</h1>
+      {/* soi-bo-qua: h1, khu soạn có thanh riêng */}
       <BackLink lesson={lesson} />
       <p className="mt-1 mb-6 text-muc-nhat">
         Khoá đang chờ duyệt hoặc đã cất nên bài này chỉ xem được.
       </p>
       <Screen title={lesson.title} blocks={lesson.content.blocks} />
-    </Band>
+    </div>
   );
 }
 
@@ -233,8 +234,9 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
   const lamp = failed > 0 ? "do" : dirty ? "vang" : "xanh";
 
   return (
-    <Band className="pb-16">
+    <div className="pb-8">
       <title>{`${draft.title} - Soạn bài`}</title>
+      <h1 className="sr-only">Soạn bài học</h1>
       {leaveDialog}
       <form
         noValidate
@@ -256,7 +258,7 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
         }}
       >
         <div
-          className="sticky top-0 z-10 flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-muc bg-nen py-2"
+          className="sticky top-(--dau) z-10 flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-muc bg-nen py-2"
           style={{ viewTransitionName: "thanh-may" }}
         >
           <div className="flex min-w-0 flex-1 basis-40">
@@ -380,7 +382,7 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
             className={
               viewing
                 ? ""
-                : "hidden min-w-0 self-start lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
+                : "hidden min-w-0 self-start lg:sticky lg:top-[calc(var(--dau)+5rem)] lg:block lg:max-h-[calc(100dvh-var(--dau)-6rem)] lg:overflow-y-auto"
             }
           >
             <Screen
@@ -392,7 +394,7 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
           </div>
         </div>
       </form>
-    </Band>
+    </div>
   );
 }
 
@@ -458,7 +460,7 @@ function Tray({
   return (
     <section
       aria-labelledby="khay-khoi"
-      className="z-10 min-w-0 self-start bg-nen max-lg:order-last max-lg:sticky max-lg:bottom-0 max-lg:border-t max-lg:border-muc max-lg:py-2 lg:sticky lg:top-20"
+      className="z-10 min-w-0 self-start bg-nen max-lg:order-last max-lg:sticky max-lg:bottom-(--day) max-lg:border-t max-lg:border-muc max-lg:py-2 lg:sticky lg:top-[calc(var(--dau)+5rem)]"
       style={{ viewTransitionName: "khay-khoi" }}
     >
       <h2 id="khay-khoi" className="font-chinh text-lg max-lg:sr-only">
@@ -470,7 +472,6 @@ function Tray({
             <button
               type="button"
               draggable
-              aria-label={`Ghép khối ${PIECES[type].name}`}
               className="tq-manh flex min-h-11 w-full cursor-grab items-center gap-2 px-3 py-0 text-left"
               data-loai={type}
               onClick={() => onPick(type)}
@@ -480,6 +481,7 @@ function Tray({
               <span aria-hidden="true" className="font-ma w-8 text-[0.9375rem]">
                 {PIECES[type].mark}
               </span>
+              <span className="sr-only">Ghép khối </span>
               {PIECES[type].name}
             </button>
           </li>

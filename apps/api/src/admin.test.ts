@@ -3,11 +3,12 @@ import {
   adminUserResponseSchema,
   auditListResponseSchema,
   leaderboardResponseSchema,
+  platformReportResponseSchema,
   type RoleCode,
   userListResponseSchema,
 } from "@thayquyt/contracts";
-import { awardXp, schema } from "@thayquyt/db";
-import { eq } from "drizzle-orm";
+import { awardXp, cleanExpired, schema } from "@thayquyt/db";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { countBadges } from "./services/achievement.service.ts";
 import { startTestApi, type TestApi } from "./testing.ts";
@@ -199,7 +200,7 @@ test("khoá tài khoản: đăng xuất ngay, mở lại phải đăng nhập l�
 
   const locked = adminUserResponseSchema.parse((await status(boss, quan.id, "suspended")).body);
   expect(locked.data).toMatchObject({ status: "suspended" });
-  expect(locked.data.actions).toEqual(["restore", "roles", "adjust_xp"]);
+  expect(locked.data.actions).toEqual(["restore", "roles", "adjust_xp", "erase"]);
   expect((await as(quan, "GET /me")).status).not.toBe(200);
   const mail = await as(helper, `POST /admin/users/${quan.id}/reset-mail`);
   expect(mail.body.error.code).toBe("ACCOUNT_SUSPENDED");
@@ -292,4 +293,135 @@ test("tài khoản đã xoá thì chỉ xem được", async () => {
   const reply = await as(boss, `PUT /admin/users/${cu.id}/roles`, { roles: ["admin"] });
   expect(reply.body.error.code).toBe("ACCOUNT_DELETED");
   expect((await as(boss, `GET /admin/users/${crypto.randomUUID()}`)).status).toBe(404);
+});
+
+test("số liệu nền tảng: chỉ đếm học sinh, so với kỳ trước, chỉ quản trị viên xem được", async () => {
+  const read = async (days: number) =>
+    platformReportResponseSchema.parse((await as(boss, `GET /admin/report?days=${days}`)).body)
+      .data;
+  const before = await read(7);
+  const old = await signUp("Em Cũ");
+  await api.db
+    .update(users)
+    .set({ createdAt: new Date(Date.now() - 10 * 86_400_000) })
+    .where(eq(users.id, old.id));
+  await signUp("Em Mới");
+  await signUp("Cô Mới", "teacher");
+  const after = await read(7);
+  expect(after.current.newStudents).toBe(before.current.newStudents + 1);
+  expect(after.previous.newStudents).toBe(before.previous.newStudents + 1);
+  expect(after.current).toMatchObject({ submissions: 0, typicalSeconds: null, examSeats: 0 });
+  expect((await as(helper, "GET /admin/report")).status).toBe(403);
+  expect((await as(boss, "GET /admin/report?days=8")).status).toBe(422);
+});
+
+/** Mọi cột trong database trỏ tới tài khoản, đọc từ chính database nên bảng mới thêm cũng thấy. */
+async function userColumns() {
+  const { rows: columns } = (await api.db.execute(sql`
+    select c.conrelid::regclass::text as "table", a.attname as "column"
+    from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+    where c.contype = 'f' and c.confrelid = 'users'::regclass
+  `)) as unknown as { rows: { table: string; column: string }[] };
+  return columns;
+}
+async function tracesOf(userId: string) {
+  const found: string[] = [];
+  for (const { table, column } of await userColumns()) {
+    const { rows } = (await api.db.execute(
+      sql`select 1 from ${sql.raw(table)} where ${sql.identifier(column)} = ${userId} limit 1`,
+    )) as unknown as { rows: unknown[] };
+    if (rows.length > 0) found.push(`${table}.${column}`);
+  }
+  return found.sort();
+}
+
+test("tải dữ liệu của mình: có đủ phần của mình, giới hạn số lần, không có của người khác", async () => {
+  const an = await signUp("Em An");
+  await award(an, 5);
+  const { status, body } = await as(an, "GET /me/data");
+  expect(status).toBe(200);
+  expect(body.data).toMatchObject({
+    account: { email: an.email, displayName: "Em An" },
+    xp: [{ points: 5 }],
+  });
+  expect(JSON.stringify(body)).not.toMatch(/hash|@example\.test.*@example\.test/i);
+  for (let i = 0; i < 4; i++) await as(an, "GET /me/data");
+  expect((await as(an, "GET /me/data")).status).toBe(429);
+});
+
+test("bảng nào giữ dữ liệu của một người thì eraseUser phải xoá", async () => {
+  const owned = (await userColumns()).filter((c) => c.column === "user_id").map((c) => c.table);
+  // Test này đỏ nghĩa là có bảng mới: thêm vào eraseUser và personalData, rồi mới sửa danh sách.
+  expect(owned.sort()).toEqual([
+    "assignment_answers",
+    "assignment_grades",
+    "attempts",
+    "classroom_members",
+    "enrollments",
+    "lesson_progress",
+    "notifications",
+    "refresh_sessions",
+    "scratch_submissions",
+    "student_profiles",
+    "submissions",
+    "teacher_profiles",
+    "user_action_tokens",
+    "user_roles",
+    "xp_transactions",
+  ]);
+});
+
+test("xoá tài khoản: gõ đúng email, sạch mọi bảng, nhật ký vẫn còn, email dùng lại được", async () => {
+  const nam = await signUp("Trần Nam");
+  await award(nam, 5);
+  await show(nam, "Mèo Code");
+  await as(boss, `DELETE /admin/users/${nam.id}/nickname`);
+  const { notifications } = schema;
+  await api.db
+    .insert(notifications)
+    .values({ userId: nam.id, type: "grade", title: "Có điểm", body: "", link: "/" });
+  const erase = (who: Person, id: string, email: string) =>
+    as(who, `POST /admin/users/${id}/erase`, { email, reason: "Phụ huynh yêu cầu" });
+
+  expect((await erase(helper, nam.id, nam.email)).status).toBe(403);
+  expect((await erase(boss, nam.id, "nham@example.test")).body.error.details[0].path).toBe("email");
+  expect((await erase(boss, boss.id, boss.email)).body.error.code).toBe("OWN_ACCOUNT");
+  expect((await erase(boss, teacher.id, teacher.email)).body.error.code).toBe("HAS_ROLES");
+  expect(await tracesOf(nam.id)).toContain("xp_transactions.user_id");
+
+  const done = await erase(boss, nam.id, nam.email.toUpperCase());
+  const { data } = adminUserResponseSchema.parse(done.body);
+  expect(data).toMatchObject({ status: "deleted", student: null, xp: 0, actions: [] });
+  expect(await tracesOf(nam.id)).toEqual([]);
+  expect((await as(nam, "GET /me")).status).toBe(401);
+  const log = await as(boss, `GET /admin/audit-logs?user=${nam.id}`);
+  expect(log.body.data.map((l: { action: string }) => l.action)).toEqual([
+    "user.erase",
+    "user.clear_nickname",
+  ]);
+  expect(JSON.stringify([done.body, log.body])).not.toMatch(/Trần Nam|Mèo Code/);
+  expect(JSON.stringify([done.body, log.body])).not.toContain(nam.email);
+  const again = await api.call("POST /auth/register", {
+    body: {
+      email: nam.email,
+      password: "mat-khau-thu-1",
+      displayName: "Nam",
+      educationLevel: "thcs",
+    },
+  });
+  expect(again.status).toBe(201);
+});
+
+test("dọn phiên hết hạn: chỉ xoá thứ đã quá hạn từ lâu", async () => {
+  const { refreshSessions } = schema;
+  const lan = await signUp("Em Lan");
+  const day = 86_400_000;
+  const old = new Date(Date.now() - 31 * day);
+  await api.db.insert(refreshSessions).values([
+    { userId: lan.id, tokenHash: "cu", expiresAt: old },
+    { userId: lan.id, tokenHash: "vua-het", expiresAt: new Date(Date.now() - day) },
+    { userId: lan.id, tokenHash: "thu-hoi", expiresAt: new Date(Date.now() + day), revokedAt: old },
+  ]);
+  expect((await cleanExpired(api.db)).sessions).toBe(2);
+  expect((await as(lan, "GET /me")).status).toBe(200);
 });

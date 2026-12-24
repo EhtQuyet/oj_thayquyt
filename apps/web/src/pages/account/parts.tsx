@@ -1,7 +1,6 @@
 import type { EducationLevel } from "@thayquyt/contracts";
-import { Chips, CodeLines, TextField } from "@thayquyt/ui";
+import { Art, Chips, CodeLines, TextField } from "@thayquyt/ui";
 import { type ReactNode, useState } from "react";
-import { Band } from "../../band.tsx";
 
 export function AccountPage({
   title,
@@ -16,21 +15,24 @@ export function AccountPage({
   children: ReactNode;
 }) {
   return (
-    <Band className="py-10">
-      <div className="grid items-start gap-x-12 lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
-        <section className="min-w-0">
-          <h1 className="text-4xl sm:text-5xl">{title}</h1>
-          {intro && <p className="mt-3">{intro}</p>}
-          <div className="tq-khung mt-7 p-5 sm:p-7">{children}</div>
-        </section>
-        {code && (
-          <div aria-hidden="true" className="tq-dem tq-khung hidden lg:block">
+    <div
+      className={`tq-mo mx-auto lg:mt-10 ${code ? "max-w-xl lg:grid lg:max-w-5xl lg:grid-cols-2" : "max-w-xl"}`}
+    >
+      <section className={`tq-khung min-w-0 p-5 sm:p-8 ${code ? "lg:rounded-r-none" : ""}`}>
+        <h1 className="text-3xl sm:text-4xl">{title}</h1>
+        {intro && <p className="mt-2">{intro}</p>}
+        <div className="mt-6">{children}</div>
+      </section>
+      {code && (
+        <div aria-hidden="true" className="tq-dem tq-canh-form max-lg:hidden">
+          <Art name="laptop" size={128} />
+          <div className="tq-khung min-w-0 self-stretch">
             <p className="border-b border-ke bg-nen px-5 py-2 text-muc-nhat">{code.file}</p>
             <CodeLines code={code.text} />
           </div>
-        )}
-      </div>
-    </Band>
+        </div>
+      )}
+    </div>
   );
 }
 

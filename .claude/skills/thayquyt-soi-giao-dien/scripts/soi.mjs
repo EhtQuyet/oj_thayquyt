@@ -23,7 +23,7 @@ const LUAT = [
   ["NÊN XEM", /\buppercase\b|text-transform\s*:\s*uppercase/, "Viết hoa toàn bộ, dấu tiếng Việt khó đọc"],
   ["NÊN XEM", /\btracking-(?:wide|wider|widest)\b/, "Giãn chữ, dấu tiếng Việt khó đọc"],
   ["NÊN XEM", /\bleading-(?:none|tight)\b|line-height\s*:\s*(?:0?\.\d+|1(?:\.[01]\d*)?)\s*[;}]/, "Dòng quá sát, dấu tiếng Việt chạm nhau"],
-  ["NÊN XEM", /\bborder-(?:[trblxy]-)?[3-9]\b|border(?:-\w+)?\s*:\s*[3-9]px/, "Viền dày, Robotics Lab chỉ dùng 1px, 2px cho thứ đang chọn"],
+  ["NÊN XEM", /\bborder-(?:[trblxy]-)?[3-9]\b|border(?:-\w+)?\s*:\s*[3-9]px/, "Viền dày viết thẳng, cạnh dưới dày thì dùng var(--canh)"],
   ["NÊN XEM", /\b(?:Sparkles|Rocket|Wand2?)\b/, "Icon sáo"],
   ["NÊN XEM", /\banimate-(?:pulse|bounce|ping|spin)\b|animation[^;]*\binfinite\b/, "Chuyển động lặp, chỉ dùng cho trạng thái đang tải"],
   ["NÊN XEM", /whileInView|data-aos/, "Hiện dần khi cuộn"],
@@ -47,10 +47,10 @@ for (const d of dich) for (const f of duyet(resolve(d))) {
   soFile++;
   const ma = readFileSync(f, "utf8");
   if (/tokens\.css$/.test(f) && ma.includes("--quyt")) fileToken = f;
-  // Mọi trang mở đầu bằng Band, kể cả trang của giáo viên, để cả sản phẩm là một phong cách.
-  if (/[\\/]pages[\\/]/.test(f) && ma.includes("<h1") && !/<Band\b|tq-dem/.test(ma) && !ma.includes("soi-bo-qua: h1")) {
+  // Trang nào cũng dùng đầu trang chung, kể cả trang của giáo viên, để cả sản phẩm là một phong cách.
+  if (/[\\/]pages[\\/]/.test(f) && ma.includes("<h1") && !/<(?:Band|PageHead|DeskHead|NotHere)\b|tq-dem|tq-dau-bai/.test(ma) && !ma.includes("soi-bo-qua: h1")) {
     loi++;
-    console.log(`LỖI  ${relative(process.cwd(), f)}  Trang có tiêu đề nhưng không có phần mở đầu (Band)`);
+    console.log(`LỖI  ${relative(process.cwd(), f)}  Trang có tiêu đề nhưng không dùng đầu trang chung (PageHead, DeskHead)`);
   }
   ma.normalize("NFC").split(/\r?\n/).forEach((dong, i) => {
     if (dong.includes("soi-bo-qua")) return;

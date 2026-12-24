@@ -2,6 +2,7 @@ import type {
   AccountStatus,
   AdminUserDetail,
   adjustXpInputSchema,
+  eraseUserInputSchema,
   RoleCode,
   setRolesInputSchema,
   setStatusInputSchema,
@@ -11,8 +12,9 @@ import type {
 import { type Database, schema } from "@thayquyt/db";
 import { and, asc, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
+import { eraseUser } from "../auth/personal-data.ts";
 import type { AuthUser } from "../auth/sessions.ts";
-import { audit, conflict, iso, notFound } from "../classes/shared.ts";
+import { audit, conflict, invalid, iso, notFound } from "../classes/shared.ts";
 import { containing } from "../courses/text.ts";
 
 const {
@@ -98,8 +100,15 @@ export async function listUsers(
   };
 }
 
+/** Người đang dạy hay quản lý thì phải gỡ vai trò và bàn giao trước, rồi mới xoá được. */
+const onlyStudent = (owned: RoleCode[]) => owned.every((r) => r === "student");
+
 /** Không ai tự khoá hay tự đổi quyền của mình, nên hệ thống luôn còn ít nhất một quản trị viên. */
-function allowed(viewer: AuthUser, target: { id: string; status: string }, nickname: boolean) {
+function allowed(
+  viewer: AuthUser,
+  target: { id: string; status: string; roles: RoleCode[] },
+  nickname: boolean,
+) {
   const actions: UserAction[] = [];
   const isAdmin = viewer.roles.includes("admin");
   if (target.status === "deleted") return actions;
@@ -109,6 +118,7 @@ function allowed(viewer: AuthUser, target: { id: string; status: string }, nickn
   if (isAdmin) actions.push("adjust_xp");
   if (target.status === "active") actions.push("send_reset");
   if (nickname) actions.push("clear_nickname");
+  if (isAdmin && target.id !== viewer.id && onlyStudent(target.roles)) actions.push("erase");
   return actions;
 }
 
@@ -150,7 +160,11 @@ export async function loadUser(
           }
         : null,
     xp: points?.xp ?? 0,
-    actions: allowed(viewer, user, Boolean(profile?.publicNickname)),
+    actions: allowed(
+      viewer,
+      { ...user, roles: owned.get(id) ?? [] },
+      Boolean(profile?.publicNickname),
+    ),
   };
 }
 
@@ -158,8 +172,8 @@ export async function loadUser(
 async function lockFor(tx: Database, viewer: AuthUser, id: string, action: UserAction) {
   const [target] = await tx.select().from(users).where(eq(users.id, id)).for("update");
   if (!target) throw notFound();
-  if (target.id === viewer.id && ["suspend", "restore", "roles"].includes(action)) {
-    throw conflict("OWN_ACCOUNT", "Không tự khoá hay tự đổi vai trò của mình được");
+  if (target.id === viewer.id && ["suspend", "restore", "roles", "erase"].includes(action)) {
+    throw conflict("OWN_ACCOUNT", "Không tự khoá, tự xoá hay tự đổi vai trò của mình được");
   }
   if (target.status === "deleted") throw conflict("ACCOUNT_DELETED", "Tài khoản này đã bị xoá");
   return target;
@@ -255,5 +269,25 @@ export function adjustXp(
       .returning({ id: xpTransactions.id });
     if (added.length > 0)
       await audit(tx, viewer, "user.adjust_xp", id, { after: { points, reason } });
+  });
+}
+
+/** Xoá hẳn dữ liệu của một người. Phải gõ đúng email, và người đó không còn vai trò nào ngoài học sinh. */
+export function eraseAccount(
+  db: Database,
+  viewer: AuthUser,
+  { id, email, reason }: z.output<typeof eraseUserInputSchema>,
+) {
+  return db.transaction(async (tx) => {
+    const target = await lockFor(tx, viewer, id, "erase");
+    const owned = (await rolesOf(tx, [id])).get(id) ?? [];
+    if (!onlyStudent(owned)) {
+      throw conflict("HAS_ROLES", "Gỡ các vai trò khác của người này trước khi xoá");
+    }
+    if (target.email.toLowerCase() !== email.toLowerCase()) {
+      throw invalid("email", "Email không khớp với tài khoản này");
+    }
+    await eraseUser(tx, id);
+    await audit(tx, viewer, "user.erase", id, { after: { reason } });
   });
 }

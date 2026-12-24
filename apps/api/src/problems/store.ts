@@ -9,13 +9,13 @@ import {
   testGroupSchema,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, countDistinct, desc, eq, isNull, sql } from "drizzle-orm";
 import type { AuthUser } from "../auth/sessions.ts";
 import { plain } from "../courses/text.ts";
 import { allowedActions, isEditable, isPublisher } from "../courses/workflow.ts";
 import { AppError } from "../errors.ts";
 
-const { problems, problemVersions, users } = schema;
+const { problems, problemVersions, submissions, users } = schema;
 type Problem = typeof problems.$inferSelect;
 
 /** Giống nhau cho bài không tồn tại và bài của người khác, để không dò được. */
@@ -153,10 +153,27 @@ const publicColumns = {
   languages: problemVersions.languages,
 };
 
+/** Kết quả thi có thể chưa công bố nên bài nộp trong phòng thi không được lộ ra qua số đếm. */
+const people = (db: Database, solved: boolean) =>
+  db
+    .select({ n: countDistinct(submissions.userId) })
+    .from(submissions)
+    .where(
+      and(
+        eq(submissions.problemId, problems.id),
+        isNull(submissions.examAttemptId),
+        solved ? eq(submissions.verdict, "ACCEPTED") : undefined,
+      ),
+    );
+
 /** Học sinh chỉ đọc từ bản đã xuất bản, không bao giờ từ bản đang soạn. */
 export const publicProblems = (db: Database) =>
   db
-    .select(publicColumns)
+    .select({
+      ...publicColumns,
+      triers: sql`(${people(db, false)})`.mapWith(Number),
+      solvers: sql`(${people(db, true)})`.mapWith(Number),
+    })
     .from(problems)
     .innerJoin(problemVersions, eq(problemVersions.id, problems.publishedVersionId));
 
