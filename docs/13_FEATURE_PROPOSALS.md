@@ -31,7 +31,7 @@ Công là ước lượng tương đối: nhỏ là sửa trong một hai phần
 
 ## 3. Chưa nên làm
 
-- **Gia sư AI.** Bằng chứng hiện có không cho thấy học tốt hơn, lại tốn tiền theo lượt dùng và gửi bài của trẻ em sang bên thứ ba. Nếu thử thì chỉ giải thích lỗi biên dịch, có giới hạn lượt, giáo viên bật cho từng lớp.
+- **Gia sư AI.** *Cập nhật 24/12/2026: chủ dự án đã chọn làm bản hỏi đáp có giới hạn lượt và chỉ gợi ý (FR-12). Các lưu ý dưới đây vẫn đúng khi mở rộng thêm.* Bằng chứng hiện có không cho thấy học tốt hơn, lại tốn tiền theo lượt dùng và gửi bài của trẻ em sang bên thứ ba. Nếu thử thì chỉ giải thích lỗi biên dịch, có giới hạn lượt, giáo viên bật cho từng lớp.
 - **Dò chép bài qua MOSS.** MOSS là dịch vụ của Stanford nên phải gửi code học sinh ra ngoài. Mục 4 nên tự so trong máy chủ của mình. Kết quả chỉ để giáo viên xem lại, không tự trừ điểm.
 - **Checker do giáo viên tự viết và bài tương tác.** Phải chạy thêm code lạ trong sandbox. Làm sau khi có máy chấm Judge0 riêng.
 

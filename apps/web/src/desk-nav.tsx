@@ -32,7 +32,6 @@ const GROUPS: { name: string; items: (Item & { show: (roles: RoleCode[]) => bool
         also: ["/soan/bai-giao", "/soan/ky-thi", "/soan/luot"],
         show: isTeacher,
       },
-      { to: "/soan/bai-nop", label: "Bài nộp code", icon: "bolt", show: isAuthor },
       {
         to: "/soan/cham",
         label: "Chấm dự án",
@@ -82,6 +81,7 @@ const GROUPS: { name: string; items: (Item & { show: (roles: RoleCode[]) => bool
       { to: "/quan-tri/so-lieu", label: "Số liệu", icon: "chart", show: isAdmin },
       { to: "/quan-tri/nhat-ky", label: "Nhật ký", icon: "clock", show: isAdmin },
       { to: "/quan-tri/may-cham", label: "Máy chấm", icon: "chip", show: isAdmin },
+      { to: "/quan-tri/bot", label: "Bot hỏi đáp", icon: "chat", show: isAdmin },
     ],
   },
 ];

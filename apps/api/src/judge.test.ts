@@ -2,7 +2,6 @@ import {
   judgeMonitorResponseSchema,
   problemListResponseSchema,
   reviewDetailResponseSchema,
-  reviewListResponseSchema,
   runResponseSchema,
   type RunRecord,
   submissionListResponseSchema,
@@ -133,7 +132,7 @@ test("không xem được bài nộp và lượt chạy của người khác", a
   expect((await as(binh, `/submissions/${body.data.id}`)).status).toBe(404);
   expect((await as(an, `/runs/${ran.data.runId}`)).status).toBe(200);
   expect((await as(binh, `/runs/${ran.data.runId}`)).status).toBe(404);
-  expect((await as(binh, "/me/submissions")).body.data).toEqual([]);
+  expect((await as(binh, "/submissions?scope=mine")).body.data).toEqual([]);
 });
 
 test("kết quả không để lộ test ẩn; lịch sử lọc theo bài", async () => {
@@ -157,7 +156,7 @@ test("kết quả không để lộ test ẩn; lịch sử lọc theo bài", asy
 
   const list = async (slug: string) =>
     submissionListResponseSchema.parse(
-      (await api.call(`GET /me/submissions?problem=${slug}`, { token: binh.token })).body,
+      (await api.call(`GET /submissions?scope=mine&problem=${slug}`, { token: binh.token })).body,
     );
   expect((await list("mo")).data.map((s) => s.id)).toEqual([id]);
   expect((await list("khong-chay-thu")).meta.total).toBe(0);
@@ -348,17 +347,49 @@ test("xem bài nộp: từng test đạt hay trượt, và đúng người mới
     api.call(`GET /teacher/submissions${path}`, { token: who.token });
   expect((await read(binh)).status).toBe(403);
   expect((await read(other)).status).toBe(404);
-  expect((await read(other, "")).body.meta.total).toBe(0);
+  const list = async (who: { token: string }, query: string) =>
+    submissionListResponseSchema.parse(
+      (await api.call(`GET /submissions?${query}`, { token: who.token })).body,
+    );
+  const reviewOf = (query: string) => list(editor, `scope=review&${query}`);
+  expect((await list(other, "scope=review")).meta.total).toBe(0);
+  expect((await list(an, "scope=review")).meta.total).toBe(0);
 
   const seen = reviewDetailResponseSchema.parse((await read(editor)).body).data;
   expect(seen).toMatchObject({ student: { displayName: "binh" }, source: "practice" });
   expect(seen.cases?.[0]?.[0]?.input).toEqual({ text: "BI-MAT", cut: false });
   expect(seen.cases?.[0]?.[1]?.input).toMatchObject({ cut: true });
 
-  const list = async (query: string) =>
-    reviewListResponseSchema.parse((await read(editor, `?${query}`)).body);
-  expect((await list("q=BA+TEST")).data.map((s) => s.id)).toEqual([id]);
-  expect((await list("q=ba+test&verdict=ACCEPTED")).meta.total).toBe(0);
-  expect((await list(`student=${binh.id}&source=exam`)).meta.total).toBe(0);
-  expect((await list(`problem=co-ba-test`)).meta.total).toBe(1);
+  expect((await reviewOf("q=BA+TEST")).data.map((s) => s.id)).toEqual([id]);
+  expect((await reviewOf("q=ba+test&verdict=ACCEPTED")).meta.total).toBe(0);
+  expect((await reviewOf(`student=${binh.id}&source=exam`)).meta.total).toBe(0);
+  expect((await reviewOf(`problem=co-ba-test`)).meta.total).toBe(1);
+
+  // Bạn khác thấy có người nộp và kết quả, nhưng không thấy tên thật, không mở được code.
+  const here = "problem=co-ba-test";
+  const [seenByAn] = (await list(an, here)).data;
+  expect(seenByAn).toMatchObject({
+    verdict: "WRONG_ANSWER",
+    mine: false,
+    canView: false,
+    student: { id: null, name: null },
+  });
+  expect((await list(an, `${here}&q=binh`)).meta.total).toBe(0);
+  expect((await list(an, `${here}&student=${binh.id}`)).meta.total).toBe(0);
+  expect((await api.call(`GET /submissions/${id}`, { token: an.token })).status).toBe(404);
+  expect((await list(binh, here)).data[0]).toMatchObject({
+    mine: true,
+    canView: true,
+    problemOpen: true,
+    student: { id: binh.id, name: "binh" },
+  });
+  // Bật hiện công khai thì các bạn thấy biệt danh, vẫn không thấy tên thật.
+  await api.db
+    .update(schema.studentProfiles)
+    .set({ publicNickname: "bo-xanh", profileVisibility: "public" })
+    .where(eq(schema.studentProfiles.userId, binh.id));
+  expect((await list(an, `${here}&q=bo-xanh`)).data[0]?.student).toEqual({
+    id: null,
+    name: "bo-xanh",
+  });
 });

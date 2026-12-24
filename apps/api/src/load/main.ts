@@ -124,7 +124,7 @@ function studentPages(n: number, token: string): Step[] {
         await get("Hỏi kết quả", `/submissions/${id}`);
       }
     },
-    () => get("Lịch sử nộp", "/me/submissions"),
+    () => get("Lịch sử nộp", "/submissions"),
     () => get("Bảng xếp hạng", `/leaderboards?period=${["week", "month", "all"][pick(3) - 1]}`),
     () => get("Thành tích", "/me/achievements"),
     () => get("Lớp của em", `/classrooms/${uuid("class", room)}`),

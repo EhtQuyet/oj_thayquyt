@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
   idInputSchema,
-  reviewListQuerySchema,
   type JudgeMonitor,
   runInputSchema,
   type RunRecord,
@@ -11,7 +10,7 @@ import {
   submitInputSchema,
 } from "@thayquyt/contracts";
 import { schema } from "@thayquyt/db";
-import { and, eq, isNull, type SQL } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
@@ -20,11 +19,11 @@ import { assertNotInExam, openExamAttempt } from "../classes/attempts.ts";
 import { AUTHORS } from "../courses/workflow.ts";
 import { AppError } from "../errors.ts";
 import { monitorSubmissions, resetBroken } from "../judge/monitor.ts";
-import { listForReview, loadForReview } from "../judge/review.ts";
-import { listSubmissions, listTried, loadSubmission, openProblem } from "../judge/store.ts";
+import { listSubmissions, loadForReview } from "../judge/review.ts";
+import { listTried, loadSubmission, openProblem } from "../judge/store.ts";
 import { enforceLimit } from "../rate-limit.ts";
 
-const { problems, submissions } = schema;
+const { submissions } = schema;
 const PAGE_SIZE = 20;
 
 const publicRun = ({ runId, status, result }: RunRecord) => ({ runId, status, result });
@@ -132,28 +131,13 @@ export function judgeService(deps: Dependencies): ServiceSchema {
         }),
       }),
 
-      history: defineAction({
+      list: defineAction({
         access: "user",
         input: submissionListQuerySchema,
-        async handler({ input: { problem, page }, user }) {
-          // Bài thi xem ở trang kỳ thi, nơi biết đã tới lúc công bố kết quả chưa.
-          const filters: SQL[] = [
-            eq(submissions.userId, user.id),
-            isNull(submissions.examAttemptId),
-          ];
-          if (problem !== undefined) {
-            const [found] = await db
-              .select({ id: problems.id })
-              .from(problems)
-              .where(eq(problems.slug, problem));
-            if (!found) return { data: [], meta: { page, pageSize: PAGE_SIZE, total: 0 } };
-            filters.push(eq(submissions.problemId, found.id));
-          }
-          const where = and(...filters);
-          return {
-            data: await listSubmissions(db, where, PAGE_SIZE, (page - 1) * PAGE_SIZE),
-            meta: { page, pageSize: PAGE_SIZE, total: await db.$count(submissions, where) },
-          };
+        async handler({ input: { page, ...filters }, user }) {
+          const offset = (page - 1) * PAGE_SIZE;
+          const { data, total } = await listSubmissions(db, user, filters, PAGE_SIZE, offset);
+          return { data, meta: { page, pageSize: PAGE_SIZE, total } };
         },
       }),
 
@@ -200,16 +184,6 @@ export function judgeService(deps: Dependencies): ServiceSchema {
             throw new AppError(404, "RUN_NOT_FOUND", "Kết quả chạy thử đã hết hạn");
           }
           return { data: publicRun(run) };
-        },
-      }),
-
-      reviewList: defineAction({
-        access: AUTHORS,
-        input: reviewListQuerySchema,
-        async handler({ input: { page, ...filters }, user }) {
-          const offset = (page - 1) * PAGE_SIZE;
-          const { data, total } = await listForReview(db, user, filters, PAGE_SIZE, offset);
-          return { data, meta: { page, pageSize: PAGE_SIZE, total } };
         },
       }),
 

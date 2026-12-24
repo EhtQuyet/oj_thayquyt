@@ -1,100 +1,210 @@
-import type { SubmissionSummary } from "@thayquyt/contracts";
+import type { ListedSubmission, SubmissionScope } from "@thayquyt/contracts";
 import { VERDICTS } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { Link } from "react-router";
 import { Empty } from "../../empty.tsx";
-import { useFilters } from "../../filters.tsx";
-import { judging } from "../../lib/judging.ts";
+import { FilterForm, useFilters } from "../../filters.tsx";
+import { options } from "../../lib/course-labels.ts";
+import { judging, SOURCES } from "../../lib/judging.ts";
+import { useSession } from "../../lib/session.ts";
+import { isAuthor } from "../../lib/teaching.ts";
 import { submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { PageHead } from "../../page-head.tsx";
-import { Pages } from "../../search-parts.tsx";
+import { RowActions, RowLink } from "../../row-actions.tsx";
+import { Choice, Pages } from "../../search-parts.tsx";
 import { LanguageTag } from "../practice/language-tag.tsx";
 import { numbers, VerdictLamp } from "../practice/results.tsx";
 
-const FILTERS = ["problem", "page"];
+const FILTERS = ["scope", "q", "verdict", "source", "student", "problem", "page"];
+const KINDS = Object.entries(VERDICTS)
+  .filter(([value]) => value !== "PENDING")
+  .map(([value, { label, short }]) => ({ value, label: short ? `${short}: ${label}` : label }));
+
+const pick = (params: URLSearchParams, names: string[]) =>
+  Object.fromEntries(
+    names.flatMap((name) => {
+      const value = params.get(name);
+      return value ? [[name, value]] : [];
+    }),
+  );
 
 export function SubmissionsPage() {
-  const { params, query } = useFilters(FILTERS);
-  const problem = params.get("problem");
-  const load = useCallback(() => judging.history(new URLSearchParams(query)), [query]);
+  const session = useSession();
+  const roles = session.status === "user" ? session.user.roles : [];
+  const staff = isAuthor(roles);
+  const isAdmin = roles.includes("admin");
+  const filters = useFilters(FILTERS);
+  const { params, query } = filters;
+  const load = useCallback(() => judging.list(new URLSearchParams(query)), [query]);
   const { state, retry } = useLoad(load);
 
+  const scope = params.get("scope") ?? "all";
+  const tabs: [SubmissionScope, string][] = [
+    ["all", "Tất cả"],
+    // Quản trị viên mở được mọi bài nên mục này sẽ trùng với "Tất cả".
+    ...(staff && !isAdmin
+      ? ([["review", "Bài tôi được chấm"]] as [SubmissionScope, string][])
+      : []),
+    ["mine", staff ? "Của tôi" : "Của em"],
+  ];
+  // Mở từ trang khác tới thì đang xem riêng một em hoặc một bài, giữ nguyên khi lọc tiếp.
+  const only = pick(params, ["student", "problem"]);
+  const everything = scope === "all" ? "/bai-nop" : `/bai-nop?scope=${scope}`;
   return (
     <>
-      <title>Bài đã nộp - ThayQuyt</title>
+      <title>Bài nộp - ThayQuyt</title>
       <PageHead
-        title="Bài đã nộp"
+        title="Bài nộp"
         art="slip"
         lead={
-          problem ? (
+          Object.keys(only).length > 0 ? (
             <>
-              Đang xem riêng một bài.{" "}
-              <Link to={`/luyen-tap/${encodeURIComponent(problem)}`}>Quay lại làm bài</Link> hoặc{" "}
-              <Link to="/bai-nop">xem tất cả</Link>.
+              Đang xem riêng {only.student ? "một học sinh" : "một bài"}
+              {only.student && only.problem && " ở một bài"}.{" "}
+              <Link to={everything}>Xem tất cả</Link>
             </>
+          ) : isAdmin ? (
+            "Mọi bài nộp trên trang, mới nhất ở trên."
+          ) : staff ? (
+            "Bạn mở được code của lớp mình dạy và của đề mình ra."
           ) : (
-            "Mọi lần nộp của em, lần mới nhất ở trên cùng."
+            "Kết quả thì ai cũng thấy, còn code thì em chỉ mở được bài của em."
           )
         }
       />
-      <LoadView state={state} retry={retry} what="các bài đã nộp">
+      <nav aria-label="Bài của ai" className="mt-5 flex flex-wrap gap-1.5">
+        {tabs.map(([value, label]) => (
+          <Link
+            key={value}
+            to={`?${new URLSearchParams({ ...(value !== "all" && { scope: value }), ...only })}`}
+            aria-current={scope === value ? "true" : undefined}
+            className="tq-muc-loc"
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <div className="mt-4">
+        <FilterForm
+          filters={filters}
+          search={staff ? "Tên học sinh hoặc tên bài" : "Tên bài hoặc biệt danh"}
+          keep={{ ...pick(params, ["scope"]), ...only }}
+        >
+          <Choice name="verdict" label="Kết quả" value={params.get("verdict")} items={KINDS} />
+          <Choice
+            name="source"
+            label="Nộp ở đâu"
+            value={params.get("source")}
+            items={options(SOURCES)}
+          />
+        </FilterForm>
+      </div>
+      <LoadView state={state} retry={retry} what="danh sách bài nộp">
         {({ data, meta }) => (
-          <div className="mt-5">
-            {data.length === 0 ? <Nothing /> : <List submissions={data} />}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6">
-              <p role="status" className="text-muc-nhat">
-                {meta.total} lần nộp
-              </p>
-              <Pages query={query} page={meta.page} last={Math.ceil(meta.total / meta.pageSize)} />
-            </div>
-          </div>
+          <>
+            <p role="status" className="mt-5 mb-3 text-muc-nhat">
+              {meta.total.toLocaleString("vi-VN")} bài nộp
+            </p>
+            {data.length === 0 ? (
+              <Empty image={VERDICTS.PENDING.image}>
+                <p>
+                  Không có bài nộp nào khớp.{" "}
+                  {query ? (
+                    <Link to="/bai-nop">Bỏ hết bộ lọc</Link>
+                  ) : (
+                    <Link to="/luyen-tap">Chọn một bài để làm</Link>
+                  )}
+                </p>
+              </Empty>
+            ) : (
+              <List items={data} you={staff ? "Bạn" : "Em"} />
+            )}
+            <Pages query={query} page={meta.page} last={Math.ceil(meta.total / meta.pageSize)} />
+          </>
         )}
       </LoadView>
     </>
   );
 }
 
-function List({ submissions }: { submissions: SubmissionSummary[] }) {
+const COLUMNS =
+  "lg:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1.2fr)_13.5rem] xl:grid-cols-[11.5rem_minmax(0,1fr)_minmax(0,1.3fr)_5.5rem_7.5rem_8.5rem_13.5rem]";
+
+function List({ items, you }: { items: ListedSubmission[]; you: string }) {
   return (
     <ul className="tq-ds">
-      {submissions.map((s) => (
-        <li
-          key={s.id}
-          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-1.5 md:grid-cols-[13.5rem_minmax(0,1fr)_auto_9rem_9rem]"
-        >
-          <span className="max-md:order-2 max-md:col-span-2">
-            <VerdictLamp verdict={s.verdict} score={s.score} pending="Đang chờ" />
-          </span>
-          <Link
-            to={`/bai-nop/${s.id}`}
-            className="tq-phu-dong inline-flex min-h-11 items-center text-lg wrap-anywhere"
+      {/* Từng dòng đã tự nói đủ cho trình đọc màn hình. */}
+      <li aria-hidden="true" className={`tq-dau-bang grid gap-x-5 max-lg:hidden ${COLUMNS}`}>
+        <span>Kết quả</span>
+        <span>Người nộp</span>
+        <span>Bài</span>
+        <span className="max-xl:hidden">Ngôn ngữ</span>
+        <span className="max-xl:hidden">Chạy hết</span>
+        <span className="max-xl:hidden">Nộp lúc</span>
+        <span>Thao tác</span>
+      </li>
+      {items.map((s) => {
+        const time = <time dateTime={s.submittedAt}>{submittedAt(s.submittedAt)}</time>;
+        return (
+          <li
+            key={s.id}
+            data-minh={s.mine || undefined}
+            className={`grid grid-cols-1 items-center gap-x-5 gap-y-1.5 ${COLUMNS}`}
           >
-            {s.problem.title}
-          </Link>
-          <LanguageTag code={s.languageCode} />
-          <span className="text-sm text-muc-nhat tabular-nums max-md:order-3">
-            {numbers(s.executionTimeMs, s.memoryKb).join(", ")}
-          </span>
-          <time
-            dateTime={s.submittedAt}
-            className="text-right text-sm text-muc-nhat max-md:order-3"
-          >
-            {submittedAt(s.submittedAt)}
-          </time>
-        </li>
-      ))}
+            <span className="max-lg:order-2">
+              <VerdictLamp verdict={s.verdict} score={s.score} pending="Đang chờ" />
+            </span>
+            <span className="min-w-0 wrap-anywhere">
+              {s.mine ? (
+                <b className="font-semibold">{you}</b>
+              ) : (
+                (s.student.name ?? <span className="text-muc-nhat">Bạn ẩn danh</span>)
+              )}
+              <span className="block text-sm text-muc-nhat xl:hidden">{time}</span>
+            </span>
+            <span className="min-w-0">
+              {s.canView ? (
+                <Link to={`/bai-nop/${s.id}`} className="tq-phu-dong wrap-anywhere">
+                  {s.problem.title}
+                </Link>
+              ) : (
+                <span className="font-semibold wrap-anywhere">{s.problem.title}</span>
+              )}
+              <span className="block text-sm text-muc-nhat wrap-anywhere">
+                {SOURCES[s.source]}
+                {s.classroom && `, ${s.classroom}`}
+              </span>
+            </span>
+            <span className="max-xl:hidden">
+              <LanguageTag code={s.languageCode} />
+            </span>
+            <span className="text-sm text-muc-nhat tabular-nums max-xl:hidden">
+              {numbers(s.executionTimeMs, s.memoryKb).join(", ")}
+            </span>
+            <span className="text-sm text-muc-nhat max-xl:hidden">{time}</span>
+            <span className="max-lg:order-3">
+              <RowActions>
+                {s.problemOpen && (
+                  <RowLink
+                    to={`/luyen-tap/${encodeURIComponent(s.problem.slug)}`}
+                    icon="book"
+                    about={s.problem.title}
+                  >
+                    Mở đề
+                  </RowLink>
+                )}
+                {s.canView && (
+                  <RowLink to={`/bai-nop/${s.id}`} icon="code" about={s.problem.title}>
+                    Xem code
+                  </RowLink>
+                )}
+              </RowActions>
+            </span>
+          </li>
+        );
+      })}
     </ul>
-  );
-}
-
-function Nothing() {
-  return (
-    <Empty image={VERDICTS.PENDING.image}>
-      <p>
-        Chưa có lần nộp nào. <Link to="/luyen-tap">Chọn một bài để làm</Link>
-      </p>
-    </Empty>
   );
 }

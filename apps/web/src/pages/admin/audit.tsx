@@ -19,6 +19,7 @@ const GROUPS: Record<string, string> = {
   assignment: "Bài giao",
   assignment_grade: "Điểm bài giao",
   exam: "Kỳ thi",
+  assistant: "Bot hỏi đáp",
 };
 const VERBS: Record<string, string> = {
   submit: "Gửi duyệt",
@@ -50,6 +51,8 @@ const ACTIONS: Record<string, string> = {
   "scratch_submission.review": "Chấm dự án",
   "submission.rejudge": "Chấm lại bài nộp",
   "exam.publish": "Mở kỳ thi",
+  "assistant.save": "Đổi cấu hình bot",
+  "assistant.remove_key": "Xoá khoá API của bot",
 };
 /** Màu nhãn theo loại, để lướt nhanh. Chữ luôn đi kèm. */
 const COLORS: Record<string, string> = {
@@ -75,6 +78,11 @@ const KEYS: Record<string, string> = {
   note: "Ghi chú",
   via: "Làm từ",
   userId: "Học sinh",
+  enabled: "Bật",
+  model: "Model",
+  dailyLimit: "Câu mỗi người một ngày",
+  totalDailyLimit: "Câu cả trang một ngày",
+  keyChanged: "Đổi khoá API",
 };
 const VALUES: Record<string, string> = {
   ...ACCOUNT_STATUSES,
@@ -86,12 +94,16 @@ const VALUES: Record<string, string> = {
   SUBMITTED: "Chờ chấm",
   REVIEWED: "Đã chấm",
   cli: "Dòng lệnh trên máy chủ",
+  true: "có",
+  false: "không",
 };
 
 function valueText(value: unknown): string {
   if (value === null || value === undefined || value === "") return "trống";
   if (Array.isArray(value)) return value.map(valueText).join(", ");
-  if (typeof value === "string") return VALUES[value] ?? value;
+  if (typeof value === "string" || typeof value === "boolean") {
+    return VALUES[String(value)] ?? String(value);
+  }
   return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
 

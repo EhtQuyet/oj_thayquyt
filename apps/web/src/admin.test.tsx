@@ -169,7 +169,7 @@ test("tổng quan: nêu việc cần làm; một phần hỏng thì phần khác
       }),
     "GET /admin/report?days=30": () => fail(500, "INTERNAL"),
     "GET /admin/audit-logs?": () => ok([], one),
-    "GET /teacher/submissions?": () =>
+    "GET /submissions?": () =>
       ok(
         [
           {
@@ -182,7 +182,10 @@ test("tổng quan: nêu việc cần làm; một phần hỏng thì phần khác
             executionTimeMs: 5,
             memoryKb: 900,
             submittedAt: "2026-12-23T01:00:00.000Z",
-            student: { id: nam.id, displayName: "Trần Nam" },
+            mine: false,
+            canView: true,
+            problemOpen: true,
+            student: { id: uid(19), name: "Trần Nam" },
             source: "practice",
             classroom: null,
           },
@@ -194,7 +197,7 @@ test("tổng quan: nêu việc cần làm; một phần hỏng thì phần khác
   expect(task.getAttribute("href")).toBe("/soan/cham");
   expect(screen.getByText(/Máy chấm đang nghỉ\. Bài nộp vẫn được giữ/)).toBeDefined();
   const student = await screen.findByRole("link", { name: "Trần Nam" });
-  expect(student.getAttribute("href")).toBe(`/soan/bai-nop/${uid(50)}`);
+  expect(student.getAttribute("href")).toBe(`/bai-nop/${uid(50)}`);
 });
 
 test("người hỗ trợ vào khu quản trị thì tới thẳng danh sách tài khoản", async () => {

@@ -35,6 +35,8 @@ Thanh đầu trang dùng hết bề ngang màn hình, chỉ có các mục chín
 
 Khu quản lý có thanh bên chia ba nhóm Dạy học, Kho nội dung, Hệ thống. Mỗi người chỉ thấy mục mình có quyền; mục có việc đang chờ thì hiện số. Dưới 1280px và ở trang soạn bài, thanh bên thu lại thành một nút.
 
+Danh sách để làm việc có cột "Thao tác" ở cuối dòng, tối đa ba nút, có chữ đi kèm hình. Nút nào người xem không có quyền thì không hiện.
+
 Danh sách dưới đây là các khu vực chức năng của từng vai trò, không phải các mục trên menu.
 
 ### Public
@@ -55,7 +57,9 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Kỳ thi
 - Lớp học
 - Thành tích
+- Bài nộp (trên thanh menu; màn hẹp thì trong menu tên người dùng)
 - Bảng xếp hạng (trên thanh menu, trang chủ; màn hẹp thì trong menu tên người dùng)
+- Hỏi bot (nút cạnh chuông thông báo; ẩn khi bot tắt và trong phòng thi)
 - Hồ sơ
 
 ### Teacher
@@ -65,7 +69,7 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Lớp học
 - Học viên
 - Bài tập
-- Bài nộp
+- Bài nộp (trên thanh menu, dùng chung trang với học sinh)
 - Kỳ thi
 - Báo cáo
 
@@ -78,6 +82,7 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Bài tập/Judge
 - Kỳ thi
 - Media
+- Bot hỏi đáp
 - Cấu hình
 - Audit
 

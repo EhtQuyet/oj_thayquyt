@@ -5,7 +5,7 @@ import { deskTasks } from "../../desk-nav.tsx";
 import { Lamp } from "../../lamp.tsx";
 import { accounts, judgeRoom, platformReport } from "../../lib/admin.ts";
 import { useDesk } from "../../lib/desk.ts";
-import { reviewing } from "../../lib/judging.ts";
+import { judging } from "../../lib/judging.ts";
 import { useSession } from "../../lib/session.ts";
 import { submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -33,7 +33,7 @@ export function OverviewPage() {
           <Month />
         </Block>
         <div className="grid items-start gap-8 xl:grid-cols-2">
-          <Block title="Bài vừa nộp" more={{ to: "/soan/bai-nop", label: "Tất cả bài nộp" }}>
+          <Block title="Bài vừa nộp" more={{ to: "/bai-nop", label: "Tất cả bài nộp" }}>
             <Latest />
           </Block>
           <Block title="Vừa thay đổi" more={{ to: "/quan-tri/nhat-ky", label: "Cả nhật ký" }}>
@@ -126,7 +126,7 @@ function Month() {
 }
 
 function Latest() {
-  const { state, retry } = useLoad(useCallback(() => reviewing.list(new URLSearchParams()), []));
+  const { state, retry } = useLoad(useCallback(() => judging.list(new URLSearchParams()), []));
   return (
     <LoadView state={state} retry={retry} what="bài nộp">
       {({ data }) =>
@@ -140,8 +140,8 @@ function Latest() {
                 className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
               >
                 <div className="min-w-0 flex-1 basis-40">
-                  <Link to={`/soan/bai-nop/${s.id}`} className="tq-phu-dong wrap-anywhere">
-                    {s.student.displayName}
+                  <Link to={`/bai-nop/${s.id}`} className="tq-phu-dong wrap-anywhere">
+                    {s.student.name}
                   </Link>
                   <p className="text-sm text-muc-nhat wrap-anywhere">
                     {s.problem.title}, {submittedAt(s.submittedAt)}

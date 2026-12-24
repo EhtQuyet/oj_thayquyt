@@ -2,23 +2,38 @@ import type { Submission } from "@thayquyt/contracts";
 import { CodeLines } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
-import { judging, useJudgeOnline, usePolledSubmission } from "../../lib/judging.ts";
+import { judging, reviewing, useJudgeOnline, usePolledSubmission } from "../../lib/judging.ts";
 import { FILE_NAMES, LANGUAGE_CODES } from "../../lib/problems.ts";
+import { useSession } from "../../lib/session.ts";
+import { isAuthor } from "../../lib/teaching.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
 import { PageHead } from "../../page-head.tsx";
 import { SubmissionResult } from "../practice/results.tsx";
+import { ReviewView } from "./review.tsx";
 import { submittedAt } from "../../lib/time.ts";
 
+/** Người được chấm thì xem bản có dữ liệu test; còn lại chỉ mở được bài của chính mình. */
 export function SubmissionPage() {
   const { id = "" } = useParams();
-  const load = useCallback(() => judging.submission(id), [id]);
+  const session = useSession();
+  const staff = session.status === "user" && isAuthor(session.user.roles);
+  const load = useCallback(async () => {
+    const review = staff ? await reviewing.get(id) : null;
+    return review ? { review } : { own: await judging.submission(id) };
+  }, [id, staff]);
   const { state, retry } = useLoad(load);
   return (
     <LoadView page state={state} retry={retry} what="bài nộp">
-      {(submission) =>
-        submission ? <View key={submission.id} initial={submission} /> : <Missing />
+      {({ review, own }) =>
+        review ? (
+          <ReviewView key={review.id} submission={review} onReload={retry} />
+        ) : own ? (
+          <View key={own.id} initial={own} />
+        ) : (
+          <Missing />
+        )
       }
     </LoadView>
   );
@@ -26,9 +41,9 @@ export function SubmissionPage() {
 
 function Missing() {
   return (
-    <NotHere title="Không có bài nộp này">
-      Đường dẫn bị gõ sai, hoặc đây là bài của bạn khác.{" "}
-      <Link to="/bai-nop">Xem các bài em đã nộp</Link>
+    <NotHere title="Không mở được bài nộp này">
+      Đường dẫn bị gõ sai, hoặc đây là bài của người khác. Code chỉ người nộp và thầy cô phụ trách
+      xem được. <Link to="/bai-nop">Về danh sách bài nộp</Link>
     </NotHere>
   );
 }
@@ -43,7 +58,7 @@ function View({ initial }: { initial: Submission }) {
       <title>{`Bài nộp: ${problem.title} - ThayQuyt`}</title>
       <PageHead
         title={problem.title}
-        back={{ to: "/bai-nop", label: "Bài đã nộp" }}
+        back={{ to: "/bai-nop", label: "Bài nộp" }}
         art="slip"
         lead={`${LANGUAGE_CODES[languageCode]}, nộp lúc ${submittedAt(at)}`}
       />

@@ -65,7 +65,7 @@ export async function logout(): Promise<void> {
 export async function authorized<T>(
   path: string,
   schema: z.ZodType<T>,
-  options: { method: Method; body?: unknown },
+  options: { method: Method; body?: unknown; timeoutMs?: number },
 ): Promise<T> {
   try {
     return await request(path, schema, { ...options, token: accessToken });

@@ -762,7 +762,7 @@ test("bài code trong kỳ thi: giấu kết quả tới lúc công bố, không
   const read = async () =>
     submissionResponseSchema.parse(await done(khoi, `GET /submissions/${submissionId}`)).data;
   expect(await read()).toMatchObject({ hidden: true, verdict: null, score: null, groups: [] });
-  const history = await done(khoi, "GET /me/submissions");
+  const history = await done(khoi, "GET /submissions?scope=mine");
   expect(history.data.some((s: { id: string }) => s.id === submissionId)).toBe(false);
 
   await done(khoi, `POST /attempts/${attemptId}/submit`, { answers: right });

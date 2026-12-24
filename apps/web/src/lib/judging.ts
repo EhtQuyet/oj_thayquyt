@@ -1,11 +1,11 @@
 import {
   judgeStatusResponseSchema,
   reviewDetailResponseSchema,
-  reviewListResponseSchema,
   type Run,
   type RunBody,
   runResponseSchema,
   type Submission,
+  type SubmissionSource,
   submissionListResponseSchema,
   submissionResponseSchema,
   type SubmitBody,
@@ -19,8 +19,8 @@ const STATUS_MS = 20_000;
 const POLL = { first: 500, normal: 2000, slow: 10_000, patienceMs: 60_000 };
 
 export const judging = {
-  history: (query: URLSearchParams) =>
-    authorized(`/me/submissions?${query}`, submissionListResponseSchema, { method: "GET" }),
+  list: (query: URLSearchParams) =>
+    authorized(`/submissions?${query}`, submissionListResponseSchema, { method: "GET" }),
   /** Bài nào em đã thử, bài nào đã giải được. */
   tried: async () =>
     (await authorized("/me/problems", triedProblemsResponseSchema, { method: "GET" })).data,
@@ -32,10 +32,15 @@ export const judging = {
   },
 };
 
+/** Nơi nộp. */
+export const SOURCES: Record<SubmissionSource, string> = {
+  practice: "Luyện tập",
+  assignment: "Bài giao",
+  exam: "Kỳ thi",
+};
+
 /** Giáo viên và quản trị xem bài của học sinh. */
 export const reviewing = {
-  list: (query: URLSearchParams) =>
-    authorized(`/teacher/submissions?${query}`, reviewListResponseSchema, { method: "GET" }),
   /** null khi không có hoặc không được xem. */
   get: async (id: string) => {
     const path = `/teacher/submissions/${encodeURIComponent(id)}`;

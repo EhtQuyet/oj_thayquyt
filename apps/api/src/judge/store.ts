@@ -3,12 +3,11 @@ import {
   type LanguageCode,
   type Submission,
   submissionSchema,
-  submissionSummarySchema,
   type TestGroup,
   testGroupSchema,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
-import { and, desc, eq, isNull, max, sql } from "drizzle-orm";
+import { and, eq, isNull, max, sql } from "drizzle-orm";
 import { isRevealed } from "../classes/attempts.ts";
 import { AppError } from "../errors.ts";
 
@@ -47,26 +46,6 @@ export const summaryColumns = {
   memoryKb: submissions.memoryKb,
   submittedAt: submissions.submittedAt,
 };
-
-export async function listSubmissions(
-  db: Database,
-  where: ReturnType<typeof and>,
-  limit: number,
-  offset: number,
-) {
-  const rows = await db
-    .select(summaryColumns)
-    .from(submissions)
-    .innerJoin(problems, eq(problems.id, submissions.problemId))
-    .innerJoin(problemVersions, eq(problemVersions.id, submissions.problemVersionId))
-    .where(where)
-    .orderBy(desc(submissions.submittedAt), desc(submissions.id))
-    .limit(limit)
-    .offset(offset);
-  return rows.map((r) =>
-    submissionSummarySchema.parse({ ...r, submittedAt: r.submittedAt.toISOString() }),
-  );
-}
 
 /** Mỗi bài đã nộp một dòng: giải được chưa và điểm cao nhất. Bài nộp trong phòng thi thì bỏ qua. */
 export const listTried = (db: Database, userId: string) =>

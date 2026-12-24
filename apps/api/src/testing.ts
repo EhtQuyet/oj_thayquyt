@@ -7,6 +7,11 @@ import type { FileStorage } from "@thayquyt/db/storage";
 import type { ServiceBroker } from "moleculer";
 import { vi } from "vitest";
 import { createApp } from "./app.ts";
+import {
+  AssistantFailure,
+  type AssistantClient,
+  type FailureKind,
+} from "./assistant/openrouter.ts";
 import { sendNextMail } from "./auth/account-mail.ts";
 import type { JudgeGateway } from "./judge/gateway.ts";
 import { loadConfig } from "./config.ts";
@@ -43,6 +48,8 @@ export interface TestApi {
   judge: { online: boolean; broken: boolean; queued: string[]; runs: Map<string, RunRecord> };
   /** Kho tệp giả: khoá và ruột tệp. */
   files: Map<string, Uint8Array>;
+  /** OpenRouter giả: các lần bot đã gọi, và lỗi muốn nó trả. */
+  assistant: { asked: Parameters<AssistantClient["ask"]>[0][]; fail: FailureKind | null };
   /** Gửi hết thư đang chờ và trả về các thư đó. */
   mails(send?: (mail: Mail) => Promise<void>): Promise<Mail[]>;
   call(
@@ -107,6 +114,15 @@ export async function startTestApi(
     remove: async (key) => void files.delete(key),
     link: async (key, { name }) => `https://kho.test/${key}?ten=${encodeURIComponent(name)}`,
   };
+  const bot: TestApi["assistant"] = { asked: [], fail: null };
+  const assistant: AssistantClient = {
+    async ask(input) {
+      bot.asked.push(input);
+      if (bot.fail) throw new AssistantFailure(bot.fail);
+      return { text: "Câu trả lời", tokens: 120, costMicros: 45 };
+    },
+    models: async () => [{ id: "hang/nho", name: "Nhỏ", inputPrice: 0.1, outputPrice: 0.5 }],
+  };
   const broker = createApp({
     config: loadConfig({ ...TEST_ENV, ...env }),
     db,
@@ -114,6 +130,7 @@ export async function startTestApi(
     limiter,
     judge: gatewayToJudge,
     storage,
+    assistant,
     onError: () => undefined,
   });
   await broker.start();
@@ -130,6 +147,7 @@ export async function startTestApi(
     counts,
     judge,
     files,
+    assistant: bot,
     async mails(send) {
       const sent: Mail[] = [];
       const mailer = {

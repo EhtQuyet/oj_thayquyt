@@ -56,6 +56,8 @@ Yêu cầu thiết kế:
 - Không hiển thị email, ngày sinh đầy đủ, trường/lớp chi tiết trên profile công khai.
 - Dùng nickname và avatar; cho phép tắt profile/ranking công khai.
 - Bảng xếp hạng mặc định ẩn, học sinh tự bật và tắt lúc nào cũng được. Nickname trùng tên thật thì không cho hiện. API không trả mã tài khoản hay tên thật. Phải đăng nhập mới xem được, kể cả phần ba hạng đầu trên trang chủ.
+- Danh sách bài nộp cho mọi người đã đăng nhập thấy đề nào vừa được nộp và kết quả, chỉ với bài luyện tập. Tên thật và code chỉ hiện với chính em và người có quyền chấm; em nào bật hiện công khai thì các bạn thấy biệt danh. Tìm bằng tên thật không ra bài của người mình không có quyền xem.
+- Bot hỏi đáp gửi câu hỏi, vài tin gần nhất và đề bài đang mở tới OpenRouter rồi tới nơi chạy model, thường ở nước ngoài. Không gửi tên, email, mã tài khoản, lớp hay test ẩn, nhưng học sinh vẫn có thể tự gõ thông tin riêng vào. Yêu cầu nào cũng đặt `data_collection: deny`, để OpenRouter không chọn nơi chạy có giữ lại dữ liệu. Máy chủ của mình không lưu nội dung. Phần này phải nằm trong đợt rà soát pháp lý trước khi bật cho học sinh thật.
 - Vai trò `support` xem được tên, email, cấp học của mọi tài khoản để hỗ trợ, nên chỉ gán cho người đã cam kết bảo mật. Vai trò này không khoá, không đổi quyền, không đọc nhật ký.
 - Có quy trình xác minh và lấy sự đồng ý của cha mẹ/người giám hộ khi pháp luật yêu cầu.
 - Công bố chính sách quyền riêng tư dễ hiểu, phù hợp độ tuổi.
@@ -72,7 +74,7 @@ Căn cứ cần rà soát trước tiên: Luật Bảo vệ dữ liệu cá nhâ
 - Độ tuổi nào cần người giám hộ đồng ý, độ tuổi nào cần thêm sự đồng ý của chính trẻ.
 - Cách xác minh người giám hộ và bằng chứng phải lưu.
 - Tài khoản được làm gì khi chưa có hoặc đã thu hồi đồng ý.
-- Đánh giá tác động xử lý dữ liệu và việc chuyển dữ liệu ra nước ngoài (email, lưu trữ, Judge0 nếu thuê ngoài).
+- Đánh giá tác động xử lý dữ liệu và việc chuyển dữ liệu ra nước ngoài (email, lưu trữ, bot hỏi đáp, Judge0 nếu thuê ngoài).
 
 Cần luật sư/đơn vị tư vấn rà soát quy định Việt Nam hiện hành về bảo vệ dữ liệu cá nhân, trẻ em, an ninh mạng, lưu trữ và cung cấp dịch vụ trước khi phát hành. Tài liệu kỹ thuật này không thay thế tư vấn pháp lý.
 

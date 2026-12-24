@@ -1,6 +1,7 @@
 import type { Database } from "@thayquyt/db";
 import type { FileStorage } from "@thayquyt/db/storage";
 import { ServiceBroker } from "moleculer";
+import type { AssistantClient } from "./assistant/openrouter.ts";
 import type { Config } from "./config.ts";
 import type { JudgeGateway } from "./judge/gateway.ts";
 import type { RateLimiter } from "./rate-limit.ts";
@@ -8,6 +9,7 @@ import { achievementService } from "./services/achievement.service.ts";
 import { adminService } from "./services/admin.service.ts";
 import { assessmentService } from "./services/assessment.service.ts";
 import { assignmentService } from "./services/assignment.service.ts";
+import { assistantService } from "./services/assistant.service.ts";
 import { authService } from "./services/auth.service.ts";
 import { catalogService } from "./services/catalog.service.ts";
 import { classroomService } from "./services/classroom.service.ts";
@@ -30,6 +32,8 @@ export interface Dependencies {
   judge: JudgeGateway;
   /** null khi chưa cấu hình kho tệp: mọi thứ khác vẫn chạy. */
   storage: FileStorage | null;
+  /** Nơi bot hỏi đáp gọi tới. */
+  assistant: AssistantClient;
   /** Ghi lỗi đã lọc dữ liệu cá nhân. */
   onError(message: string, error: unknown): void;
 }
@@ -64,6 +68,7 @@ export function createApp(deps: Dependencies): ServiceBroker {
     achievementService,
     adminService,
     filesService,
+    assistantService,
     gatewayService,
   ]) {
     broker.createService(service(deps));

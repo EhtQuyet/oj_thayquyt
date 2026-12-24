@@ -100,7 +100,7 @@ test("chưa bật thì nói rõ đang ẩn; bật mà thiếu biệt danh thì b
   expect(screen.getByText("Chưa có ai trên bảng trong khoảng này.")).toBeDefined();
   await router.navigate("/ho-so");
   const box = await screen.findByRole<HTMLInputElement>("checkbox", {
-    name: "Có tên trên bảng xếp hạng",
+    name: "Hiện biệt danh cho mọi người",
   });
   expect(box.checked).toBe(false);
   fireEvent.click(box);

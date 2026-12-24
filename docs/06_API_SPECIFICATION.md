@@ -94,12 +94,14 @@ Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nh�
 | GET | `/runs/:runId` | Trạng thái/kết quả chạy thử của chính mình |
 | POST | `/problems/:problemId/submissions` | Nộp bài |
 | GET | `/submissions/:submissionId` | Trạng thái/kết quả bài nộp của chính mình |
-| GET | `/me/submissions` | Lịch sử nộp, lọc theo `problem` (slug), `page` |
+| GET | `/submissions` | Danh sách bài nộp, mới nhất đứng trước. Lọc: `scope` (all, mine, review), `q`, `verdict`, `source` (practice, assignment, exam), `student` (id), `problem` (slug), `page` |
 | GET | `/me/problems` | Các bài em đã nộp: `slug`, `solved`, `best` (điểm cao nhất), để đánh dấu trong danh sách luyện tập |
 | GET | `/judge/status` | Máy chấm có đang hoạt động không: `{ "online": true }` |
 | GET | `/problems/:problemId/statistics` | Thống kê được phép công khai |
 
 Hai endpoint đọc đề và `/judge/status` không cần đăng nhập. Bài nháp hoặc đã cất trả 404. Nội dung test ẩn không có trong phản hồi nào ngoài khu soạn. Endpoint thống kê chưa làm.
+
+`GET /submissions` trả ba loại dòng: bài của mình (trừ bài thi), bài mình được chấm (quyền ở mục 10, Bài nộp code), và bài luyện tập của người khác ở các đề đang mở. Mỗi dòng có `mine`, `canView` và `problemOpen`. Khi `canView` là false thì `student.id` và `classroom` là null, `student.name` là biệt danh nếu người đó chọn hiện công khai, không thì null; tìm bằng tên thật hoặc lọc theo `student` cũng không ra dòng đó. `scope=review` chỉ có kết quả với giáo viên, người duyệt và admin.
 
 POST submission body:
 
@@ -113,7 +115,7 @@ POST submission body:
 
 Nộp cho bài giao thì gửi thêm `assignmentItemId`; nộp trong kỳ thi thì gửi thêm `examAttemptId`. Server kiểm tra lượt làm có phải của người gửi, còn hạn, và bài có thuộc ngữ cảnh đó không. Gửi lại cùng `clientRequestId` trả về submission đã có.
 
-Bài nộp trong kỳ thi có `hidden: true` cho tới lúc công bố: không trả verdict, điểm, nhóm test hay từng test, và không nằm trong `/me/submissions`. Đang thi mà nộp tự do một bài có trong đề thì nhận 409 `IN_EXAM`, để không dò được kết quả qua trang luyện tập.
+Bài nộp trong kỳ thi có `hidden: true` cho tới lúc công bố: không trả verdict, điểm, nhóm test hay từng test, và không nằm trong `/submissions` của người làm. Đang thi mà nộp tự do một bài có trong đề thì nhận 409 `IN_EXAM`, để không dò được kết quả qua trang luyện tập.
 
 Trả `202 Accepted` với bài nộp, cùng khuôn với `GET /submissions/:submissionId`:
 
@@ -379,8 +381,9 @@ Vai trò `teacher`, `content_editor`, `admin`.
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/teacher/submissions` | Mới nhất đứng trước. Lọc: `q` (tên học sinh hoặc tên bài, không dấu), `verdict`, `source` (practice, assignment, exam), `student` (id), `problem` (slug), `page` |
 | GET | `/teacher/submissions/:id` | Code, điểm từng nhóm, từng test. `cases` là dữ liệu test |
+
+Danh sách dùng chung `GET /submissions` ở mục 5.
 
 - Giáo viên xem được bài nộp cho bài giao và kỳ thi của lớp mình, và bài luyện tập từ đề mình ra. `content_editor` xem thêm mọi bài luyện tập. `admin` xem hết. Ngoài phạm vi thì trả 404.
 - `cases` là null khi người xem không phải người ra đề hay người duyệt. Mỗi ô dài quá 2.000 ký tự thì bị cắt và có `cut: true`.
@@ -435,6 +438,21 @@ Chỉ `admin`.
 |---|---|---|
 | GET | `/admin/judge` | Tình trạng máy chấm và hàng đợi; `queues` là null khi không hỏi được Redis |
 | POST | `/admin/submissions/:id/rejudge` | Chấm lại một bài SYSTEM_ERROR, trả về tình trạng mới. Bài khác trả 409 `NOT_REJUDGEABLE` |
+
+### Bot hỏi đáp
+
+| Method | Endpoint | Vai trò | Mô tả |
+|---|---|---|---|
+| GET | `/assistant` | đã đăng nhập | `ready`, `dailyLimit`, `remaining` (số câu còn lại hôm nay) |
+| POST | `/assistant/messages` | đã đăng nhập | `messages` (tối đa 12 tin, tin cuối là câu hỏi), `problem` (slug, không bắt buộc). Trả `reply`, `remaining` |
+| GET, PUT | `/admin/assistant` | `admin` | Cấu hình và số đã dùng. PUT bỏ trống `apiKey` thì giữ khoá cũ |
+| DELETE | `/admin/assistant/key` | `admin` | Xoá khoá và tắt bot |
+| GET | `/admin/assistant/models` | `admin` | Danh sách model của OpenRouter kèm giá một triệu token |
+| POST | `/admin/assistant/test` | `admin` | Gửi một câu mẫu bằng cấu hình đã lưu, kể cả khi bot đang tắt |
+
+- Mã lỗi: `ASSISTANT_OFF` (503), `ASSISTANT_LIMIT` (429), `IN_EXAM` (409), `ASSISTANT_NO_KEY` (409), `ASSISTANT_FAILED` (502, chỉ admin thấy, kèm lý do).
+- Mỗi người hỏi tối đa 6 câu một phút. Lượt được giữ chỗ trước khi gọi ra ngoài và trả lại nếu không có câu trả lời.
+- Không có endpoint nào trả khoá API.
 
 Mọi endpoint cần policy authorization cụ thể, kiểm tra tenant/scope nếu bổ sung mô hình đa tổ chức.
 

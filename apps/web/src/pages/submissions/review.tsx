@@ -1,36 +1,13 @@
 import type { ReviewDetail } from "@thayquyt/contracts";
 import { Button, CodeLines } from "@thayquyt/ui";
-import { type ReactNode, useCallback, useState } from "react";
-import { Link, useParams } from "react-router";
-import { reviewing } from "../../../lib/judging.ts";
-import { FILE_NAMES, LANGUAGE_CODES } from "../../../lib/problems.ts";
-import { submittedAt } from "../../../lib/time.ts";
-import { useLoad } from "../../../lib/use-load.ts";
-import { LoadView } from "../../../load-view.tsx";
-import { NotHere } from "../../../not-here.tsx";
-import { DeskHead } from "../../../page-head.tsx";
-import { numbers, Output, VerdictLamp } from "../../practice/results.tsx";
-import { type Spot, TestGrid } from "../../practice/test-grid.tsx";
-import { SOURCES } from "./index.tsx";
-
-export function ReviewPage() {
-  const { id = "" } = useParams();
-  const load = useCallback(() => reviewing.get(id), [id]);
-  const { state, retry } = useLoad(load);
-  return (
-    <LoadView page state={state} retry={retry} what="bài nộp">
-      {(submission) =>
-        submission ? (
-          <View key={submission.id} submission={submission} onReload={retry} />
-        ) : (
-          <NotHere title="Không có bài nộp này">
-            Có thể bài thuộc lớp bạn không dạy. <Link to="/soan/bai-nop">Xem các bài nộp khác</Link>
-          </NotHere>
-        )
-      }
-    </LoadView>
-  );
-}
+import { type ReactNode, useState } from "react";
+import { Link } from "react-router";
+import { SOURCES } from "../../lib/judging.ts";
+import { FILE_NAMES, LANGUAGE_CODES } from "../../lib/problems.ts";
+import { submittedAt } from "../../lib/time.ts";
+import { PageHead } from "../../page-head.tsx";
+import { numbers, Output, VerdictLamp } from "../practice/results.tsx";
+import { type Spot, TestGrid } from "../practice/test-grid.tsx";
 
 /** Mở sẵn test trượt đầu tiên, vì đó là thứ người xem cần tìm. */
 function firstFailed({ tests }: ReviewDetail): Spot | null {
@@ -41,21 +18,28 @@ function firstFailed({ tests }: ReviewDetail): Spot | null {
   return null;
 }
 
-function View({ submission, onReload }: { submission: ReviewDetail; onReload: () => void }) {
+/** Bài của học sinh, dành cho người được chấm. Có thêm dữ liệu test và đường tới các bài khác của em. */
+export function ReviewView({
+  submission,
+  onReload,
+}: {
+  submission: ReviewDetail;
+  onReload: () => void;
+}) {
   const [picked, setPicked] = useState(() => firstFailed(submission));
   const [copied, setCopied] = useState(false);
   const { student, problem, source, classroom, languageCode, sourceCode, compileOutput } =
     submission;
   const { status, verdict, score, groups, tests, executionTimeMs, memoryKb } = submission;
-  const others = (query: Record<string, string>) => `/soan/bai-nop?${new URLSearchParams(query)}`;
+  const others = (query: Record<string, string>) => `/bai-nop?${new URLSearchParams(query)}`;
   const ran = verdict !== null && verdict !== "COMPILATION_ERROR" && verdict !== "SYSTEM_ERROR";
   return (
     <>
       <title>{`${student.displayName}: ${problem.title} - ThayQuyt`}</title>
-      <DeskHead
-        icon="bolt"
+      <PageHead
+        art="slip"
         title={problem.title}
-        back={{ to: "/soan/bai-nop", label: "Bài nộp code" }}
+        back={{ to: "/bai-nop", label: "Bài nộp" }}
         lead={`${student.displayName}, nộp lúc ${submittedAt(submission.submittedAt)}`}
       />
       <dl className="tq-khung tq-o-nho mt-5">

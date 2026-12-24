@@ -182,24 +182,47 @@ test("khách được mời đăng nhập và mang nháp theo, không đè nháp
 });
 
 test("lịch sử nộp liệt kê bằng chữ, mở ra thấy code; bài lạ thì nói rõ", async () => {
+  const row = { ...wrong, source: "practice", classroom: null };
   const router = await open("/bai-nop?problem=tong", {
     ...signedIn,
-    "GET /me/submissions?problem=tong": () =>
-      ok([wrong], { meta: { page: 1, pageSize: 20, total: 1 } }),
+    "GET /submissions?problem=tong": () =>
+      ok(
+        [
+          {
+            ...row,
+            mine: true,
+            canView: true,
+            problemOpen: true,
+            student: { id: uid(18), name: "Bình" },
+          },
+          {
+            ...row,
+            id: uid(17),
+            mine: false,
+            canView: false,
+            problemOpen: true,
+            student: { id: null, name: null },
+          },
+        ],
+        { meta: { page: 1, pageSize: 20, total: 2 } },
+      ),
     [`GET /submissions/${queued.id}`]: () => ok(wrong),
     "GET /submissions/la": () => fail(404, "NOT_FOUND"),
   });
-  expect(await screen.findByText("1 lần nộp")).toBeDefined();
+  expect(await screen.findByText("2 bài nộp")).toBeDefined();
+  // Bài của bạn khác: thấy kết quả, không có tên thật và không có đường vào xem code.
+  expect(screen.getByText("Bạn ẩn danh")).toBeDefined();
+  expect(screen.getAllByRole("link", { name: "Xem code: Tổng hai số" })).toHaveLength(1);
   fireEvent.click(screen.getByRole("link", { name: "Tổng hai số" }));
   expect((await screen.findByLabelText("Code đã nộp")).textContent).toContain("print(3)");
   await router.navigate("/bai-nop/la");
-  expect(await screen.findByText("Không có bài nộp này")).toBeDefined();
+  expect(await screen.findByText("Không mở được bài nộp này")).toBeDefined();
 });
 
 test("giáo viên xem bài nộp: mở sẵn test trượt, bấm test khác thì đổi dữ liệu", async () => {
   const text = (value: string) => ({ text: value, cut: false });
   const outcome = (verdict: string | null) => ({ verdict, executionTimeMs: 5, memoryKb: 900 });
-  await open(`/soan/bai-nop/${wrong.id}`, {
+  await open(`/bai-nop/${wrong.id}`, {
     "POST /auth/refresh": () => session("teacher"),
     [`GET /teacher/submissions/${wrong.id}`]: () =>
       ok({

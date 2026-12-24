@@ -6,6 +6,7 @@ import { grading } from "../../lib/scratch.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { Pages } from "../../search-parts.tsx";
+import { RowActions, RowLink } from "../../row-actions.tsx";
 import { submittedAt } from "../../lib/time.ts";
 
 const DONE = "da-cham";
@@ -76,22 +77,33 @@ export function GradingListPage() {
   );
 }
 
+const COLUMNS = "md:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_5rem_9rem_8rem]";
+
 function List({ items }: { items: GradingSummary[] }) {
   return (
     <ul className="tq-ds mt-4">
+      <li aria-hidden="true" className={`tq-dau-bang grid gap-x-6 max-md:hidden ${COLUMNS}`}>
+        <span>Học sinh</span>
+        <span>Dự án</span>
+        <span>Điểm</span>
+        <span>Nộp lúc</span>
+        <span>Thao tác</span>
+      </li>
       {items.map(({ id, student, activity, score, submittedAt: at }) => (
-        <li
-          key={id}
-          className="grid items-center gap-x-6 md:grid-cols-[14rem_minmax(0,1fr)_6rem_11rem]"
-        >
+        <li key={id} className={`grid items-center gap-x-6 gap-y-1.5 ${COLUMNS}`}>
           <Link to={`/soan/cham/${id}`} className="tq-phu-dong justify-self-start wrap-anywhere">
             {student}
           </Link>
           <span className="wrap-anywhere">{activity.title}</span>
           <span>{score === null ? "" : `${score} điểm`}</span>
-          <time dateTime={at} className="text-muc-nhat md:text-right">
+          <time dateTime={at} className="text-muc-nhat">
             {submittedAt(at)}
           </time>
+          <RowActions>
+            <RowLink to={`/soan/cham/${id}`} icon="grade" about={`${activity.title}, ${student}`}>
+              {score === null ? "Chấm" : "Xem lại"}
+            </RowLink>
+          </RowActions>
         </li>
       ))}
     </ul>

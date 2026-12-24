@@ -131,11 +131,12 @@ function ProfileForm({ user, levels }: { user: Me; levels: EducationLevel[] }) {
                 defaultChecked={student.showOnLeaderboard}
                 aria-describedby="goi-y-xep-hang"
               />
-              Có tên trên bảng xếp hạng
+              Hiện biệt danh cho mọi người
             </label>
             <p id="goi-y-xep-hang" className="text-sm text-muc-nhat">
-              Người đã đăng nhập sẽ thấy biệt danh, con bọ, cấp học và XP của em. Không ai thấy tên
-              thật, email hay lớp. Tắt lúc nào cũng được.
+              Người đã đăng nhập sẽ thấy biệt danh của em ở bảng xếp hạng, kèm con bọ, cấp học và
+              XP, và ở danh sách bài nộp, kèm kết quả chấm. Không bạn nào thấy tên thật, email, lớp
+              hay code của em. Tắt lúc nào cũng được.
             </p>
           </div>
           <LevelField

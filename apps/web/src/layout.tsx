@@ -1,6 +1,7 @@
 import { Icon, type IconName } from "@thayquyt/ui";
 import { Link, Outlet, ScrollRestoration, useLocation, useMatches } from "react-router";
 import { AccountMenu, type AccountLink } from "./account-menu.tsx";
+import { Assistant } from "./assistant.tsx";
 import { DeskNav, deskHome, inDesk } from "./desk-nav.tsx";
 import { type Section, SECTIONS, sectionOf } from "./lib/khu.ts";
 import { useSession } from "./lib/session.ts";
@@ -97,6 +98,9 @@ function MainLinks() {
     <div className="tq-menu">
       {item("khoa-hoc", "/khoa-hoc", "Khoá học")}
       {item("luyen-tap", "/luyen-tap", "Luyện tập")}
+      {/* Khách chưa xem được bài nộp. Trên điện thoại học sinh vào từ nút tên tài khoản. */}
+      {session.status === "user" &&
+        item("bai-nop", "/bai-nop", "Bài nộp", desk ? "" : "max-lg:hidden")}
       {item("scratch", "/scratch", "Scratch")}
       {/* Người dạy và quản trị không học ở đây: chỗ này nhường cho khu quản lý. */}
       {session.status === "user" && !desk && (
@@ -107,7 +111,7 @@ function MainLinks() {
       )}
       {/* Thanh đáy trên điện thoại chỉ đủ năm mục: học sinh vào từ nút tên tài khoản. */}
       {session.status === "user" &&
-        item("xep-hang", "/thanh-tich/bang-xep-hang", "Xếp hạng", desk ? "" : "max-sm:hidden")}
+        item("xep-hang", "/thanh-tich/bang-xep-hang", "Xếp hạng", "max-lg:hidden")}
       {desk && (
         <Link
           to={desk}
@@ -141,7 +145,8 @@ function AccountLinks() {
   }
   const { displayName, roles } = session.user;
   return (
-    <div className="ml-auto flex min-w-0 items-center justify-end gap-x-2 lg:ml-0">
+    <div className="ml-auto flex min-w-0 items-center justify-end sm:gap-x-2 lg:ml-0">
+      <Assistant key={session.user.id} userId={session.user.id} />
       <Link
         to="/thong-bao"
         aria-label={unread > 0 ? `Thông báo, ${unread} chưa đọc` : "Thông báo"}
@@ -157,7 +162,7 @@ function AccountLinks() {
           ["/ho-so", "Hồ sơ", "person"],
           ["/thanh-tich", "Thành tích", "trophy"],
           ["/thanh-tich/bang-xep-hang", "Bảng xếp hạng", "chart"],
-          ["/bai-nop", "Bài đã nộp", "code"],
+          ["/bai-nop?scope=mine", "Bài đã nộp", "code"],
           ...(deskHome(roles)
             ? ([
                 ["/hoc", "Khoá đang học", "flag"],

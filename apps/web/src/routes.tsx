@@ -26,6 +26,7 @@ import { SubmissionPage } from "./pages/submissions/submission.tsx";
 import { MyProjectsPage } from "./pages/scratch/history.tsx";
 import { ScratchActivityPage } from "./pages/scratch/activity.tsx";
 import { ScratchPage } from "./pages/scratch/index.tsx";
+import { AssistantPage } from "./pages/admin/assistant.tsx";
 import { AuditPage } from "./pages/admin/audit.tsx";
 import { JudgeRoomPage } from "./pages/admin/judge.tsx";
 import { FiguresPage } from "./pages/admin/figures.tsx";
@@ -48,8 +49,6 @@ import { TeachExamPage } from "./pages/teach/classes/exam.tsx";
 import { TeachClassesPage } from "./pages/teach/classes/index.tsx";
 import { TeachQuizPage } from "./pages/teach/classes/quiz.tsx";
 import { TeachQuizzesPage } from "./pages/teach/classes/quizzes.tsx";
-import { ReviewPage } from "./pages/teach/submissions/detail.tsx";
-import { ReviewListPage } from "./pages/teach/submissions/index.tsx";
 import { TeachShell } from "./pages/teach/shell.tsx";
 import { RequireUser } from "./require-user.tsx";
 
@@ -74,7 +73,7 @@ export const routes: RouteObject[] = [
       {
         element: <RequireUser />,
         children: [
-          { path: "bai-nop", handle: GON, element: <SubmissionsPage /> },
+          { path: "bai-nop", element: <SubmissionsPage /> },
           { path: "bai-nop/:id", element: <SubmissionPage /> },
           { path: "du-an", handle: GON, element: <MyProjectsPage /> },
           { path: "ho-so", element: <ProfilePage /> },
@@ -98,8 +97,6 @@ export const routes: RouteObject[] = [
               { path: "bai-tap", element: <TeachProblemsPage /> },
               { path: "bai-tap/:id", element: <TeachProblemPage /> },
               { path: "bai/:id", element: <TeachLessonPage /> },
-              { path: "bai-nop", element: <ReviewListPage /> },
-              { path: "bai-nop/:id", element: <ReviewPage /> },
               { path: "scratch", element: <TeachScratchListPage /> },
               { path: "scratch/:id", element: <TeachScratchPage /> },
               { path: "lop", element: <TeachClassesPage /> },
@@ -131,6 +128,7 @@ export const routes: RouteObject[] = [
                   { path: "so-lieu", element: <FiguresPage /> },
                   { path: "nhat-ky", element: <AuditPage /> },
                   { path: "may-cham", element: <JudgeRoomPage /> },
+                  { path: "bot", element: <AssistantPage /> },
                 ],
               },
             ],

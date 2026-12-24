@@ -4,6 +4,7 @@ import type { ArtName, IconName } from "@thayquyt/ui";
 export const SECTIONS = {
   "khoa-hoc": { icon: "book", art: "books" },
   "luyen-tap": { icon: "code", art: "laptop" },
+  "bai-nop": { icon: "bolt", art: "slip" },
   scratch: { icon: "block", art: "blocks" },
   "dang-hoc": { icon: "flag", art: "flag" },
   lop: { icon: "people", art: "board" },
@@ -15,7 +16,7 @@ export type Section = keyof typeof SECTIONS;
 const PATHS: [prefix: string, section: Section][] = [
   ["/khoa-hoc", "khoa-hoc"],
   ["/luyen-tap", "luyen-tap"],
-  ["/bai-nop", "luyen-tap"],
+  ["/bai-nop", "bai-nop"],
   ["/scratch", "scratch"],
   ["/du-an", "scratch"],
   ["/hoc", "dang-hoc"],
@@ -29,7 +30,6 @@ const PATHS: [prefix: string, section: Section][] = [
   ["/soan/ky-thi", "lop"],
   ["/soan/luot", "lop"],
   ["/soan/cham", "dang-hoc"],
-  ["/soan/bai-nop", "luyen-tap"],
   ["/soan/bai-tap", "luyen-tap"],
   ["/soan/scratch", "scratch"],
   ["/soan/trac-nghiem", "xep-hang"],

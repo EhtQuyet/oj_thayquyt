@@ -1,4 +1,5 @@
 import { problemBank } from "../../lib/problems.ts";
+import { RowLink } from "../../row-actions.tsx";
 import { Shelf } from "./shelf.tsx";
 
 export function TeachProblemsPage() {
@@ -13,6 +14,18 @@ export function TeachProblemsPage() {
       base="/soan/bai-tap"
       load={problemBank.list}
       create={problemBank.create}
+      more={({ slug, title, liveVersion }) =>
+        liveVersion !== null && (
+          <>
+            <RowLink to={`/luyen-tap/${slug}`} icon="book" about={title}>
+              Xem đề
+            </RowLink>
+            <RowLink to={`/bai-nop?problem=${slug}`} icon="bolt" about={title}>
+              Bài nộp
+            </RowLink>
+          </>
+        )
+      }
     />
   );
 }

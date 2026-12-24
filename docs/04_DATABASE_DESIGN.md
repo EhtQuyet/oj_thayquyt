@@ -268,6 +268,14 @@ Mức điểm và điều kiện huy hiệu nằm ở `packages/contracts/src/ac
 ### audit_logs
 `id, actor_user_id, action, resource_type, resource_id, before_json, after_json, ip_hash, created_at`
 
+### assistant_settings
+`id, enabled, model, api_key_sealed, key_last_four, daily_limit, total_daily_limit, instructions, updated_at`
+Chỉ một dòng. Khoá OpenRouter mã hoá AES-256-GCM bằng khoá suy ra từ `AUTH_TOKEN_SECRET`; API chỉ trả bốn ký tự cuối.
+
+### assistant_usage
+`user_id, day, questions, tokens, cost_micros`
+PK `(user_id, day)`, ngày theo giờ Việt Nam. Dùng để giữ hạn mức. Không có nội dung hỏi đáp.
+
 ### outbox_events
 `id, aggregate_type, aggregate_id, event_type, payload_json, published_at, created_at`
 Thư đặt lại mật khẩu đi qua bảng này; payload không chứa token vì token chỉ được tạo lúc gửi. `attempts` và `available_at` dùng để thử lại, giãn dần, tối đa 8 lần.

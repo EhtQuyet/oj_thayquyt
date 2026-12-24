@@ -47,6 +47,8 @@ interface Options {
   body?: unknown;
   token?: string;
   signal?: AbortSignal;
+  /** Hạn chờ riêng của việc lâu hơn bình thường. */
+  timeoutMs?: number;
 }
 
 /** Máy chủ treo thì sau chừng này báo lỗi, không để nút "Đang gửi" đứng mãi. */
@@ -57,7 +59,7 @@ const UPLOAD_TIMEOUT_MS = 180_000;
 export async function request<T>(
   path: string,
   schema: z.ZodType<T>,
-  { method = "GET", body, token, signal }: Options = {},
+  { method = "GET", body, token, signal, timeoutMs }: Options = {},
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   const isFile = body instanceof Blob;
@@ -65,7 +67,7 @@ export async function request<T>(
     headers["Content-Type"] = isFile ? "application/octet-stream" : "application/json";
   }
   if (token) headers.Authorization = `Bearer ${token}`;
-  const limit = AbortSignal.timeout(isFile ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS);
+  const limit = AbortSignal.timeout(timeoutMs ?? (isFile ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS));
   const response = await fetch(`/api/v1${path}`, {
     method,
     headers,

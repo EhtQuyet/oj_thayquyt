@@ -7,6 +7,7 @@ import { classDesk } from "../../../lib/classes.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { LoadView } from "../../../load-view.tsx";
 import { TaskFailure, useTask } from "../../../task.tsx";
+import { RowActions, RowButton, RowLink } from "../../../row-actions.tsx";
 import { NewForm } from "./parts.tsx";
 
 export function TeachQuizzesPage() {
@@ -48,6 +49,8 @@ export function TeachQuizzesPage() {
   );
 }
 
+const COLUMNS = "md:grid-cols-[minmax(0,1fr)_9rem_10rem_12rem]";
+
 function List({ initial }: { initial: QuizSummary[] }) {
   const [items, setItems] = useState(initial);
   const { busy, failure, run } = useTask();
@@ -65,11 +68,14 @@ function List({ initial }: { initial: QuizSummary[] }) {
       {dialog}
       <TaskFailure failure={failure} />
       <ul className="tq-ds">
+        <li aria-hidden="true" className={`tq-dau-bang grid gap-x-6 max-md:hidden ${COLUMNS}`}>
+          <span>Bộ câu hỏi</span>
+          <span>Số câu</span>
+          <span>Đã giao</span>
+          <span>Thao tác</span>
+        </li>
         {items.map((quiz) => (
-          <li
-            key={quiz.id}
-            className="grid items-center gap-x-6 md:grid-cols-[minmax(0,1fr)_11rem_13rem_6rem]"
-          >
+          <li key={quiz.id} className={`grid items-center gap-x-6 gap-y-1.5 ${COLUMNS}`}>
             <Link
               to={`/soan/trac-nghiem/${quiz.id}`}
               className="tq-phu-dong justify-self-start wrap-anywhere"
@@ -82,17 +88,22 @@ function List({ initial }: { initial: QuizSummary[] }) {
             <span className="text-muc-nhat">
               {quiz.usedCount > 0 ? `Trong ${quiz.usedCount} bài giao` : "Chưa giao lần nào"}
             </span>
-            {quiz.usedCount === 0 && (
-              <Button
-                variant="danger"
-                className="relative justify-self-start"
-                disabled={busy}
-                aria-label={`Xoá bộ ${quiz.title}`}
-                onClick={() => void remove(quiz)}
-              >
-                Xoá
-              </Button>
-            )}
+            <RowActions>
+              <RowLink to={`/soan/trac-nghiem/${quiz.id}`} icon="edit" about={quiz.title}>
+                Soạn
+              </RowLink>
+              {quiz.usedCount === 0 && (
+                <RowButton
+                  icon="trash"
+                  danger
+                  disabled={busy}
+                  about={quiz.title}
+                  onClick={() => void remove(quiz)}
+                >
+                  Xoá
+                </RowButton>
+              )}
+            </RowActions>
           </li>
         ))}
       </ul>

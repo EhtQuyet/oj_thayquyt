@@ -1,6 +1,7 @@
 export * from "./achievements.ts";
 export * from "./admin.ts";
 export * from "./assignments.ts";
+export * from "./assistant.ts";
 export * from "./auth.ts";
 export * from "./bugs.ts";
 export * from "./catalog.ts";

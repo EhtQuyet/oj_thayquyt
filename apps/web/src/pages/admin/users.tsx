@@ -9,6 +9,8 @@ import { submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { Lamp } from "../../lamp.tsx";
 import { LoadView } from "../../load-view.tsx";
+import { useSession } from "../../lib/session.ts";
+import { RowActions, RowLink } from "../../row-actions.tsx";
 import { Choice, Pages } from "../../search-parts.tsx";
 
 const FILTERS = ["q", "role", "status", "page"];
@@ -58,12 +60,13 @@ export function AccountsPage() {
                 {/* Từng dòng đã tự nói đủ cho trình đọc màn hình. */}
                 <li
                   aria-hidden="true"
-                  className={`tq-dau-bang grid gap-x-6 max-md:hidden ${COLUMNS}`}
+                  className={`tq-dau-bang grid gap-x-6 max-lg:hidden ${COLUMNS}`}
                 >
                   <span>Tài khoản</span>
                   <span>Vai trò</span>
                   <span>Trạng thái</span>
-                  <span className="text-right">Đăng nhập gần nhất</span>
+                  <span>Đăng nhập gần nhất</span>
+                  <span>Thao tác</span>
                 </li>
                 {data.map((user) => (
                   <Row key={user.id} user={user} />
@@ -84,12 +87,14 @@ const initials = (name: string) => {
   return [words[0], words.length > 1 ? words.at(-1) : ""].map((w) => w?.[0] ?? "").join("");
 };
 
-const COLUMNS = "md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_9rem_11rem]";
+const COLUMNS = "lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_7rem_6rem_13.5rem]";
 
 function Row({ user }: { user: AdminUser }) {
+  const session = useSession();
+  const isAdmin = session.status === "user" && session.user.roles.includes("admin");
   return (
-    <li className={`flex flex-wrap items-center gap-x-3 gap-y-2 md:grid md:gap-x-6 ${COLUMNS}`}>
-      <div className="flex min-w-0 items-center gap-3 max-md:w-full">
+    <li className={`flex flex-wrap items-center gap-x-3 gap-y-2 lg:grid lg:gap-x-6 ${COLUMNS}`}>
+      <div className="flex min-w-0 items-center gap-3 max-lg:w-full">
         <span aria-hidden="true" className="tq-chu-dau">
           {initials(user.displayName)}
         </span>
@@ -109,16 +114,26 @@ function Row({ user }: { user: AdminUser }) {
         {user.roles.length === 0 && <span className="text-muc-nhat">Chưa có vai trò</span>}
       </span>
       <StatusLamp status={user.status} />
-      <span className="text-muc-nhat max-md:text-sm md:text-right">
+      <span className="text-muc-nhat max-lg:text-sm">
         {user.lastLoginAt ? (
           <>
-            <span className="md:sr-only">Đăng nhập lúc </span>
+            <span className="lg:sr-only">Đăng nhập lúc </span>
             <time dateTime={user.lastLoginAt}>{submittedAt(user.lastLoginAt)}</time>
           </>
         ) : (
           "Chưa đăng nhập"
         )}
       </span>
+      <RowActions>
+        <RowLink to={`/quan-tri/nguoi-dung/${user.id}`} icon="person" about={user.displayName}>
+          Mở
+        </RowLink>
+        {isAdmin && (
+          <RowLink to={`/bai-nop?student=${user.id}`} icon="bolt" about={user.displayName}>
+            Bài nộp
+          </RowLink>
+        )}
+      </RowActions>
     </li>
   );
 }

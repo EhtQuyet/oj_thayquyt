@@ -361,6 +361,7 @@ test("bảng nào giữ dữ liệu của một người thì eraseUser phải x
   expect(owned.sort()).toEqual([
     "assignment_answers",
     "assignment_grades",
+    "assistant_usage",
     "attempts",
     "classroom_members",
     "enrollments",

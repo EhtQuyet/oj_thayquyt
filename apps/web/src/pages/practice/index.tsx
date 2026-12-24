@@ -92,7 +92,7 @@ function Mine({ tried }: { tried: TriedProblem[] }) {
       <div className="min-w-0 flex-1">
         <p className="font-tieu text-lg font-bold">Em đã giải {solved} bài</p>
         {open > 0 && <p className="text-muc-nhat">{open} bài đang làm dở</p>}
-        <Link to="/bai-nop" className="inline-flex min-h-11 items-center">
+        <Link to="/bai-nop?scope=mine" className="inline-flex min-h-11 items-center">
           Các bài em đã nộp
         </Link>
       </div>

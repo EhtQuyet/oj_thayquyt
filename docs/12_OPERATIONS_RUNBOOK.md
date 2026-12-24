@@ -31,11 +31,12 @@ Mất Redis: đăng nhập, nộp bài và chạy thử bị từ chối tới k
 Biến môi trường xem `.env.example`. Ở production phải khác bản mẫu:
 
 - `NODE_ENV=production`, `API_HOST=0.0.0.0` trong container.
-- `AUTH_TOKEN_SECRET` tự sinh. Đổi khoá thì access token cũ hết dùng được, trình duyệt tự xin lại bằng refresh token.
+- `AUTH_TOKEN_SECRET` tự sinh. Đổi khoá thì access token cũ hết dùng được, trình duyệt tự xin lại bằng refresh token. Khoá OpenRouter của bot cũng phải nhập lại.
 - `WEB_ORIGIN` là địa chỉ https thật.
 - `TRUST_PROXY_HOPS` bằng đúng số lớp proxy trước API: nginx của web tính một, mỗi CDN hoặc proxy phía trước thêm một. Đặt sai thì mọi người dùng chung một giới hạn đăng nhập, hoặc kẻ xấu giả được IP.
 - `REGISTRATION_ENABLED=false` tới khi xong phần pháp lý ở [tài liệu 08](08_SECURITY_PRIVACY.md) mục 4.
 - `STORAGE_*`: kho tệp và khoá riêng, khoá chỉ có quyền trên bucket này. `STORAGE_PUBLIC_URL` là địa chỉ https mà trình duyệt mở được. Đặt cùng địa chỉ đó vào `STORAGE_ORIGIN` của image web, nếu không trình duyệt sẽ chặn ảnh.
+- Bot hỏi đáp: khoá và model nhập ở `/quan-tri/bot`, không nằm trong env. API cần ra được `openrouter.ai`. Đặt hạn mức tiền cho khoá ngay trên OpenRouter.
 - `JUDGE_ENGINE=judge0`. Không dùng go-judge cho code của học sinh.
 
 ## 3. Triển khai
@@ -160,6 +161,7 @@ Kênh tiếp nhận: email, điện thoại và mạng xã hội ở chân trang
 | Phúc khảo bài thi | Giáo viên của lớp | Chấm tay kèm lời phê, có nhật ký |
 | Xin bản sao dữ liệu | Người dùng tự làm | Nút tải dữ liệu ở trang tài khoản |
 | Xoá tài khoản | Admin | Xác minh người yêu cầu, ghi sổ, rồi xoá ở trang của tài khoản đó. Không lấy lại được. Dữ liệu còn trong bản sao lưu tới khi bản đó hết hạn |
+| Bot không trả lời | Admin | Vào `/quan-tri/bot`, bấm "Gửi câu mẫu" để xem lý do: sai khoá, hết tiền hay model hỏng |
 | Quấy rối, nội dung hại trẻ | Admin | Khoá tài khoản trước, giữ chứng cứ, báo người trực và phụ huynh hoặc nhà trường |
 
 Sổ yêu cầu ghi ngày, loại, cách xác minh, người xử lý và kết quả. Sổ xoá tài khoản cần có mã tài khoản để dùng ở mục 5 bước 5.

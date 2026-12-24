@@ -70,13 +70,13 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-05.5 Submit tạo submission record và trả submission ID.
 - FR-05.6 Giao diện theo dõi trạng thái Pending/Running/Final.
 - FR-05.7 Lưu source code, ngôn ngữ, thời điểm, verdict, điểm và thời gian chạy.
-- FR-05.8 Người học chỉ xem được submission của mình; giáo viên chỉ xem submission thuộc lớp/bài được phân quyền.
+- FR-05.8 Người học chỉ xem được code của mình; giáo viên chỉ xem code thuộc lớp/bài được phân quyền.
 - FR-05.9 Học sinh thấy từng test đạt hay trượt, nhưng không thấy dữ liệu test ẩn. Dữ liệu test chỉ hiện với người ra đề và người duyệt.
 - FR-05.10 Rate limit theo user/IP và giới hạn concurrency.
 - FR-05.11 Submission ghi rõ ngữ cảnh: luyện tập tự do, bài được giao hoặc kỳ thi. Quyền xem của giáo viên suy ra từ ngữ cảnh này.
 - FR-05.12 Nộp lại cùng `clientRequestId` trả về submission cũ, không tạo bản mới.
 - FR-05.13 Chạy thử không phải nộp bài: không tạo submission, không tính điểm, XP, số lần nộp hay thống kê. Kết quả chỉ giữ tạm thời.
-- FR-05.14 Giáo viên và admin có danh sách bài nộp: lọc theo học sinh, bài, kết quả, nơi nộp; xem lại code và từng test.
+- FR-05.14 Mục "Bài nộp" trên menu chính, cho mọi người đã đăng nhập. Ai cũng thấy kết quả các bài luyện tập, kèm biệt danh của em đã chọn hiện công khai. Chỉ người được xem code mới thấy tên thật và nút mở code. Bài giao và bài thi của người khác chỉ hiện với giáo viên của lớp và admin.
 - FR-05.15 Người ra đề nhập cả bộ test từ một tệp zip và tải bộ test về theo cùng chuẩn (tài liệu 05 mục 6.1).
 
 ### FR-06 Scratch activities
@@ -130,6 +130,13 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-11.3 Quản lý Judge0 configuration và trạng thái tích hợp; không hiển thị secret.
 - FR-11.4 Quản lý kỳ thi và nội dung báo cáo. Giáo viên có báo cáo từng lớp kèm danh sách em cần giúp; admin có số liệu toàn nền tảng, chỉ là số đếm, không có tên ai.
 - FR-11.5 Audit các thao tác quản trị và xuất bản.
+
+### FR-12 Bot hỏi đáp
+- FR-12.1 Người đã đăng nhập hỏi bot về Tin học từ bất kỳ trang nào. Mở từ trang bài tập thì bot đọc được đề đang công khai, không đọc được test ẩn.
+- FR-12.2 Bot được dặn chỉ gợi ý, không viết lời giải hoàn chỉnh. Lời dặn không phải là bảo đảm: mô hình vẫn có thể làm sai.
+- FR-12.3 Admin nhập khoá API OpenRouter, chọn model, đặt giới hạn mỗi người và cả trang trong một ngày, viết lời dặn thêm, bật hoặc tắt.
+- FR-12.4 Đang thi hoặc đang làm trắc nghiệm có tính giờ thì không hỏi được.
+- FR-12.5 Không lưu nội dung hỏi đáp; chỉ đếm số câu, token và tiền.
 
 ## 4. User stories và acceptance criteria
 

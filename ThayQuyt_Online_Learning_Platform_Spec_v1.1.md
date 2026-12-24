@@ -355,13 +355,13 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-05.5 Submit tạo submission record và trả submission ID.
 - FR-05.6 Giao diện theo dõi trạng thái Pending/Running/Final.
 - FR-05.7 Lưu source code, ngôn ngữ, thời điểm, verdict, điểm và thời gian chạy.
-- FR-05.8 Người học chỉ xem được submission của mình; giáo viên chỉ xem submission thuộc lớp/bài được phân quyền.
+- FR-05.8 Người học chỉ xem được code của mình; giáo viên chỉ xem code thuộc lớp/bài được phân quyền.
 - FR-05.9 Học sinh thấy từng test đạt hay trượt, nhưng không thấy dữ liệu test ẩn. Dữ liệu test chỉ hiện với người ra đề và người duyệt.
 - FR-05.10 Rate limit theo user/IP và giới hạn concurrency.
 - FR-05.11 Submission ghi rõ ngữ cảnh: luyện tập tự do, bài được giao hoặc kỳ thi. Quyền xem của giáo viên suy ra từ ngữ cảnh này.
 - FR-05.12 Nộp lại cùng `clientRequestId` trả về submission cũ, không tạo bản mới.
 - FR-05.13 Chạy thử không phải nộp bài: không tạo submission, không tính điểm, XP, số lần nộp hay thống kê. Kết quả chỉ giữ tạm thời.
-- FR-05.14 Giáo viên và admin có danh sách bài nộp: lọc theo học sinh, bài, kết quả, nơi nộp; xem lại code và từng test.
+- FR-05.14 Mục "Bài nộp" trên menu chính, cho mọi người đã đăng nhập. Ai cũng thấy kết quả các bài luyện tập, kèm biệt danh của em đã chọn hiện công khai. Chỉ người được xem code mới thấy tên thật và nút mở code. Bài giao và bài thi của người khác chỉ hiện với giáo viên của lớp và admin.
 - FR-05.15 Người ra đề nhập cả bộ test từ một tệp zip và tải bộ test về theo cùng chuẩn (tài liệu 05 mục 6.1).
 
 ### FR-06 Scratch activities
@@ -415,6 +415,13 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-11.3 Quản lý Judge0 configuration và trạng thái tích hợp; không hiển thị secret.
 - FR-11.4 Quản lý kỳ thi và nội dung báo cáo. Giáo viên có báo cáo từng lớp kèm danh sách em cần giúp; admin có số liệu toàn nền tảng, chỉ là số đếm, không có tên ai.
 - FR-11.5 Audit các thao tác quản trị và xuất bản.
+
+### FR-12 Bot hỏi đáp
+- FR-12.1 Người đã đăng nhập hỏi bot về Tin học từ bất kỳ trang nào. Mở từ trang bài tập thì bot đọc được đề đang công khai, không đọc được test ẩn.
+- FR-12.2 Bot được dặn chỉ gợi ý, không viết lời giải hoàn chỉnh. Lời dặn không phải là bảo đảm: mô hình vẫn có thể làm sai.
+- FR-12.3 Admin nhập khoá API OpenRouter, chọn model, đặt giới hạn mỗi người và cả trang trong một ngày, viết lời dặn thêm, bật hoặc tắt.
+- FR-12.4 Đang thi hoặc đang làm trắc nghiệm có tính giờ thì không hỏi được.
+- FR-12.5 Không lưu nội dung hỏi đáp; chỉ đếm số câu, token và tiền.
 
 ## 4. User stories và acceptance criteria
 
@@ -911,6 +918,14 @@ Mức điểm và điều kiện huy hiệu nằm ở `packages/contracts/src/ac
 ### audit_logs
 `id, actor_user_id, action, resource_type, resource_id, before_json, after_json, ip_hash, created_at`
 
+### assistant_settings
+`id, enabled, model, api_key_sealed, key_last_four, daily_limit, total_daily_limit, instructions, updated_at`
+Chỉ một dòng. Khoá OpenRouter mã hoá AES-256-GCM bằng khoá suy ra từ `AUTH_TOKEN_SECRET`; API chỉ trả bốn ký tự cuối.
+
+### assistant_usage
+`user_id, day, questions, tokens, cost_micros`
+PK `(user_id, day)`, ngày theo giờ Việt Nam. Dùng để giữ hạn mức. Không có nội dung hỏi đáp.
+
 ### outbox_events
 `id, aggregate_type, aggregate_id, event_type, payload_json, published_at, created_at`
 Thư đặt lại mật khẩu đi qua bảng này; payload không chứa token vì token chỉ được tạo lúc gửi. `attempts` và `available_at` dùng để thử lại, giãn dần, tối đa 8 lần.
@@ -1242,12 +1257,14 @@ Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nh�
 | GET | `/runs/:runId` | Trạng thái/kết quả chạy thử của chính mình |
 | POST | `/problems/:problemId/submissions` | Nộp bài |
 | GET | `/submissions/:submissionId` | Trạng thái/kết quả bài nộp của chính mình |
-| GET | `/me/submissions` | Lịch sử nộp, lọc theo `problem` (slug), `page` |
+| GET | `/submissions` | Danh sách bài nộp, mới nhất đứng trước. Lọc: `scope` (all, mine, review), `q`, `verdict`, `source` (practice, assignment, exam), `student` (id), `problem` (slug), `page` |
 | GET | `/me/problems` | Các bài em đã nộp: `slug`, `solved`, `best` (điểm cao nhất), để đánh dấu trong danh sách luyện tập |
 | GET | `/judge/status` | Máy chấm có đang hoạt động không: `{ "online": true }` |
 | GET | `/problems/:problemId/statistics` | Thống kê được phép công khai |
 
 Hai endpoint đọc đề và `/judge/status` không cần đăng nhập. Bài nháp hoặc đã cất trả 404. Nội dung test ẩn không có trong phản hồi nào ngoài khu soạn. Endpoint thống kê chưa làm.
+
+`GET /submissions` trả ba loại dòng: bài của mình (trừ bài thi), bài mình được chấm (quyền ở mục 10, Bài nộp code), và bài luyện tập của người khác ở các đề đang mở. Mỗi dòng có `mine`, `canView` và `problemOpen`. Khi `canView` là false thì `student.id` và `classroom` là null, `student.name` là biệt danh nếu người đó chọn hiện công khai, không thì null; tìm bằng tên thật hoặc lọc theo `student` cũng không ra dòng đó. `scope=review` chỉ có kết quả với giáo viên, người duyệt và admin.
 
 POST submission body:
 
@@ -1261,7 +1278,7 @@ POST submission body:
 
 Nộp cho bài giao thì gửi thêm `assignmentItemId`; nộp trong kỳ thi thì gửi thêm `examAttemptId`. Server kiểm tra lượt làm có phải của người gửi, còn hạn, và bài có thuộc ngữ cảnh đó không. Gửi lại cùng `clientRequestId` trả về submission đã có.
 
-Bài nộp trong kỳ thi có `hidden: true` cho tới lúc công bố: không trả verdict, điểm, nhóm test hay từng test, và không nằm trong `/me/submissions`. Đang thi mà nộp tự do một bài có trong đề thì nhận 409 `IN_EXAM`, để không dò được kết quả qua trang luyện tập.
+Bài nộp trong kỳ thi có `hidden: true` cho tới lúc công bố: không trả verdict, điểm, nhóm test hay từng test, và không nằm trong `/submissions` của người làm. Đang thi mà nộp tự do một bài có trong đề thì nhận 409 `IN_EXAM`, để không dò được kết quả qua trang luyện tập.
 
 Trả `202 Accepted` với bài nộp, cùng khuôn với `GET /submissions/:submissionId`:
 
@@ -1527,8 +1544,9 @@ Vai trò `teacher`, `content_editor`, `admin`.
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/teacher/submissions` | Mới nhất đứng trước. Lọc: `q` (tên học sinh hoặc tên bài, không dấu), `verdict`, `source` (practice, assignment, exam), `student` (id), `problem` (slug), `page` |
 | GET | `/teacher/submissions/:id` | Code, điểm từng nhóm, từng test. `cases` là dữ liệu test |
+
+Danh sách dùng chung `GET /submissions` ở mục 5.
 
 - Giáo viên xem được bài nộp cho bài giao và kỳ thi của lớp mình, và bài luyện tập từ đề mình ra. `content_editor` xem thêm mọi bài luyện tập. `admin` xem hết. Ngoài phạm vi thì trả 404.
 - `cases` là null khi người xem không phải người ra đề hay người duyệt. Mỗi ô dài quá 2.000 ký tự thì bị cắt và có `cut: true`.
@@ -1583,6 +1601,21 @@ Chỉ `admin`.
 |---|---|---|
 | GET | `/admin/judge` | Tình trạng máy chấm và hàng đợi; `queues` là null khi không hỏi được Redis |
 | POST | `/admin/submissions/:id/rejudge` | Chấm lại một bài SYSTEM_ERROR, trả về tình trạng mới. Bài khác trả 409 `NOT_REJUDGEABLE` |
+
+### Bot hỏi đáp
+
+| Method | Endpoint | Vai trò | Mô tả |
+|---|---|---|---|
+| GET | `/assistant` | đã đăng nhập | `ready`, `dailyLimit`, `remaining` (số câu còn lại hôm nay) |
+| POST | `/assistant/messages` | đã đăng nhập | `messages` (tối đa 12 tin, tin cuối là câu hỏi), `problem` (slug, không bắt buộc). Trả `reply`, `remaining` |
+| GET, PUT | `/admin/assistant` | `admin` | Cấu hình và số đã dùng. PUT bỏ trống `apiKey` thì giữ khoá cũ |
+| DELETE | `/admin/assistant/key` | `admin` | Xoá khoá và tắt bot |
+| GET | `/admin/assistant/models` | `admin` | Danh sách model của OpenRouter kèm giá một triệu token |
+| POST | `/admin/assistant/test` | `admin` | Gửi một câu mẫu bằng cấu hình đã lưu, kể cả khi bot đang tắt |
+
+- Mã lỗi: `ASSISTANT_OFF` (503), `ASSISTANT_LIMIT` (429), `IN_EXAM` (409), `ASSISTANT_NO_KEY` (409), `ASSISTANT_FAILED` (502, chỉ admin thấy, kèm lý do).
+- Mỗi người hỏi tối đa 6 câu một phút. Lượt được giữ chỗ trước khi gọi ra ngoài và trả lại nếu không có câu trả lời.
+- Không có endpoint nào trả khoá API.
 
 Mọi endpoint cần policy authorization cụ thể, kiểm tra tenant/scope nếu bổ sung mô hình đa tổ chức.
 
@@ -1642,6 +1675,8 @@ Thanh đầu trang dùng hết bề ngang màn hình, chỉ có các mục chín
 
 Khu quản lý có thanh bên chia ba nhóm Dạy học, Kho nội dung, Hệ thống. Mỗi người chỉ thấy mục mình có quyền; mục có việc đang chờ thì hiện số. Dưới 1280px và ở trang soạn bài, thanh bên thu lại thành một nút.
 
+Danh sách để làm việc có cột "Thao tác" ở cuối dòng, tối đa ba nút, có chữ đi kèm hình. Nút nào người xem không có quyền thì không hiện.
+
 Danh sách dưới đây là các khu vực chức năng của từng vai trò, không phải các mục trên menu.
 
 ### Public
@@ -1662,7 +1697,9 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Kỳ thi
 - Lớp học
 - Thành tích
+- Bài nộp (trên thanh menu; màn hẹp thì trong menu tên người dùng)
 - Bảng xếp hạng (trên thanh menu, trang chủ; màn hẹp thì trong menu tên người dùng)
+- Hỏi bot (nút cạnh chuông thông báo; ẩn khi bot tắt và trong phòng thi)
 - Hồ sơ
 
 ### Teacher
@@ -1672,7 +1709,7 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Lớp học
 - Học viên
 - Bài tập
-- Bài nộp
+- Bài nộp (trên thanh menu, dùng chung trang với học sinh)
 - Kỳ thi
 - Báo cáo
 
@@ -1685,6 +1722,7 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Bài tập/Judge
 - Kỳ thi
 - Media
+- Bot hỏi đáp
 - Cấu hình
 - Audit
 
@@ -1868,6 +1906,8 @@ Yêu cầu thiết kế:
 - Không hiển thị email, ngày sinh đầy đủ, trường/lớp chi tiết trên profile công khai.
 - Dùng nickname và avatar; cho phép tắt profile/ranking công khai.
 - Bảng xếp hạng mặc định ẩn, học sinh tự bật và tắt lúc nào cũng được. Nickname trùng tên thật thì không cho hiện. API không trả mã tài khoản hay tên thật. Phải đăng nhập mới xem được, kể cả phần ba hạng đầu trên trang chủ.
+- Danh sách bài nộp cho mọi người đã đăng nhập thấy đề nào vừa được nộp và kết quả, chỉ với bài luyện tập. Tên thật và code chỉ hiện với chính em và người có quyền chấm; em nào bật hiện công khai thì các bạn thấy biệt danh. Tìm bằng tên thật không ra bài của người mình không có quyền xem.
+- Bot hỏi đáp gửi câu hỏi, vài tin gần nhất và đề bài đang mở tới OpenRouter rồi tới nơi chạy model, thường ở nước ngoài. Không gửi tên, email, mã tài khoản, lớp hay test ẩn, nhưng học sinh vẫn có thể tự gõ thông tin riêng vào. Yêu cầu nào cũng đặt `data_collection: deny`, để OpenRouter không chọn nơi chạy có giữ lại dữ liệu. Máy chủ của mình không lưu nội dung. Phần này phải nằm trong đợt rà soát pháp lý trước khi bật cho học sinh thật.
 - Vai trò `support` xem được tên, email, cấp học của mọi tài khoản để hỗ trợ, nên chỉ gán cho người đã cam kết bảo mật. Vai trò này không khoá, không đổi quyền, không đọc nhật ký.
 - Có quy trình xác minh và lấy sự đồng ý của cha mẹ/người giám hộ khi pháp luật yêu cầu.
 - Công bố chính sách quyền riêng tư dễ hiểu, phù hợp độ tuổi.
@@ -1884,7 +1924,7 @@ Căn cứ cần rà soát trước tiên: Luật Bảo vệ dữ liệu cá nhâ
 - Độ tuổi nào cần người giám hộ đồng ý, độ tuổi nào cần thêm sự đồng ý của chính trẻ.
 - Cách xác minh người giám hộ và bằng chứng phải lưu.
 - Tài khoản được làm gì khi chưa có hoặc đã thu hồi đồng ý.
-- Đánh giá tác động xử lý dữ liệu và việc chuyển dữ liệu ra nước ngoài (email, lưu trữ, Judge0 nếu thuê ngoài).
+- Đánh giá tác động xử lý dữ liệu và việc chuyển dữ liệu ra nước ngoài (email, lưu trữ, bot hỏi đáp, Judge0 nếu thuê ngoài).
 
 Cần luật sư/đơn vị tư vấn rà soát quy định Việt Nam hiện hành về bảo vệ dữ liệu cá nhân, trẻ em, an ninh mạng, lưu trữ và cung cấp dịch vụ trước khi phát hành. Tài liệu kỹ thuật này không thay thế tư vấn pháp lý.
 
@@ -2013,7 +2053,7 @@ Deliverables:
 - Security review, privacy review.
 - Production runbook and support process.
 
-Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin. Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13. Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
+Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (chờ khoá API, mới thử với máy chủ giả). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13. Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
 
 Exit criteria:
 - UAT được ký xác nhận.
@@ -2311,11 +2351,12 @@ Mất Redis: đăng nhập, nộp bài và chạy thử bị từ chối tới k
 Biến môi trường xem `.env.example`. Ở production phải khác bản mẫu:
 
 - `NODE_ENV=production`, `API_HOST=0.0.0.0` trong container.
-- `AUTH_TOKEN_SECRET` tự sinh. Đổi khoá thì access token cũ hết dùng được, trình duyệt tự xin lại bằng refresh token.
+- `AUTH_TOKEN_SECRET` tự sinh. Đổi khoá thì access token cũ hết dùng được, trình duyệt tự xin lại bằng refresh token. Khoá OpenRouter của bot cũng phải nhập lại.
 - `WEB_ORIGIN` là địa chỉ https thật.
 - `TRUST_PROXY_HOPS` bằng đúng số lớp proxy trước API: nginx của web tính một, mỗi CDN hoặc proxy phía trước thêm một. Đặt sai thì mọi người dùng chung một giới hạn đăng nhập, hoặc kẻ xấu giả được IP.
 - `REGISTRATION_ENABLED=false` tới khi xong phần pháp lý ở [tài liệu 08](08_SECURITY_PRIVACY.md) mục 4.
 - `STORAGE_*`: kho tệp và khoá riêng, khoá chỉ có quyền trên bucket này. `STORAGE_PUBLIC_URL` là địa chỉ https mà trình duyệt mở được. Đặt cùng địa chỉ đó vào `STORAGE_ORIGIN` của image web, nếu không trình duyệt sẽ chặn ảnh.
+- Bot hỏi đáp: khoá và model nhập ở `/quan-tri/bot`, không nằm trong env. API cần ra được `openrouter.ai`. Đặt hạn mức tiền cho khoá ngay trên OpenRouter.
 - `JUDGE_ENGINE=judge0`. Không dùng go-judge cho code của học sinh.
 
 ## 3. Triển khai
@@ -2440,6 +2481,7 @@ Kênh tiếp nhận: email, điện thoại và mạng xã hội ở chân trang
 | Phúc khảo bài thi | Giáo viên của lớp | Chấm tay kèm lời phê, có nhật ký |
 | Xin bản sao dữ liệu | Người dùng tự làm | Nút tải dữ liệu ở trang tài khoản |
 | Xoá tài khoản | Admin | Xác minh người yêu cầu, ghi sổ, rồi xoá ở trang của tài khoản đó. Không lấy lại được. Dữ liệu còn trong bản sao lưu tới khi bản đó hết hạn |
+| Bot không trả lời | Admin | Vào `/quan-tri/bot`, bấm "Gửi câu mẫu" để xem lý do: sai khoá, hết tiền hay model hỏng |
 | Quấy rối, nội dung hại trẻ | Admin | Khoá tài khoản trước, giữ chứng cứ, báo người trực và phụ huynh hoặc nhà trường |
 
 Sổ yêu cầu ghi ngày, loại, cách xác minh, người xử lý và kết quả. Sổ xoá tài khoản cần có mã tài khoản để dùng ở mục 5 bước 5.
@@ -2494,7 +2536,7 @@ Công là ước lượng tương đối: nhỏ là sửa trong một hai phần
 
 ## 3. Chưa nên làm
 
-- **Gia sư AI.** Bằng chứng hiện có không cho thấy học tốt hơn, lại tốn tiền theo lượt dùng và gửi bài của trẻ em sang bên thứ ba. Nếu thử thì chỉ giải thích lỗi biên dịch, có giới hạn lượt, giáo viên bật cho từng lớp.
+- **Gia sư AI.** *Cập nhật 24/12/2026: chủ dự án đã chọn làm bản hỏi đáp có giới hạn lượt và chỉ gợi ý (FR-12). Các lưu ý dưới đây vẫn đúng khi mở rộng thêm.* Bằng chứng hiện có không cho thấy học tốt hơn, lại tốn tiền theo lượt dùng và gửi bài của trẻ em sang bên thứ ba. Nếu thử thì chỉ giải thích lỗi biên dịch, có giới hạn lượt, giáo viên bật cho từng lớp.
 - **Dò chép bài qua MOSS.** MOSS là dịch vụ của Stanford nên phải gửi code học sinh ra ngoài. Mục 4 nên tự so trong máy chủ của mình. Kết quả chỉ để giáo viên xem lại, không tự trừ điểm.
 - **Checker do giáo viên tự viết và bài tương tác.** Phải chạy thêm code lạ trong sandbox. Làm sau khi có máy chấm Judge0 riêng.
 

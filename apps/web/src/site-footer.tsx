@@ -16,7 +16,7 @@ const GUEST = [
 ];
 const MEMBER = [
   { to: "/ho-so", label: "Hồ sơ của em" },
-  { to: "/bai-nop", label: "Bài đã nộp" },
+  { to: "/bai-nop", label: "Bài nộp" },
   { to: "/thong-bao", label: "Xem thông báo" },
 ];
 

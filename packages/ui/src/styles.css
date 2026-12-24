@@ -182,6 +182,43 @@
     z-index: 1;
   }
 
+  /* Cột thao tác ở cuối dòng. */
+  .tq-viec {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+  .tq-viec > :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 44px;
+    padding-inline: 0.625rem;
+    border: 1px solid var(--ke);
+    border-radius: var(--bo-vua);
+    background: var(--giay);
+    color: var(--muc);
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .tq-viec > :is(a, button):hover {
+    border-color: var(--khu-canh);
+    color: var(--khu-chu);
+  }
+  .tq-viec > button[data-nguy] {
+    color: var(--but-do);
+  }
+  .tq-viec > button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .tq-ds > li[data-minh] {
+    background: var(--khu-nhat);
+  }
+
   /* Thẻ bấm được: mặt trắng, cạnh dưới đậm, nhấc lên khi rê chuột. */
   .tq-the {
     position: relative;
@@ -793,6 +830,15 @@
       background: var(--khu-nhat);
     }
   }
+  /* Đủ bảy mục trên một hàng thì bỏ hình, giữ chữ. */
+  @media (64rem <= width < 80rem) {
+    .tq-muc-chinh {
+      padding-inline: 0.5rem;
+    }
+    .tq-muc-chinh > span {
+      display: none;
+    }
+  }
   @media (width >= 90rem) {
     .tq-menu {
       gap: 0.5rem;
@@ -1084,6 +1130,108 @@
     font-weight: 600;
     line-height: 1.25rem;
     text-align: center;
+  }
+
+  /* Nút hỏi bot, và khung hỏi đáp nép bên phải. Điện thoại thì khung phủ cả màn. */
+  .tq-hoi {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    padding-inline: 0.625rem;
+    border-radius: var(--bo-vua);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tq-hoi:hover,
+  .tq-hoi[aria-expanded="true"] {
+    background: var(--nen);
+  }
+  @media (width < 80rem) {
+    .tq-hoi > span {
+      display: none;
+    }
+  }
+  .tq-hoi-khung {
+    position: fixed;
+    z-index: 40;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--giay);
+    color: var(--muc);
+  }
+  .tq-hoi-khung[hidden] {
+    display: none;
+  }
+  @media (width >= 40rem) {
+    .tq-hoi-khung {
+      inset: 0.75rem 0.75rem 0.75rem auto;
+      width: 26rem;
+      border: 1px solid var(--ke);
+      border-bottom-width: var(--canh);
+      border-radius: var(--bo-lon);
+    }
+  }
+  .tq-hoi-dau {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
+    border-bottom: 1px solid var(--ke);
+  }
+  .tq-hoi-dau > h2 {
+    flex: 1;
+    font-size: 1.125rem;
+  }
+  .tq-hoi-tin {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.875rem;
+    min-height: 0;
+    padding: 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+  }
+  .tq-hoi-bot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.625rem;
+  }
+  .tq-hoi-bot > .tq-dem {
+    padding: 0.625rem 0;
+    border-radius: var(--bo-vua);
+    font-size: 0.875rem;
+  }
+  .tq-hoi-bot :is(p, ul > li) > code {
+    padding-inline: 0.25rem;
+    border-radius: var(--bo-nho);
+    background: var(--nen);
+    font-size: 0.9375em;
+  }
+  .tq-hoi-minh {
+    align-self: flex-end;
+    max-width: 88%;
+    padding: 0.5rem 0.875rem;
+    border-radius: var(--bo-lon);
+    background: var(--nen);
+    white-space: pre-wrap;
+  }
+  .tq-hoi-cho {
+    color: var(--muc-nhat);
+  }
+  .tq-hoi-go {
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--ke);
+  }
+  .tq-hoi-go textarea {
+    resize: none;
   }
 
   /* Khu quản lý: thanh bên chia nhóm. Màn hẹp thì thu lại thành một nút. */

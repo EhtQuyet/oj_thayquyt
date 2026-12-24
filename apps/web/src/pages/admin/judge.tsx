@@ -250,7 +250,7 @@ function SubmissionRows({
           key={item.id}
           className="grid items-center gap-x-6 gap-y-1 md:grid-cols-[minmax(0,1fr)_7rem_11rem_12rem]"
         >
-          <Link to={`/soan/bai-nop/${item.id}`} className="justify-self-start wrap-anywhere">
+          <Link to={`/bai-nop/${item.id}`} className="justify-self-start wrap-anywhere">
             {item.problem.title}
           </Link>
           <span className="text-muc-nhat">{LANGUAGE_CODES[item.languageCode]}</span>

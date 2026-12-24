@@ -102,7 +102,7 @@ function Editor({ initial }: { initial: TeacherProblem }) {
           <p>
             <Link to={`/luyen-tap/${problem.slug}`}>Xem trang học sinh thấy</Link>
             {", "}
-            <Link to={`/soan/bai-nop?problem=${problem.slug}`}>xem các bài đã nộp</Link>
+            <Link to={`/bai-nop?problem=${problem.slug}`}>xem các bài đã nộp</Link>
           </p>
         )}
       </Launch>

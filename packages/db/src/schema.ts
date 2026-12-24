@@ -9,6 +9,7 @@ import {
   boolean,
   check,
   customType,
+  date,
   index,
   integer,
   jsonb,
@@ -972,4 +973,37 @@ export const xpTransactions = pgTable(
     ),
     check("xp_transactions_points_check", sql`${t.points} <> 0`),
   ],
+);
+
+/** Cấu hình bot hỏi đáp, chỉ một dòng. Khoá API mã hoá bằng khoá suy ra từ AUTH_TOKEN_SECRET. */
+export const assistantSettings = pgTable(
+  "assistant_settings",
+  {
+    id: integer("id").primaryKey().default(1),
+    enabled: boolean("enabled").notNull().default(false),
+    model: text("model").notNull(),
+    apiKeySealed: text("api_key_sealed"),
+    /** Bốn ký tự cuối, để quản trị viên nhận ra đang dùng khoá nào. */
+    keyLastFour: text("key_last_four"),
+    dailyLimit: integer("daily_limit").notNull(),
+    totalDailyLimit: integer("total_daily_limit").notNull(),
+    instructions: text("instructions").notNull().default(""),
+    updatedAt: updatedAt(),
+  },
+  (t) => [check("assistant_settings_one_row_check", sql`${t.id} = 1`)],
+);
+
+/** Số câu mỗi người hỏi bot trong một ngày theo giờ Việt Nam. Không có nội dung hỏi đáp. */
+export const assistantUsage = pgTable(
+  "assistant_usage",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    day: date("day").notNull(),
+    questions: integer("questions").notNull().default(0),
+    tokens: integer("tokens").notNull().default(0),
+    costMicros: integer("cost_micros").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] }), index().on(t.day)],
 );

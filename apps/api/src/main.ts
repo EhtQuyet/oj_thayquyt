@@ -2,6 +2,7 @@ import { connect } from "@thayquyt/db";
 import { storageFromEnv } from "@thayquyt/db/storage";
 import { Redis } from "ioredis";
 import { createApp } from "./app.ts";
+import { openRouter } from "./assistant/openrouter.ts";
 import { sendNextMail } from "./auth/account-mail.ts";
 import { loadConfig } from "./config.ts";
 import { toLogError } from "./errors.ts";
@@ -21,7 +22,8 @@ const onError = (message: string, error: unknown) =>
 const judge = redisJudgeGateway(redis);
 const storage = storageFromEnv(process.env);
 const limiter = redisRateLimiter(redis);
-const app = createApp({ config, db, redis, limiter, judge, storage, onError });
+const assistant = openRouter(config.OPENROUTER_BASE_URL);
+const app = createApp({ config, db, redis, limiter, judge, storage, assistant, onError });
 redis.on("error", (error: Error) => onError("Mất kết nối Redis", error));
 
 const mailer = smtpMailer(config.SMTP_URL, config.MAIL_FROM);

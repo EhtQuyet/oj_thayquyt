@@ -85,6 +85,12 @@
   --khu-nhat: #e2efff;
   --khu-chu: #1a55a8;
 }
+[data-khu="bai-nop"] {
+  --khu: #ffc19c;
+  --khu-canh: #c2571a;
+  --khu-nhat: #ffecdf;
+  --khu-chu: #8f3b0c;
+}
 [data-khu="scratch"] {
   --khu: #cfbaff;
   --khu-canh: #7849cf;

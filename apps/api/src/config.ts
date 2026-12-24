@@ -17,6 +17,8 @@ const configSchema = z
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
     SMTP_URL: z.string().min(1),
     MAIL_FROM: z.string().min(1),
+    /** Khoá API và model của bot nhập ở trang quản trị, không nằm trong env. */
+    OPENROUTER_BASE_URL: z.url().default("https://openrouter.ai/api/v1"),
   })
   .refine(
     (c) =>

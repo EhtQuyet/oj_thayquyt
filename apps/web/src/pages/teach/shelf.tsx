@@ -10,6 +10,7 @@ import { useSubmit } from "../../lib/use-submit.ts";
 import { LoadView } from "../../load-view.tsx";
 import { FormFailure } from "../account/parts.tsx";
 import { DifficultyMark } from "../practice/difficulty.tsx";
+import { RowActions, RowLink } from "../../row-actions.tsx";
 import { StatusLamp, StatusTabs } from "./launch.tsx";
 
 interface ShelfItem {
@@ -31,6 +32,8 @@ interface Props<T extends ShelfItem> {
   load: () => Promise<T[]>;
   create: (input: { title: string; difficulty: Difficulty }) => Promise<{ id: string }>;
   extra?: (item: T) => ReactNode;
+  /** Thao tác riêng của loại bài, đứng sau nút soạn. */
+  more?: (item: T) => ReactNode;
 }
 
 /** Danh sách bài đang soạn kèm ô tạo bài mới. Bài code và bài Scratch dùng chung. */
@@ -70,7 +73,10 @@ export function Shelf<T extends ShelfItem>(props: Props<T>) {
   );
 }
 
-function List<T extends ShelfItem>({ base, extra, items }: Props<T> & { items: T[] }) {
+const COLUMNS =
+  "md:grid-cols-[minmax(0,1fr)_8rem_8rem_7rem] xl:grid-cols-[minmax(0,1fr)_9rem_9rem_19rem]";
+
+function List<T extends ShelfItem>({ base, extra, more, items }: Props<T> & { items: T[] }) {
   const wanted = useSearchParams()[0].get("trang-thai");
   const shown = wanted ? items.filter((p) => p.status === wanted) : items;
   return (
@@ -78,11 +84,14 @@ function List<T extends ShelfItem>({ base, extra, items }: Props<T> & { items: T
       <StatusTabs items={items} wanted={wanted} />
       {shown.length === 0 && <p className="mt-6">Không có bài nào ở trạng thái này.</p>}
       <ul className="tq-ds mt-4">
+        <li aria-hidden="true" className={`tq-dau-bang grid gap-x-6 max-md:hidden ${COLUMNS}`}>
+          <span>Bài</span>
+          <span>Độ khó</span>
+          <span>Trạng thái</span>
+          <span>Thao tác</span>
+        </li>
         {shown.map((item) => (
-          <li
-            key={item.id}
-            className="grid items-center gap-x-6 md:grid-cols-[minmax(0,1fr)_12rem_10rem]"
-          >
+          <li key={item.id} className={`grid items-center gap-x-6 gap-y-1.5 ${COLUMNS}`}>
             <div className="min-w-0">
               <Link to={`${base}/${item.id}`} className="tq-phu-dong wrap-anywhere">
                 {item.title}
@@ -97,6 +106,12 @@ function List<T extends ShelfItem>({ base, extra, items }: Props<T> & { items: T
             </div>
             <DifficultyMark difficulty={item.difficulty} />
             <StatusLamp status={item.status} />
+            <RowActions>
+              <RowLink to={`${base}/${item.id}`} icon="edit" about={item.title}>
+                Soạn
+              </RowLink>
+              {more?.(item)}
+            </RowActions>
           </li>
         ))}
       </ul>

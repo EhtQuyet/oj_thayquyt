@@ -8,6 +8,7 @@ const {
   assignmentGrades,
   assignmentItems,
   assignments,
+  assistantUsage,
   attempts,
   auditLogs,
   classroomMembers,
@@ -54,6 +55,7 @@ export async function personalData(db: Database, userId: string) {
     rooms,
     xp,
     notes,
+    asked,
   ] = await Promise.all([
     loadMe(db, userId),
     db
@@ -175,6 +177,11 @@ export async function personalData(db: Database, userId: string) {
       .from(notifications)
       .where(eq(notifications.userId, userId))
       .orderBy(asc(notifications.createdAt)),
+    db
+      .select({ day: assistantUsage.day, questions: assistantUsage.questions })
+      .from(assistantUsage)
+      .where(eq(assistantUsage.userId, userId))
+      .orderBy(asc(assistantUsage.day)),
   ]);
   const { id, email, displayName, roles, student } = me;
   return {
@@ -193,6 +200,7 @@ export async function personalData(db: Database, userId: string) {
     quizzesAndExams: taken,
     xp,
     notifications: notes,
+    assistantQuestions: asked,
   };
 }
 
@@ -215,6 +223,7 @@ export async function eraseUser(tx: Database, userId: string) {
     attempts,
     assignmentAnswers,
     assignmentGrades,
+    assistantUsage,
     classroomMembers,
     lessonProgress,
     enrollments,

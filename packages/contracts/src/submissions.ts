@@ -86,46 +86,55 @@ export const submissionSchema = submissionSummarySchema.extend({
 export type Submission = z.infer<typeof submissionSchema>;
 export const submissionResponseSchema = z.object({ data: submissionSchema });
 
-export const submissionListQuerySchema = z.object({
-  /** Đường dẫn của bài tập, để xem riêng các lần nộp một bài. */
-  problem: z.string().max(100).optional(),
-  page: z.coerce.number().int().min(1).max(1000).default(1),
-});
-export const submissionListResponseSchema = z.object({
-  data: z.array(submissionSummarySchema),
-  meta: z.object({ page: z.number(), pageSize: z.number(), total: z.number() }),
-});
-
-// ---- Giáo viên và quản trị xem bài nộp ----
-
 /** Ô dữ liệu test dài hơn chừng này thì cắt bớt khi xem. */
 export const SHOWN_TEST_CHARS = 2000;
 export const submissionSourceSchema = z.enum(["practice", "assignment", "exam"]);
 export type SubmissionSource = z.infer<typeof submissionSourceSchema>;
+/** Xem bài của ai: mọi người, của mình, hay những bài mình được chấm và xem code. */
+export const submissionScopeSchema = z.enum(["all", "mine", "review"]);
+export type SubmissionScope = z.infer<typeof submissionScopeSchema>;
 
-export const reviewListQuerySchema = submissionListQuerySchema.extend({
-  /** Tên học sinh hoặc tên bài. */
+export const submissionListQuerySchema = z.object({
+  scope: submissionScopeSchema.default("all"),
+  /** Tên bài hoặc tên người nộp. Tên thật chỉ dò được ở những bài người tìm có quyền xem. */
   q: z.string().trim().max(100).optional(),
   verdict: verdictSchema.optional(),
   source: submissionSourceSchema.optional(),
+  /** Chỉ có tác dụng trên những bài người tìm có quyền xem. */
   student: id.optional(),
+  /** Đường dẫn của bài tập. */
+  problem: z.string().max(100).optional(),
+  page: z.coerce.number().int().min(1).max(1000).default(1),
 });
-const reviewExtra = {
-  student: z.object({ id, displayName: z.string() }),
+
+export const listedSubmissionSchema = submissionSummarySchema.extend({
+  mine: z.boolean(),
+  /** Người xem mở được code của bài này. */
+  canView: z.boolean(),
+  /** Đề đang có trong kho luyện tập nên mở ra xem được. */
+  problemOpen: z.boolean(),
+  /**
+   * Người nộp. Có quyền xem thì là tên thật kèm mã tài khoản; không thì là biệt danh của người đã chọn
+   * hiện công khai, còn lại để trống.
+   */
+  student: z.object({ id: id.nullable(), name: z.string().nullable() }),
   source: submissionSourceSchema,
-  /** Lớp của bài giao hoặc kỳ thi, null khi luyện tập tự do. */
+  /** Lớp của bài giao hoặc kỳ thi, null khi luyện tập tự do hoặc không có quyền xem. */
   classroom: z.string().nullable(),
-};
-export const reviewSummarySchema = submissionSummarySchema.extend(reviewExtra);
-export type ReviewSummary = z.infer<typeof reviewSummarySchema>;
-export const reviewListResponseSchema = z.object({
-  data: z.array(reviewSummarySchema),
+});
+export type ListedSubmission = z.infer<typeof listedSubmissionSchema>;
+export const submissionListResponseSchema = z.object({
+  data: z.array(listedSubmissionSchema),
   meta: z.object({ page: z.number(), pageSize: z.number(), total: z.number() }),
 });
 
+// ---- Giáo viên và quản trị xem một bài nộp ----
+
 const shownText = z.object({ text: z.string(), cut: z.boolean() });
 export const reviewDetailSchema = submissionSchema.extend({
-  ...reviewExtra,
+  student: z.object({ id, displayName: z.string() }),
+  source: submissionSourceSchema,
+  classroom: z.string().nullable(),
   /** Dữ liệu từng test, xếp như `tests`. null khi người xem không được đọc test của bài này. */
   cases: z.array(z.array(z.object({ input: shownText, output: shownText }))).nullable(),
 });
