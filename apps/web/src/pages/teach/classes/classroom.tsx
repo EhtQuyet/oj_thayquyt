@@ -1,10 +1,16 @@
 import {
   addMemberBodySchema,
+  type AddScheduleBody,
+  addScheduleBodySchema,
+  ATTENDANCE_OPENS_MS,
+  type AttendanceSheet,
+  type AttendanceStatus,
+  type CancelScope,
+  MAX_REPEAT_WEEKS,
+  type TeacherSchedule,
   type AssignmentStatus,
   type ProgressCell,
   type Schedule,
-  type ScheduleBody,
-  scheduleBodySchema,
   type TeacherAssignmentSummary,
   type TeacherClassroom,
 } from "@thayquyt/contracts";
@@ -14,7 +20,7 @@ import { Link, useParams } from "react-router";
 import { DeskHead } from "../../../page-head.tsx";
 import { Lamp } from "../../../lamp.tsx";
 import { fieldErrors } from "../../../lib/api.ts";
-import { num } from "../../../lib/class-labels.ts";
+import { ATTENDANCE, num } from "../../../lib/class-labels.ts";
 import { classDesk } from "../../../lib/classes.ts";
 import { moment, period } from "../../../lib/time.ts";
 import { useLoad } from "../../../lib/use-load.ts";
@@ -359,22 +365,112 @@ function Exams({ room }: PaneProps) {
 
 // ---- Lịch học ----
 
+/** Lịch cả năm học thì dài, nên chỉ mở sẵn chừng này buổi. */
+const SOON = 6;
+
 function Sessions({ room, onChange }: PaneProps) {
   const [now] = useState(() => Date.now());
-  const [editing, setEditing] = useState<string | null>(null);
+  const [open, setOpen] = useState<{ id: string; what: "edit" | "roll" } | null>(null);
+  const [all, setAll] = useState(false);
   const { busy, failure, run } = useTask();
   const [ask, dialog] = useConfirm();
   const ahead = room.schedules.filter((s) => Date.parse(s.endsAt) > now);
   const past = room.schedules.filter((s) => Date.parse(s.endsAt) <= now).toReversed();
+  const unmarked = past.filter((s) => !s.cancelled && s.marked === 0).length;
+  const toggle = (id: string, what: "edit" | "roll") =>
+    setOpen(open?.id === id && open.what === what ? null : { id, what });
 
-  async function cancel(s: Schedule) {
+  async function cancel(s: TeacherSchedule, scope: CancelScope) {
+    const rest = scope === "following";
     const yes = await ask({
-      title: `Báo nghỉ buổi "${s.title}"?`,
-      text: `Cả lớp nhận thông báo nghỉ buổi ${moment(s.startsAt)}.`,
-      action: "Báo nghỉ",
+      title: rest ? `Huỷ lịch "${s.title}" từ buổi này?` : `Báo nghỉ buổi "${s.title}"?`,
+      text: rest
+        ? `Buổi ${moment(s.startsAt)} và mọi buổi sau của lịch hằng tuần này đều huỷ. Cả lớp nhận một thông báo.`
+        : `Cả lớp nhận thông báo nghỉ buổi ${moment(s.startsAt)}.`,
+      action: rest ? "Huỷ các buổi này" : "Báo nghỉ",
     });
-    if (yes) await run(async () => onChange(await classDesk.cancelSchedule(s.id)));
+    if (yes) await run(async () => onChange(await classDesk.cancelSchedule(s.id, scope)));
   }
+  const row = (s: TeacherSchedule, over: boolean) => {
+    const ready = Date.parse(s.startsAt) - now <= ATTENDANCE_OPENS_MS;
+    const editing = open?.id === s.id && open.what === "edit";
+    const rolling = open?.id === s.id && open.what === "roll";
+    return (
+      <li key={s.id}>
+        <div className="grid items-center gap-x-6 gap-y-1 xl:grid-cols-[minmax(0,1fr)_17rem_auto]">
+          <div className="min-w-0">
+            <p className="wrap-anywhere">{s.title}</p>
+            {s.marked > 0 && (
+              <p className="text-sm text-muc-nhat">
+                Có mặt {s.attended} trên {s.marked} em
+              </p>
+            )}
+          </div>
+          <span className="text-muc-nhat">{sessionTime(s)}</span>
+          {s.cancelled ? (
+            <span className="text-but-do">Đã báo nghỉ</span>
+          ) : (
+            <span className="flex flex-wrap items-center gap-2 py-1 xl:justify-end">
+              {!over && <MeetingLink schedule={s} />}
+              {ready && (
+                <Button
+                  variant="secondary"
+                  aria-expanded={rolling}
+                  disabled={room.members.length === 0}
+                  onClick={() => toggle(s.id, "roll")}
+                >
+                  {rolling ? "Đóng" : s.marked > 0 ? "Sửa điểm danh" : "Điểm danh"}
+                </Button>
+              )}
+              {!over && (
+                <>
+                  <Button
+                    variant="secondary"
+                    aria-expanded={editing}
+                    onClick={() => toggle(s.id, "edit")}
+                  >
+                    {editing ? "Thôi" : "Sửa"}
+                  </Button>
+                  <Button variant="danger" disabled={busy} onClick={() => void cancel(s, "one")}>
+                    Báo nghỉ
+                  </Button>
+                  {s.weekly && (
+                    <Button
+                      variant="danger"
+                      disabled={busy}
+                      onClick={() => void cancel(s, "following")}
+                    >
+                      Huỷ từ buổi này
+                    </Button>
+                  )}
+                </>
+              )}
+            </span>
+          )}
+        </div>
+        {editing && (
+          <SessionForm
+            initial={s}
+            action="Lưu và báo cho lớp"
+            send={async (body) => {
+              onChange(await classDesk.saveSchedule(s.id, body));
+              setOpen(null);
+            }}
+          />
+        )}
+        {rolling && (
+          <RollCall
+            id={s.id}
+            title={s.title}
+            onSaved={(next) => {
+              onChange(next);
+              setOpen(null);
+            }}
+          />
+        )}
+      </li>
+    );
+  };
   return (
     <>
       {dialog}
@@ -383,6 +479,7 @@ function Sessions({ room, onChange }: PaneProps) {
         action="Thêm buổi học"
         form={(close) => (
           <SessionForm
+            repeatable
             action="Thêm và báo cho lớp"
             send={async (body) => {
               onChange(await classDesk.addSchedule(room.id, body));
@@ -394,70 +491,131 @@ function Sessions({ room, onChange }: PaneProps) {
       <TaskFailure failure={failure} />
       {ahead.length === 0 && <p>Chưa có buổi nào sắp tới.</p>}
       <ul className={ahead.length > 0 ? "tq-ds" : ""}>
-        {ahead.map((s) => (
-          <li key={s.id}>
-            <div className="grid items-center gap-x-6 md:grid-cols-[minmax(0,1fr)_19rem_25rem]">
-              <span className="py-1 wrap-anywhere">{s.title}</span>
-              <span className="text-muc-nhat">{sessionTime(s)}</span>
-              {s.cancelled ? (
-                <span className="text-but-do">Đã báo nghỉ</span>
-              ) : (
-                <span className="flex flex-wrap items-center gap-x-5 gap-y-2 md:justify-end">
-                  <MeetingLink schedule={s} />
-                  <Button
-                    variant="secondary"
-                    aria-expanded={editing === s.id}
-                    onClick={() => setEditing(editing === s.id ? null : s.id)}
-                  >
-                    {editing === s.id ? "Thôi" : "Sửa"}
-                  </Button>
-                  <Button variant="danger" disabled={busy} onClick={() => void cancel(s)}>
-                    Báo nghỉ
-                  </Button>
-                </span>
-              )}
-            </div>
-            {editing === s.id && (
-              <SessionForm
-                initial={s}
-                action="Lưu và báo cho lớp"
-                send={async (body) => {
-                  onChange(await classDesk.saveSchedule(s.id, body));
-                  setEditing(null);
-                }}
-              />
-            )}
-          </li>
-        ))}
+        {(all ? ahead : ahead.slice(0, SOON)).map((s) => row(s, false))}
       </ul>
+      {ahead.length > SOON && (
+        <Button variant="secondary" className="mt-4" onClick={() => setAll(!all)}>
+          {all ? "Thu gọn" : `Xem thêm ${ahead.length - SOON} buổi`}
+        </Button>
+      )}
       {past.length > 0 && (
         <details className="mt-8">
-          <summary className="min-h-11 cursor-pointer text-xl">{past.length} buổi đã qua</summary>
-          <ul className="mt-2 tq-ds">
-            {past.map((s) => (
-              <li key={s.id} className="grid gap-x-6 md:grid-cols-[minmax(0,1fr)_19rem]">
-                <span className="wrap-anywhere">
-                  {s.title}
-                  {s.cancelled && " (nghỉ)"}
-                </span>
-                <span className="text-muc-nhat">{sessionTime(s)}</span>
-              </li>
-            ))}
-          </ul>
+          <summary className="min-h-11 cursor-pointer text-xl">
+            {past.length} buổi đã qua
+            {unmarked > 0 && `, ${unmarked} buổi chưa điểm danh`}
+          </summary>
+          <ul className="mt-2 tq-ds">{past.map((s) => row(s, true))}</ul>
         </details>
       )}
     </>
   );
 }
 
+const MARKS = Object.keys(ATTENDANCE) as AttendanceStatus[];
+
+function RollCall({
+  id,
+  title,
+  onSaved,
+}: {
+  id: string;
+  title: string;
+  onSaved: (room: TeacherClassroom) => void;
+}) {
+  const load = useCallback(() => classDesk.attendance(id), [id]);
+  const { state, retry } = useLoad(load);
+  return (
+    <LoadView state={state} retry={retry} what="danh sách lớp">
+      {({ students }) => <RollForm id={id} title={title} students={students} onSaved={onSaved} />}
+    </LoadView>
+  );
+}
+
+function RollForm({
+  id,
+  title,
+  students,
+  onSaved,
+}: {
+  id: string;
+  title: string;
+  students: AttendanceSheet["students"];
+  onSaved: (room: TeacherClassroom) => void;
+}) {
+  // Phần lớn các em có mặt, nên chỉ cần bấm vào em trễ hoặc nghỉ.
+  const [marks, setMarks] = useState<Record<string, AttendanceStatus>>(() =>
+    Object.fromEntries(students.map((s) => [s.id, s.status ?? "present"])),
+  );
+  const { busy, failure, run } = useTask();
+  const total = (status: AttendanceStatus) =>
+    Object.values(marks).filter((m) => m === status).length;
+  return (
+    <form
+      aria-label={`Điểm danh ${title}`}
+      className="mt-4 mb-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const list = Object.entries(marks).map(([userId, status]) => ({ userId, status }));
+        void run(async () => onSaved(await classDesk.saveAttendance(id, { marks: list })));
+      }}
+    >
+      <p className="text-muc-nhat">
+        Mọi em được chọn sẵn là có mặt. Bấm vào em đi trễ hoặc nghỉ rồi lưu.
+      </p>
+      <ul className="mt-3 grid gap-x-10 2xl:grid-cols-2">
+        {students.map((s) => (
+          <li key={s.id} className="border-t border-ke py-2">
+            <fieldset className="grid items-center gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto]">
+              <legend className="float-left font-medium wrap-anywhere">{s.displayName}</legend>
+              <div className="tq-diem-danh">
+                {MARKS.map((status) => (
+                  <label key={status} data-muc={status}>
+                    <input
+                      type="radio"
+                      name={`em-${s.id}`}
+                      className="sr-only"
+                      checked={marks[s.id] === status}
+                      onChange={() => setMarks({ ...marks, [s.id]: status })}
+                    />
+                    {ATTENDANCE[status]}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <Button type="submit" disabled={busy}>
+          {busy ? "Đang lưu" : "Lưu điểm danh"}
+        </Button>
+        <p role="status">
+          {MARKS.filter((m) => total(m) > 0)
+            .map((m) => `${ATTENDANCE[m]} ${total(m)}`)
+            .join(", ")}
+        </p>
+        <TaskFailure failure={failure} />
+      </div>
+    </form>
+  );
+}
+
+/** Cho thấy buổi cuối rơi vào ngày nào, để không lỡ tạo quá kỳ nghỉ. */
+const lastSession = (startsAt: string | null, weeks: number) =>
+  startsAt && Number.isInteger(weeks) && weeks >= 1 && weeks <= MAX_REPEAT_WEEKS
+    ? `Buổi cuối: ${moment(new Date(Date.parse(startsAt) + (weeks - 1) * 7 * 86_400_000).toISOString())}. Trùng ngày nghỉ thì báo nghỉ riêng buổi đó.`
+    : `Từ 1 tới ${MAX_REPEAT_WEEKS} buổi, cùng giờ mỗi tuần.`;
+
 function SessionForm({
   initial,
   action,
+  repeatable = false,
   send,
 }: {
   initial?: Schedule;
   action: string;
-  send: (body: ScheduleBody) => Promise<void>;
+  repeatable?: boolean;
+  send: (body: AddScheduleBody) => Promise<void>;
 }) {
   const [draft, setDraft] = useState({
     title: initial?.title ?? "",
@@ -465,14 +623,21 @@ function SessionForm({
     endsAt: initial?.endsAt ?? null,
     meetingUrl: initial?.meetingUrl ?? "",
   });
+  const [weekly, setWeekly] = useState(false);
+  const [weeks, setWeeks] = useState("12");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const { busy, failure, run } = useTask();
   const edit = (change: Partial<typeof draft>) => setDraft({ ...draft, ...change });
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    const body = { ...draft, startsAt: draft.startsAt ?? "", endsAt: draft.endsAt ?? "" };
-    const parsed = scheduleBodySchema.safeParse(body);
+    const body = {
+      ...draft,
+      startsAt: draft.startsAt ?? "",
+      endsAt: draft.endsAt ?? "",
+      weeks: weekly ? weeks : 1,
+    };
+    const parsed = addScheduleBodySchema.safeParse(body);
     setErrors(
       parsed.success
         ? {}
@@ -527,6 +692,32 @@ function SessionForm({
           error={errors.meetingUrl}
         />
       </div>
+      {repeatable && (
+        <div className="grid items-start gap-x-6 gap-y-3 sm:col-span-2 sm:grid-cols-2">
+          <label className="inline-flex min-h-11 items-center gap-3 font-semibold">
+            <input
+              type="checkbox"
+              className="size-5 shrink-0"
+              checked={weekly}
+              onChange={(e) => setWeekly(e.target.checked)}
+            />
+            Lặp lại hằng tuần
+          </label>
+          {weekly && (
+            <TextField
+              name="weeks"
+              type="number"
+              min={1}
+              max={MAX_REPEAT_WEEKS}
+              label="Số buổi"
+              value={weeks}
+              onChange={(e) => setWeeks(e.target.value)}
+              error={errors.weeks}
+              hint={lastSession(draft.startsAt, Number(weeks))}
+            />
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-5 sm:col-span-2">
         <Button type="submit" disabled={busy}>
           {busy ? "Đang lưu" : action}

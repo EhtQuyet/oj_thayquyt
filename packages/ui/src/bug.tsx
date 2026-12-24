@@ -5,6 +5,7 @@ import green from "./bo/ban-la.svg";
 import purple from "./bo/ban-tim.svg";
 import blue from "./bo/ban-troi.svg";
 import yellow from "./bo/ban-vang.svg";
+import robot from "./bo/bo-may.svg";
 
 export const BUGS: Record<BugColor, { name: string; image: string }> = {
   do: { name: "Đỏ", image: red },
@@ -18,6 +19,11 @@ export const BUGS: Record<BugColor, { name: string; image: string }> = {
 /** Con bọ đại diện. Luôn đứng cạnh biệt danh nên hình không cần đọc lên. Cỡ là bội của 16. */
 export function Bug({ color, size = 32 }: { color: BugColor; size?: 32 | 48 | 64 | 80 }) {
   return <img src={BUGS[color].image} alt="" width={size} height={size} className="shrink-0" />;
+}
+
+/** Bọ máy, đại diện cho bot hỏi đáp. Luôn đứng cạnh chữ nên hình không cần đọc lên. */
+export function BotBug({ size = 32 }: { size?: 32 | 48 | 64 }) {
+  return <img src={robot} alt="" width={size} height={size} className="shrink-0" />;
 }
 
 /** Chọn màu bọ; vẫn là các nút radio thật. */

@@ -284,7 +284,7 @@ function CodePane({ ref, userId, problem, sending, pending, online, onStart }: C
         value={readDraft(key)}
         onChange={edit}
       />
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-ke p-3">
+      <div className="tq-tranh-bo flex flex-wrap items-center gap-x-3 sm:gap-x-6 gap-y-3 border-t border-ke py-3 pl-3">
         {userId === null ? (
           <>
             <p className="min-w-0 flex-1 basis-56 text-sm text-muc-nhat">

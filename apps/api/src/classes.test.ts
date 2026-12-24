@@ -311,6 +311,83 @@ test("lịch học: giờ kết thúc trước giờ bắt đầu hoặc link kh
   expect(saved.data.schedules[0].meetingProvider).toBe("zoom");
 });
 
+test("lịch hằng tuần: tạo nhiều buổi, báo một lần, huỷ một buổi hoặc cả phần còn lại", async () => {
+  const { id } = await newClass(khoi);
+  const body = { title: "Tối thứ Hai", startsAt: inHours(2), endsAt: inHours(3), meetingUrl: "" };
+  const route = `POST /teacher/classrooms/${id}/schedules`;
+  expect((await send(teacher, route, { ...body, weeks: 41 })).status).toBe(422);
+  const before = (await notices(khoi)).meta.unread;
+  const { schedules } = (await done(teacher, route, { ...body, weeks: 4 })).data;
+  expect(schedules).toHaveLength(4);
+  expect(schedules.every((s: { weekly: boolean }) => s.weekly)).toBe(true);
+  expect(Date.parse(schedules[3].startsAt) - Date.parse(schedules[0].startsAt)).toBe(
+    21 * 86_400_000,
+  );
+  expect((await notices(khoi)).meta.unread).toBe(before + 1);
+
+  const cancelled = (data: { schedules: { cancelled: boolean }[] }) =>
+    data.schedules.map((s) => s.cancelled);
+  const one = await done(teacher, `DELETE /teacher/schedules/${schedules[0].id}`);
+  expect(cancelled(one.data)).toEqual([true, false, false, false]);
+  const rest = await done(teacher, `DELETE /teacher/schedules/${schedules[2].id}?scope=following`);
+  expect(cancelled(rest.data)).toEqual([true, false, true, true]);
+  expect((await notices(khoi)).meta.unread).toBe(before + 3);
+});
+
+test("điểm danh: đúng giờ mới được, chỉ giáo viên của lớp, mỗi em chỉ thấy phần mình", async () => {
+  const { id } = await newClass(khoi, lan);
+  const add = async (startsAt: string, endsAt: string) =>
+    (
+      await done(teacher, `POST /teacher/classrooms/${id}/schedules`, {
+        title: "Buổi 1",
+        startsAt,
+        endsAt,
+        meetingUrl: "",
+      })
+    ).data.schedules;
+  const past = (await add(inHours(-2), inHours(-1)))[0].id as string;
+  const later = (await add(inHours(5), inHours(6)))[1].id as string;
+  const marks = [
+    { userId: khoi.id, status: "late" },
+    { userId: lan.id, status: "absent" },
+  ];
+  const route = `PUT /teacher/schedules/${past}/attendance`;
+  expect(await refused(khoi, route, { marks })).toEqual([403, "FORBIDDEN"]);
+  expect(await refused(other, route, { marks })).toEqual([404, "NOT_FOUND"]);
+  expect(await refused(other, `GET /teacher/schedules/${past}/attendance`)).toEqual([
+    404,
+    "NOT_FOUND",
+  ]);
+  expect(await refused(teacher, `PUT /teacher/schedules/${later}/attendance`, { marks })).toEqual([
+    409,
+    "TOO_EARLY",
+  ]);
+  const outsider = { marks: [{ userId: stranger.id, status: "present" }] };
+  expect(await refused(teacher, route, outsider)).toEqual([422, "VALIDATION_ERROR"]);
+
+  const saved = await done(teacher, route, { marks });
+  expect(saved.data.schedules[0]).toMatchObject({ marked: 2, attended: 1 });
+  // Sửa lại một em thì em kia giữ nguyên.
+  await done(teacher, route, { marks: [{ userId: lan.id, status: "excused" }] });
+  const sheet = await done(teacher, `GET /teacher/schedules/${past}/attendance`);
+  const status = Object.fromEntries(
+    sheet.data.students.map((s: { id: string; status: string }) => [s.id, s.status]),
+  );
+  expect(status).toEqual({ [khoi.id]: "late", [lan.id]: "excused" });
+
+  const mine = await done(khoi, `GET /classrooms/${id}`);
+  expect(mine.data.schedules.map((s: { attendance: unknown }) => s.attendance)).toEqual([
+    "late",
+    null,
+  ]);
+  expect(JSON.stringify(mine.data)).not.toContain("excused");
+  const report = await done(teacher, `GET /teacher/classrooms/${id}/report`);
+  const row = (who: Person) => report.data.students.find((s: { id: string }) => s.id === who.id);
+  expect(row(khoi)).toMatchObject({ sessions: 1, attended: 1, absent: 0 });
+  expect(row(lan)).toMatchObject({ sessions: 1, attended: 0, absent: 0 });
+  expect((await done(khoi, "GET /me/data")).data.attendance).toMatchObject([{ status: "late" }]);
+});
+
 // ---- Bài giao ----
 
 test("giao bài: bản nháp chưa ai thấy, giao rồi thì cả lớp nhận thông báo và người ngoài không mở được", async () => {

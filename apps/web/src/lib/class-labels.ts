@@ -1,4 +1,11 @@
-import type { ItemType, MeetingProvider, QuestionType, Reveal, Work } from "@thayquyt/contracts";
+import type {
+  AttendanceStatus,
+  ItemType,
+  MeetingProvider,
+  QuestionType,
+  Reveal,
+  Work,
+} from "@thayquyt/contracts";
 
 export const ITEM_TYPES: Record<ItemType, string> = {
   problem: "Bài code",
@@ -41,3 +48,10 @@ export function workLabel({ state, score }: Pick<Work, "state" | "score">, point
   };
   return labels[state];
 }
+
+export const ATTENDANCE: Record<AttendanceStatus, string> = {
+  present: "Có mặt",
+  late: "Đi trễ",
+  excused: "Có phép",
+  absent: "Vắng",
+};

@@ -101,6 +101,14 @@ test("cấu hình: chỉ quản trị viên, khoá được mã hoá và không 
   expect(api.assistant.asked[0]).toMatchObject({ apiKey: KEY, model: "hang/khac" });
 });
 
+test("model chạy theo lô được đổi về bản trả lời ngay, kể cả khi đã lưu từ trước", async () => {
+  const saved = await save({ apiKey: KEY, model: "hang/nho:batch" });
+  expect(saved.body.data.model).toBe("hang/nho");
+  await api.db.update(assistantSettings).set({ model: "hang/cu:batch" });
+  await ask(await signUp("An"));
+  expect(api.assistant.asked[0]?.model).toBe("hang/cu");
+});
+
 test("hỏi bot: đọc đúng đề, không gửi thông tin người hỏi, không lưu nội dung", async () => {
   await save({ apiKey: KEY });
   const an = await signUp("Nguyễn Tên Thật");
@@ -169,6 +177,9 @@ test("hạn mức: bấm nhiều lần cùng lúc cũng không vượt, lỗi th
   // Học sinh không cần biết chuyện tiền nong của trang.
   expect(failed.body.error.message).not.toMatch(/tiền/);
   expect(await status(an)).toEqual({ ready: true, dailyLimit: 3, remaining: 3 });
+  const told = await ask(boss);
+  expect(told.body.error.code).toBe("ASSISTANT_FAILED");
+  expect(told.body.error.message).toMatch(/hết tiền/);
   api.assistant.fail = null;
 
   const replies = await Promise.all(Array.from({ length: 5 }, () => ask(an)));
@@ -286,6 +297,7 @@ test("OpenRouter: gửi đúng khung, đọc câu trả lời, tiền và các k
     body: {
       data: [
         { id: "hang/nho", name: "Nhỏ", pricing: { prompt: "0.0000001", completion: "0.0000005" } },
+        { id: "hang/nho:batch", name: "Lô", pricing: { prompt: "0", completion: "0" } },
         { id: "hang/tu-chon", name: "Tự chọn", pricing: { prompt: "-1", completion: "-1" } },
       ],
     },

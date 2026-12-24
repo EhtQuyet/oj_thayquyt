@@ -670,17 +670,43 @@ export const classroomSchedules = pgTable(
     /** Chỉ trả cho thành viên và giáo viên của lớp. */
     meetingUrl: text("meeting_url"),
     status: text("status").notNull().default("scheduled"),
+    /** Các buổi tạo cùng lúc trong một lịch hằng tuần có chung mã. */
+    seriesId: uuid("series_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     index().on(t.classroomId, t.startsAt),
+    index().on(t.seriesId),
     check("classroom_schedules_status_check", sql`${t.status} in ('scheduled', 'cancelled')`),
     check("classroom_schedules_time_check", sql`${t.endsAt} > ${t.startsAt}`),
     check(
       "classroom_schedules_meeting_check",
       sql`(${t.meetingProvider} is null) = (${t.meetingUrl} is null) and ${t.meetingProvider} in ('meet', 'zoom', 'other')`,
     ),
+  ],
+);
+
+/** Chưa điểm danh thì không có dòng. */
+export const attendance = pgTable(
+  "attendance",
+  {
+    scheduleId: uuid("schedule_id")
+      .notNull()
+      .references(() => classroomSchedules.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    status: text("status").notNull(),
+    markedBy: uuid("marked_by")
+      .notNull()
+      .references(() => users.id),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.scheduleId, t.userId] }),
+    index().on(t.userId),
+    check("attendance_status_check", sql`${t.status} in ('present', 'late', 'excused', 'absent')`),
   ],
 );
 

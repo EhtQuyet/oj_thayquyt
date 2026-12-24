@@ -390,6 +390,8 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-08.4 Link cuộc họp chỉ hiển thị cho thành viên hợp lệ.
 - FR-08.5 MVP cho phép nhập link Meet/Zoom thủ công; API tạo meeting là bước tích hợp tiếp theo.
 - FR-08.6 Học sinh bị đưa ra khỏi lớp không tự vào lại bằng mã; bài đã nộp vẫn được giữ.
+- FR-08.7 Tạo một lần nhiều buổi cùng giờ mỗi tuần (tối đa 40); huỷ riêng một buổi hoặc huỷ từ một buổi trở đi. Lớp chỉ nhận một thông báo.
+- FR-08.8 Giáo viên điểm danh từng buổi: có mặt, đi trễ, có phép, vắng. Mở từ 30 phút trước giờ học, sửa lại được. Mỗi em chỉ thấy điểm danh của mình; báo cáo lớp có số buổi đi học.
 
 ### FR-09 Exam and contest
 - FR-09.1 Giáo viên tạo kỳ thi cho lớp mình phụ trách: thời gian, câu hỏi và bài code. Kỳ thi nhiều lớp hoặc toàn hệ thống: TBD.
@@ -878,8 +880,12 @@ Bảng cho contest (đăng ký, scoreboard) sẽ thiết kế khi bắt đầu h
 PK `(classroom_id, user_id)`. Chỉ có học sinh, vì giáo viên nằm ở `classrooms.teacher_id`. `status`: active, removed. Ra khỏi lớp thì giữ dòng để bài đã nộp không mất chủ, và không tự vào lại bằng mã được. Tối đa 200 em mỗi lớp.
 
 ### classroom_schedules
-`id, classroom_id, title, starts_at, ends_at, timezone, meeting_provider nullable, meeting_url nullable, status, created_at, updated_at`
-`meeting_provider` (meet, zoom, other) suy ra từ tên miền của link. `status`: scheduled, cancelled. Lịch lặp hằng tuần và điểm danh (`attendance`) chưa làm.
+`id, classroom_id, title, starts_at, ends_at, timezone, meeting_provider nullable, meeting_url nullable, status, series_id nullable, created_at, updated_at`
+`meeting_provider` (meet, zoom, other) suy ra từ tên miền của link. `status`: scheduled, cancelled. Lịch hằng tuần được tạo sẵn thành từng dòng có chung `series_id`, nên sửa hay huỷ một buổi không ảnh hưởng buổi khác.
+
+### attendance
+`schedule_id, user_id, status, marked_by, updated_at`
+PK `(schedule_id, user_id)`. `status`: present, late, excused, absent. Chưa điểm danh thì không có dòng. Buổi đã huỷ không tính vào báo cáo.
 
 ## 9. Gamification
 
@@ -1448,12 +1454,17 @@ Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_
 | POST | `/teacher/classrooms/:id/join-code` | Đổi mã, mã cũ hết dùng được |
 | POST | `/teacher/classrooms/:id/members` | Thêm học sinh đã có tài khoản: `email` |
 | DELETE | `/teacher/classrooms/:id/members/:userId` | Đưa học sinh ra khỏi lớp |
-| POST | `/teacher/classrooms/:id/schedules` | Thêm buổi học: `title`, `startsAt`, `endsAt`, `meetingUrl` (https) |
-| PUT, DELETE | `/teacher/schedules/:id` | Sửa, huỷ buổi học |
+| POST | `/teacher/classrooms/:id/schedules` | Thêm buổi học: `title`, `startsAt`, `endsAt`, `meetingUrl` (https), `weeks` (1 tới 40, mặc định 1: số buổi cùng giờ mỗi tuần) |
+| PUT | `/teacher/schedules/:id` | Sửa một buổi |
+| DELETE | `/teacher/schedules/:id` | Huỷ. `scope=following` huỷ cả các buổi sau của cùng lịch hằng tuần |
+| GET | `/teacher/schedules/:id/attendance` | Danh sách lớp kèm `status`, null khi chưa điểm danh |
+| PUT | `/teacher/schedules/:id/attendance` | `marks`: `userId`, `status` (present, late, excused, absent). Em không có trong `marks` thì giữ nguyên |
 
 Người ngoài lớp nhận 404. `joinCode` và danh sách thành viên chỉ trả cho giáo viên; danh sách có tên, không có email.
 
-Lỗi riêng: `CODE_NOT_FOUND` (404), `OWN_CLASS`, `REMOVED_FROM_CLASS`, `CLASS_FULL`, `SCHEDULE_CANCELLED` (409).
+Trong `GET /classrooms/:id`, mỗi buổi có `attendance` của chính người gọi. Trang giáo viên có `marked`, `attended` là số em, chỉ tính em còn trong lớp.
+
+Lỗi riêng: `TOO_EARLY` (409, còn hơn 30 phút mới tới giờ), `CODE_NOT_FOUND` (404), `OWN_CLASS`, `REMOVED_FROM_CLASS`, `CLASS_FULL`, `SCHEDULE_CANCELLED` (409).
 
 ## 9. Gamification
 
@@ -1614,6 +1625,7 @@ Chỉ `admin`.
 | POST | `/admin/assistant/test` | `admin` | Gửi một câu mẫu bằng cấu hình đã lưu, kể cả khi bot đang tắt |
 
 - Mã lỗi: `ASSISTANT_OFF` (503), `ASSISTANT_LIMIT` (429), `IN_EXAM` (409), `ASSISTANT_NO_KEY` (409), `ASSISTANT_FAILED` (502, chỉ admin thấy, kèm lý do).
+- Model có đuôi `:batch` chạy theo lô, không trả lời ngay, nên được ẩn khỏi danh sách và tự đổi về bản thường. Đuôi `:nitro`, `:floor` dùng được.
 - Mỗi người hỏi tối đa 6 câu một phút. Lượt được giữ chỗ trước khi gọi ra ngoài và trả lại nếu không có câu trả lời.
 - Không có endpoint nào trả khoá API.
 
@@ -1699,7 +1711,7 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Thành tích
 - Bài nộp (trên thanh menu; màn hẹp thì trong menu tên người dùng)
 - Bảng xếp hạng (trên thanh menu, trang chủ; màn hẹp thì trong menu tên người dùng)
-- Hỏi bot (nút cạnh chuông thông báo; ẩn khi bot tắt và trong phòng thi)
+- Hỏi bot (con bọ máy nổi ở góc dưới phải; ẩn khi bot tắt và trong phòng thi). Thanh nút nằm sát góc này phải có lớp `tq-tranh-bo` để bọ không che nút chính
 - Hồ sơ
 
 ### Teacher
@@ -2037,7 +2049,7 @@ Deliverables:
 - Basic exam with server-side timing.
 - Notifications.
 
-Tiến độ (23/12/2026): xong lớp học (mã vào lớp, thêm và đưa ra, cất lớp), lịch học kèm link Meet/Zoom chỉ thành viên thấy, bài giao gồm bài code, Scratch, trắc nghiệm, câu trả lời và link, bảng theo dõi và chấm tay kèm lời phê, bộ trắc nghiệm, kỳ thi của lớp theo giờ máy chủ, thông báo trong trang. Còn lại: nộp tệp (cần object storage), giao bài theo khoá học, thông báo qua email, lịch lặp và điểm danh. Bài code trong kỳ thi phải là bài đã xuất bản, xem giới hạn ở tài liệu 08 mục 5.
+Tiến độ (23/12/2026): xong lớp học (mã vào lớp, thêm và đưa ra, cất lớp), lịch học kèm link Meet/Zoom chỉ thành viên thấy, bài giao gồm bài code, Scratch, trắc nghiệm, câu trả lời và link, bảng theo dõi và chấm tay kèm lời phê, bộ trắc nghiệm, kỳ thi của lớp theo giờ máy chủ, thông báo trong trang. Cập nhật 24/12/2026: thêm nộp tệp, lịch hằng tuần và điểm danh. Còn lại: giao bài theo khoá học (chưa rõ ai chấm, xem tài liệu 04) và thông báo qua email (chưa chọn dịch vụ gửi). Bài code trong kỳ thi phải là bài đã xuất bản, xem giới hạn ở tài liệu 08 mục 5.
 
 Exit criteria:
 - Giáo viên giao bài và theo dõi được.
@@ -2053,7 +2065,7 @@ Deliverables:
 - Security review, privacy review.
 - Production runbook and support process.
 
-Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (chờ khoá API, mới thử với máy chủ giả). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13. Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
+Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (đã chạy thật với `openai/gpt-oss-120b:nitro`). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13. Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
 
 Exit criteria:
 - UAT được ký xác nhận.
@@ -2482,6 +2494,7 @@ Kênh tiếp nhận: email, điện thoại và mạng xã hội ở chân trang
 | Xin bản sao dữ liệu | Người dùng tự làm | Nút tải dữ liệu ở trang tài khoản |
 | Xoá tài khoản | Admin | Xác minh người yêu cầu, ghi sổ, rồi xoá ở trang của tài khoản đó. Không lấy lại được. Dữ liệu còn trong bản sao lưu tới khi bản đó hết hạn |
 | Bot không trả lời | Admin | Vào `/quan-tri/bot`, bấm "Gửi câu mẫu" để xem lý do: sai khoá, hết tiền hay model hỏng |
+| Bot viết luôn lời giải | Admin | Thêm lời dặn ở `/quan-tri/bot` hoặc đổi model. Đổi model nào cũng nên hỏi thử vài câu xin lời giải trước khi cho học sinh dùng |
 | Quấy rối, nội dung hại trẻ | Admin | Khoá tài khoản trước, giữ chứng cứ, báo người trực và phụ huynh hoặc nhà trường |
 
 Sổ yêu cầu ghi ngày, loại, cách xác minh, người xử lý và kết quả. Sổ xoá tài khoản cần có mã tài khoản để dùng ở mục 5 bước 5.

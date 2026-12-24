@@ -45,11 +45,18 @@ export const askResponseSchema = z.object({
 
 // ---- Cấu hình, chỉ quản trị viên ----
 
+/**
+ * OpenRouter có bản ":batch" giá rẻ của nhiều model, chỉ chạy theo lô và trả lời sau hàng giờ.
+ * Hỏi đáp cần trả lời ngay, nên dùng bản thường của chính model đó.
+ */
+export const liveModel = (id: string) => id.replace(/:batch$/i, "");
+
 const modelField = z
   .string()
   .trim()
   .max(120)
-  .regex(/^~?[\w.-]+\/[\w.:-]+$/, "Mã model có dạng hãng/tên, ví dụ anthropic/claude-haiku-5.5");
+  .regex(/^~?[\w.-]+\/[\w.:-]+$/, "Mã model có dạng hãng/tên, ví dụ anthropic/claude-haiku-5.5")
+  .transform(liveModel);
 
 export const saveAssistantBodySchema = z.object({
   enabled: z.boolean(),

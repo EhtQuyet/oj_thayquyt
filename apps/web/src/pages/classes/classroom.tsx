@@ -1,7 +1,8 @@
-import type { Classroom, Schedule } from "@thayquyt/contracts";
+import type { Classroom, MySession, Schedule } from "@thayquyt/contracts";
 import { Icon } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
+import { ATTENDANCE } from "../../lib/class-labels.ts";
 import { classes } from "../../lib/classes.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
@@ -32,6 +33,7 @@ function View({ room }: { room: Classroom }) {
   const [now] = useState(() => Date.now());
   const { name, teacher, description, schedules, assignments, exams } = room;
   const ahead = schedules.filter((s) => Date.parse(s.endsAt) > now);
+  const past = schedules.filter((s) => Date.parse(s.endsAt) <= now).toReversed();
   const next = ahead.find((s) => !s.cancelled);
   const todo = assignments.filter(isTodo);
   const others = assignments.filter((a) => !isTodo(a));
@@ -74,11 +76,31 @@ function View({ room }: { room: Classroom }) {
             <h2 id="lich-hoc" className="mb-3 text-2xl">
               Lịch học
             </h2>
-            {ahead.length > 0 ? <Sessions items={ahead} /> : <p>Chưa có buổi nào sắp tới.</p>}
+            {ahead.length > 0 ? (
+              <Sessions items={ahead.slice(0, SOON)} />
+            ) : (
+              <p>Chưa có buổi nào sắp tới.</p>
+            )}
+            {ahead.length > SOON && (
+              <Older title={`${ahead.length - SOON} buổi sau nữa`} items={ahead.slice(SOON)} />
+            )}
+            {past.length > 0 && <Older title={`${past.length} buổi đã qua`} items={past} over />}
           </section>
         </div>
       </div>
     </>
+  );
+}
+
+/** Lịch hằng tuần có thể dài cả học kỳ, nên chỉ mở sẵn mấy buổi gần nhất. */
+const SOON = 4;
+
+function Older({ title, ...list }: { title: string; items: MySession[]; over?: boolean }) {
+  return (
+    <details className="mt-3">
+      <summary className="flex min-h-11 cursor-pointer items-center font-medium">{title}</summary>
+      <Sessions {...list} />
+    </details>
   );
 }
 
@@ -101,7 +123,7 @@ function Next({ session, on }: { session: Schedule; on: boolean }) {
   );
 }
 
-function Sessions({ items }: { items: Schedule[] }) {
+function Sessions({ items, over = false }: { items: MySession[]; over?: boolean }) {
   return (
     <ul className="tq-ds">
       {items.map((s) => (
@@ -114,8 +136,12 @@ function Sessions({ items }: { items: Schedule[] }) {
             <span className="tq-nhan" data-mau="do">
               Nghỉ
             </span>
+          ) : s.attendance ? (
+            <span className="tq-nhan" data-mau={s.attendance === "absent" ? "do" : undefined}>
+              {ATTENDANCE[s.attendance]}
+            </span>
           ) : (
-            <MeetingLink schedule={s} />
+            !over && <MeetingLink schedule={s} />
           )}
         </li>
       ))}

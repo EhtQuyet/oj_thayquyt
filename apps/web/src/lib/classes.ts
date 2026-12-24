@@ -23,6 +23,10 @@ import {
   savedResponseSchema,
   type SaveExamBody,
   type SaveQuizBody,
+  type AddScheduleBody,
+  attendanceResponseSchema,
+  type CancelScope,
+  type SaveAttendanceBody,
   type ScheduleBody,
   startedResponseSchema,
   studentWorkResponseSchema,
@@ -113,10 +117,15 @@ export const classDesk = {
   addMember: (id: string, email: string) => room("POST", `/classrooms/${id}/members`, { email }),
   removeMember: (id: string, userId: string) =>
     room("DELETE", `/classrooms/${id}/members/${userId}`),
-  addSchedule: (id: string, body: ScheduleBody) =>
+  addSchedule: (id: string, body: AddScheduleBody) =>
     room("POST", `/classrooms/${id}/schedules`, body),
   saveSchedule: (id: string, body: ScheduleBody) => room("PUT", `/schedules/${id}`, body),
-  cancelSchedule: (id: string) => room("DELETE", `/schedules/${id}`),
+  cancelSchedule: (id: string, scope: CancelScope) =>
+    room("DELETE", `/schedules/${id}?scope=${scope}`),
+  attendance: (id: string) =>
+    call("GET", `/teacher/schedules/${at(id)}/attendance`, attendanceResponseSchema),
+  saveAttendance: (id: string, body: SaveAttendanceBody) =>
+    room("PUT", `/schedules/${id}/attendance`, body),
 
   library: (type: LibraryType, q: string) =>
     call("GET", `/teacher/library?${new URLSearchParams({ type, q })}`, libraryResponseSchema),

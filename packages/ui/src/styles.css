@@ -1132,29 +1132,70 @@
     text-align: center;
   }
 
-  /* Nút hỏi bot, và khung hỏi đáp nép bên phải. Điện thoại thì khung phủ cả màn. */
-  .tq-hoi {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    min-width: 44px;
-    height: 44px;
-    flex-shrink: 0;
-    padding-inline: 0.625rem;
-    border-radius: var(--bo-vua);
-    font-weight: 600;
-    white-space: nowrap;
+  /*
+   * Bọ máy nổi ở góc dưới phải, bấm vào thì khung hỏi đáp mở ra phía trên nó.
+   * Điện thoại: bọ đứng trên thanh mục ở đáy, khung phủ cả màn.
+   */
+  .tq-bo-noi {
+    --cach-day: calc(60px + env(safe-area-inset-bottom) + 0.75rem);
+    position: fixed;
+    z-index: 29;
+    right: 0.75rem;
+    bottom: var(--cach-day);
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    border: 2px solid var(--muc);
+    border-bottom-width: 5px;
+    border-radius: var(--bo-lon);
+    background: var(--manh-mo-dau);
+    color: var(--muc);
     cursor: pointer;
   }
-  .tq-hoi:hover,
-  .tq-hoi[aria-expanded="true"] {
-    background: var(--nen);
+  .tq-bo-noi > img {
+    transition: transform var(--nhip);
   }
-  @media (width < 80rem) {
-    .tq-hoi > span {
-      display: none;
-    }
+  .tq-bo-noi:is(:hover, :focus-visible) > img {
+    transform: translateY(-6px);
+  }
+  .tq-bo-noi:active {
+    border-bottom-width: 2px;
+    translate: 0 3px;
+  }
+  /* Tên nút, chỉ hiện khi rê chuột, đi tới bằng phím hoặc có câu trả lời mới. */
+  .tq-bo-noi > span {
+    position: absolute;
+    right: calc(100% + 0.625rem);
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--bo-vua);
+    background: var(--muc);
+    color: var(--giay);
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--nhip);
+  }
+  .tq-bo-noi:not([aria-expanded="true"]):is(:hover, :focus-visible, :has(> i)) > span {
+    opacity: 1;
+  }
+  .tq-bo-noi > i {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    width: 18px;
+    height: 18px;
+    border: 3px solid var(--giay);
+    border-radius: 50%;
+    background: var(--but-do);
+  }
+  /* Thanh nút nằm sát góc dưới phải thì chừa chỗ cho bọ, để không che nút chính. */
+  .tq-tranh-bo {
+    padding-right: 0.75rem;
+  }
+  body:has(.tq-bo-noi) .tq-tranh-bo {
+    padding-right: 5rem;
   }
   .tq-hoi-khung {
     position: fixed;
@@ -1170,44 +1211,92 @@
   }
   @media (width >= 40rem) {
     .tq-hoi-khung {
-      inset: 0.75rem 0.75rem 0.75rem auto;
+      inset: auto 0.75rem calc(60px + 60px + 1.5rem) auto;
       width: 26rem;
-      border: 1px solid var(--ke);
-      border-bottom-width: var(--canh);
+      height: min(42rem, 100dvh - 60px - 60px - 60px - 2.25rem);
+      border: 2px solid var(--muc);
+      border-bottom-width: 5px;
       border-radius: var(--bo-lon);
+      overflow: clip;
+      transform-origin: bottom right;
+      animation: tq-bat-ra var(--nhip);
+    }
+    .tq-hoi-khung[data-rong] {
+      width: min(46rem, 100vw - 1.5rem);
+    }
+  }
+  @media (width >= 64rem) {
+    .tq-bo-noi {
+      --cach-day: 1rem;
+      right: 1rem;
+    }
+    .tq-hoi-khung {
+      right: 1rem;
+      bottom: calc(60px + 1.75rem);
+      height: min(42rem, 100dvh - 60px - 60px - 2.5rem);
+    }
+    .tq-hoi-khung[data-rong] {
+      height: calc(100dvh - 60px - 60px - 2.5rem);
     }
   }
   .tq-hoi-dau {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 0.5rem 0.5rem 1rem;
-    border-bottom: 1px solid var(--ke);
+    gap: 0.25rem;
+    padding: 0.625rem 0.5rem 0.625rem 0.875rem;
   }
-  .tq-hoi-dau > h2 {
-    flex: 1;
+  .tq-hoi-dau h2 {
     font-size: 1.125rem;
+    line-height: 1.3;
+  }
+  .tq-hoi-dau p {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--muc-nhat);
+    font-size: 0.875rem;
+  }
+  /* Ô hình của bọ máy, ở đầu khung và cạnh từng câu trả lời. */
+  .tq-hoi-mat {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: var(--bo-vua);
+    background: var(--manh-mo-dau);
+  }
+  .tq-hoi-dau > .tq-hoi-mat {
+    margin-right: 0.5rem;
   }
   .tq-hoi-tin {
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 0.875rem;
+    gap: 1rem;
     min-height: 0;
     padding: 1rem;
+    background: var(--nen);
     overflow-y: auto;
     overscroll-behavior: contain;
     overflow-wrap: anywhere;
   }
   .tq-hoi-bot {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 0.625rem;
   }
-  .tq-hoi-bot > .tq-dem {
-    padding: 0.625rem 0;
-    border-radius: var(--bo-vua);
-    font-size: 0.875rem;
+  .tq-hoi-bot > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.625rem;
+    justify-self: start;
+    max-width: 100%;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--ke);
+    border-radius: var(--bo-lon);
+    border-top-left-radius: var(--bo-nho);
+    background: var(--giay);
   }
   .tq-hoi-bot :is(p, ul > li) > code {
     padding-inline: 0.25rem;
@@ -1215,23 +1304,137 @@
     background: var(--nen);
     font-size: 0.9375em;
   }
+  .tq-hoi-ma {
+    padding-bottom: 0.625rem;
+    border-radius: var(--bo-vua);
+    font-size: 0.875rem;
+    overflow: clip;
+  }
+  .tq-hoi-ma > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 0.875rem;
+    color: var(--muc-nhat);
+  }
   .tq-hoi-minh {
     align-self: flex-end;
-    max-width: 88%;
-    padding: 0.5rem 0.875rem;
+    max-width: 85%;
+    padding: 0.625rem 0.875rem;
     border-radius: var(--bo-lon);
-    background: var(--nen);
+    border-bottom-right-radius: var(--bo-nho);
+    background: var(--muc);
+    color: var(--giay);
     white-space: pre-wrap;
   }
+  /* Câu hỏi gợi sẵn, thẳng hàng với lời của bọ. */
+  .tq-hoi-goi {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+    padding-left: calc(40px + 0.625rem);
+  }
+  .tq-hoi-goi button {
+    min-height: 44px;
+    padding: 0.375rem 0.875rem;
+    border: 1px solid var(--vien);
+    border-radius: var(--bo-vua);
+    background: var(--giay);
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+  }
+  .tq-hoi-goi button:hover {
+    border-color: var(--muc);
+    background: var(--manh-mo-dau);
+  }
   .tq-hoi-cho {
-    color: var(--muc-nhat);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 1.5rem;
+  }
+  .tq-hoi-cho > i {
+    width: 8px;
+    height: 8px;
+    background: var(--muc-nhat);
+    animation: tq-nhay 900ms ease-out infinite;
+  }
+  .tq-hoi-cho > i:nth-of-type(2) {
+    animation-delay: 150ms;
+  }
+  .tq-hoi-cho > i:nth-of-type(3) {
+    animation-delay: 300ms;
   }
   .tq-hoi-go {
     padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
     border-top: 1px solid var(--ke);
   }
-  .tq-hoi-go textarea {
+  .tq-hoi-o {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.25rem;
+    padding: 3px;
+    border: 1px solid var(--vien);
+    border-radius: var(--bo-vua);
+  }
+  .tq-hoi-o > textarea {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    max-height: 10rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--bo-nho);
     resize: none;
+    field-sizing: content;
+  }
+  .tq-hoi-o > button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: var(--bo-vua);
+    background: var(--muc);
+    color: var(--giay);
+    cursor: pointer;
+  }
+  .tq-hoi-o > button:disabled {
+    background: var(--nen);
+    color: var(--vien);
+    cursor: not-allowed;
+  }
+
+  /* Điểm danh: bốn mức cho mỗi em, mức đang chọn đảo màu. */
+  .tq-diem-danh {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+  .tq-diem-danh > label {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding-inline: 0.5rem;
+    border: 1px solid var(--vien);
+    border-radius: var(--bo-vua);
+    font-size: 0.9375rem;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tq-diem-danh > label:has(:checked) {
+    border-color: var(--muc);
+    background: var(--muc);
+    color: var(--giay);
+    font-weight: 600;
+  }
+  .tq-diem-danh > label[data-muc="absent"]:has(:checked) {
+    border-color: var(--but-do);
+    background: var(--but-do);
+  }
+  .tq-diem-danh > label:has(:focus-visible) {
+    outline: 2px solid var(--muc);
+    outline-offset: 2px;
   }
 
   /* Khu quản lý: thanh bên chia nhóm. Màn hẹp thì thu lại thành một nút. */
@@ -2243,6 +2446,22 @@
 @keyframes tq-in-phieu {
   from {
     transform: translateY(-100%);
+  }
+}
+@keyframes tq-bat-ra {
+  from {
+    transform: translateY(12px) scale(0.96);
+    opacity: 0;
+  }
+}
+@keyframes tq-nhay {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-6px);
   }
 }
 @keyframes tq-lo-ra {

@@ -228,8 +228,12 @@ Bảng cho contest (đăng ký, scoreboard) sẽ thiết kế khi bắt đầu h
 PK `(classroom_id, user_id)`. Chỉ có học sinh, vì giáo viên nằm ở `classrooms.teacher_id`. `status`: active, removed. Ra khỏi lớp thì giữ dòng để bài đã nộp không mất chủ, và không tự vào lại bằng mã được. Tối đa 200 em mỗi lớp.
 
 ### classroom_schedules
-`id, classroom_id, title, starts_at, ends_at, timezone, meeting_provider nullable, meeting_url nullable, status, created_at, updated_at`
-`meeting_provider` (meet, zoom, other) suy ra từ tên miền của link. `status`: scheduled, cancelled. Lịch lặp hằng tuần và điểm danh (`attendance`) chưa làm.
+`id, classroom_id, title, starts_at, ends_at, timezone, meeting_provider nullable, meeting_url nullable, status, series_id nullable, created_at, updated_at`
+`meeting_provider` (meet, zoom, other) suy ra từ tên miền của link. `status`: scheduled, cancelled. Lịch hằng tuần được tạo sẵn thành từng dòng có chung `series_id`, nên sửa hay huỷ một buổi không ảnh hưởng buổi khác.
+
+### attendance
+`schedule_id, user_id, status, marked_by, updated_at`
+PK `(schedule_id, user_id)`. `status`: present, late, excused, absent. Chưa điểm danh thì không có dòng. Buổi đã huỷ không tính vào báo cáo.
 
 ## 9. Gamification
 

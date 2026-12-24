@@ -1,6 +1,7 @@
 import {
   type AssistantSettings,
   DEFAULT_ASSISTANT_MODEL,
+  liveModel,
   type saveAssistantBodySchema,
   statementSchema,
   TIME_ZONE,
@@ -36,7 +37,7 @@ async function readRow(db: Database) {
 export async function activeSettings(db: Database, secret: string) {
   const row = await readRow(db);
   const apiKey = row.apiKeySealed ? openKey(secret, row.apiKeySealed) : null;
-  return { ...row, apiKey, ready: row.enabled && apiKey !== null };
+  return { ...row, model: liveModel(row.model), apiKey, ready: row.enabled && apiKey !== null };
 }
 
 async function usageSince(db: Database, days: number) {

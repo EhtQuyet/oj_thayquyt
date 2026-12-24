@@ -29,6 +29,10 @@ export const classReportSchema = z.object({
       examPercent: percent,
       /** Kỳ thi đã đóng mà em không vào. */
       examsMissed: count,
+      /** Số buổi đã điểm danh em này, trong đó tới lớp (kể cả trễ) và nghỉ không phép. */
+      sessions: count,
+      attended: count,
+      absent: count,
       /** Lần nộp gần nhất trong lớp này. Không tính việc em làm ở nơi khác. */
       lastWorkAt: z.string().nullable(),
       help: z.array(helpReasonSchema),

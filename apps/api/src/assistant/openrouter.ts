@@ -1,4 +1,4 @@
-import type { AssistantModel, ChatMessage } from "@thayquyt/contracts";
+import { type AssistantModel, type ChatMessage, liveModel } from "@thayquyt/contracts";
 import { z } from "zod";
 
 /** Mô hình không kịp trả lời trong khoảng này thì thôi, ngắn hơn hạn của action và của nginx. */
@@ -104,7 +104,8 @@ export function openRouter(baseUrl: string): AssistantClient {
       // Lỗi giữa chừng vẫn về với mã 200.
       const broken = error ?? first?.error;
       if (broken) throw new AssistantFailure(kindOf(broken.code));
-      const text = first?.message?.content?.trim();
+      // Có model dùng dấu cách hẹp, phông chữ của trang làm các chữ dính vào nhau.
+      const text = first?.message?.content?.replace(/[\u00a0\u202f\u2009]/g, " ").trim();
       if (!text) throw new AssistantFailure("down");
       return {
         text,
@@ -118,7 +119,8 @@ export function openRouter(baseUrl: string): AssistantClient {
       if (!list.success) throw new AssistantFailure("down");
       return (
         list.data.data
-          // Giá âm là model tự chọn, không có giá cố định.
+          // Giá âm là model tự chọn, không có giá cố định. Bản chạy theo lô thì không trả lời ngay được.
+          .filter((m) => m.id === liveModel(m.id))
           .filter((m) => m.pricing.prompt >= 0 && m.pricing.completion >= 0)
           .map((m) => ({
             id: m.id,

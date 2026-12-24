@@ -1,5 +1,10 @@
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import {
+  ATTENDANCE_OPENS_MS,
+  type AttendanceSheet,
+  attendanceSheetSchema,
+  type AttendanceStatus,
+  type CancelScope,
   type Classroom,
   classroomSchema,
   JOIN_CODE_LENGTH,
@@ -15,7 +20,7 @@ import {
   type UpdateClassroomBody,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
-import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import type { AuthUser } from "../auth/sessions.ts";
 import { AppError } from "../errors.ts";
 import { classCells, itemsOf, listForStudent } from "./assignments.ts";
@@ -34,7 +39,8 @@ import {
   when,
 } from "./shared.ts";
 
-const { assignments, classroomMembers, classrooms, classroomSchedules, exams, users } = schema;
+const { assignments, attendance, classroomMembers, classrooms, classroomSchedules, exams, users } =
+  schema;
 type ScheduleRow = typeof classroomSchedules.$inferSelect;
 
 /** Bảng theo dõi chỉ tính các bài giao gần đây nhất; bài cũ hơn mở ở trang của từng bài. */
@@ -46,21 +52,64 @@ const newJoinCode = () =>
     () => JOIN_CODE_LETTERS[randomInt(JOIN_CODE_LETTERS.length)],
   ).join("");
 
-const toSchedule = (row: ScheduleRow): Schedule =>
-  scheduleSchema.parse({
-    ...row,
-    startsAt: row.startsAt.toISOString(),
-    endsAt: row.endsAt.toISOString(),
-    cancelled: row.status === "cancelled",
-  });
-const schedulesOf = async (db: Database, classroomId: string) =>
-  (
-    await db
+const showSchedule = (row: ScheduleRow) => ({
+  ...row,
+  startsAt: row.startsAt.toISOString(),
+  endsAt: row.endsAt.toISOString(),
+  cancelled: row.status === "cancelled",
+});
+const toSchedule = (row: ScheduleRow): Schedule => scheduleSchema.parse(showSchedule(row));
+const inClass = (classroomId: string) => eq(classroomSchedules.classroomId, classroomId);
+
+/** Buổi học kèm điểm danh của đúng một học sinh. */
+async function sessionsFor(db: Database, classroomId: string, userId: string) {
+  const rows = await db
+    .select({ schedule: classroomSchedules, attendance: attendance.status })
+    .from(classroomSchedules)
+    .leftJoin(
+      attendance,
+      and(eq(attendance.scheduleId, classroomSchedules.id), eq(attendance.userId, userId)),
+    )
+    .where(inClass(classroomId))
+    .orderBy(asc(classroomSchedules.startsAt));
+  return rows.map((r) => ({ ...showSchedule(r.schedule), attendance: r.attendance }));
+}
+
+/** Buổi học kèm số em đã điểm danh, chỉ tính em còn trong lớp. */
+async function taughtSessions(db: Database, classroomId: string) {
+  const [rows, counts] = await Promise.all([
+    db
       .select()
       .from(classroomSchedules)
-      .where(eq(classroomSchedules.classroomId, classroomId))
-      .orderBy(asc(classroomSchedules.startsAt))
-  ).map(toSchedule);
+      .where(inClass(classroomId))
+      .orderBy(asc(classroomSchedules.startsAt)),
+    db
+      .select({
+        scheduleId: attendance.scheduleId,
+        marked: count(),
+        attended: sql<number>`count(*) filter (where ${attendance.status} in ('present', 'late'))::int`,
+      })
+      .from(attendance)
+      .innerJoin(classroomSchedules, eq(classroomSchedules.id, attendance.scheduleId))
+      .innerJoin(
+        classroomMembers,
+        and(
+          eq(classroomMembers.classroomId, classroomSchedules.classroomId),
+          eq(classroomMembers.userId, attendance.userId),
+          eq(classroomMembers.status, "active"),
+        ),
+      )
+      .where(inClass(classroomId))
+      .groupBy(attendance.scheduleId),
+  ]);
+  const byId = new Map(counts.map((c) => [c.scheduleId, c]));
+  return rows.map((row) => ({
+    ...showSchedule(row),
+    weekly: row.seriesId !== null,
+    marked: byId.get(row.id)?.marked ?? 0,
+    attended: byId.get(row.id)?.attended ?? 0,
+  }));
+}
 
 // ---- Học sinh ----
 
@@ -104,7 +153,7 @@ export async function loadClassroom(db: Database, id: string, userId: string): P
   const [row] = await joined(db).where(and(eq(classrooms.id, id), memberOf(userId)));
   if (!row) throw notFound();
   const [schedules, assigned, examList] = await Promise.all([
-    schedulesOf(db, id),
+    sessionsFor(db, id, userId),
     listForStudent(db, userId, id),
     listExams(db, userId, id),
   ]);
@@ -201,7 +250,7 @@ export async function loadTeacherClassroom(
   if (!row) throw notFound();
   const [members, schedules, assigned, examList] = await Promise.all([
     activeMembers(db, id),
-    schedulesOf(db, id),
+    taughtSessions(db, id),
     db
       .select()
       .from(assignments)
@@ -332,6 +381,7 @@ export function removeMember(db: Database, id: string, user: AuthUser, userId: s
   });
 }
 
+const WEEK_MS = 7 * 86_400_000;
 interface ScheduleContent {
   title: string;
   startsAt: string;
@@ -350,16 +400,30 @@ export function addSchedule(
   db: Database,
   classroomId: string,
   user: AuthUser,
-  content: ScheduleContent,
+  { weeks, ...content }: ScheduleContent & { weeks: number },
 ) {
   return db.transaction(async (tx) => {
     const classroom = await lockClassroom(tx, classroomId, user);
     const values = toScheduleRow(content);
-    await tx.insert(classroomSchedules).values({ classroomId, ...values });
+    const seriesId = weeks > 1 ? randomUUID() : null;
+    // Việt Nam không đổi giờ theo mùa, nên cộng đúng bảy ngày là cùng giờ tuần sau.
+    const shift = (date: Date, week: number) => new Date(date.getTime() + week * WEEK_MS);
+    await tx.insert(classroomSchedules).values(
+      Array.from({ length: weeks }, (_, week) => ({
+        classroomId,
+        ...values,
+        seriesId,
+        startsAt: shift(values.startsAt, week),
+        endsAt: shift(values.endsAt, week),
+      })),
+    );
     await notifyClass(tx, classroomId, {
       type: "schedule",
       title: `Buổi học mới: ${values.title}`,
-      body: `Lớp ${classroom.name}, lúc ${when(values.startsAt)}.`,
+      body:
+        weeks > 1
+          ? `Lớp ${classroom.name}, ${weeks} buổi, mỗi tuần một buổi, bắt đầu lúc ${when(values.startsAt)}.`
+          : `Lớp ${classroom.name}, lúc ${when(values.startsAt)}.`,
       link: `/lop/${classroomId}`,
     });
   });
@@ -402,21 +466,99 @@ export function saveSchedule(
   });
 }
 
-export function cancelSchedule(db: Database, id: string, user: AuthUser): Promise<string> {
+export function cancelSchedule(
+  db: Database,
+  id: string,
+  user: AuthUser,
+  scope: CancelScope,
+): Promise<string> {
   return db.transaction(async (tx) => {
     const { schedule, classroom } = await lockSchedule(tx, id, user);
-    await tx
+    const series = scope === "following" ? schedule.seriesId : null;
+    const gone = await tx
       .update(classroomSchedules)
       .set({ status: "cancelled" })
-      .where(eq(classroomSchedules.id, id));
-    if (schedule.endsAt > new Date()) {
+      .where(
+        and(
+          eq(classroomSchedules.status, "scheduled"),
+          series
+            ? and(
+                eq(classroomSchedules.seriesId, series),
+                gte(classroomSchedules.startsAt, schedule.startsAt),
+              )
+            : eq(classroomSchedules.id, id),
+        ),
+      )
+      .returning({ endsAt: classroomSchedules.endsAt });
+    const now = new Date();
+    if (gone.some((s) => s.endsAt > now)) {
+      const from = when(schedule.startsAt);
       await notifyClass(tx, classroom.id, {
         type: "schedule",
         title: `Nghỉ buổi: ${schedule.title}`,
-        body: `Lớp ${classroom.name}, buổi ${when(schedule.startsAt)} đã huỷ.`,
+        body:
+          gone.length > 1
+            ? `Lớp ${classroom.name}, ${gone.length} buổi hằng tuần kể từ ${from} đã huỷ.`
+            : `Lớp ${classroom.name}, buổi ${from} đã huỷ.`,
         link: `/lop/${classroom.id}`,
       });
     }
+    return classroom.id;
+  });
+}
+
+// ---- Điểm danh ----
+
+export async function loadAttendance(
+  db: Database,
+  id: string,
+  user: AuthUser,
+): Promise<AttendanceSheet> {
+  const [found] = await db
+    .select({ classroomId: classrooms.id })
+    .from(classroomSchedules)
+    .innerJoin(classrooms, eq(classrooms.id, classroomSchedules.classroomId))
+    .where(and(eq(classroomSchedules.id, id), managed(user)));
+  if (!found) throw notFound();
+  const [members, marks] = await Promise.all([
+    activeMembers(db, found.classroomId),
+    db
+      .select({ userId: attendance.userId, status: attendance.status })
+      .from(attendance)
+      .where(eq(attendance.scheduleId, id)),
+  ]);
+  const byId = new Map(marks.map((m) => [m.userId, m.status]));
+  return attendanceSheetSchema.parse({
+    students: members.map((m) => ({ ...m, status: byId.get(m.id) ?? null })),
+  });
+}
+
+export function saveAttendance(
+  db: Database,
+  id: string,
+  user: AuthUser,
+  marks: { userId: string; status: AttendanceStatus }[],
+): Promise<string> {
+  return db.transaction(async (tx) => {
+    const { schedule, classroom } = await lockSchedule(tx, id, user);
+    if (schedule.startsAt.getTime() - Date.now() > ATTENDANCE_OPENS_MS) {
+      throw conflict("TOO_EARLY", "Buổi này chưa tới giờ nên chưa điểm danh được");
+    }
+    const members = new Set((await activeMembers(tx, classroom.id)).map((m) => m.id));
+    if (marks.some((m) => !members.has(m.userId))) {
+      throw invalid("marks", "Có em không còn trong lớp. Tải lại trang rồi điểm danh lại.");
+    }
+    await tx
+      .insert(attendance)
+      .values(marks.map((m) => ({ ...m, scheduleId: id, markedBy: user.id })))
+      .onConflictDoUpdate({
+        target: [attendance.scheduleId, attendance.userId],
+        set: {
+          status: sql`excluded.status`,
+          markedBy: sql`excluded.marked_by`,
+          updatedAt: new Date(),
+        },
+      });
     return classroom.id;
   });
 }

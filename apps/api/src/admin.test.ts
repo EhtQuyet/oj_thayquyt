@@ -363,6 +363,7 @@ test("bảng nào giữ dữ liệu của một người thì eraseUser phải x
     "assignment_grades",
     "assistant_usage",
     "attempts",
+    "attendance",
     "classroom_members",
     "enrollments",
     "lesson_progress",

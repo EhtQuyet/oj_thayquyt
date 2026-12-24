@@ -5,7 +5,10 @@ import {
   joinClassroomInputSchema,
   JOINS_PER_10_MINUTES,
   removeMemberInputSchema,
+  saveAttendanceInputSchema,
   scheduleInputSchema,
+  addScheduleInputSchema,
+  cancelScheduleInputSchema,
   updateClassroomInputSchema,
 } from "@thayquyt/contracts";
 import type { ServiceSchema } from "moleculer";
@@ -25,6 +28,8 @@ import {
   loadTeacherClassroom,
   removeMember,
   saveSchedule,
+  loadAttendance,
+  saveAttendance,
   updateClassroom,
 } from "../classes/classrooms.ts";
 import { classReport } from "../classes/report.ts";
@@ -130,7 +135,7 @@ export function classroomService(deps: Dependencies): ServiceSchema {
 
       addSchedule: defineAction({
         access: CLASS_ROLES,
-        input: scheduleInputSchema,
+        input: addScheduleInputSchema,
         async handler({ input: { id, ...content }, user, meta }) {
           await addSchedule(db, id, user, content);
           meta.$statusCode = 201;
@@ -147,8 +152,22 @@ export function classroomService(deps: Dependencies): ServiceSchema {
 
       cancelSchedule: defineAction({
         access: CLASS_ROLES,
+        input: cancelScheduleInputSchema,
+        handler: async ({ input: { id, scope }, user }) =>
+          show(await cancelSchedule(db, id, user, scope), user),
+      }),
+
+      attendance: defineAction({
+        access: CLASS_ROLES,
         input: idInputSchema,
-        handler: async ({ input, user }) => show(await cancelSchedule(db, input.id, user), user),
+        handler: async ({ input, user }) => ({ data: await loadAttendance(db, input.id, user) }),
+      }),
+
+      saveAttendance: defineAction({
+        access: CLASS_ROLES,
+        input: saveAttendanceInputSchema,
+        handler: async ({ input: { id, marks }, user }) =>
+          show(await saveAttendance(db, id, user, marks), user),
       }),
     },
   };

@@ -13,7 +13,17 @@ import { attemptScore, closeExpired, codeScores, readQuestions } from "./attempt
 import { byName, iso, managed, notFound } from "./shared.ts";
 import { loadEntries, sumWork, toWork } from "./work.ts";
 
-const { assignments, attempts, classroomMembers, classrooms, examProblems, exams, users } = schema;
+const {
+  assignments,
+  attempts,
+  attendance,
+  classroomMembers,
+  classrooms,
+  classroomSchedules,
+  examProblems,
+  exams,
+  users,
+} = schema;
 const DAY_MS = 86_400_000;
 
 const average = (values: number[]) =>
@@ -60,6 +70,11 @@ export async function classReport(
       )
       .orderBy(desc(exams.startsAt)),
   ]);
+  const marks = await db
+    .select({ userId: attendance.userId, status: attendance.status })
+    .from(attendance)
+    .innerJoin(classroomSchedules, eq(classroomSchedules.id, attendance.scheduleId))
+    .where(and(eq(classroomSchedules.classroomId, id), eq(classroomSchedules.status, "scheduled")));
   members.sort((a, b) => byName(a.displayName, b.displayName));
 
   const items = await itemsOf(
@@ -130,6 +145,7 @@ export async function classReport(
     students: members.map((m) => {
       const mine = homework.flatMap(({ cells }) => cells.filter((c) => c.userId === m.id));
       const sat = tests.flatMap(({ cells }) => cells.filter((c) => c.userId === m.id));
+      const seen = marks.filter((k) => k.userId === m.id).map((k) => k.status);
       const scores = mine.flatMap((c) => (c.percent === null ? [] : [c.percent]));
       const assignmentPercent = average(scores);
       const missing = mine.filter((c) => c.missing).length;
@@ -160,6 +176,9 @@ export async function classReport(
         assignmentPercent,
         examPercent: average(sat.flatMap((c) => (c.percent === null ? [] : [c.percent]))),
         examsMissed: sat.filter((c) => c.missed).length,
+        sessions: seen.length,
+        attended: seen.filter((s) => s === "present" || s === "late").length,
+        absent: seen.filter((s) => s === "absent").length,
         lastWorkAt: last === null ? null : new Date(last).toISOString(),
         help,
       };

@@ -45,6 +45,9 @@ function save({ classroom, createdAt, students }: ClassReport) {
       "Điểm bài giao (%)",
       "Điểm thi (%)",
       "Bỏ thi",
+      "Buổi đã điểm danh",
+      "Có mặt",
+      "Vắng không phép",
       "Nộp gần nhất",
       "Cần giúp",
     ],
@@ -57,6 +60,9 @@ function save({ classroom, createdAt, students }: ClassReport) {
       s.assignmentPercent,
       s.examPercent,
       s.examsMissed,
+      s.sessions,
+      s.attended,
+      s.absent,
       s.lastWorkAt && submittedAt(s.lastWorkAt),
       s.help.map((h) => SHORT[h]).join(", "),
     ]),
@@ -113,6 +119,7 @@ function View({ report }: { report: ClassReport }) {
                 <th scope="col">Điểm bài giao</th>
                 <th scope="col">Điểm thi</th>
                 <th scope="col">Bỏ thi</th>
+                <th scope="col">Đi học</th>
                 <th scope="col">Nộp gần nhất</th>
               </tr>
             </thead>
@@ -133,6 +140,9 @@ function View({ report }: { report: ClassReport }) {
                   <td>{pct(s.assignmentPercent)}</td>
                   <td>{pct(s.examPercent)}</td>
                   <td>{s.examsMissed}</td>
+                  <td className="whitespace-nowrap">
+                    {s.sessions > 0 ? `${s.attended} trên ${s.sessions} buổi` : "Chưa có"}
+                  </td>
                   <td className="whitespace-nowrap">
                     {s.lastWorkAt ? submittedAt(s.lastWorkAt) : "Chưa nộp"}
                   </td>

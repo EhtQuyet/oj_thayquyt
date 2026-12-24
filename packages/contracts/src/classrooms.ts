@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { examSummarySchema } from "./exams.ts";
 import { assignmentSummarySchema, teacherAssignmentSummarySchema } from "./assignments.ts";
-import { httpsUrl, id, moment, text } from "./fields.ts";
+import { httpsUrl, id, moment, text, whole } from "./fields.ts";
 
 export const JOINS_PER_10_MINUTES = 10;
 export const MAX_MEMBERS = 200;
@@ -65,6 +65,21 @@ export const scheduleBodySchema = z
 export type ScheduleBody = z.input<typeof scheduleBodySchema>;
 export const scheduleInputSchema = z.intersection(z.object({ id }), scheduleBodySchema);
 
+/** Một buổi, hoặc nhiều buổi cùng giờ mỗi tuần. */
+export const MAX_REPEAT_WEEKS = 40;
+export const addScheduleBodySchema = z.intersection(
+  scheduleBodySchema,
+  z.object({ weeks: whole(1, MAX_REPEAT_WEEKS, "tuần").default(1) }),
+);
+export type AddScheduleBody = z.input<typeof addScheduleBodySchema>;
+export const addScheduleInputSchema = z.intersection(z.object({ id }), addScheduleBodySchema);
+export const cancelScheduleInputSchema = z.object({
+  id,
+  /** Huỷ luôn các buổi sau của cùng lịch hằng tuần. */
+  scope: z.enum(["one", "following"]).default("one"),
+});
+export type CancelScope = z.infer<typeof cancelScheduleInputSchema>["scope"];
+
 export const scheduleSchema = z.object({
   id,
   title: z.string(),
@@ -76,6 +91,47 @@ export const scheduleSchema = z.object({
   cancelled: z.boolean(),
 });
 export type Schedule = z.infer<typeof scheduleSchema>;
+
+// ---- Điểm danh ----
+
+export const attendanceStatusSchema = z.enum(["present", "late", "excused", "absent"]);
+export type AttendanceStatus = z.infer<typeof attendanceStatusSchema>;
+/** Mở sớm một chút để thầy cô điểm danh lúc các em đang vào lớp. */
+export const ATTENDANCE_OPENS_MS = 30 * 60_000;
+
+export const teacherScheduleSchema = scheduleSchema.extend({
+  /** Buổi thuộc một lịch hằng tuần. */
+  weekly: z.boolean(),
+  /** Số em đã được điểm danh, và số em có tới lớp. */
+  marked: z.number().int(),
+  attended: z.number().int(),
+});
+export type TeacherSchedule = z.infer<typeof teacherScheduleSchema>;
+/** Học sinh chỉ thấy điểm danh của chính mình. */
+export const mySessionSchema = scheduleSchema.extend({
+  attendance: attendanceStatusSchema.nullable(),
+});
+export type MySession = z.infer<typeof mySessionSchema>;
+
+export const saveAttendanceBodySchema = z.object({
+  marks: z
+    .array(z.object({ userId: id, status: attendanceStatusSchema }))
+    .min(1)
+    .max(MAX_MEMBERS)
+    .refine(
+      (list) => new Set(list.map((m) => m.userId)).size === list.length,
+      "Một em chỉ có một dòng",
+    ),
+});
+export type SaveAttendanceBody = z.infer<typeof saveAttendanceBodySchema>;
+export const saveAttendanceInputSchema = saveAttendanceBodySchema.extend({ id });
+export const attendanceSheetSchema = z.object({
+  students: z.array(
+    z.object({ id, displayName: z.string(), status: attendanceStatusSchema.nullable() }),
+  ),
+});
+export type AttendanceSheet = z.infer<typeof attendanceSheetSchema>;
+export const attendanceResponseSchema = z.object({ data: attendanceSheetSchema });
 
 // ---- Học sinh ----
 
@@ -92,7 +148,7 @@ export const myClassroomSchema = classroomBase.extend({
 export type MyClassroom = z.infer<typeof myClassroomSchema>;
 export const myClassroomsResponseSchema = z.object({ data: z.array(myClassroomSchema) });
 export const classroomSchema = classroomBase.extend({
-  schedules: z.array(scheduleSchema),
+  schedules: z.array(mySessionSchema),
   assignments: z.array(assignmentSummarySchema),
   exams: z.array(examSummarySchema),
 });
@@ -127,7 +183,7 @@ export type Member = z.infer<typeof memberSchema>;
 export const teacherClassroomSchema = teacherClassroomBase.extend({
   joinCode: z.string(),
   members: z.array(memberSchema),
-  schedules: z.array(scheduleSchema),
+  schedules: z.array(teacherScheduleSchema),
   assignments: z.array(teacherAssignmentSummarySchema),
   exams: z.array(examSummarySchema.extend({ status: z.enum(["draft", "published"]) })),
   cells: z.array(progressCellSchema),

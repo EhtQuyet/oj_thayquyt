@@ -96,7 +96,9 @@ test("trang lớp: đang trong giờ học thì có nút vào phòng học", asy
     meetingProvider: "meet",
     meetingUrl: "https://meet.google.com/abc-defg-hij",
     cancelled: false,
+    attendance: null,
   };
+  const past = { startsAt: inHours(-50), endsAt: inHours(-49), title: "Buổi 0" };
   await open(`/lop/${uid(71)}`, {
     "POST /auth/refresh": student,
     [`GET /classrooms/${uid(71)}`]: () =>
@@ -104,7 +106,11 @@ test("trang lớp: đang trong giờ học thì có nút vào phòng học", asy
         ...classroom,
         description: "",
         teacher: "Cô An",
-        schedules: [now, { ...now, id: uid(74), title: "Buổi 2", cancelled: true }],
+        schedules: [
+          { ...now, ...past, id: uid(75), attendance: "late" },
+          now,
+          { ...now, id: uid(74), title: "Buổi 2", cancelled: true },
+        ],
         assignments: [assignment],
         exams: [],
       }),
@@ -113,7 +119,66 @@ test("trang lớp: đang trong giờ học thì có nút vào phòng học", asy
   expect(link?.getAttribute("href")).toBe(now.meetingUrl);
   expect(link?.getAttribute("data-kieu")).toBe("primary");
   expect(screen.getByText("Nghỉ")).toBeTruthy();
+  expect(screen.getByText("1 buổi đã qua")).toBeTruthy();
+  expect(screen.getByText("Đi trễ")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Tuần 1" })).toBeTruthy();
+});
+
+test("lịch hằng tuần và điểm danh: tạo nhiều buổi, chỉ cần bấm em vắng", async () => {
+  const session = {
+    id: uid(76),
+    title: "Buổi 1",
+    startsAt: inHours(-1),
+    endsAt: inHours(1),
+    meetingProvider: null,
+    meetingUrl: null,
+    cancelled: false,
+    weekly: true,
+    marked: 0,
+    attended: 0,
+  };
+  const room = (change = {}) =>
+    ok({
+      ...classroom,
+      description: "",
+      teacher: "Cô An",
+      status: "active",
+      memberCount: 2,
+      joinCode: "AB23CD45",
+      members,
+      schedules: [{ ...session, ...change }],
+      assignments: [],
+      exams: [],
+      cells: [],
+    });
+  await open(`/soan/lop/${uid(71)}?muc=lich`, {
+    "POST /auth/refresh": teacher,
+    [`GET /teacher/classrooms/${uid(71)}`]: () => room(),
+    [`GET /teacher/schedules/${uid(76)}/attendance`]: () =>
+      ok({ students: members.map((m) => ({ ...m, status: null })) }),
+    [`PUT /teacher/schedules/${uid(76)}/attendance`]: () => room({ marked: 2, attended: 1 }),
+    [`DELETE /teacher/schedules/${uid(76)}?scope=following`]: () => room({ cancelled: true }),
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Điểm danh" }));
+  const [first, second] = await screen.findAllByRole("group");
+  if (!first || !second) throw new Error("Thiếu học sinh trong bảng điểm danh");
+  fireEvent.click(within(second).getByLabelText("Vắng"));
+  press("Lưu điểm danh");
+  expect(await screen.findByText("Có mặt 1 trên 2 em")).toBeTruthy();
+  const sent = calls.find((c) => c.route.startsWith("PUT ") && c.route.endsWith("/attendance"));
+  expect(sent?.body).toEqual({
+    marks: [
+      { userId: members[0]?.id, status: "present" },
+      { userId: members[1]?.id, status: "absent" },
+    ],
+  });
+  press("Huỷ từ buổi này");
+  press("Huỷ các buổi này");
+  expect(await screen.findByText("Đã báo nghỉ")).toBeTruthy();
+
+  press("Thêm buổi học");
+  fireEvent.click(screen.getByLabelText("Lặp lại hằng tuần"));
+  expect(screen.getByLabelText<HTMLInputElement>("Số buổi").value).toBe("12");
 });
 
 test("bài giao: mở bài code kèm đúng mục, trả lời tại chỗ, thấy điểm và lời phê", async () => {
@@ -543,6 +608,9 @@ test("báo cáo lớp: nêu em cần giúp kèm lý do, chưa có điểm thì n
     assignmentPercent: null,
     examPercent: null,
     examsMissed: 1,
+    sessions: 0,
+    attended: 0,
+    absent: 0,
     lastWorkAt: null,
     help: ["missing", "quiet"],
   };
@@ -597,7 +665,7 @@ test("báo cáo lớp: nêu em cần giúp kèm lý do, chưa có điểm thì n
   const row = within(screen.getByRole("region", { name: "Từng em" })).getByRole("row", {
     name: /^Lan/,
   });
-  expect(within(row).getAllByText("Chưa có")).toHaveLength(2);
+  expect(within(row).getAllByText("Chưa có")).toHaveLength(3);
   expect(screen.getByText("1 trên 2 em")).toBeTruthy();
 });
 

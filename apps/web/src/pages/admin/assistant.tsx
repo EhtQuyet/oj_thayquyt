@@ -187,6 +187,13 @@ function SettingsForm({
   );
 }
 
+/** Model chủ trang hay dùng, để sẵn trong danh sách. */
+const FAST_MODEL = "openai/gpt-oss-120b:nitro";
+const ROUTES: Record<string, string> = {
+  ":nitro": " Đuôi :nitro ưu tiên nơi chạy nhanh nhất, giá thật có thể cao hơn.",
+  ":floor": " Đuôi :floor ưu tiên nơi chạy rẻ nhất, có thể chậm hơn.",
+};
+
 function ModelField({
   value,
   onChange,
@@ -207,7 +214,9 @@ function ModelField({
       left = true;
     };
   }, []);
-  const chosen = models?.find((m) => m.id === value.trim());
+  // OpenRouter không liệt kê bản có đuôi chọn nơi chạy, nên tra tên theo model gốc.
+  const [base, route] = value.trim().split(/(?=:(?:nitro|floor)$)/);
+  const chosen = models?.find((m) => m.id === base);
   return (
     <div>
       <TextField
@@ -221,7 +230,7 @@ function ModelField({
         error={error}
         hint={
           chosen
-            ? `${chosen.name}. Một triệu token câu hỏi ${usd(chosen.inputPrice)}, một triệu token câu trả lời ${usd(chosen.outputPrice)}.`
+            ? `${chosen.name}. Một triệu token câu hỏi ${usd(chosen.inputPrice)}, một triệu token câu trả lời ${usd(chosen.outputPrice)}.${ROUTES[route ?? ""] ?? ""}`
             : models === null
               ? "Chưa lấy được danh sách model. Vẫn gõ mã model vào được."
               : models.length > 0
@@ -230,6 +239,7 @@ function ModelField({
         }
       />
       <datalist id="cac-model">
+        <option value={FAST_MODEL}>gpt-oss-120b, ưu tiên nơi chạy nhanh nhất</option>
         {models?.map((m) => (
           <option key={m.id} value={m.id}>
             {`${m.name}: ${usd(m.inputPrice)} / ${usd(m.outputPrice)}`}

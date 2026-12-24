@@ -285,12 +285,17 @@ Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_
 | POST | `/teacher/classrooms/:id/join-code` | Đổi mã, mã cũ hết dùng được |
 | POST | `/teacher/classrooms/:id/members` | Thêm học sinh đã có tài khoản: `email` |
 | DELETE | `/teacher/classrooms/:id/members/:userId` | Đưa học sinh ra khỏi lớp |
-| POST | `/teacher/classrooms/:id/schedules` | Thêm buổi học: `title`, `startsAt`, `endsAt`, `meetingUrl` (https) |
-| PUT, DELETE | `/teacher/schedules/:id` | Sửa, huỷ buổi học |
+| POST | `/teacher/classrooms/:id/schedules` | Thêm buổi học: `title`, `startsAt`, `endsAt`, `meetingUrl` (https), `weeks` (1 tới 40, mặc định 1: số buổi cùng giờ mỗi tuần) |
+| PUT | `/teacher/schedules/:id` | Sửa một buổi |
+| DELETE | `/teacher/schedules/:id` | Huỷ. `scope=following` huỷ cả các buổi sau của cùng lịch hằng tuần |
+| GET | `/teacher/schedules/:id/attendance` | Danh sách lớp kèm `status`, null khi chưa điểm danh |
+| PUT | `/teacher/schedules/:id/attendance` | `marks`: `userId`, `status` (present, late, excused, absent). Em không có trong `marks` thì giữ nguyên |
 
 Người ngoài lớp nhận 404. `joinCode` và danh sách thành viên chỉ trả cho giáo viên; danh sách có tên, không có email.
 
-Lỗi riêng: `CODE_NOT_FOUND` (404), `OWN_CLASS`, `REMOVED_FROM_CLASS`, `CLASS_FULL`, `SCHEDULE_CANCELLED` (409).
+Trong `GET /classrooms/:id`, mỗi buổi có `attendance` của chính người gọi. Trang giáo viên có `marked`, `attended` là số em, chỉ tính em còn trong lớp.
+
+Lỗi riêng: `TOO_EARLY` (409, còn hơn 30 phút mới tới giờ), `CODE_NOT_FOUND` (404), `OWN_CLASS`, `REMOVED_FROM_CLASS`, `CLASS_FULL`, `SCHEDULE_CANCELLED` (409).
 
 ## 9. Gamification
 
@@ -451,6 +456,7 @@ Chỉ `admin`.
 | POST | `/admin/assistant/test` | `admin` | Gửi một câu mẫu bằng cấu hình đã lưu, kể cả khi bot đang tắt |
 
 - Mã lỗi: `ASSISTANT_OFF` (503), `ASSISTANT_LIMIT` (429), `IN_EXAM` (409), `ASSISTANT_NO_KEY` (409), `ASSISTANT_FAILED` (502, chỉ admin thấy, kèm lý do).
+- Model có đuôi `:batch` chạy theo lô, không trả lời ngay, nên được ẩn khỏi danh sách và tự đổi về bản thường. Đuôi `:nitro`, `:floor` dùng được.
 - Mỗi người hỏi tối đa 6 câu một phút. Lượt được giữ chỗ trước khi gọi ra ngoài và trả lại nếu không có câu trả lời.
 - Không có endpoint nào trả khoá API.
 

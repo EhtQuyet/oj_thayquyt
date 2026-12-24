@@ -87,7 +87,8 @@ export function assistantService(deps: Dependencies): ServiceSchema {
             await settle(db, user.id, null);
             if (!(error instanceof AssistantFailure)) throw error;
             onError("Bot không trả lời được", error);
-            throw off();
+            // Quản trị viên sửa được nên cần biết lý do thật.
+            throw user.roles.includes("admin") ? explain(error) : off();
           }
         },
       }),

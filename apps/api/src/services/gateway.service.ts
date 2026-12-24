@@ -91,6 +91,8 @@ export const ALIASES = {
   "POST teacher/classrooms/:id/schedules": "classroom.addSchedule",
   "PUT teacher/schedules/:id": "classroom.saveSchedule",
   "DELETE teacher/schedules/:id": "classroom.cancelSchedule",
+  "GET teacher/schedules/:id/attendance": "classroom.attendance",
+  "PUT teacher/schedules/:id/attendance": "classroom.saveAttendance",
   "GET me/assignments": "assignment.list",
   "GET assignments/:id": "assignment.get",
   "POST assignment-items/:id/submissions": "assignment.submit",
