@@ -1,6 +1,6 @@
 import type { Run, Submission, Verdict } from "@thayquyt/contracts";
 import { Icon, VerdictPanel, VERDICTS } from "@thayquyt/ui";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { clockAt } from "../../lib/time.ts";
 import { TestGrid } from "./test-grid.tsx";
 
@@ -24,9 +24,12 @@ export const numbers = (timeMs: number | null, memoryKb: number | null) =>
 export function SubmissionResult({
   submission,
   online,
+  children,
 }: {
   submission: Submission;
   online: boolean | null;
+  /** Đứng ngay dưới phiếu kết quả, trên điểm từng phần. */
+  children?: ReactNode;
 }) {
   const { status, verdict, score, groups, tests, compileOutput, executionTimeMs, memoryKb } =
     submission;
@@ -59,16 +62,19 @@ export function SubmissionResult({
       <div
         className={`grid items-start gap-x-6 gap-y-4 ${withGroups ? "@4xl:grid-cols-[3fr_2fr]" : ""}`}
       >
-        <VerdictPanel
-          state={verdict}
-          meta={
-            judged
-              ? [`${score}/${total}`, ...numbers(executionTimeMs, memoryKb)].join(" · ")
-              : undefined
-          }
-        >
-          <p className="mt-1">{HINTS[verdict]}</p>
-        </VerdictPanel>
+        <div className="grid gap-4">
+          <VerdictPanel
+            state={verdict}
+            meta={
+              judged
+                ? [`${score}/${total}`, ...numbers(executionTimeMs, memoryKb)].join(" · ")
+                : undefined
+            }
+          >
+            <p className="mt-1">{HINTS[verdict]}</p>
+          </VerdictPanel>
+          {children}
+        </div>
         {compileOutput && <Output title="Trình dịch báo" text={compileOutput} />}
         {withGroups && <TestGrid groups={groups} tests={tests} />}
       </div>

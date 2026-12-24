@@ -374,6 +374,11 @@ export const lessonProgress = pgTable(
 const problemContent = () => ({
   title: text("title").notNull(),
   difficulty: text("difficulty").notNull(),
+  /** Mã chủ đề, theo topicSchema. */
+  topics: text("topics")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
   languages: text("languages").array().notNull(),
   timeLimitMs: integer("time_limit_ms").notNull(),
   memoryLimitMb: integer("memory_limit_mb").notNull(),

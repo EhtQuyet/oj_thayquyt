@@ -52,6 +52,7 @@ const detail = {
 };
 const draft = {
   ...summary,
+  topics: ["branch"],
   ...limits,
   id: uid(40),
   statement,
@@ -67,10 +68,20 @@ const draft = {
 };
 const code = (label: string) => screen.findByLabelText<HTMLTextAreaElement>(label);
 
+const meta = { page: 1, pageSize: 20, total: 1 };
+const item = { ...summary, topics: ["branch"], triers: 4, solvers: 3 };
+const topicCounts = {
+  "GET /catalog/problem-topics": () =>
+    ok([
+      { topic: "branch", total: 1 },
+      { topic: "loop", total: 3 },
+    ]),
+};
+
 test("danh sách luyện tập lọc được và nói rõ khi không có bài khớp", async () => {
-  const meta = { page: 1, pageSize: 20, total: 1 };
   const router = await open("/luyen-tap", {
-    "GET /problems?": () => ok([{ ...summary, triers: 4, solvers: 3 }], { meta }),
+    ...topicCounts,
+    "GET /problems?": () => ok([item], { meta }),
     "GET /problems?difficulty=advanced": () => ok([], { meta: { ...meta, total: 0 } }),
   });
   const link = await screen.findByRole("link", { name: "Tổng hai số" });
@@ -80,6 +91,31 @@ test("danh sách luyện tập lọc được và nói rõ khi không có bài k
   press("Tìm");
   expect(await screen.findByRole("link", { name: "Bỏ hết bộ lọc" })).toBeDefined();
   expect(router.state.location.search).toBe("?difficulty=advanced");
+});
+
+test("lộ trình: thấy đã giải bao nhiêu, bấm chủ đề thì lọc, tìm tiếp vẫn giữ chủ đề", async () => {
+  const router = await open("/luyen-tap", {
+    ...topicCounts,
+    "POST /auth/refresh": () => session("student"),
+    "GET /problems?": () => ok([item], { meta }),
+    "GET /problems?topic=loop": () => ok([item], { meta }),
+    "GET /problems?topic=loop&q=tong": () => ok([item], { meta }),
+    "GET /me/problems": () => ok([{ slug: "tong", solved: true, best: 100, topics: ["branch"] }]),
+    "GET /me/problems/next": () =>
+      ok({ ...summary, slug: "lap", title: "Đếm tới n", topic: "loop", why: "next" }),
+  });
+  expect(await screen.findByText(/Sang chủ đề vòng lặp/)).toBeDefined();
+  expect(screen.getByRole("link", { name: "Làm bài này" }).getAttribute("href")).toBe(
+    "/luyen-tap/lap",
+  );
+  await waitFor(() =>
+    expect(screen.getAllByText("Đã giải 1 trên 1 bài").length).toBeGreaterThan(0),
+  );
+  fireEvent.click(screen.getAllByRole("link", { name: /^Vòng lặp/ })[0] as HTMLElement);
+  expect(await screen.findByRole("heading", { name: /^Vòng lặp/ })).toBeDefined();
+  type("Tên bài", "tong");
+  press("Tìm");
+  await waitFor(() => expect(router.state.location.search).toBe("?topic=loop&q=tong"));
 });
 
 test("code được giữ riêng cho từng ngôn ngữ và từng người trên cùng một máy", async () => {
@@ -151,6 +187,9 @@ test("người ra đề chọn cách so và viết lời giải; phần xem trư
     },
   });
   fireEvent.click(await screen.findByLabelText("Số thực có sai số"));
+  fireEvent.click(screen.getByLabelText("Vòng lặp"));
+  fireEvent.click(screen.getByLabelText("Mảng"));
+  expect(screen.getByLabelText<HTMLInputElement>("Đồ thị").disabled).toBe(true);
   type("Được lệch tối đa", "2");
   expect(screen.getByText(/lệch không quá 0,01 so với đáp án/)).toBeDefined();
   type("Cách làm", "Cộng hai số.");
@@ -158,6 +197,7 @@ test("người ra đề chọn cách so và viết lời giải; phần xem trư
   press("Lưu bài");
   await vi.waitFor(() => expect(saved).toBeDefined());
   expect(saved).toMatchObject({
+    topics: ["branch", "loop", "array"],
     checker: { mode: "real", digits: 2 },
     solution: { text: "Cộng hai số.", cpp17: "", python3: "print(1)" },
   });

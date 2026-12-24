@@ -1,6 +1,7 @@
 import {
   checkerSchema,
   type CourseStatus,
+  difficultySchema,
   EXACT,
   hasSolution,
   NO_SOLUTION,
@@ -89,6 +90,7 @@ export const newProblem = (
 ): ReturnType<typeof toColumns> =>
   toColumns({
     ...base,
+    topics: [],
     languages: ["cpp17", "python3"],
     timeLimitMs: 1000,
     memoryLimitMb: 256,
@@ -184,18 +186,28 @@ const publicColumns = {
   languages: problemVersions.languages,
 };
 
+const DIFFICULTY_ORDER = sql.raw(
+  `array[${difficultySchema.options.map((d) => `'${d}'`).join(", ")}]::text[]`,
+);
+
 /** Một trang danh sách. Học sinh chỉ đọc từ bản đã xuất bản, không bao giờ từ bản đang soạn. */
 export async function publicProblems(
   db: Database,
   where: SQL | undefined,
-  { limit, offset }: { limit: number; offset: number },
+  { limit, offset, easyFirst }: { limit: number; offset: number; easyFirst: boolean },
 ) {
   const rows = await db
-    .select({ ...publicColumns, id: problems.id })
+    .select({ ...publicColumns, topics: problemVersions.topics, id: problems.id })
     .from(problems)
     .innerJoin(problemVersions, eq(problemVersions.id, problems.publishedVersionId))
     .where(where)
-    .orderBy(desc(problemVersions.createdAt), asc(problems.id))
+    .orderBy(
+      ...(easyFirst
+        ? [sql`array_position(${DIFFICULTY_ORDER}, ${problemVersions.difficulty})`]
+        : []),
+      desc(problemVersions.createdAt),
+      asc(problems.id),
+    )
     .limit(limit)
     .offset(offset);
   const ids = rows.map((r) => r.id);

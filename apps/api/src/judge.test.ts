@@ -183,13 +183,13 @@ test("danh sách bài đếm người đã nộp, người đã giải và cho b
     await api.db.update(submissions).set(done).where(eq(submissions.id, body.data.id));
   };
   await judged(an, "WRONG_ANSWER", 40);
-  expect(await tried(an)).toEqual({ slug, solved: false, best: 40 });
+  expect(await tried(an)).toEqual({ slug, solved: false, best: 40, topics: [] });
   await judged(an, "ACCEPTED", 100);
   await judged(an, "ACCEPTED", 100);
   await submit(code(), binh, id);
   expect(await row()).toMatchObject({ triers: 2, solvers: 1 });
-  expect(await tried(an)).toEqual({ slug, solved: true, best: 100 });
-  expect(await tried(binh)).toEqual({ slug, solved: false, best: null });
+  expect(await tried(an)).toEqual({ slug, solved: true, best: 100, topics: [] });
+  expect(await tried(binh)).toEqual({ slug, solved: false, best: null, topics: [] });
 });
 
 test("chạy thử: mỗi người một lượt, không trả mã nguồn, theo cấu hình của bài", async () => {

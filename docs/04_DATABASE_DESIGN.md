@@ -112,9 +112,10 @@ Không tải video YouTube về storage.
 ## 5. Problem and Judge
 
 ### problems
-`id, slug UNIQUE, title, difficulty, languages, time_limit_ms, memory_limit_mb, allow_custom_run, checker_json, solution_json, statement_json, test_groups_json, status, review_note, published_version_id nullable, created_by, created_at, updated_at`
+`id, slug UNIQUE, title, difficulty, topics, languages, time_limit_ms, memory_limit_mb, allow_custom_run, checker_json, solution_json, statement_json, test_groups_json, status, review_note, published_version_id nullable, created_by, created_at, updated_at`
 - Bản đang soạn. Trạng thái và quyền chuyển trạng thái giống `courses`: draft, review, published, archived.
 - `languages`: mảng mã nội bộ (`cpp17`, `python3`). Mã Judge0 tương ứng nằm trong cấu hình của Judge Worker, không nằm trong database.
+- `topics`: mảng mã chủ đề, tối đa 3. Danh sách mã và thứ tự học nằm trong `topicSchema` ở `packages/contracts`, API kiểm tra khi lưu. Học sinh thấy chủ đề của bản đã xuất bản.
 - `statement_json`: `story`, `inputFormat`, `outputFormat`, `constraints` (văn bản thường, không có HTML) và `samples` (`input`, `output`, `note`), tối đa 5 ví dụ.
 - `test_groups_json`: các nhóm test ẩn, mỗi nhóm có `name`, `points`, `tests` (`input`, `output`). Để riêng cột để truy vấn công khai không đọc nhầm. Không bao giờ trả qua API công khai.
 - `allow_custom_run`: bài có cho chạy thử hay không, mặc định bật.
@@ -122,7 +123,7 @@ Không tải video YouTube về storage.
 Giới hạn: 20 nhóm, 50 test mỗi nhóm, 20000 ký tự mỗi ô, 300000 ký tự cho cả bộ test. Bộ test nằm trong PostgreSQL ở mức này; test lớn hơn cần object storage, cách lưu TBD.
 
 ### problem_versions
-`id, problem_id, version, title, difficulty, languages, time_limit_ms, memory_limit_mb, allow_custom_run, checker_json, solution_json, statement_json, test_groups_json, search_text, published_by, created_at`
+`id, problem_id, version, title, difficulty, topics, languages, time_limit_ms, memory_limit_mb, allow_custom_run, checker_json, solution_json, statement_json, test_groups_json, search_text, published_by, created_at`
 Unique `(problem_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản. Học sinh chỉ đọc bản mà `problems.published_version_id` trỏ tới. Nhờ đó sửa bộ test không làm đổi kết quả của bài đã nộp.
 
 `checker_json`: `mode`, `digits`, xem tài liệu 05 mục 6. `solution_json`: `text`, `cpp17`, `python3`; để riêng cột vì chỉ mở cho người đủ điều kiện.

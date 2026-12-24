@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { courseActionSchema, courseStatusSchema, difficultySchema } from "./courses.ts";
 import { languageCodeSchema } from "./judge.ts";
+import { MAX_TOPICS, topicSchema } from "./topics.ts";
 
 /** Test nằm trong database nên phải nhỏ. Test lớn chờ có kho file (docs/04 mục 5). */
 export const MAX_TEST_CHARS = 20_000;
@@ -94,6 +95,11 @@ const languages = z
   .array(languageCodeSchema)
   .refine((v) => new Set(v).size === v.length, "Ngôn ngữ bị lặp");
 
+const topics = z
+  .array(topicSchema)
+  .max(MAX_TOPICS, `Chọn tối đa ${MAX_TOPICS} chủ đề`)
+  .refine((v) => new Set(v).size === v.length, "Chủ đề bị lặp");
+
 const id = z.uuid();
 export const createProblemInputSchema = z.object({ title, difficulty: difficultySchema });
 export type CreateProblemInput = z.input<typeof createProblemInputSchema>;
@@ -102,6 +108,7 @@ export type CreateProblemInput = z.input<typeof createProblemInputSchema>;
 export const saveProblemBodySchema = z.object({
   title,
   difficulty: difficultySchema,
+  topics,
   languages,
   ...limits,
   allowCustomRun: z.boolean(),
@@ -162,6 +169,7 @@ export function problemGaps({ statement, languages, groups }: ProblemContent): P
 
 export const problemListQuerySchema = z.object({
   difficulty: difficultySchema.optional(),
+  topic: topicSchema.optional(),
   language: languageCodeSchema.optional(),
   q: z.string().trim().max(100).optional(),
   page: z.coerce.number().int().min(1).max(1000).default(1),
@@ -176,6 +184,7 @@ export const problemSummarySchema = z.object({
 export type ProblemSummary = z.infer<typeof problemSummarySchema>;
 /** Số người đã nộp và số người làm đúng hết. Bài nộp trong phòng thi không tính vào đây. */
 export const problemListItemSchema = problemSummarySchema.extend({
+  topics,
   triers: z.number().int(),
   solvers: z.number().int(),
 });
@@ -187,9 +196,30 @@ export const problemListResponseSchema = z.object({
 
 /** Các bài người đang đăng nhập đã nộp ít nhất một lần, trừ bài nộp trong phòng thi. */
 export const triedProblemsResponseSchema = z.object({
-  data: z.array(z.object({ slug: z.string(), solved: z.boolean(), best: z.number().nullable() })),
+  data: z.array(
+    z.object({ slug: z.string(), solved: z.boolean(), best: z.number().nullable(), topics }),
+  ),
 });
 export type TriedProblem = z.infer<typeof triedProblemsResponseSchema>["data"][number];
+
+/** Chủ đề nào có bài đang mở, xếp theo thứ tự nên học. */
+export const topicCountsResponseSchema = z.object({
+  data: z.array(z.object({ topic: topicSchema, total: z.number().int() })),
+});
+export type TopicCount = z.infer<typeof topicCountsResponseSchema>["data"][number];
+
+/**
+ * Bài nên làm tiếp và vì sao: "unfinished" đang làm dở, "same" cùng chủ đề, "next" sang chủ đề
+ * khác, "start" chưa giải bài nào.
+ */
+export const nextProblemSchema = problemSummarySchema.extend({
+  topic: topicSchema.nullable(),
+  why: z.enum(["unfinished", "same", "next", "start"]),
+});
+export type NextProblem = z.infer<typeof nextProblemSchema>;
+export const nextProblemInputSchema = z.object({ after: z.string().max(100).optional() });
+/** `null` là đã giải hết. */
+export const nextProblemResponseSchema = z.object({ data: nextProblemSchema.nullable() });
 
 /** Thứ học sinh thấy. Không có test ẩn, chỉ có tên và điểm của từng nhóm. */
 export const problemDetailSchema = problemSummarySchema.extend({

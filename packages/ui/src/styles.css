@@ -1443,6 +1443,62 @@
     outline-offset: 2px;
   }
 
+  .tq-chip:has(:disabled) {
+    border-color: var(--ke);
+    color: var(--muc-nhat);
+    cursor: not-allowed;
+  }
+
+  /* Lộ trình chủ đề: cột bên trái ở màn rộng, gập lại ở màn hẹp. Dây nối các ô cho thấy thứ tự học. */
+  .tq-luyen {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .tq-luyen .tq-khung-ds {
+    margin-top: 0;
+  }
+  @media (min-width: 64rem) {
+    .tq-luyen {
+      grid-template-columns: 17rem minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+  .tq-lo-trinh a {
+    position: relative;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem;
+    border-radius: var(--bo-vua);
+    color: var(--muc);
+    text-decoration: none;
+  }
+  .tq-lo-trinh a:is(:hover, [aria-current]) {
+    background: var(--khu-nhat);
+  }
+  .tq-lo-trinh a[aria-current] {
+    color: var(--khu-chu);
+    font-weight: 600;
+  }
+  .tq-lo-trinh .tq-o-lam {
+    background-color: var(--giay);
+  }
+  .tq-lo-trinh .tq-o-lam[data-lam="thu"] {
+    background-color: var(--nang);
+  }
+  .tq-lo-trinh .tq-o-lam[data-lam="xong"] {
+    background-color: var(--la);
+  }
+  .tq-lo-trinh li + li a::before {
+    content: "";
+    position: absolute;
+    top: -0.5rem;
+    left: calc(0.5rem + 17px);
+    height: 1rem;
+    border-left: 2px solid var(--ke);
+  }
+
   /* Một dòng đáp án. Bấm cả dòng; dấu tròn là chọn một, dấu vuông là chọn nhiều. */
   .tq-dap-an {
     display: flex;

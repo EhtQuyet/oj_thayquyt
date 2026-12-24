@@ -97,6 +97,34 @@ test("nộp bài: gửi code đang viết, chờ rồi hiện kết quả và đ
   expect(screen.getByText("0 trên 100 điểm")).toBeDefined();
 });
 
+test("giải đúng thì chỉ bài kế tiếp", async () => {
+  const accepted = {
+    ...wrong,
+    verdict: "ACCEPTED",
+    score: 100,
+    groups: [{ name: "Số nhỏ", points: 100, earned: 100, verdict: "ACCEPTED" }],
+  };
+  await open("/luyen-tap/tong", {
+    ...signedIn,
+    [SUBMIT]: () => ok(accepted),
+    "GET /me/problems/next?after=tong": () =>
+      ok({
+        slug: "hieu",
+        title: "Hiệu hai số",
+        difficulty: "basic",
+        languages: ["python3"],
+        topic: "basics",
+        why: "same",
+      }),
+  });
+  await write("print(3)");
+  press("Nộp bài");
+  expect(await screen.findByText(/Cùng chủ đề nhập xuất/)).toBeDefined();
+  expect(screen.getByRole("link", { name: "Làm bài này" }).getAttribute("href")).toBe(
+    "/luyen-tap/hieu",
+  );
+});
+
 test("rớt mạng lúc nộp: bấm lại dùng cùng mã nên không thành hai bài", async () => {
   let tries = 0;
   await open("/luyen-tap/tong", {

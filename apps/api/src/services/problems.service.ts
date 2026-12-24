@@ -1,6 +1,7 @@
 import {
   createProblemInputSchema,
   idInputSchema,
+  nextProblemInputSchema,
   problemListQuerySchema,
   saveProblemInputSchema,
   transitionInputSchema,
@@ -13,6 +14,7 @@ import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
 import { containing, insertWithSlug } from "../courses/text.ts";
 import { AUTHORS, startTransition } from "../courses/workflow.ts";
+import { countTopics, nextProblem } from "../problems/path.ts";
 import {
   assertReady,
   createVersion,
@@ -39,9 +41,10 @@ export function problemsService(deps: Dependencies): ServiceSchema {
       list: defineAction({
         access: "public",
         input: problemListQuerySchema,
-        async handler({ input: { difficulty, language, q, page } }) {
+        async handler({ input: { difficulty, topic, language, q, page } }) {
           const filters: SQL[] = [];
           if (difficulty) filters.push(eq(problemVersions.difficulty, difficulty));
+          if (topic) filters.push(arrayContains(problemVersions.topics, [topic]));
           if (language) filters.push(arrayContains(problemVersions.languages, [language]));
           if (q) filters.push(like(problemVersions.searchText, containing(q)));
           const where = and(...filters);
@@ -53,9 +56,24 @@ export function problemsService(deps: Dependencies): ServiceSchema {
           const data = await publicProblems(db, where, {
             limit: PAGE_SIZE,
             offset: (page - 1) * PAGE_SIZE,
+            // Học theo chủ đề thì đi từ dễ tới khó.
+            easyFirst: topic !== undefined,
           });
           return { data, meta: { page, pageSize: PAGE_SIZE, total: counted?.total ?? 0 } };
         },
+      }),
+
+      topics: defineAction({
+        access: "public",
+        handler: async () => ({ data: await countTopics(db) }),
+      }),
+
+      next: defineAction({
+        access: "user",
+        input: nextProblemInputSchema,
+        handler: async ({ input, user }) => ({
+          data: await nextProblem(db, user.id, input.after),
+        }),
       }),
 
       get: defineAction({

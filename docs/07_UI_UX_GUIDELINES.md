@@ -112,6 +112,10 @@ Trang công khai và trang học sinh giữ khung vừa (1408px); chỉ khu làm
 
 Danh sách tải hết một lần thì có ô tìm theo tên, gõ không dấu cũng ra. Tạo mới mở trong hộp thoại (`CreateButton`) để danh sách đứng yên; khi chưa có mục nào thì biểu mẫu hiện sẵn trên trang. Trên điện thoại, các mục lọc nhanh và dãy phần cuộn ngang.
 
+### Luyện tập
+
+Từ 1024px, lộ trình chủ đề là cột bên trái, mỗi chủ đề ghi "Đã giải 2 trên 5 bài". Màn hẹp thì lộ trình gập lại thành một dòng trên danh sách. Ô gợi ý "Bài tiếp theo" chỉ có một bài và nói lý do. Trang làm bài không ghi chủ đề vì đó là gợi ý cách giải.
+
 ### Trang lớp của giáo viên
 - "Cần chú ý" đứng đầu, mỗi dòng có nút đi thẳng tới việc. Sau đó là bảng bài đang giao, rồi bảng từng em; lọc được các em thiếu bài quá hạn. Bấm một ô là mở bài của em đó.
 

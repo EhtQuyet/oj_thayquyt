@@ -98,7 +98,8 @@ Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nh�
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/problems` | Danh sách bài đang mở, lọc theo `difficulty`, `language`, `q`, `page`. Mỗi bài kèm `triers`, `solvers`: số em đã thử và đã giải được |
+| GET | `/problems` | Danh sách bài đang mở, lọc theo `topic`, `difficulty`, `language`, `q`, `page`. Lọc theo `topic` thì bài dễ đứng trước. Mỗi bài kèm `topics`, `triers`, `solvers`: số em đã thử và đã giải được |
+| GET | `/catalog/problem-topics` | Các chủ đề có bài đang mở, theo thứ tự nên học: `topic`, `total` |
 | GET | `/problems/:slug` | Đề bài, ví dụ, giới hạn, cách so đáp án, tên và điểm từng nhóm test, `hasSolution` |
 | GET | `/problems/:slug/solution` | Lời giải, phải đăng nhập. `data` là null khi chưa tới lúc xem |
 | POST | `/problems/:problemId/runs` | Chạy thử với input tự nhập, nếu bài cho phép |
@@ -106,8 +107,9 @@ Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nh�
 | POST | `/problems/:problemId/submissions` | Nộp bài |
 | GET | `/submissions/:submissionId` | Trạng thái/kết quả bài nộp của chính mình |
 | GET | `/submissions` | Danh sách bài nộp, mới nhất đứng trước. Lọc: `scope` (all, mine, review), `q`, `verdict`, `source` (practice, assignment, exam), `student` (id), `problem` (slug), `page` |
-| GET | `/me/problems` | Các bài em đã nộp: `slug`, `solved`, `best` (điểm cao nhất), để đánh dấu trong danh sách luyện tập |
+| GET | `/me/problems` | Các bài em đã nộp: `slug`, `solved`, `best` (điểm cao nhất), `topics`, để đánh dấu trong danh sách luyện tập |
 | GET | `/judge/status` | Máy chấm có đang hoạt động không: `{ "online": true }` |
+| GET | `/me/problems/next` | Bài nên làm tiếp, kèm `topic` và `why` (unfinished, same, next, start). `after` là mã bài vừa làm; bỏ trống thì tính từ bài nộp gần nhất. `data` là null khi đã giải hết |
 | GET | `/problems/:problemId/statistics` | Thống kê được phép công khai |
 
 Hai endpoint đọc đề và `/judge/status` không cần đăng nhập. Bài nháp hoặc đã cất trả 404. Nội dung test ẩn không có trong phản hồi nào ngoài khu soạn. Endpoint thống kê chưa làm.
@@ -402,7 +404,7 @@ Vai trò, cách ẩn bài của người khác, bảng `action` và audit giốn
 |---|---|---|
 | GET | `/teacher/problems` | Danh sách bài, bài chờ duyệt đứng đầu |
 | POST | `/teacher/problems` | Tạo bài nháp: `title`, `difficulty` |
-| GET, PUT | `/teacher/problems/:id` | Xem, lưu cả bài gồm đề, ví dụ, bộ test, luật chấm, cách so và lời giải |
+| GET, PUT | `/teacher/problems/:id` | Xem, lưu cả bài gồm đề, ví dụ, bộ test, chủ đề, luật chấm, cách so và lời giải |
 | POST | `/teacher/problems/:id/transition` | Đổi trạng thái: `action`, `note` (bắt buộc khi `reject`) |
 
 Bài còn thiếu vẫn lưu được. Gửi duyệt và xuất bản cần: đủ đề bài, dữ liệu vào, kết quả; ít nhất một ví dụ, một ngôn ngữ, một nhóm test; mọi nhóm có test, mọi test có đáp án; tổng điểm đúng 100.

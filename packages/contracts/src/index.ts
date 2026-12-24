@@ -25,3 +25,4 @@ export * from "./reports.ts";
 export * from "./scratch.ts";
 export * from "./similarity.ts";
 export * from "./submissions.ts";
+export * from "./topics.ts";

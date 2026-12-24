@@ -2,6 +2,7 @@ import type { ProblemDetail } from "@thayquyt/contracts";
 import { Button, IconButton, TextAreaField } from "@thayquyt/ui";
 import type { Outcome } from "../../lib/judging.ts";
 import { ActionLink } from "../../primary-link.tsx";
+import { NextUp } from "./next-up.tsx";
 import { RunResult, SubmissionResult } from "./results.tsx";
 
 interface Props {
@@ -13,6 +14,8 @@ interface Props {
   trying: boolean;
   /** Không phải đang thi: được xem lại các lần đã nộp. */
   practising: boolean;
+  /** Đang luyện tự do: giải xong thì chỉ bài kế tiếp. */
+  onward: boolean;
   stdin: string;
   onStdin: (value: string) => void;
   onRun: () => void;
@@ -21,7 +24,7 @@ interface Props {
 
 /** Phần kết quả: nằm dưới ô code ở màn rộng, là tab riêng ở màn hẹp. */
 export function Bench(props: Props) {
-  const { problem, outcome, pending, online, trying, practising } = props;
+  const { problem, outcome, pending, online, trying, practising, onward } = props;
   const { stdin, onStdin, onRun, onClose } = props;
   const submission = outcome?.kind === "submission" ? outcome : null;
   const run = outcome?.kind === "run" ? outcome : null;
@@ -72,7 +75,11 @@ export function Bench(props: Props) {
           <div aria-live="polite">
             {submission?.failure && <p className="text-but-do">{submission.failure}</p>}
             {submission?.value ? (
-              <SubmissionResult submission={submission.value} online={online} />
+              <SubmissionResult submission={submission.value} online={online}>
+                {onward && submission.value.verdict === "ACCEPTED" && (
+                  <NextUp key={submission.value.id} after={problem.slug} />
+                )}
+              </SubmissionResult>
             ) : (
               !submission?.failure && (
                 <p>

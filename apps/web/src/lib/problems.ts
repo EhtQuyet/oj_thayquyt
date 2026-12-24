@@ -6,6 +6,8 @@ import {
   problemDetailResponseSchema,
   problemListResponseSchema,
   type SaveProblemBody,
+  type Topic,
+  topicCountsResponseSchema,
   solutionResponseSchema,
   teacherProblemResponseSchema,
   teacherProblemsResponseSchema,
@@ -14,6 +16,22 @@ import { type Method, orNull, request } from "./api.ts";
 import { authorized } from "./session.ts";
 
 export const LANGUAGE_CODES: Record<LanguageCode, string> = { cpp17: "C++17", python3: "Python 3" };
+/** Thứ tự nằm ở topicSchema. */
+export const TOPICS: Record<Topic, string> = {
+  basics: "Nhập xuất, tính toán",
+  branch: "Rẽ nhánh",
+  loop: "Vòng lặp",
+  math: "Số học",
+  array: "Mảng",
+  string: "Chuỗi ký tự",
+  function: "Hàm và đệ quy",
+  sort: "Sắp xếp và tìm kiếm",
+  prefix: "Cộng dồn, hai con trỏ",
+  greedy: "Tham lam",
+  structure: "Cấu trúc dữ liệu",
+  dp: "Quy hoạch động",
+  graph: "Đồ thị",
+};
 export const FILE_NAMES: Record<LanguageCode, string> = { cpp17: "main.cpp", python3: "main.py" };
 
 /** Cách so đáp án: tên cho người ra đề, và câu nói với học sinh (rỗng là không cần nói). */
@@ -52,6 +70,8 @@ export function checkerNote({ mode, digits }: Checker): string {
 export const seconds = (ms: number) => `${(ms / 1000).toLocaleString("vi-VN")} giây`;
 
 export const practice = {
+  topics: async (signal?: AbortSignal) =>
+    (await request("/catalog/problem-topics", topicCountsResponseSchema, { signal })).data,
   list: (query: URLSearchParams, signal?: AbortSignal) =>
     request(`/problems?${query}`, problemListResponseSchema, { signal }),
   /** null khi bài không tồn tại hoặc chưa xuất bản. */

@@ -1,9 +1,11 @@
 import {
+  nextProblemResponseSchema,
   problemDetailResponseSchema,
   problemListResponseSchema,
   type RoleCode,
   type SaveProblemBody,
   teacherProblemResponseSchema,
+  topicCountsResponseSchema,
 } from "@thayquyt/contracts";
 import { schema } from "@thayquyt/db";
 import { eq } from "drizzle-orm";
@@ -54,6 +56,7 @@ const save = (token: string, id: string, body: SaveProblemBody) =>
 const full = (title: string, change: Partial<SaveProblemBody> = {}): SaveProblemBody => ({
   title,
   difficulty: "basic",
+  topics: [],
   languages: ["cpp17", "python3"],
   timeLimitMs: 1000,
   memoryLimitMb: 256,
@@ -240,4 +243,35 @@ test("cách so và lời giải lưu theo bản xuất bản; trang công khai k
   const plain = await published("Không lời giải");
   expect((await api.call(`GET /problems/${plain.slug}`)).body.data.hasSolution).toBe(false);
   expect((await send(student, "GET /problems/khong-co/solution")).status).toBe(404);
+});
+
+test("chủ đề: đếm theo bản đang mở, lọc thì bài dễ đứng trước, tối đa ba chủ đề", async () => {
+  await published("Đồ thị khó", { topics: ["graph"], difficulty: "advanced" });
+  await published("Đồ thị dễ", { topics: ["graph", "greedy"] });
+  const moved = await published("Tạm là đồ thị", { topics: ["graph"], difficulty: "intermediate" });
+  await save(editor, moved.id, full("Đổi chủ đề", { topics: ["dp"] }));
+  const counts = async () =>
+    topicCountsResponseSchema.parse((await api.call("GET /catalog/problem-topics")).body).data;
+  // Chưa xuất bản lại thì học sinh vẫn thấy chủ đề cũ.
+  expect(await counts()).toEqual([
+    { topic: "greedy", total: 1 },
+    { topic: "graph", total: 3 },
+  ]);
+  const list = problemListResponseSchema.parse((await api.call("GET /problems?topic=graph")).body);
+  expect(list.data.map((p) => p.title)).toEqual(["Đồ thị dễ", "Tạm là đồ thị", "Đồ thị khó"]);
+
+  const many = full("Nhiều quá", { topics: ["loop", "math", "array", "dp"] });
+  expect((await save(editor, moved.id, many)).status).toBe(422);
+  expect((await api.call("GET /problems?topic=la")).status).toBe(422);
+});
+
+test("bài kế tiếp: cần đăng nhập, chưa làm gì thì bắt đầu từ bài dễ có chủ đề", async () => {
+  await published("Bài mở đầu", { topics: ["basics"] });
+  expect((await api.call("GET /me/problems/next")).status).toBe(401);
+  const reply = await send(student, "GET /me/problems/next");
+  expect(nextProblemResponseSchema.parse(reply.body).data).toMatchObject({
+    title: "Bài mở đầu",
+    topic: "basics",
+    why: "start",
+  });
 });

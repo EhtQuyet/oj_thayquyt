@@ -1,4 +1,4 @@
-import type { ProblemListItem, TriedProblem } from "@thayquyt/contracts";
+import { type ProblemListItem, topicSchema, type TriedProblem } from "@thayquyt/contracts";
 import { Icon, VERDICTS } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { Link } from "react-router";
@@ -6,7 +6,7 @@ import { Empty } from "../../empty.tsx";
 import { FilterForm, useFilters } from "../../filters.tsx";
 import { DIFFICULTIES, options } from "../../lib/course-labels.ts";
 import { judging } from "../../lib/judging.ts";
-import { LANGUAGE_CODES, practice } from "../../lib/problems.ts";
+import { LANGUAGE_CODES, practice, TOPICS } from "../../lib/problems.ts";
 import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
@@ -17,8 +17,10 @@ import { Choice } from "../../search-parts.tsx";
 import { DifficultyMark } from "./difficulty.tsx";
 import { ActionLink } from "../../primary-link.tsx";
 import { LanguageTag } from "./language-tag.tsx";
+import { NextUp } from "./next-up.tsx";
+import { TopicPath } from "./topic-path.tsx";
 
-const FILTERS = ["language", "difficulty", "q", "page"];
+const FILTERS = ["topic", "language", "difficulty", "q", "page"];
 const nothing = () => Promise.resolve(null);
 
 export function PracticePage() {
@@ -32,6 +34,7 @@ export function PracticePage() {
   const signedIn = useSession().status === "user";
   const mine = useLoad(signedIn ? judging.tried : nothing).state;
   const tried = mine.status === "ready" ? mine.data : null;
+  const topic = topicSchema.safeParse(params.get("topic")).data;
 
   return (
     <>
@@ -41,38 +44,46 @@ export function PracticePage() {
         lead="Chọn một bài, viết code, sửa tới khi đúng hết."
         actions={tried && <Mine tried={tried} />}
       />
-      <ListFrame
-        title="Các bài"
-        count={state.status === "ready" ? state.data.meta.total : undefined}
-        tools={
-          <FilterForm filters={filters} search="Tên bài">
-            <Choice
-              name="language"
-              label="Ngôn ngữ"
-              value={params.get("language")}
-              items={options(LANGUAGE_CODES)}
-            />
-            <Choice
-              name="difficulty"
-              label="Độ khó"
-              value={params.get("difficulty")}
-              items={options(DIFFICULTIES)}
-            />
-          </FilterForm>
-        }
-      >
-        <LoadView state={state} retry={retry} what="danh sách bài">
-          {({ data, meta }) => (
-            <Paged meta={meta} unit="bài">
-              {data.length === 0 ? (
-                <Nothing filtered={query !== ""} />
-              ) : (
-                <List problems={data} tried={tried} />
+      <div className="tq-luyen mt-5">
+        <TopicPath current={topic} tried={tried} />
+        <div className="min-w-0">
+          {signedIn && !topic && <NextUp />}
+          <ListFrame
+            title={topic ? TOPICS[topic] : "Tất cả bài"}
+            count={state.status === "ready" ? state.data.meta.total : undefined}
+            tools={
+              <FilterForm filters={filters} search="Tên bài" keep={topic && { topic }}>
+                <Choice
+                  name="language"
+                  label="Ngôn ngữ"
+                  value={params.get("language")}
+                  items={options(LANGUAGE_CODES)}
+                />
+                <Choice
+                  name="difficulty"
+                  label="Độ khó"
+                  value={params.get("difficulty")}
+                  items={options(DIFFICULTIES)}
+                />
+              </FilterForm>
+            }
+          >
+            <LoadView state={state} retry={retry} what="danh sách bài">
+              {({ data, meta }) => (
+                <Paged meta={meta} unit="bài">
+                  {data.length === 0 ? (
+                    <Nothing
+                      filtered={[...new URLSearchParams(query).keys()].some((k) => k !== "page")}
+                    />
+                  ) : (
+                    <List problems={data} tried={tried} />
+                  )}
+                </Paged>
               )}
-            </Paged>
-          )}
-        </LoadView>
-      </ListFrame>
+            </LoadView>
+          </ListFrame>
+        </div>
+      </div>
     </>
   );
 }
@@ -106,7 +117,7 @@ function List({
   const status = new Map(tried?.map((p) => [p.slug, p]));
   return (
     <ul className="tq-ds">
-      {problems.map(({ slug, title, difficulty, languages, triers, solvers }) => (
+      {problems.map(({ slug, title, difficulty, topics, languages, triers, solvers }) => (
         <li
           key={slug}
           className={`grid items-center gap-x-4 gap-y-2 ${
@@ -117,12 +128,17 @@ function List({
         >
           {tried && <Status of={status.get(slug)} />}
           <div className="min-w-0 xl:contents">
-            <Link
-              to={`/luyen-tap/${slug}`}
-              className="tq-phu-dong inline-flex min-h-8 items-center text-lg wrap-anywhere"
-            >
-              {title}
-            </Link>
+            <div className="min-w-0">
+              <Link
+                to={`/luyen-tap/${slug}`}
+                className="tq-phu-dong inline-flex min-h-8 items-center text-lg wrap-anywhere"
+              >
+                {title}
+              </Link>
+              {topics.length > 0 && (
+                <p className="text-sm text-muc-nhat">{topics.map((t) => TOPICS[t]).join(" · ")}</p>
+              )}
+            </div>
             <span className="flex flex-wrap gap-2 max-xl:mt-1">
               {languages.map((code) => (
                 <LanguageTag key={code} code={code} />

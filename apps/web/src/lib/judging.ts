@@ -7,6 +7,7 @@ import {
   type Submission,
   type SubmissionSource,
   submissionListResponseSchema,
+  nextProblemResponseSchema,
   submissionResponseSchema,
   type SubmitBody,
   triedProblemsResponseSchema,
@@ -24,6 +25,15 @@ export const judging = {
   /** Bài nào em đã thử, bài nào đã giải được. */
   tried: async () =>
     (await authorized("/me/problems", triedProblemsResponseSchema, { method: "GET" })).data,
+  /** Bài nên làm tiếp: sau bài `after`, hoặc sau bài em nộp gần nhất. null là đã giải hết. */
+  next: async (after?: string) =>
+    (
+      await authorized(
+        `/me/problems/next${after ? `?after=${encodeURIComponent(after)}` : ""}`,
+        nextProblemResponseSchema,
+        { method: "GET" },
+      )
+    ).data,
   /** null khi không có hoặc là bài của người khác. */
   submission: async (id: string) => {
     const path = `/submissions/${encodeURIComponent(id)}`;

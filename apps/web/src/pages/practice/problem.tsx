@@ -171,6 +171,7 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
                 online={online}
                 trying={bench.kind === "run"}
                 practising={origin?.kind !== "exam"}
+                onward={origin === null}
                 stdin={stdin}
                 onStdin={setStdin}
                 onRun={() => start("run")}

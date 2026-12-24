@@ -5,6 +5,7 @@ import {
   submissionSchema,
   type TestGroup,
   testGroupSchema,
+  type Topic,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import { and, eq, isNull, max, sql } from "drizzle-orm";
@@ -54,11 +55,14 @@ export const listTried = (db: Database, userId: string) =>
       slug: problems.slug,
       solved: sql<boolean>`coalesce(bool_or(${submissions.verdict} = 'ACCEPTED'), false)`,
       best: max(submissions.score),
+      /** Bài đã cất thì không còn thuộc chủ đề nào. */
+      topics: sql<Topic[]>`coalesce(${problemVersions.topics}, '{}')`,
     })
     .from(submissions)
     .innerJoin(problems, eq(problems.id, submissions.problemId))
+    .leftJoin(problemVersions, eq(problemVersions.id, problems.publishedVersionId))
     .where(and(eq(submissions.userId, userId), isNull(submissions.examAttemptId)))
-    .groupBy(problems.slug);
+    .groupBy(problems.slug, problemVersions.topics);
 
 /** Chỉ chủ bài nộp đọc được; bài của người khác trả 404 như không có. */
 export async function loadSubmission(

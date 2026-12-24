@@ -5,11 +5,13 @@ import {
   MAX_GROUPS,
   MAX_SAMPLES,
   MAX_TESTS_PER_GROUP,
+  MAX_TOPICS,
   problemGaps,
   type ProblemGap,
   type SaveProblemBody,
   saveProblemBodySchema,
   type TeacherProblem,
+  topicSchema,
   TOTAL_POINTS,
 } from "@thayquyt/contracts";
 import {
@@ -31,6 +33,7 @@ import {
   LANGUAGE_CODES,
   problemBank,
   tolerance,
+  TOPICS,
 } from "../../lib/problems.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
@@ -67,7 +70,7 @@ const FIELDS: Record<Section, string[]> = {
   de: ["title", "statement"],
   "vi-du": ["statement.samples"],
   test: ["groups"],
-  luat: ["difficulty", "languages", "timeLimitMs", "memoryLimitMb", "checker"],
+  luat: ["difficulty", "topics", "languages", "timeLimitMs", "memoryLimitMb", "checker"],
   "loi-giai": ["solution"],
 };
 const GAP_PARTS: Record<ProblemGap["part"], Section> = {
@@ -520,7 +523,7 @@ function Settings({
   errors: Errors;
   onChange: (change: Partial<SaveProblemBody>) => void;
 }) {
-  const { languages, checker } = content;
+  const { languages, checker, topics } = content;
   return (
     <Part title="Luật chấm">
       <Chips
@@ -532,6 +535,38 @@ function Settings({
           onChange({ difficulty: difficulty as SaveProblemBody["difficulty"] })
         }
       />
+      <fieldset className="min-w-0">
+        <legend className="mb-1">Chủ đề</legend>
+        <div className="flex flex-wrap gap-2">
+          {topicSchema.options.map((code) => {
+            const on = topics.includes(code);
+            return (
+              <label key={code} className="tq-chip">
+                <input
+                  type="checkbox"
+                  className="sr-only"
+                  checked={on}
+                  disabled={!on && topics.length >= MAX_TOPICS}
+                  onChange={(e) =>
+                    onChange({
+                      topics: topicSchema.options.filter((c) =>
+                        c === code ? e.target.checked : topics.includes(c),
+                      ),
+                    })
+                  }
+                />
+                {TOPICS[code]}
+              </label>
+            );
+          })}
+        </div>
+        <p className="mt-1.5 text-sm text-muc-nhat">
+          {topics.length === 0
+            ? `Chọn tối đa ${MAX_TOPICS}. Bài chưa có chủ đề thì không nằm trong lộ trình luyện tập.`
+            : `Đã chọn ${topics.length} trên ${MAX_TOPICS}. Học sinh thấy chủ đề trong danh sách luyện tập.`}
+        </p>
+        {errors.topics && <p className="text-sm text-but-do">{errors.topics}</p>}
+      </fieldset>
       <fieldset className="min-w-0">
         <legend className="mb-1">Ngôn ngữ được dùng</legend>
         <div className="flex flex-wrap gap-2">
