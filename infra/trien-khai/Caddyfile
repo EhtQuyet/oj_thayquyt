@@ -1,0 +1,15 @@
+{$WEB_ORIGIN} {
+	# Số đo chỉ đọc từ bên trong.
+	respond /api/v1/metrics 404
+	reverse_proxy web:8080
+}
+
+# Kho tệp: chỉ cho tải về bằng link ký sẵn. Tải lên luôn đi qua API.
+{$FILES_ORIGIN} {
+	@doc method GET HEAD
+	handle @doc {
+		header X-Content-Type-Options nosniff
+		reverse_proxy storage:7070
+	}
+	respond 405
+}

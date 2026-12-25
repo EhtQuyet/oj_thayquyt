@@ -16,6 +16,8 @@ Dành cho người vận hành bản chạy thật. Chạy trên máy cá nhân:
 
 ## 2. Các phần của hệ thống
 
+Bộ chạy sẵn cho một máy chủ: [infra/trien-khai](../infra/trien-khai/README.md). Đã chạy thử trọn vòng ngày 25/12/2026 trên máy phát triển: triển khai, nâng cấp, quay lui, sao lưu, khôi phục thử và gửi cảnh báo. Chưa chạy trên máy chủ thật và chưa thử phần worker với Judge0.
+
 | Phần | Image | Ghi chú |
 |---|---|---|
 | Web | `infra/docker/web.Dockerfile` | nginx cổng 8080, chuyển `/api/` tới `API_URL`. TLS kết thúc ở lớp phía trước |
@@ -24,6 +26,7 @@ Dành cho người vận hành bản chạy thật. Chạy trên máy cá nhân:
 | PostgreSQL 17 | | Nguồn dữ liệu duy nhất. Không mở ra Internet |
 | Redis 7 | | Hàng đợi, giới hạn tần suất, lượt chạy thử |
 | Kho tệp tương thích S3 | | Ảnh, tài liệu, bài nộp dạng tệp. Bucket không công khai |
+| Sao lưu, migration | `infra/docker/ops.Dockerfile` | Chạy theo lịch và khi triển khai |
 | Judge0 | [infra/judge0](../infra/judge0/README.md) | Máy ảo riêng, bắt buộc (ADR-012) |
 
 Mất Redis: đăng nhập, nộp bài và chạy thử bị từ chối tới khi Redis trở lại. Bài đã nhận nằm trong PostgreSQL và tự vào lại hàng đợi. Lượt chạy thử thì mất.
@@ -42,11 +45,13 @@ Biến môi trường xem `.env.example`. Ở production phải khác bản mẫ
 
 ## 3. Triển khai
 
+Dùng bộ `infra/trien-khai` thì `./tq.sh trien-khai` làm thay các bước 1 đến 5, chỉ còn tạo admin và bước 6. Tự dựng cách khác thì làm theo thứ tự sau.
+
 Trước khi bắt đầu: CI của commit đó xanh, không có kỳ thi nào đang mở, đã thử trên staging.
 
 1. Build ba image, gắn tag bằng mã commit. Không dùng `latest`.
 2. Sao lưu: `pnpm db:backup`.
-3. Migration: `pnpm db:migrate`, chạy từ bản mã nguồn đúng commit với `DATABASE_URL` của production. Image không kèm migration.
+3. Migration: `pnpm db:migrate`, chạy từ bản mã nguồn đúng commit với `DATABASE_URL` của production. Hoặc dùng image `ops`: `node src/cli/migrate.ts`.
 4. Lần đầu tiên: `pnpm db:seed`, rồi tạo admin bằng `pnpm user:role <email> +admin`.
 5. Thay API, đợi `GET /api/v1/health/ready` trả 200, rồi thay worker, rồi web.
 6. Kiểm tra sau triển khai: đăng nhập, mở một bài học, nộp một bài và thấy kết quả, trang `/quan-tri/may-cham` báo máy chấm đang chạy.
@@ -75,7 +80,7 @@ Tài khoản Google do trường cấp có thể bị quản trị của trườ
 
 ## 4. Quay lui
 
-- **Lỗi ở mã:** chạy lại image có tag trước đó. Làm được ngay vì migration phải giữ cho bản mã liền trước vẫn chạy: thêm cột trước, bỏ cột cũ ở lần phát hành sau.
+- **Lỗi ở mã:** chạy lại image có tag trước đó (`./tq.sh quay-lui`). Làm được ngay vì migration phải giữ cho bản mã liền trước vẫn chạy: thêm cột trước, bỏ cột cũ ở lần phát hành sau.
 - **Lỗi ở migration:** không có lệnh lùi migration. Viết migration mới để sửa. Chỉ khôi phục bản sao lưu khi dữ liệu đã hỏng, vì mọi thứ ghi sau lúc sao lưu sẽ mất.
 - Quá 15 phút chưa rõ nguyên nhân thì quay lui trước, tìm hiểu sau.
 
@@ -89,8 +94,8 @@ Tài khoản Google do trường cấp có thể bị quản trị của trườ
 
 - Tạo khoá bằng `pnpm db:backup:key`. **Mất khoá là mất mọi bản sao lưu.** Đổi khoá thì giữ khoá cũ tới khi bản cũ cuối cùng hết hạn.
 - **`db:backup` không gồm kho tệp.** Bật versioning và chép bucket sang nơi khác theo dịch vụ đã chọn. Khôi phục database thì khôi phục bucket về cùng thời điểm hoặc muộn hơn, nếu không sẽ có tệp mất.
-- Chép tệp sao lưu sang nơi khác máy chủ. Lịch chạy và việc chép đi: TBD theo nơi đặt máy chủ.
-- Lệnh thất bại trả mã khác 0. Lịch chạy phải báo động khi gặp mã đó, và khi 26 giờ chưa có tệp mới.
+- Chép tệp sao lưu sang nơi khác máy chủ. Bộ `infra/trien-khai` tự sao lưu mỗi đêm và có `./tq.sh sao-luu`, `dien-tap`, `lay-sao-luu`. Nơi chép đi: TBD.
+- Lệnh thất bại trả mã khác 0. Lịch chạy phải báo động khi gặp mã đó, và khi 26 giờ chưa có tệp mới (bộ `infra/trien-khai` đã có cả hai).
 
 Khôi phục thật:
 
@@ -113,11 +118,11 @@ Diễn tập gần nhất: 24/12/2026 trên dữ liệu của máy phát triển
 - Log JSON ra stdout có `requestId`. Lỗi JavaScript ở trình duyệt cũng vào log này, bắt đầu bằng "Giao diện hỏng ở".
 - Trang `/quan-tri/may-cham` để xem bằng mắt.
 
-**Chưa có** nơi gom log, nơi đọc số đo và nơi gửi cảnh báo: chọn cùng lúc với nơi đặt máy chủ.
+Bộ `infra/trien-khai` kèm Prometheus đọc số đo và Alertmanager gửi email. Luật nằm ở [canh-bao.yml](../infra/trien-khai/canh-bao.yml): "Gọi ngay" nhắc lại mỗi giờ, mức khác mỗi 12 giờ. **Chưa có** nơi gom log và nơi kiểm tra trang từ bên ngoài; cả máy chủ chết thì chỉ nơi bên ngoài mới báo được.
 
 | Cảnh báo | Lấy từ | Mốc | Mức |
 |---|---|---|---|
-| Hệ thống không sẵn sàng | `/health/ready` không trả 200 | 3 lần liền, mỗi 30 giây | Gọi ngay |
+| Hệ thống không sẵn sàng | Không đọc được số đo, hoặc `thayquyt_dependency_up` bằng 0 | 90 giây | Gọi ngay |
 | Máy chấm nghỉ | `thayquyt_judge_up` bằng 0 | 5 phút | Gọi ngay nếu đang có kỳ thi |
 | Bài chờ chấm lâu nhất | `thayquyt_submissions_oldest_seconds` | Hơn 300 | Trong giờ |
 | Bài máy chấm báo hỏng | `thayquyt_submissions_broken_last_hour` | Hơn 5 | Trong giờ |
@@ -125,9 +130,9 @@ Diễn tập gần nhất: 24/12/2026 trên dữ liệu của máy phát triển
 | p95 của API | `thayquyt_http_request_duration_seconds` | Hơn 0,5 giây trong 10 phút | Trong giờ |
 | Thư không gửi được | `thayquyt_mail_failed`, `thayquyt_mail_oldest_seconds` | Có thư hỏng mới, hoặc chờ hơn 900 giây | Trong giờ |
 | Giao diện hỏng | `thayquyt_client_errors_total` | Tăng hơn 20 trong 10 phút | Trong giờ |
-| Ổ đĩa của PostgreSQL | Nơi đặt máy chủ | Đầy hơn 80% | Trong giờ |
-| Sao lưu | Lịch chạy sao lưu | Thất bại, hoặc 26 giờ chưa có tệp mới | Trong ngày |
-| Chứng chỉ TLS | Nơi đặt máy chủ | Còn dưới 14 ngày | Trong ngày |
+| Ổ đĩa | `node_filesystem_avail_bytes` | Đầy hơn 80% | Trong giờ |
+| Sao lưu | `thayquyt_backup_failed`, `thayquyt_backup_last_success_timestamp_seconds` | Thất bại, hoặc 26 giờ chưa có tệp mới | Trong ngày |
+| Chứng chỉ TLS (Caddy tự gia hạn) | Dịch vụ kiểm tra từ bên ngoài | Còn dưới 14 ngày | Trong ngày |
 
 Các mốc này là điểm khởi đầu, chỉnh lại sau tháng đầu chạy thật.
 

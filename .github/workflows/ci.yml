@@ -75,18 +75,60 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # `dau_hieu` là dòng phải thấy khi chạy thử mà không có cấu hình: chứng tỏ mọi thư viện đã nạp được.
         include:
-          - { app: api, file: node.Dockerfile }
-          - { app: judge-worker, file: node.Dockerfile }
-          - { app: web, file: web.Dockerfile }
+          - { app: api, file: node.Dockerfile, lenh: "", dau_hieu: "Cấu hình thiếu hoặc sai" }
+          - {
+              app: judge-worker,
+              file: node.Dockerfile,
+              lenh: "",
+              dau_hieu: "Cấu hình thiếu hoặc sai",
+            }
+          - { app: web, file: web.Dockerfile, lenh: "nginx -v", dau_hieu: "nginx version" }
+          - {
+              app: ops,
+              file: ops.Dockerfile,
+              lenh: "node src/cli/migrate.ts",
+              dau_hieu: "Thiếu DATABASE_URL",
+            }
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
+      - run: echo "NGAY_VA=$(date +%F)" >> "$GITHUB_ENV"
       - uses: docker/build-push-action@v7
         with:
           context: .
           file: infra/docker/${{ matrix.file }}
-          build-args: APP=${{ matrix.app }}
+          build-args: |
+            APP=${{ matrix.app }}
+            NGAY_VA=${{ env.NGAY_VA }}
           tags: thayquyt-${{ matrix.app }}:ci
+          pull: true
+          load: true
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,scope=${{ matrix.app }},mode=max
+      - name: Image khởi động được
+        run: |
+          docker run --rm thayquyt-${{ matrix.app }}:ci ${{ matrix.lenh }} 2>&1 | tee ra.txt || true
+          grep -q "${{ matrix.dau_hieu }}" ra.txt
+      # Ghim theo mã băm, vì tag có thể bị người khác trỏ sang bản độc. Lỗ hổng chưa có bản vá thì bỏ qua.
+      - name: Không có lỗ hổng mức cao đã có bản vá
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
+          anchore/grype@sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77
+          docker:thayquyt-${{ matrix.app }}:ci --only-fixed --fail-on high
+
+  trien-khai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults: { run: { working-directory: infra/trien-khai } }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Cấu hình bản chạy thật đọc được
+        run: |
+          bash -n tq.sh && sh -n lich.sh
+          ./tq.sh khoi-tao
+          sed -i -E 's|^(WEB_ORIGIN\|FILES_ORIGIN)=$|\1=https://\L\1.test|; s|^(MAIL_FROM\|ALERT_FROM\|ALERT_EMAIL)=$|\1=a@b.test|' .env
+          TAG=ci docker compose --profile cham config --quiet
+      - name: Luật cảnh báo đúng cú pháp
+        run: docker run --rm -v "$PWD:/c:ro" --entrypoint promtool prom/prometheus:v3.17.0 check rules /c/canh-bao.yml

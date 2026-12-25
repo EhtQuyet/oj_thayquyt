@@ -1,0 +1,14 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+rule_files: [canh-bao.yml]
+alerting:
+  alertmanagers: [{ static_configs: [{ targets: ["alertmanager:9093"] }] }]
+scrape_configs:
+  # Hỏi DNS để thấy đủ các bản khi chạy nhiều bản API.
+  - job_name: api
+    metrics_path: /api/v1/metrics
+    authorization: { credentials_file: /run/secrets/metrics_token }
+    dns_sd_configs: [{ names: [api], type: A, port: 4000, refresh_interval: 15s }]
+  - job_name: may-chu
+    static_configs: [{ targets: ["may-chu:9100"] }]

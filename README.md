@@ -72,11 +72,14 @@ pnpm dev
 - Kéo code mới về thì chạy lại `pnpm install`, `docker compose up -d --wait`, `pnpm db:migrate`, và so `.env` với `.env.example`.
 - Judge worker chạy riêng bằng `pnpm dev:worker` và cần một máy chấm. Trên máy cá nhân: `pnpm judge:up`, xem `infra/go-judge/README.md`, chỉ chạy code của chính mình. Cho học sinh: máy ảo riêng, xem `infra/judge0/README.md`.
 
+Đưa lên máy chủ thật: xem `infra/trien-khai/README.md`.
+
 | Thư mục | Nội dung |
 |---|---|
 | `apps/web` | React, Vite, Tailwind |
 | `apps/api` | Moleculer: gateway và các module LMS |
 | `apps/judge-worker` | Tiến trình riêng, nhận job từ BullMQ và gọi máy chấm (Judge0 hoặc go-judge) |
+| `infra` | Dockerfile, máy chấm, bộ triển khai lên máy chủ |
 | `packages/contracts` | Schema Zod dùng chung giữa web, API và worker |
 | `packages/db` | Drizzle schema, migration, seed |
 | `packages/ui` | Token, bộ hình quả quýt và component dùng chung |

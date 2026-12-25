@@ -11,6 +11,11 @@ RUN pnpm install --offline --frozen-lockfile \
   && pnpm --filter "@thayquyt/${APP}" deploy --legacy --prod /out
 
 FROM node:24-alpine
+# Lấy bản vá của hệ điều hành và bỏ npm, thứ bản chạy không cần mà hay có lỗ hổng.
+# NGAY_VA đổi theo ngày để Docker không dùng lại lớp cũ.
+ARG NGAY_VA
+RUN echo "Vá ngày ${NGAY_VA}" && apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn-*
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /out/package.json ./

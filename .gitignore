@@ -11,3 +11,6 @@ coverage
 .DS_Store
 *.tsbuildinfo
 .claude/settings.local.json
+
+# Bản đang chạy trên máy chủ, tq.sh tự ghi.
+infra/trien-khai/.tag*
