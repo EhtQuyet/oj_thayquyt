@@ -1,9 +1,16 @@
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { type RunRecord, runKey } from "@thayquyt/contracts";
+import { answer, ask, flag, forever, project, say } from "@thayquyt/scratch/testing";
 import { afterEach, expect, test } from "vitest";
 import { loadConfig } from "./config.ts";
-import { EngineRejected, EngineUnavailable, type ExecutionResult } from "./engine.ts";
+import { withScratch } from "./create-engine.ts";
+import {
+  type CodeRequest,
+  EngineRejected,
+  EngineUnavailable,
+  type ExecutionResult,
+} from "./engine.ts";
 import { GoJudgeClient } from "./go-judge.ts";
 import { Judge0Client } from "./judge0.ts";
 import { classify, toRunOutcome, truncate } from "./normalize.ts";
@@ -36,7 +43,7 @@ test("cắt output không làm vỡ chữ có dấu", () => {
 });
 
 const runId = "0b8f6f0e-3c43-4c3b-9d53-0a4b2f7f1f10";
-const record: RunRecord = {
+const record: RunRecord & CodeRequest = {
   runId,
   userId: "4a0b52a4-7a4f-4f5e-8f43-1f0b7f4d9c11",
   languageCode: "python3",
@@ -169,7 +176,11 @@ test("HTTP lỗi là lỗi hạ tầng", async () => {
   await expect(client.execute(record)).rejects.toBeInstanceOf(EngineUnavailable);
 });
 
-const cpp: RunRecord = { ...record, languageCode: "cpp17", sourceCode: "int main(){}" };
+const cpp: RunRecord & CodeRequest = {
+  ...record,
+  languageCode: "cpp17",
+  sourceCode: "int main(){}",
+};
 const ran = (status: string, change: object = {}): Reply => ({
   status: 200,
   body: [
@@ -257,4 +268,29 @@ test("cấu hình: chỉ đòi biến của máy chấm đang chọn", () => {
     baseUrl: "http://127.0.0.1:5050",
     authToken: "t",
   });
+});
+
+test("Scratch chạy tại chỗ, ngôn ngữ khác vẫn sang máy chấm", async () => {
+  const sent: string[] = [];
+  const engine = withScratch({
+    check: async () => ["Python"],
+    execute: async ({ languageCode }) => (sent.push(languageCode), ok),
+  });
+  const scratch = (sourceCode: string, change: Partial<RunRecord> = {}) =>
+    engine.execute({ ...record, languageCode: "scratch3", sourceCode, stdin: "3 5", ...change });
+  const echo = project([flag(ask(), say(answer()))]);
+  expect(await scratch(echo)).toMatchObject({ execution: "OK", stdout: "3\n", stderr: "" });
+  expect(await scratch(echo, { scratchAsk: "line" })).toMatchObject({ stdout: "3 5\n" });
+  expect(await scratch(echo, { stdin: "" })).toMatchObject({
+    execution: "RUNTIME_ERROR",
+    stderr: "Dự án hỏi nhưng bài này không có dữ liệu vào.",
+  });
+  expect(await scratch(project([flag(forever())]), { timeLimitMs: 100 })).toMatchObject({
+    execution: "TIME_LIMIT",
+  });
+  expect(await scratch("{}")).toMatchObject({ execution: "COMPILATION_ERROR", timeMs: null });
+  expect(await engine.check()).toEqual(["Python", "Scratch 3"]);
+  expect(sent).toEqual([]);
+  await engine.execute(record);
+  expect(sent).toEqual(["python3"]);
 });

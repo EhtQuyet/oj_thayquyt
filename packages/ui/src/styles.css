@@ -795,6 +795,23 @@
     outline-offset: -3px;
   }
 
+  /* Chỗ chọn tệp Scratch, nằm trong khung code. */
+  .tq-o-scratch {
+    height: 100%;
+    min-height: 16rem;
+    overflow-y: auto;
+  }
+  .tq-o-scratch[data-tha] {
+    outline: 2px dashed var(--troi);
+    outline-offset: -0.5rem;
+  }
+  .tq-y-chinh {
+    display: grid;
+    gap: 0.375rem;
+    padding-left: 1.125rem;
+    list-style: disc;
+  }
+
   /* Bàn soạn: thanh các phần kèm nút lưu, đứng yên dưới đầu trang khi cuộn. */
   .tq-thanh-soan {
     position: sticky;

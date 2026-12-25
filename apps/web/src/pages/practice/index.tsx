@@ -1,4 +1,9 @@
-import { type ProblemListItem, topicSchema, type TriedProblem } from "@thayquyt/contracts";
+import {
+  type LanguageCode,
+  type ProblemListItem,
+  topicSchema,
+  type TriedProblem,
+} from "@thayquyt/contracts";
 import { VERDICTS } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { Link } from "react-router";
@@ -49,7 +54,7 @@ export function PracticePage() {
       <title>Luyện tập - ThayQuyt</title>
       <PageHead
         title="Luyện tập"
-        lead="Chọn một bài, viết code, sửa tới khi đúng hết."
+        lead="Chọn một bài, viết code hoặc ghép khối Scratch, sửa tới khi đúng hết."
         actions={tried && total !== null && <Mine tried={tried} total={total} />}
       />
       <div className="tq-luyen mt-5" data-thu={!path.open || undefined}>
@@ -171,11 +176,9 @@ function List({
               <Link to={`/luyen-tap/${slug}`} className="tq-phu-dong wrap-anywhere">
                 {title}
               </Link>
-              {/* Bài nào cũng nhận đủ ngôn ngữ, nên chỉ nhắc khi bài kén ngôn ngữ. */}
-              {languages.length < Object.keys(LANGUAGE_CODES).length && (
-                <span className="ml-3 text-sm text-muc-nhat">
-                  chỉ {languages.map((code) => LANGUAGE_CODES[code]).join(", ")}
-                </span>
+              {/* Hầu hết bài nhận C++ và Python, nên chỉ nhắc khi bài kén ngôn ngữ hoặc nhận Scratch. */}
+              {note(languages) && (
+                <span className="ml-3 text-sm text-muc-nhat">{note(languages)}</span>
               )}
               {of && !of.solved && (
                 <span aria-hidden="true" className="ml-3 text-sm whitespace-nowrap text-quyt-toi">
@@ -192,6 +195,12 @@ function List({
       })}
     </ul>
   );
+}
+
+function note(languages: LanguageCode[]) {
+  const [only, ...others] = languages;
+  if (only && others.length === 0) return `chỉ ${LANGUAGE_CODES[only]}`;
+  return languages.includes("scratch3") ? "có Scratch" : "";
 }
 
 function Status({ of }: { of: TriedProblem | undefined }) {

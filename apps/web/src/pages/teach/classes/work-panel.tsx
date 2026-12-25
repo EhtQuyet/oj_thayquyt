@@ -5,7 +5,7 @@ import { Lamp } from "../../../lamp.tsx";
 import { FileLink } from "../../../file-pick.tsx";
 import { ITEM_TYPES, num, workLabel } from "../../../lib/class-labels.ts";
 import { classDesk } from "../../../lib/classes.ts";
-import { FILE_NAMES } from "../../../lib/problems.ts";
+import { FILE_NAMES, readable } from "../../../lib/problems.ts";
 import { useSession } from "../../../lib/session.ts";
 import { submittedAt } from "../../../lib/time.ts";
 import { useLoad } from "../../../lib/use-load.ts";
@@ -156,7 +156,7 @@ function Content({ type, entry }: { type: StudentWork["type"]; entry: WorkEntry 
         <p className="border-b border-ke bg-giay px-4 py-1">
           {languageCode && FILE_NAMES[languageCode]}, {entryScore(entry)} điểm test
         </p>
-        <CodeLines code={content.trimEnd()} />
+        <CodeLines code={readable(languageCode, content)} />
       </div>
     );
   }

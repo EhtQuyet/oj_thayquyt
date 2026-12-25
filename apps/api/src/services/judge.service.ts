@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   idInputSchema,
   type JudgeMonitor,
+  type LanguageCode,
   runInputSchema,
   type RunRecord,
   RUNS_PER_MINUTE,
@@ -10,6 +11,7 @@ import {
   submitInputSchema,
 } from "@thayquyt/contracts";
 import { schema } from "@thayquyt/db";
+import { projectProblem } from "@thayquyt/scratch";
 import { and, eq } from "drizzle-orm";
 import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
@@ -25,6 +27,13 @@ import { enforceLimit } from "../rate-limit.ts";
 
 const { submissions } = schema;
 const PAGE_SIZE = 20;
+
+/** Dự án Scratch không chấm được thì báo ngay, không để vào hàng đợi rồi mới hỏng. */
+function assertProgram(languageCode: LanguageCode, sourceCode: string) {
+  const message = languageCode === "scratch3" ? projectProblem(sourceCode) : null;
+  if (!message) return;
+  throw new AppError(422, "VALIDATION_ERROR", message, [{ path: "sourceCode", message }]);
+}
 
 const publicRun = ({ runId, status, result }: RunRecord) => ({ runId, status, result });
 
@@ -90,6 +99,7 @@ export function judgeService(deps: Dependencies): ServiceSchema {
           let [submission] = await find();
           if (!submission) {
             await enforceLimit(limiter, `submit:${user.id}`, SUBMISSIONS_PER_MINUTE, 60);
+            assertProgram(languageCode, sourceCode);
             const version = await openProblem(db, problemId, languageCode);
             [submission] = await db.transaction(async (tx) => {
               if (assignmentItemId) await openProblemItem(tx, assignmentItemId, user.id, problemId);
@@ -150,6 +160,7 @@ export function judgeService(deps: Dependencies): ServiceSchema {
         async handler({ input, user, meta }) {
           const { problemId, languageCode, sourceCode, stdin, clientRequestId } = input;
           await enforceLimit(limiter, `run:${user.id}`, RUNS_PER_MINUTE, 60);
+          assertProgram(languageCode, sourceCode);
           const version = await openProblem(db, problemId, languageCode);
           if (!version.allowCustomRun) {
             throw new AppError(403, "RUN_NOT_ALLOWED", "Bài này không cho chạy thử");
@@ -164,6 +175,7 @@ export function judgeService(deps: Dependencies): ServiceSchema {
             languageCode,
             sourceCode,
             stdin,
+            scratchAsk: version.scratchAsk,
             timeLimitMs: version.timeLimitMs,
             memoryLimitMb: version.memoryLimitMb,
             status: "QUEUED",

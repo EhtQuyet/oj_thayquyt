@@ -2,6 +2,8 @@ import { z } from "zod";
 import { languageCodeSchema, MAX_STREAM_BYTES, runResultSchema, verdictSchema } from "./judge.ts";
 
 export const MAX_SOURCE_BYTES = 64 * 1024;
+/** Khối lệnh Scratch viết dạng JSON nên dài hơn code gõ tay nhiều. */
+export const MAX_SCRATCH_BYTES = 512 * 1024;
 export const SUBMISSIONS_PER_MINUTE = 6;
 export const RUNS_PER_MINUTE = 10;
 
@@ -15,7 +17,7 @@ const limited = (max: number, message: string) =>
 const id = z.uuid();
 const programSchema = z.object({
   languageCode: languageCodeSchema,
-  sourceCode: limited(MAX_SOURCE_BYTES, "Code dài quá 64 KB").refine(
+  sourceCode: limited(MAX_SCRATCH_BYTES, "Dự án có quá nhiều khối lệnh").refine(
     (v) => v.trim() !== "",
     "Chưa có code để gửi",
   ),
@@ -23,7 +25,14 @@ const programSchema = z.object({
   clientRequestId: id,
 });
 
-export const submitBodySchema = programSchema.extend({
+/** Giới hạn tuỳ ngôn ngữ. Đặt ở cuối vì schema có refine thì không extend được nữa. */
+const fits = <S extends z.ZodType<{ languageCode: string; sourceCode: string }>>(schema: S) =>
+  schema.refine((v) => v.languageCode === "scratch3" || bytes(v.sourceCode) <= MAX_SOURCE_BYTES, {
+    path: ["sourceCode"],
+    message: "Code dài quá 64 KB",
+  });
+
+const submitFields = programSchema.extend({
   /** Nộp cho một mục của bài giao. */
   assignmentItemId: id.optional(),
   /** Nộp trong một lượt thi. */
@@ -31,14 +40,14 @@ export const submitBodySchema = programSchema.extend({
   /** Nộp trong một contest. */
   contestId: id.optional(),
 });
-export type SubmitBody = z.infer<typeof submitBodySchema>;
-export const submitInputSchema = submitBodySchema.extend({ problemId: id });
+export type SubmitBody = z.infer<typeof submitFields>;
+export const submitInputSchema = fits(submitFields.extend({ problemId: id }));
 
-export const runBodySchema = programSchema.extend({
+const runFields = programSchema.extend({
   stdin: limited(MAX_STREAM_BYTES, "Dữ liệu vào dài quá 64 KB"),
 });
-export type RunBody = z.infer<typeof runBodySchema>;
-export const runInputSchema = runBodySchema.extend({ problemId: id });
+export type RunBody = z.infer<typeof runFields>;
+export const runInputSchema = fits(runFields.extend({ problemId: id }));
 
 const progressSchema = z.enum(["QUEUED", "RUNNING", "FINAL"]);
 

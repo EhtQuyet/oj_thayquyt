@@ -1,4 +1,4 @@
-import type { LanguageCode, RunOutcome } from "@thayquyt/contracts";
+import type { CodeLanguage, LanguageCode, RunOutcome, ScratchAsk } from "@thayquyt/contracts";
 
 /** Phân loại chung cho nộp bài và chạy thử. OK nghĩa là chương trình chạy hết. */
 export type Execution = Exclude<RunOutcome, "COMPLETED"> | "OK" | "WRONG_ANSWER";
@@ -7,6 +7,8 @@ export interface ExecutionRequest {
   languageCode: LanguageCode;
   sourceCode: string;
   stdin: string;
+  /** Chỉ dùng cho Scratch. */
+  scratchAsk?: ScratchAsk;
   timeLimitMs: number;
   memoryLimitMb: number;
 }
@@ -24,8 +26,17 @@ export interface ExecutionResult {
   memoryKb: number | null;
 }
 
-export interface JudgeEngine {
+export type CodeRequest = ExecutionRequest & { languageCode: CodeLanguage };
+
+/** Máy chạy ngôn ngữ gõ bằng chữ. */
+export interface CodeEngine {
   /** Trả tên ngôn ngữ; ném lỗi khi không gọi được, sai token, hoặc thiếu ngôn ngữ. */
+  check(): Promise<string[]>;
+  execute(request: CodeRequest): Promise<ExecutionResult>;
+}
+
+/** Thêm Scratch. Đây là thứ phần chấm bài dùng. */
+export interface JudgeEngine {
   check(): Promise<string[]>;
   execute(request: ExecutionRequest): Promise<ExecutionResult>;
 }

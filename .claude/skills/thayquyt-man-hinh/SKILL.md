@@ -34,13 +34,15 @@ Trả lời bốn câu, viết ngắn trong phần trả lời cho người dùn
 
 **Danh sách bài luyện.** Trang mẫu cho mọi danh sách. Lộ trình bên trái, mỗi chủ đề một dòng có `Ring` và "2/5", thu gọn được. Bên phải: bài tiếp theo, một hàng lọc (độ khó bấm là lọc ngay, ô tìm, ngôn ngữ), rồi `.tq-ds-bai` với trạng thái, tên bài, chủ đề, độ khó, tỉ lệ giải được. Bộ lọc nằm trên URL để giáo viên gửi link được. Màn hẹp: tên bài ở tầng một, độ khó và tỉ lệ ở tầng hai.
 
+**Bài Scratch trong Luyện tập.** Cùng màn làm bài với C++/Python. Tab Scratch thay ô code bằng `ScratchArea`: chưa có tệp thì hiện luật hỏi, nói; có tệp thì hiện khối lệnh thành chữ để em soát lại. Nơi nào hiện bài nộp đều đưa qua `readable`, không in JSON.
+
 **Scratch (tiểu học).** `data-khoi="tieu-hoc"`. Mỗi bước một màn: hình lớn, một câu, một nút. Thanh bước là dãy số nối nhau (`.tq-cac-buoc`). Màn nộp cho chọn hai ô lớn "Dán link dự án" và "Chọn tệp .sb3", có hình chỉ cách lấy link. Tiêu chí chấm viết thành câu các em hiểu: "Nhân vật di chuyển được bằng phím mũi tên". *Nghịch: nhiều nhất.*
 
 **Quiz.** Một câu mỗi màn với tiểu học, danh sách câu với cấp trên. Cả dòng đáp án đều bấm được. Giải thích hiện ngay dưới câu, không phải hộp thoại.
 
 **Phòng thi.** Không nghịch. Đồng hồ theo giờ máy chủ, cố định, đổi sang chữ đậm khi còn 5 phút, không nhấp nháy. Luôn hiện trạng thái lưu: "Đã lưu 09:41:07" hoặc "Mất mạng, bài đang giữ trên máy này". Lưới số câu phân biệt đã làm, chưa làm, đánh dấu bằng hình chứ không chỉ màu. Trước khi nộp, liệt kê câu còn trống.
 
-**Thành tích.** Tiến bộ của chính em đứng trước, xếp hạng đứng sau và chỉ khi em đã bật. Dùng nickname. Huy hiệu ghi rõ điều kiện, huy hiệu chưa đạt cũng xem được. *Nghịch: hình huy hiệu.*
+**Thành tích.** Tiến bộ của chính em đứng trước, xếp hạng đứng sau. Mặc định có tên, em ẩn được; có nickname thì dùng nickname, chưa có thì dùng tên hiển thị. Huy hiệu ghi rõ điều kiện, huy hiệu chưa đạt cũng xem được. *Nghịch: hình huy hiệu.*
 
 **Bảng xếp hạng.** Nền sáng, bục ba hạng đầu đứng sát mép dưới, từ hạng 4 là danh sách có thanh XP. Cạnh đó là vị trí của em và cần bao nhiêu XP để lên một hạng. Không báo tụt hạng. *Nghịch: quả quýt màu riêng của từng em.*
 

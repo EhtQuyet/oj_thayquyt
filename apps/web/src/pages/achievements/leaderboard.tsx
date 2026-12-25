@@ -64,8 +64,8 @@ export function LeaderboardPage() {
         actions={<AchievementNav />}
         lead={
           by === "rating"
-            ? "Rating đổi sau mỗi contest: thắng bạn mạnh hơn thì tăng nhiều. Ở đây chỉ có những bạn tự bật, và chỉ hiện biệt danh."
-            : "Học xong bài, giải đúng bài code, làm dự án Scratch là có XP. Ở đây chỉ có những bạn tự bật, và chỉ hiện biệt danh."
+            ? "Rating đổi sau mỗi contest: thắng bạn mạnh hơn thì tăng nhiều."
+            : "Học xong bài, giải đúng bài code, làm dự án Scratch là có XP."
         }
       />
       <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3">
@@ -139,8 +139,8 @@ function Board({ since, rows, me, period, by }: Leaderboard & { period: Period; 
               <input
                 type="search"
                 className="tq-o-nhap"
-                aria-label="Tìm biệt danh"
-                placeholder="Tìm biệt danh"
+                aria-label="Tìm tên"
+                placeholder="Tìm tên"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />
@@ -148,11 +148,7 @@ function Board({ since, rows, me, period, by }: Leaderboard & { period: Period; 
           </>
         }
       >
-        {found.length === 0 ? (
-          <p>Không có biệt danh nào khớp.</p>
-        ) : (
-          <Members rows={found} by={by} />
-        )}
+        {found.length === 0 ? <p>Không có tên nào khớp.</p> : <Members rows={found} by={by} />}
       </ListFrame>
     </>
   );
@@ -211,7 +207,7 @@ function Members({ rows, by }: { rows: Row[]; by: By }) {
   );
 }
 
-/** Nói rõ em đang ẩn hay hiện, và còn bao xa. Không thúc em bật. */
+/** Nói rõ em đang ẩn hay hiện, và còn bao xa. */
 function Me({ me, listed, by }: { me: Leaderboard["me"]; listed: boolean; by: By }) {
   const session = useSession();
   if (session.status !== "user" || !session.user.student) return null;
@@ -226,16 +222,16 @@ function Me({ me, listed, by }: { me: Leaderboard["me"]; listed: boolean; by: By
       <div className="min-w-0">
         {!showOnLeaderboard ? (
           <>
-            <p>Em đang không có tên ở đây, điểm vẫn được tính như thường.</p>
+            <p>Em đang ẩn tên ở đây, điểm vẫn được tính như thường.</p>
             <p className="mt-1">
               <ActionLink icon="person" to="/ho-so">
-                Bật trong hồ sơ
+                Hiện lại trong hồ sơ
               </ActionLink>
             </p>
           </>
         ) : (
           <>
-            <p className="text-xl font-semibold wrap-anywhere">{publicNickname}</p>
+            <p className="text-xl font-semibold wrap-anywhere">{publicNickname ?? displayName}</p>
             <p>
               {me
                 ? `Em đang ở hạng ${me.rank} với ${scoreText(me.score)}${listed ? "" : ", ngoài danh sách này"}.`
@@ -252,7 +248,7 @@ function Me({ me, listed, by }: { me: Leaderboard["me"]; listed: boolean; by: By
             )}
             <p className="mt-1">
               <ActionLink icon="person" to="/ho-so">
-                Đổi biệt danh
+                {publicNickname ? "Đổi biệt danh" : "Đặt biệt danh"}
               </ActionLink>
             </p>
           </>

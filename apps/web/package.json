@@ -12,6 +12,7 @@
     "@codemirror/view": "^6.44.3",
     "@lezer/highlight": "^1.2.5",
     "@thayquyt/contracts": "workspace:*",
+    "@thayquyt/scratch": "workspace:*",
     "@thayquyt/ui": "workspace:*",
     "monaco-editor": "^0.58.0",
     "react": "^19.3.1",

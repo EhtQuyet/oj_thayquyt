@@ -367,7 +367,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-05.11 Submission ghi rõ ngữ cảnh: luyện tập tự do, bài được giao hoặc kỳ thi. Quyền xem của giáo viên suy ra từ ngữ cảnh này.
 - FR-05.12 Nộp lại cùng `clientRequestId` trả về submission cũ, không tạo bản mới.
 - FR-05.13 Chạy thử không phải nộp bài: không tạo submission, không tính điểm, XP, số lần nộp hay thống kê. Kết quả chỉ giữ tạm thời.
-- FR-05.14 Mục "Bài nộp" trên menu chính, cho mọi người đã đăng nhập. Ai cũng thấy kết quả các bài luyện tập, kèm biệt danh của em đã chọn hiện công khai. Chỉ người được xem code mới thấy tên thật và nút mở code. Bài giao và bài thi của người khác chỉ hiện với giáo viên của lớp và admin.
+- FR-05.14 Mục "Bài nộp" trên menu chính, cho mọi người đã đăng nhập. Ai cũng thấy kết quả các bài luyện tập, kèm biệt danh của em không ẩn mình; chưa đặt biệt danh thì không hiện tên. Chỉ người được xem code mới thấy tên thật và nút mở code. Bài giao và bài thi của người khác chỉ hiện với giáo viên của lớp và admin.
 - FR-05.15 Người ra đề nhập cả bộ test từ một tệp zip và tải bộ test về theo cùng chuẩn (tài liệu 05 mục 6.1).
 - FR-05.16 Người ra đề chọn cách so đáp án cho từng bài: giống hệt, số thực có sai số, không kể hoa thường, không kể thứ tự dòng, không kể thứ tự số. Đề tự ghi rõ điều đó cho học sinh.
 - FR-05.17 Bài tập có lời giải (cách làm, code mẫu C++ và Python), không bắt buộc. Học sinh xem được khi đã giải đúng ngoài phòng thi, hoặc khi mọi bài giao có bài đó đã hết hạn và không nhận nộp muộn. Đang làm bài có tính giờ thì mọi lời giải đều đóng.
@@ -379,7 +379,8 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-06.2 Học sinh nộp link dự án trên scratch.mit.edu hoặc tệp `.sb3`.
 - FR-06.3 Giáo viên xem dự án và chấm theo rubric. Tổng điểm các tiêu chí là 100, học sinh đọc được tiêu chí trước khi làm.
 - FR-06.4 Giáo viên chạy được dự án ngay trong trang chấm. Chỉ tải từ Scratch khi giáo viên bấm nút.
-- FR-06.5 Scratch không được gửi tới Judge0 như code C++/Python.
+- FR-06.5 Dự án chấm theo tiêu chí (trò chơi, hoạt hình) do giáo viên chấm. Scratch không được gửi tới Judge0.
+- FR-06.6 Bài trong mục Luyện tập nhận được Scratch bên cạnh C++ và Python. Học sinh nộp tệp `.sb3`, máy chấm bằng cùng bộ test, cách làm ở tài liệu 05 mục 10.1.
 - FR-06.6 Đang chờ chấm mà nộp lại thì bản mới thay bản cũ. Đã chấm rồi mà nộp lại thì thành lần nộp mới, điểm cũ giữ nguyên.
 - FR-06.7 Dự án được chấm theo tiêu chí của phiên bản bài lúc nộp, kể cả khi giáo viên sửa bài sau đó.
 
@@ -416,7 +417,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
   - Giáo viên mở cho một hay nhiều lớp của mình; Exam Manager và Admin mở được cho mọi tài khoản.
   - Người mở chọn một trong hai cách tính. Tính điểm từng phần (kiểu IOI): mỗi bài lấy lần cao nhất, bằng điểm thì ai đạt sớm hơn đứng trên. Đếm số bài đúng (kiểu ICPC): bằng số bài thì xét thời gian phạt, là số phút tới lúc giải xong từng bài cộng 20 phút cho mỗi lần sai trước đó; lỗi biên dịch và lỗi hệ thống không tính.
   - Thí sinh ghi tên từ lúc contest được mở tới lúc hết giờ. Đề chỉ hiện khi tới giờ và đã ghi tên; hết giờ thì ai vào được contest cũng xem được.
-  - Bảng điểm hiện ngay trong giờ hoặc chỉ sau giờ, do người mở chọn. Học sinh thấy biệt danh của bạn đã chọn hiện công khai, còn lại là số báo danh; người mở thấy tên thật.
+  - Bảng điểm hiện ngay trong giờ hoặc chỉ sau giờ, do người mở chọn. Học sinh thấy biệt danh của bạn đã đặt và không ẩn mình, còn lại là số báo danh; người mở thấy tên thật.
   - Trong giờ, thí sinh không mở được lời giải và bot hỏi đáp, và chỉ nộp được bài trong đề qua contest.
   - Mở rồi thì khoá đề và luật; chỉ rút về được khi chưa ai ghi tên.
 - FR-09.1 đến FR-09.5 là P0 (kỳ thi cơ bản); FR-09.6 là P1.
@@ -427,7 +428,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-10.3 Leaderboard theo tuần/tháng/toàn thời gian.
 - FR-10.4 Có cơ chế chống farm XP và xử lý thu hồi điểm khi phát hiện lỗi.
 - FR-10.5 Người dùng có thể chọn nickname/avatar công khai.
-- FR-10.6 Mặc định không có tên trên leaderboard. Học sinh tự bật, và phải có nickname khác tên thật. Leaderboard chỉ hiện nickname, cấp học, XP, rating, số bài đúng và chuỗi ngày.
+- FR-10.6 Mặc định có tên trên leaderboard, học sinh tắt được trong hồ sơ. Leaderboard hiện nickname, chưa đặt thì hiện tên hiển thị, kèm cấp học, XP, rating, số bài đúng và chuỗi ngày.
 - FR-10.7 Bài làm trong kỳ thi không cộng XP, vì điểm tăng lên sẽ lộ kết quả trước giờ công bố.
 - FR-10.8 Mục tiêu mỗi ngày: em tự chọn 1, 2, 3 hay 5 việc. Một việc là học xong một bài, giải đúng một bài code hoặc đạt một dự án Scratch. Trang chủ hiện 14 ngày gần nhất.
 - FR-10.9 Chuỗi ngày: số ngày liền nhau có ít nhất một việc. Hôm nay chưa làm thì chuỗi vẫn còn tới hết ngày. Nghỉ thì đếm lại từ đầu, kỷ lục giữ nguyên. Không gửi thông báo hay email giục giữ chuỗi.
@@ -796,7 +797,7 @@ Không tải video YouTube về storage.
 ### problems
 `id, slug UNIQUE, title, difficulty, topics, languages, time_limit_ms, memory_limit_mb, allow_custom_run, checker_json, solution_json, statement_json, test_groups_json, status, review_note, published_version_id nullable, created_by, created_at, updated_at`
 - Bản đang soạn. Trạng thái và quyền chuyển trạng thái giống `courses`: draft, review, published, archived.
-- `languages`: mảng mã nội bộ (`cpp17`, `python3`). Mã Judge0 tương ứng nằm trong cấu hình của Judge Worker, không nằm trong database.
+- `languages`: mảng mã nội bộ (`cpp17`, `python3`, `scratch3`). Mã Judge0 tương ứng nằm trong cấu hình của Judge Worker, không nằm trong database.
 - `topics`: mảng mã chủ đề, tối đa 3. Danh sách mã và thứ tự học nằm trong `topicSchema` ở `packages/contracts`, API kiểm tra khi lưu. Học sinh thấy chủ đề của bản đã xuất bản.
 - `statement_json`: `story`, `inputFormat`, `outputFormat`, `constraints` (văn bản thường, không có HTML) và `samples` (`input`, `output`, `note`), tối đa 5 ví dụ.
 - `test_groups_json`: các nhóm test ẩn, mỗi nhóm có `name`, `points`, `tests` (`input`, `output`). Để riêng cột để truy vấn công khai không đọc nhầm. Không bao giờ trả qua API công khai.
@@ -808,7 +809,7 @@ Giới hạn: 20 nhóm, 50 test mỗi nhóm, 20000 ký tự mỗi ô, 300000 ký
 `id, problem_id, version, title, difficulty, topics, languages, time_limit_ms, memory_limit_mb, allow_custom_run, checker_json, solution_json, statement_json, test_groups_json, search_text, published_by, created_at`
 Unique `(problem_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản. Học sinh chỉ đọc bản mà `problems.published_version_id` trỏ tới. Nhờ đó sửa bộ test không làm đổi kết quả của bài đã nộp.
 
-`checker_json`: `mode`, `digits`, xem tài liệu 05 mục 6. `solution_json`: `text`, `cpp17`, `python3`; để riêng cột vì chỉ mở cho người đủ điều kiện.
+`checker_json`: `mode`, `digits`, xem tài liệu 05 mục 6. `statement_json.scratchAsk`: `word` hoặc `line`, không có thì là `word`. Bài nộp `scratch3` lưu ở `source_code` phần khối lệnh dạng JSON, không lưu tệp `.sb3`. `solution_json`: `text`, `cpp17`, `python3`; để riêng cột vì chỉ mở cho người đủ điều kiện.
 
 ### submissions
 `id, problem_id, problem_version_id, user_id, client_request_id, language_code, source_code, status, verdict nullable, score nullable, group_results_json nullable, compile_output nullable, execution_time_ms, memory_kb, submitted_at, queued_at, judged_at, updated_at`
@@ -1016,7 +1017,7 @@ Dùng transactional outbox khi cần đảm bảo sự kiện không mất giữ
 
 Tích hợp Judge0 để biên dịch/chạy C++ và Python an toàn trong môi trường thực thi cô lập. ThayQuyt quản lý bài toán, test, quyền truy cập, submission, điểm và trải nghiệm học tập; Judge0 đảm nhiệm execution.
 
-Scratch là luồng hoạt động dự án riêng, không chạy qua Judge0.
+Scratch không chạy qua Judge0. Dự án chấm theo tiêu chí là một luồng riêng; bài Scratch trong mục Luyện tập do Judge Worker tự chạy (mục 10).
 
 ## 2. Thành phần
 
@@ -1167,6 +1168,7 @@ Mỗi bài lưu danh sách mã nội bộ được dùng. Mã nội bộ đổi 
 Ví dụ mã nội bộ:
 - `cpp17` hoặc `cpp20` (chọn chuẩn chính thức sau khi xác nhận).
 - `python3`.
+- `scratch3`: không có mã Judge0, xem mục 10.1.
 
 Không cho client gửi tùy ý Judge0 language ID. Client chỉ gửi mã ngôn ngữ nội bộ đã whitelist.
 
@@ -1190,6 +1192,21 @@ Không cho client gửi tùy ý Judge0 language ID. Client chỉ gửi mã ngôn
 - Kiểm thử các mẫu code độc hại trong môi trường staging được phép.
 
 ## 10. Scratch submission
+
+### 10.1 Bài chấm tự động
+
+Bài trong mục Luyện tập có thể nhận `scratch3`, dùng chung đề, bộ test, cách so kết quả và bảng verdict với C++ và Python.
+
+- Trình duyệt mở tệp `.sb3`, chỉ lấy khối lệnh, biến và danh sách rồi gửi làm `sourceCode` (JSON, tối đa 512 KB). Hình và âm thanh không rời máy học sinh.
+- Gói `packages/scratch` đọc và chạy khối lệnh. Đây là bộ chạy tự viết, không dùng `scratch-vm` vì gói đó theo giấy phép AGPL và cần cả phần đồ hoạ. Khối lệnh được dịch thành hàm có sẵn, không có đường chạy mã lạ, đọc tệp hay ra mạng.
+- Dữ liệu vào: mỗi khối "hỏi và đợi" nhận phần kế tiếp. `scratchAsk` là `word` thì nhận một từ hoặc một số, là `line` thì nhận nguyên một dòng. Hỏi quá số dữ liệu là `RUNTIME_ERROR`.
+- Kết quả: mỗi khối "nói" là một dòng, số lẻ làm tròn hai chữ số như Scratch hiển thị. Có danh sách tên `ket qua` (có dấu cũng được) mà không trống thì chỉ chấm danh sách, mỗi mục một dòng và giữ đủ chữ số. Danh sách này được xoá trước khi chạy.
+- Khối chuyển động, hiển thị, âm thanh, bút vẽ bị bỏ qua. Khối cần màn hình, chuột, bàn phím hoặc bản sao thì bị từ chối ngay lúc nộp, kèm tên khối.
+- Khối "đợi" không tốn thời gian chấm vì đồng hồ của dự án là giả.
+- Giới hạn: thời gian theo bài, bộ nhớ theo bài nhưng không quá 128 MB, danh sách 200.000 mục. Bộ chạy đếm bộ nhớ của dữ liệu trong dự án, nên con số nhỏ hơn bộ nhớ thật của tiến trình.
+- Trang xem bài và phần so bài giống nhau hiển thị khối lệnh thành chữ.
+
+### 10.2 Dự án chấm theo tiêu chí
 
 Scratch activity dùng:
 - Link dự án trên scratch.mit.edu. Chỉ nhận đúng tên miền này và chỉ giữ lại số của dự án.
@@ -1379,6 +1396,8 @@ POST submission body:
 }
 ```
 
+`languageCode` là `cpp17`, `python3` hoặc `scratch3`. Với `scratch3`, `sourceCode` là phần khối lệnh lấy từ `project.json` trong tệp `.sb3`, tối đa 512 KB; ngôn ngữ khác tối đa 64 KB. Dự án không có khối cờ xanh hoặc có khối máy chấm chưa hiểu thì trả 422 với tên khối. Đề có `statement.scratchAsk` (`word`, `line`).
+
 Nộp cho bài giao thì gửi thêm `assignmentItemId`; nộp trong kỳ thi thì gửi thêm `examAttemptId`; nộp trong contest thì gửi thêm `contestId`. Chỉ gửi một trong ba. Server kiểm tra lượt làm có phải của người gửi, còn hạn, và bài có thuộc ngữ cảnh đó không. Gửi lại cùng `clientRequestId` trả về submission đã có.
 
 Bài nộp trong kỳ thi có `hidden: true` cho tới lúc công bố: không trả verdict, điểm, nhóm test hay từng test, và không nằm trong `/submissions` của người làm. Đang thi mà nộp tự do một bài có trong đề thì nhận 409 `IN_EXAM`, để không dò được kết quả qua trang luyện tập.
@@ -1553,7 +1572,7 @@ Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_
 
 - Phần `/teacher/contests` cho vai trò `teacher`, `exam_manager`, `admin`. Chỉ hai vai trò sau đặt được `audience: "public"`.
 - `problems` là null khi chưa tới giờ, hoặc đang thi mà chưa ghi tên. `rows` và `mine.rank` là null khi đang thi mà `board` là `after`.
-- `rows` có tối đa 200 hạng đầu. `name` là null nếu bạn đó không chọn hiện biệt danh, khi đó dùng `seat`.
+- `rows` có tối đa 200 hạng đầu. `name` là null nếu bạn đó chưa có biệt danh hoặc đang ẩn mình, khi đó dùng `seat`.
 - Đang thi mà nộp bài trong đề qua đường khác thì nhận 409 `IN_CONTEST`.
 - Lỗi riêng, đều là 409: `IN_CONTEST`, `CONTEST_NOT_OPEN`, `CONTEST_CLOSED`, `CONTEST_LOCKED` (đã mở nên không sửa được), `CONTEST_IN_USE` (đã có người ghi tên nên không rút về được).
 
@@ -2110,9 +2129,9 @@ Yêu cầu thiết kế:
 - Không hiển thị email, ngày sinh đầy đủ, trường/lớp chi tiết trên profile công khai.
 - Dùng nickname và avatar; cho phép tắt profile/ranking công khai.
 - Ảnh đại diện hiện ngay sau khi tải lên cho mọi người đã đăng nhập, không duyệt trước. Trang hồ sơ nhắc không dùng ảnh có tên trường, lớp hay địa chỉ. Trình duyệt vẽ lại ảnh về 320 × 320 nên thông tin máy ảnh và vị trí chụp bị bỏ. Hỗ trợ và admin gỡ được, việc gỡ được ghi nhật ký; đổi ảnh, gỡ ảnh hoặc xoá tài khoản thì tệp cũ bị xoá.
-- Bảng xếp hạng mặc định ẩn, học sinh tự bật và tắt lúc nào cũng được. Nickname trùng tên thật thì không cho hiện. API không trả mã tài khoản hay tên thật. Phải đăng nhập mới xem được, kể cả phần ba hạng đầu trên trang chủ.
+- Bảng xếp hạng mặc định hiện, học sinh tắt lúc nào cũng được (chủ dự án chốt ngày 25/12/2026). Chưa đặt nickname thì hiện tên hiển thị, và chỉ ở bảng xếp hạng; danh sách bài nộp và bảng contest không hiện tên thật. Nickname trùng tên hiển thị thì coi như chưa đặt. Trang đăng ký nói trước điều này. API không trả mã tài khoản hay email. Cần rà lại cùng phần đồng ý của phụ huynh trước khi mở cho học sinh thật. Phải đăng nhập mới xem được, kể cả phần ba hạng đầu trên trang chủ.
 - Bình luận chỉ hiện biệt danh của học sinh, không nhận địa chỉ web, email, số điện thoại, giới hạn 5 lần mỗi phút. Bộ lọc này không chặn được mọi cách ghi lách, nên vẫn cần người xem lại và quy định cộng đồng trước khi mở rộng rãi.
-- Danh sách bài nộp cho mọi người đã đăng nhập thấy đề nào vừa được nộp và kết quả, chỉ với bài luyện tập. Tên thật và code chỉ hiện với chính em và người có quyền chấm; em nào bật hiện công khai thì các bạn thấy biệt danh. Tìm bằng tên thật không ra bài của người mình không có quyền xem.
+- Danh sách bài nộp cho mọi người đã đăng nhập thấy đề nào vừa được nộp và kết quả, chỉ với bài luyện tập. Tên thật và code chỉ hiện với chính em và người có quyền chấm; em nào có biệt danh và không ẩn mình thì các bạn thấy biệt danh. Tìm bằng tên thật không ra bài của người mình không có quyền xem.
 - Bot hỏi đáp gửi câu hỏi, vài tin gần nhất và đề bài đang mở tới OpenRouter rồi tới nơi chạy model, thường ở nước ngoài. Không gửi tên, email, mã tài khoản, lớp hay test ẩn, nhưng học sinh vẫn có thể tự gõ thông tin riêng vào. Yêu cầu nào cũng đặt `data_collection: deny`, để OpenRouter không chọn nơi chạy có giữ lại dữ liệu. Máy chủ của mình không lưu nội dung. Phần này phải nằm trong đợt rà soát pháp lý trước khi bật cho học sinh thật.
 - AI soạn nháp chỉ gửi đi tên bài và phần người soạn mô tả, không kèm tên người soạn hay dữ liệu học sinh. Màn soạn nhắc đừng ghi thông tin riêng của học sinh. Code mẫu AI viết chỉ chạy trong máy chấm.
 - Vai trò `support` xem được tên, email, cấp học của mọi tài khoản để hỗ trợ, nên chỉ gán cho người đã cam kết bảo mật. Vai trò này không khoá, không đổi quyền, không đọc nhật ký.
@@ -2260,7 +2279,7 @@ Deliverables:
 - Security review, privacy review.
 - Production runbook and support process.
 
-Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (đã chạy thật với `openai/gpt-oss-120b:nitro`). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13; đã làm mục 1 (checker chuẩn), mục 2 (câu đúng/sai bốn ý), mục 3 (lời giải), mục 4 (so code giống nhau), mục 5 (contest có bảng điểm) và mục 6 (lộ trình theo chủ đề). Xong AI soạn nháp cho kho nội dung, giao bài nhanh và bảng theo dõi trong trang lớp, trang làm bài và kết quả mới. Xong số đo cho hệ thống theo dõi, ghi lại lỗi giao diện và trang báo khi giao diện hỏng. Xong bộ triển khai một lệnh cho máy chủ, có HTTPS, sao lưu mỗi đêm, cảnh báo qua email và quay lui (`infra/trien-khai`), đã chạy thử trên máy phát triển. Xong trang chủ mới, bảng tin và bình luận, mục tiêu mỗi ngày, chuỗi ngày, nhiệm vụ, rating từ contest (25/12/2026). Còn lại, cần chủ dự án: nơi đặt máy chủ và tên miền, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
+Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (mặc định có tên, học sinh tắt được), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (đã chạy thật với `openai/gpt-oss-120b:nitro`). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13; đã làm mục 1 (checker chuẩn), mục 2 (câu đúng/sai bốn ý), mục 3 (lời giải), mục 4 (so code giống nhau), mục 5 (contest có bảng điểm) và mục 6 (lộ trình theo chủ đề). Xong AI soạn nháp cho kho nội dung, giao bài nhanh và bảng theo dõi trong trang lớp, trang làm bài và kết quả mới. Xong số đo cho hệ thống theo dõi, ghi lại lỗi giao diện và trang báo khi giao diện hỏng. Xong bộ triển khai một lệnh cho máy chủ, có HTTPS, sao lưu mỗi đêm, cảnh báo qua email và quay lui (`infra/trien-khai`), đã chạy thử trên máy phát triển. Xong trang chủ mới, bảng tin và bình luận, mục tiêu mỗi ngày, chuỗi ngày, nhiệm vụ, rating từ contest (25/12/2026). Còn lại, cần chủ dự án: nơi đặt máy chủ và tên miền, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
 
 Exit criteria:
 - UAT được ký xác nhận.
@@ -2279,6 +2298,7 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 - [x] Tiến độ được lưu.
 - [ ] C++/Python submission trả verdict.
 - [x] Scratch project submission hoạt động (bằng link hoặc tệp `.sb3`).
+- [x] Bài luyện tập nhận Scratch và máy chấm bằng tệp `.sb3`.
 - [x] Giáo viên quản lý lớp và giao bài.
 - [x] Meet/Zoom link được bảo vệ.
 - [x] Admin quản lý nội dung và người dùng.

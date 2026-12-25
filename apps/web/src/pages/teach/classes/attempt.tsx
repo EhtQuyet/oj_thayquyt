@@ -5,7 +5,7 @@ import { Link, useParams } from "react-router";
 import { DeskHead } from "../../../page-head.tsx";
 import { num } from "../../../lib/class-labels.ts";
 import { classDesk } from "../../../lib/classes.ts";
-import { FILE_NAMES } from "../../../lib/problems.ts";
+import { FILE_NAMES, readable } from "../../../lib/problems.ts";
 import { submittedAt } from "../../../lib/time.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { LoadView } from "../../../load-view.tsx";
@@ -80,7 +80,7 @@ function Codes({ attempt: { submissions, problems } }: { attempt: TeacherAttempt
                 <p className="border-b border-ke bg-giay px-4 py-1">
                   {s.languageCode && FILE_NAMES[s.languageCode]}
                 </p>
-                <CodeLines code={(s.content ?? "").trimEnd()} />
+                <CodeLines code={readable(s.languageCode, s.content ?? "")} />
               </div>
             </details>
           </li>

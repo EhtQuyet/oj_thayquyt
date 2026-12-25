@@ -68,6 +68,8 @@ const show = (who: Person, publicNickname: string) =>
 
 test("cộng điểm gọi lại nhiều lần vẫn chỉ được một lần", async () => {
   const an = await signUp("An");
+  // Không để An lẫn vào bảng xếp hạng ở các bài test sau.
+  await as(an, "PATCH /me", { showOnLeaderboard: false });
   const work = {
     userId: an.id,
     source: "lesson" as const,
@@ -123,14 +125,14 @@ test("màu quýt: chưa chọn thì cố định theo tài khoản, chọn rồi
   for (const who of [bi, tu, ly]) await as(who, "PATCH /me", { showOnLeaderboard: false });
 });
 
-test("bảng xếp hạng: chỉ em tự bật, không lộ tên thật hay mã tài khoản", async () => {
+test("bảng xếp hạng: có biệt danh thì không lộ tên thật, em tự ẩn thì không có tên", async () => {
   const [mai, nam, kin] = [await signUp("Lê Thị Mai"), await signUp("Nam"), await signUp("Kín")];
   await award(mai, 40);
   await award(nam, 40);
   await award(kin, 500);
   const old = new Date(Date.now() - 60 * 86_400_000);
   await award(mai, 100, old);
-  expect((await board(mai)).rows).toEqual([]);
+  await as(kin, "PATCH /me", { showOnLeaderboard: false });
   expect((await show(mai, "Mèo Code")).status).toBe(200);
   await show(nam, "Bọ Cạp");
 
@@ -154,23 +156,21 @@ test("bảng xếp hạng: chỉ em tự bật, không lộ tên thật hay mã 
   expect((await board(mai)).rows.map((r) => r.nickname)).toEqual(["Mèo Code"]);
 });
 
-test("muốn lên bảng phải có biệt danh khác tên thật; bỏ biệt danh thì tự ẩn", async () => {
-  const hoa = await signUp("Trần Hoa");
-  for (const nickname of ["", "  tran   HOA "]) {
-    const reply = await show(hoa, nickname);
-    expect(reply.status).toBe(422);
-    expect(reply.body.error.details[0].path).toBe("publicNickname");
-  }
-  const shown = await show(hoa, "Hoa Mặt Trời");
-  expect(shown.body.data.student).toMatchObject({ showOnLeaderboard: true });
-  const renamed = await as(hoa, "PATCH /me", { displayName: "Hoa Mặt Trời" });
-  expect(renamed.body.data.student.showOnLeaderboard).toBe(false);
-  await as(hoa, "PATCH /me", { displayName: "Trần Hoa", showOnLeaderboard: true });
-  const cleared = await as(hoa, "PATCH /me", { publicNickname: "" });
-  expect(cleared.body.data.student).toMatchObject({
-    publicNickname: null,
-    showOnLeaderboard: false,
-  });
+test("mặc định có tên trên bảng; chưa có biệt danh thì hiện tên, trùng tên thì coi như chưa đặt", async () => {
+  const hoa = await signUp("Trần Hoa", undefined, "tieu-hoc");
+  await award(hoa, 30);
+  const names = async () => (await board(hoa, "?level=tieu-hoc")).rows.map((r) => r.nickname);
+  expect(await names()).toEqual(["Trần Hoa"]);
+  await as(hoa, "PATCH /me", { publicNickname: "Hoa Mặt Trời" });
+  expect(await names()).toEqual(["Hoa Mặt Trời"]);
+  const same = await as(hoa, "PATCH /me", { publicNickname: "  tran   HOA " });
+  expect(same.body.data.student).toMatchObject({ publicNickname: null, showOnLeaderboard: true });
+  expect(await names()).toEqual(["Trần Hoa"]);
+  await as(hoa, "PATCH /me", { showOnLeaderboard: false });
+  expect(await names()).toEqual([]);
+  // Sửa thứ khác thì lựa chọn ẩn vẫn giữ nguyên.
+  const kept = await as(hoa, "PATCH /me", { publicNickname: "Hoa Mặt Trời" });
+  expect(kept.body.data.student.showOnLeaderboard).toBe(false);
 });
 
 test("tìm người dùng không dấu, theo email, vai trò và trạng thái", async () => {

@@ -3,7 +3,7 @@ import { CodeLines } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
 import { judging, reviewing, useJudgeOnline, usePolledSubmission } from "../../lib/judging.ts";
-import { FILE_NAMES, LANGUAGE_CODES } from "../../lib/problems.ts";
+import { FILE_NAMES, LANGUAGE_CODES, readable } from "../../lib/problems.ts";
 import { useSession } from "../../lib/session.ts";
 import { isReviewer } from "../../lib/teaching.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -80,7 +80,7 @@ function View({ initial }: { initial: Submission }) {
         </section>
         <section aria-label="Code đã nộp" className="tq-dem tq-khung min-w-0 bg-nen">
           <p className="border-b border-ke bg-giay px-4 py-2">{FILE_NAMES[languageCode]}</p>
-          <CodeLines code={sourceCode.trimEnd()} />
+          <CodeLines code={readable(languageCode, sourceCode)} />
         </section>
       </div>
     </>

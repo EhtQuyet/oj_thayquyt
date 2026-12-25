@@ -7,7 +7,9 @@ export default defineConfig({
       {
         test: {
           name: "node",
-          include: ["{packages/contracts,packages/db,apps/api,apps/judge-worker}/**/*.test.ts"],
+          include: [
+            "{packages/contracts,packages/db,packages/scratch,apps/api,apps/judge-worker}/**/*.test.ts",
+          ],
           exclude: ["**/node_modules/**"],
           environment: "node",
           // PGlite khởi tạo WASM có thể chậm khi máy bận.

@@ -12,7 +12,7 @@ const PERKS: { icon: IconName; title: string; text: string }[] = [
   {
     icon: "trophy",
     title: "Thi contest, có rating",
-    text: "Chỉ hiện biệt danh, không hiện tên thật.",
+    text: "Muốn giữ kín tên thì đặt một biệt danh.",
   },
 ];
 

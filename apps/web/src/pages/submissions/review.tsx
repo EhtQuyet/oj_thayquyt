@@ -2,7 +2,7 @@ import type { ReviewDetail } from "@thayquyt/contracts";
 import { Button, CodeLines } from "@thayquyt/ui";
 import { type ReactNode, useState } from "react";
 import { SOURCES } from "../../lib/judging.ts";
-import { FILE_NAMES, LANGUAGE_CODES } from "../../lib/problems.ts";
+import { FILE_NAMES, LANGUAGE_CODES, readable } from "../../lib/problems.ts";
 import { submittedAt } from "../../lib/time.ts";
 import { PageHead } from "../../page-head.tsx";
 import { numbers, Output, VerdictLamp } from "../practice/results.tsx";
@@ -32,6 +32,7 @@ export function ReviewView({
     submission;
   const { status, verdict, score, groups, tests, executionTimeMs, memoryKb } = submission;
   const others = (query: Record<string, string>) => `/bai-nop?${new URLSearchParams(query)}`;
+  const code = readable(languageCode, sourceCode);
   const ran = verdict !== null && verdict !== "COMPILATION_ERROR" && verdict !== "SYSTEM_ERROR";
   return (
     <>
@@ -67,7 +68,7 @@ export function ReviewView({
               </Button>
             </div>
           )}
-          {verdict === "COMPILATION_ERROR" && <p>Code không dịch được nên chưa chạy test nào.</p>}
+          {verdict === "COMPILATION_ERROR" && <p>Bài không dịch được nên chưa chạy test nào.</p>}
           {verdict === "SYSTEM_ERROR" && (
             <p>Máy chấm trục trặc, không phải lỗi của học sinh. Quản trị viên cho chấm lại được.</p>
           )}
@@ -98,7 +99,7 @@ export function ReviewView({
               className="tq-nut tq-nut-nho"
               data-kieu="secondary"
               onClick={() =>
-                void navigator.clipboard.writeText(sourceCode).then(
+                void navigator.clipboard.writeText(code).then(
                   () => setCopied(true),
                   () => setCopied(false),
                 )
@@ -107,7 +108,7 @@ export function ReviewView({
               {copied ? "Đã chép" : "Chép code"}
             </button>
           </div>
-          <CodeLines code={sourceCode.trimEnd()} />
+          <CodeLines code={code} />
         </section>
       </div>
       <p className="mt-5 flex flex-wrap gap-3">

@@ -176,6 +176,13 @@
       "when": 1798167338291,
       "tag": "0024_anh-dai-dien",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798183298380,
+      "tag": "0025_hien-bang-xep-hang",
+      "breakpoints": true
     }
   ]
 }

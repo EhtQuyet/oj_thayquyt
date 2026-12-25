@@ -72,7 +72,7 @@ export const updateMeInputSchema = z
     avatarId: z.uuid().nullable(),
     emailNotices: z.boolean(),
     publicNickname: optionalText(30, "Biệt danh dài tối đa 30 ký tự"),
-    /** Có tên trên bảng xếp hạng hay không. Mặc định là không. */
+    /** Có tên trên bảng xếp hạng hay không. Mặc định là có. */
     showOnLeaderboard: z.boolean(),
     bugColor: bugColorSchema,
     learningGoal: optionalText(300, "Mục tiêu dài tối đa 300 ký tự"),

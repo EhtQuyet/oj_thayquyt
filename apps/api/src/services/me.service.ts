@@ -7,7 +7,6 @@ import type { Dependencies } from "../app.ts";
 import { enqueueMail } from "../auth/account-mail.ts";
 import { educationLevelId, loadMe } from "../auth/me.ts";
 import { personalData } from "../auth/personal-data.ts";
-import { invalid } from "../classes/shared.ts";
 import { plain } from "../courses/text.ts";
 import { dropAvatars, ownFile } from "../files/store.ts";
 import { enforceLimit } from "../rate-limit.ts";
@@ -15,31 +14,20 @@ import { enforceLimit } from "../rate-limit.ts";
 const { studentProfiles, users } = schema;
 
 /**
- * Lên bảng xếp hạng phải có biệt danh khác tên thật. Xoá hoặc đổi biệt danh thành tên thật thì tự ẩn,
- * còn đang xin bật thì báo lỗi ngay tại ô biệt danh.
+ * Biệt danh trùng tên hiển thị thì coi như chưa đặt. Danh sách bài nộp và bảng contest cho các bạn thấy
+ * biệt danh, nên để vậy là lộ tên thật ở đó.
  */
-async function settleVisibility(tx: Database, userId: string, wanted: boolean | undefined) {
+async function dropSameNickname(tx: Database, userId: string) {
   const [now] = await tx
-    .select({
-      name: users.displayName,
-      nickname: studentProfiles.publicNickname,
-      visibility: studentProfiles.profileVisibility,
-    })
+    .select({ name: users.displayName, nickname: studentProfiles.publicNickname })
     .from(studentProfiles)
     .innerJoin(users, eq(users.id, studentProfiles.userId))
     .where(eq(studentProfiles.userId, userId));
-  if (!now) return;
   const same = (text: string) => plain(text).replace(/\s+/g, " ");
-  const problem = !now.nickname
-    ? "Đặt biệt danh trước khi lên bảng xếp hạng"
-    : same(now.nickname) === same(now.name)
-      ? "Biệt danh đang trùng tên hiển thị. Chọn một biệt danh khác."
-      : null;
-  if (wanted && problem) throw invalid("publicNickname", problem);
-  const show = (wanted ?? now.visibility === "public") && !problem;
+  if (!now?.nickname || same(now.nickname) !== same(now.name)) return;
   await tx
     .update(studentProfiles)
-    .set({ profileVisibility: show ? "public" : "private" })
+    .set({ publicNickname: null })
     .where(eq(studentProfiles.userId, userId));
 }
 
@@ -94,6 +82,12 @@ export function meService(deps: Dependencies): ServiceSchema {
             learningGoal,
             grade,
             bugColor: input.bugColor,
+            profileVisibility:
+              showOnLeaderboard === undefined
+                ? undefined
+                : showOnLeaderboard
+                  ? "public"
+                  : "private",
             educationLevelId: educationLevel && (await educationLevelId(db, educationLevel)),
           };
           await db.transaction(async (tx) => {
@@ -110,7 +104,7 @@ export function meService(deps: Dependencies): ServiceSchema {
                 .set(profile)
                 .where(eq(studentProfiles.userId, user.id));
             }
-            await settleVisibility(tx, user.id, showOnLeaderboard);
+            await dropSameNickname(tx, user.id);
           });
           return { data: await loadMe(db, storage, user.id) };
         },

@@ -311,7 +311,7 @@ function BoardTab({ contest, running }: { contest: LiveContest; running: boolean
       <p className="text-sm text-muc-nhat">
         {judging && "Còn bài đang chấm nên thứ hạng có thể đổi. "}
         {participantCount > MAX_BOARD_ROWS && `Chỉ hiện ${MAX_BOARD_ROWS} hạng đầu. `}
-        Tên trên bảng là biệt danh của bạn đã chọn hiện công khai trong hồ sơ, các bạn khác là số
+        Tên trên bảng là biệt danh của bạn đã đặt và không ẩn mình trong hồ sơ, các bạn khác là số
         báo danh.
       </p>
     </ListFrame>

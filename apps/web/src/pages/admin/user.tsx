@@ -224,7 +224,7 @@ function Actions({ user, onChange }: PartProps) {
   async function clearNickname() {
     const agreed = await ask({
       title: `Gỡ biệt danh "${user.student?.publicNickname ?? ""}"?`,
-      text: "Em này sẽ không còn tên trên bảng xếp hạng cho tới khi đặt biệt danh khác và bật lại.",
+      text: "Em này sẽ không còn tên trên bảng xếp hạng cho tới khi tự bật lại trong hồ sơ.",
       action: "Gỡ biệt danh",
     });
     if (!agreed) return;

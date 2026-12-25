@@ -87,7 +87,7 @@ export const studentProfiles = pgTable("student_profiles", {
   ageGroup: text("age_group"),
   birthYear: integer("birth_year"),
   // Mặc định riêng tư vì phần lớn người dùng là trẻ em (docs/08 mục 4).
-  profileVisibility: text("profile_visibility").notNull().default("private"),
+  profileVisibility: text("profile_visibility").notNull().default("public"),
   learningGoal: text("learning_goal"),
   /** Mỗi ngày em tự hẹn làm chừng này việc. */
   dailyGoal: integer("daily_goal").notNull().default(1),

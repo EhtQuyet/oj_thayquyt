@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { courseActionSchema, courseStatusSchema, difficultySchema } from "./courses.ts";
-import { languageCodeSchema } from "./judge.ts";
+import { languageCodeSchema, scratchAskSchema } from "./judge.ts";
 import { MAX_TOPICS, topicSchema } from "./topics.ts";
 
 /** Test nằm trong database nên phải nhỏ. Test lớn chờ có kho file (docs/04 mục 5). */
@@ -36,7 +36,12 @@ export const statementSchema = z.object({
   samples: z
     .array(testCaseSchema.extend({ note: longText(1000) }))
     .max(MAX_SAMPLES, `Tối đa ${MAX_SAMPLES} ví dụ`),
+  /** Không ghi thì là "word". */
+  scratchAsk: scratchAskSchema.optional(),
 });
+/** Chỉ đọc cách hỏi, không bắt cả đề phải đủ. */
+export const scratchAskOf = (statement: unknown) =>
+  statementSchema.pick({ scratchAsk: true }).parse(statement).scratchAsk;
 export type Statement = z.output<typeof statementSchema>;
 
 /** Nhóm test ẩn, tức là một subtask. Đúng hết các test trong nhóm mới được điểm của nhóm. */

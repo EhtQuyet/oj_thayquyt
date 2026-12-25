@@ -252,6 +252,9 @@ importers:
       '@thayquyt/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@thayquyt/scratch':
+        specifier: workspace:*
+        version: link:../../packages/scratch
       '@types/nodemailer':
         specifier: ^8.0.2
         version: 8.0.2
@@ -283,6 +286,9 @@ importers:
       '@thayquyt/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@thayquyt/scratch':
+        specifier: workspace:*
+        version: link:../../packages/scratch
 
   apps/web:
     dependencies:
@@ -310,6 +316,9 @@ importers:
       '@thayquyt/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@thayquyt/scratch':
+        specifier: workspace:*
+        version: link:../../packages/scratch
       '@thayquyt/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -375,6 +384,8 @@ importers:
       drizzle-kit:
         specifier: ^0.31.11
         version: 0.31.11
+
+  packages/scratch: {}
 
   packages/ui:
     dependencies:

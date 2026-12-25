@@ -9,6 +9,7 @@ import {
   triedProblemsResponseSchema,
 } from "@thayquyt/contracts";
 import { schema } from "@thayquyt/db";
+import { b, flag, project, say, when } from "@thayquyt/scratch/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { startTestApi, type TestApi } from "./testing.ts";
@@ -122,6 +123,27 @@ test("từ chối code rỗng, quá dài, ngôn ngữ lạ, bài chưa mở và 
   const replies = [];
   for (let i = 0; i < 7; i++) replies.push(await codes(code()));
   expect(replies).toEqual([202, 202, 202, 202, 202, 202, 429]);
+});
+
+test("Scratch: nhận dự án chấm được, dự án có khối lạ thì báo tên khối ngay", async () => {
+  const id = await problem("scratch", {
+    languages: ["scratch3"],
+    statementJson: { scratchAsk: "line" },
+  });
+  const scratch = (sourceCode: string) => code({ languageCode: "scratch3", sourceCode });
+  const good = project([flag(say("1"))]);
+  expect((await submit(scratch(good), an, id)).status).toBe(202);
+  const big = project([flag(say("a".repeat(70_000)))]);
+  expect((await submit(scratch(big), an, id)).status).toBe(202);
+  expect((await submit(scratch(good), an, openId)).status).toBe(422);
+  const game = project([flag(when(b("sensing_mousedown"), [say("1")]))]);
+  const reply = await submit(scratch(game), an, id);
+  expect(reply.status).toBe(422);
+  expect(JSON.stringify(reply.body)).toContain("chuột được nhấn");
+  expect((await submit(scratch("print(1)"), an, id)).status).toBe(422);
+  const { body } = await run(scratch(good), an, id);
+  const record = api.judge.runs.get(body.data.runId as string);
+  expect(record).toMatchObject({ languageCode: "scratch3", scratchAsk: "line" });
 });
 
 test("không xem được bài nộp và lượt chạy của người khác", async () => {

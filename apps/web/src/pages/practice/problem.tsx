@@ -30,6 +30,7 @@ import { OriginNote } from "../../origin-note.tsx";
 import { Bench } from "./bench.tsx";
 import { CodeArea } from "./code-area/index.tsx";
 import { DifficultyMark } from "./difficulty.tsx";
+import { ScratchArea } from "./scratch-area.tsx";
 import { SolutionBox } from "./solution.tsx";
 import { StatementView } from "./statement.tsx";
 
@@ -313,15 +314,31 @@ function CodePane({ ref, userId, problem, sending, pending, online, onStart }: C
     }),
   }));
 
+  /** Ô code tự giữ chữ của nó; phần Scratch thì không, nên giữ ở đây để vẽ lại khi đổi tệp. */
+  const [project, setProject] = useState(() =>
+    readDraft({ userId, problemId: problem.id, language: "scratch3" }),
+  );
+  const scratch = language === "scratch3";
+  const empty = scratch && project === "";
+
   function edit(sourceCode: string) {
+    if (scratch) setProject(sourceCode);
     typed.current[language] = sourceCode;
     setKept(saveDraft(key, sourceCode));
   }
   async function restart() {
     const yes = await ask({
-      title: "Viết lại từ đầu?",
-      text: `Code trong ${FILE_NAMES[language]} sẽ bị xoá và không lấy lại được.`,
-      action: "Xoá code",
+      ...(scratch
+        ? {
+            title: "Bỏ dự án đã chọn?",
+            text: "Tệp trên máy của em vẫn còn, chỉ bỏ khỏi trang này.",
+            action: "Bỏ dự án",
+          }
+        : {
+            title: "Viết lại từ đầu?",
+            text: `Code trong ${FILE_NAMES[language]} sẽ bị xoá và không lấy lại được.`,
+            action: "Xoá code",
+          }),
     });
     if (!yes) return;
     edit(starter(language));
@@ -347,14 +364,29 @@ function CodePane({ ref, userId, problem, sending, pending, online, onStart }: C
             </label>
           ))}
         </fieldset>
-        <IconButton icon="trash" label="Viết lại từ đầu" onClick={() => void restart()} />
+        {!empty && (
+          <IconButton
+            icon="trash"
+            label={scratch ? "Bỏ dự án đã chọn" : "Viết lại từ đầu"}
+            onClick={() => void restart()}
+          />
+        )}
       </div>
-      <CodeArea
-        key={`${language}:${round}`}
-        language={language}
-        value={readDraft(key)}
-        onChange={edit}
-      />
+      {language === "scratch3" ? (
+        <ScratchArea
+          key={round}
+          source={project}
+          ask={problem.statement.scratchAsk ?? "word"}
+          onChange={edit}
+        />
+      ) : (
+        <CodeArea
+          key={`${language}:${round}`}
+          language={language}
+          value={readDraft(key)}
+          onChange={edit}
+        />
+      )}
       <div className="tq-tranh-quyt flex flex-wrap items-center gap-x-3 sm:gap-x-6 gap-y-3 border-t border-ke py-3 pl-3">
         {userId === null ? (
           <>
@@ -376,7 +408,7 @@ function CodePane({ ref, userId, problem, sending, pending, online, onStart }: C
             {problem.allowCustomRun && (
               <Button
                 variant="secondary"
-                disabled={pending !== null || online === false}
+                disabled={empty || pending !== null || online === false}
                 onClick={() => onStart("run")}
               >
                 Chạy thử
@@ -388,15 +420,19 @@ function CodePane({ ref, userId, problem, sending, pending, online, onStart }: C
               className={`min-w-0 flex-1 basis-40 text-sm text-muc-nhat max-sm:order-first max-sm:basis-full ${kept && online !== false ? "max-sm:hidden" : ""}`}
             >
               {!kept
-                ? "Trình duyệt không cho lưu. Chép code ra chỗ khác trước khi rời trang."
+                ? scratch
+                  ? "Trình duyệt không cho lưu. Nộp luôn, hoặc lần sau chọn lại tệp."
+                  : "Trình duyệt không cho lưu. Chép code ra chỗ khác trước khi rời trang."
                 : online === false
                   ? "Máy chấm đang nghỉ. Em vẫn nộp được, bài sẽ được chấm khi máy mở lại."
-                  : "Code được giữ trên máy này."}
+                  : empty
+                    ? "Chọn tệp Scratch rồi nộp."
+                    : `${scratch ? "Khối lệnh" : "Code"} được giữ trên máy này.`}
             </p>
             {/* Máy nghỉ thì cho nộp bản sửa mà không phải chờ bản trước chấm xong. */}
             <Button
               className="ml-auto"
-              disabled={sending || (pending !== null && online !== false)}
+              disabled={empty || sending || (pending !== null && online !== false)}
               onClick={() => onStart("submission")}
             >
               {sending && pending === "submission" ? "Đang nộp" : "Nộp bài"}

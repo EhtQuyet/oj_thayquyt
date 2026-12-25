@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { blockSchema, difficultySchema } from "./courses.ts";
 import { text, whole } from "./fields.ts";
-import { languageCodeSchema } from "./judge.ts";
+import { codeLanguageSchema } from "./judge.ts";
 import { solutionSchema, statementSchema, testGroupSchema } from "./problems.ts";
 import { questionsSchema } from "./quizzes.ts";
 import { criterionSchema } from "./scratch.ts";
@@ -29,7 +29,7 @@ export const draftBodySchema = z.discriminatedUnion("kind", [
     kind: z.literal("problem"),
     ...base,
     difficulty: difficultySchema,
-    language: languageCodeSchema,
+    language: codeLanguageSchema,
   }),
   z.object({ kind: z.literal("scratch"), ...base, difficulty: difficultySchema }),
   z.object({ kind: z.literal("course"), ...base, modules: whole(1, MAX_DRAFT_MODULES, "chương") }),

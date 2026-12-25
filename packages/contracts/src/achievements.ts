@@ -86,7 +86,9 @@ export const leaderboardQuerySchema = z.object({
 });
 
 export const LEADERBOARD_SIZE = 50;
-/** Chỉ có biệt danh, ảnh đại diện, màu quýt và các con số. Không trả mã tài khoản, tên thật, trường hay lớp. */
+/**
+ * `nickname` là biệt danh, chưa đặt thì là tên hiển thị. Không trả mã tài khoản, email, trường hay lớp.
+ */
 export const leaderboardSchema = z.object({
   /** Lúc bắt đầu tính, null là từ trước tới nay. */
   since: z.string().nullable(),

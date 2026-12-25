@@ -68,7 +68,7 @@ export function Bench(props: Props) {
             </form>
             <div aria-live="polite" className="min-w-0">
               {run?.failure && <p className="text-but-do">{run.failure}</p>}
-              {run?.value && <RunResult run={run.value} />}
+              {run?.value && <RunResult run={run.value} language={run.language} />}
             </div>
           </div>
         ) : (

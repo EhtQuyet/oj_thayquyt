@@ -1,8 +1,16 @@
 import { z } from "zod";
 
 /** Mã ngôn ngữ nội bộ. Client không bao giờ gửi Judge0 language ID. */
-export const languageCodeSchema = z.enum(["cpp17", "python3"]);
+export const codeLanguageSchema = z.enum(["cpp17", "python3"]);
+/** Ngôn ngữ gõ bằng chữ, chạy trên Judge0 hoặc go-judge. */
+export type CodeLanguage = z.infer<typeof codeLanguageSchema>;
+/** Scratch nộp bằng tệp .sb3; `sourceCode` là phần khối lệnh lấy ra từ tệp, dạng JSON (docs/05 mục 10.1). */
+export const languageCodeSchema = z.enum([...codeLanguageSchema.options, "scratch3"]);
 export type LanguageCode = z.infer<typeof languageCodeSchema>;
+
+/** Mỗi lần dự án Scratch hỏi thì nhận một từ (hoặc một số), hay nguyên một dòng. */
+export const scratchAskSchema = z.enum(["word", "line"]);
+export type ScratchAsk = z.infer<typeof scratchAskSchema>;
 
 export const verdictSchema = z.enum([
   "ACCEPTED",
@@ -50,6 +58,7 @@ export const runRecordSchema = z.object({
   languageCode: languageCodeSchema,
   sourceCode: z.string(),
   stdin: z.string(),
+  scratchAsk: scratchAskSchema.optional(),
   timeLimitMs: z.number().int().positive(),
   memoryLimitMb: z.number().int().positive(),
   status: z.enum(["QUEUED", "RUNNING", "FINAL"]),

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { calls, fail, level, ok, open, press, type, uid } from "./testing.tsx";
+import { calls, level, ok, open, press, uid } from "./testing.tsx";
 
 afterEach(() => {
   cleanup();
@@ -101,29 +101,21 @@ test("bảng xếp hạng: đổi khoảng thời gian, đánh dấu dòng của
   expect(await screen.findByText("Hạng 1 hơn em 34 điểm rating.")).toBeDefined();
 });
 
-test("chưa bật thì nói rõ đang ẩn; bật mà thiếu biệt danh thì báo ngay tại ô", async () => {
+test("đang ẩn thì nói rõ và bật lại được trong hồ sơ, không cần biệt danh", async () => {
   const router = await open("/thanh-tich/bang-xep-hang", {
     ...signedIn(),
     "GET /leaderboards?period=week": () => ok({ since: null, rows: [], me: null }),
-    "PATCH /me": (body) =>
-      (body as { publicNickname: string | null }).publicNickname
-        ? ok(me({ publicNickname: "Mèo", showOnLeaderboard: true }))
-        : fail(422, "VALIDATION_ERROR", "Sai", [
-            { path: "publicNickname", message: "Đặt biệt danh trước khi lên bảng xếp hạng" },
-          ]),
+    "PATCH /me": () => ok(me({ showOnLeaderboard: true })),
   });
-  expect(await screen.findByText(/Em đang không có tên ở đây/)).toBeDefined();
+  expect(await screen.findByText(/Em đang ẩn tên ở đây/)).toBeDefined();
   expect(screen.getByText("Chưa ai có trên bảng trong khoảng này.")).toBeDefined();
   await router.navigate("/ho-so");
   const box = await screen.findByRole<HTMLInputElement>("checkbox", {
-    name: "Hiện biệt danh cho mọi người",
+    name: "Hiện em trên bảng xếp hạng",
   });
   expect(box.checked).toBe(false);
   fireEvent.click(box);
   press("Lưu hồ sơ");
-  expect(await screen.findByText(/Đặt biệt danh trước/)).toBeDefined();
-  type("Biệt danh", "Mèo");
-  press("Lưu hồ sơ");
   await waitFor(() => expect(screen.getByText("Đã lưu")).toBeDefined());
-  expect(calls.at(-1)?.body).toMatchObject({ publicNickname: "Mèo", showOnLeaderboard: true });
+  expect(calls.at(-1)?.body).toMatchObject({ publicNickname: null, showOnLeaderboard: true });
 });

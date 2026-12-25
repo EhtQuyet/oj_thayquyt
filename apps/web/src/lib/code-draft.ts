@@ -10,6 +10,7 @@ int main() {
 }
 `,
   python3: "",
+  scratch3: "",
 };
 
 export interface DraftKey {

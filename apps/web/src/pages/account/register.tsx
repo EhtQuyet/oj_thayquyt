@@ -70,7 +70,7 @@ function RegisterForm({ levels }: { levels: EducationLevel[] }) {
           label="Tên hiển thị"
           autoComplete="name"
           maxLength={50}
-          hint="Thầy cô dùng tên này để nhận ra bạn trong lớp."
+          hint="Thầy cô nhận ra bạn bằng tên này. Tên cũng hiện trên bảng xếp hạng, muốn đổi sang biệt danh hoặc ẩn đi thì vào hồ sơ."
           error={errors.displayName}
         />
         <LevelField levels={levels} error={errors.educationLevel && "Chọn một cấp học"} />

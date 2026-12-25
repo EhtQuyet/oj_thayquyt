@@ -5,9 +5,9 @@ import {
   EngineRejected,
   EngineUnavailable,
   type Execution,
-  type ExecutionRequest,
+  type CodeRequest,
   type ExecutionResult,
-  type JudgeEngine,
+  type CodeEngine,
   wallSeconds,
 } from "./engine.ts";
 
@@ -93,7 +93,7 @@ class FileMissing extends EngineUnavailable {}
 
 type Compiled = { fileId: string } | { failure: ExecutionResult };
 
-export class GoJudgeClient implements JudgeEngine {
+export class GoJudgeClient implements CodeEngine {
   readonly #options: GoJudgeOptions;
   /** Mỗi bài có hàng chục test nhưng chỉ cần dịch một lần. */
   readonly #binaries = new Map<string, Promise<Compiled>>();
@@ -115,7 +115,7 @@ export class GoJudgeClient implements JudgeEngine {
     );
   }
 
-  async execute(request: ExecutionRequest): Promise<ExecutionResult> {
+  async execute(request: CodeRequest): Promise<ExecutionResult> {
     if (request.languageCode === "python3") {
       const source = { "main.py": { content: request.sourceCode } };
       return this.#runProgram(request, ["/usr/bin/python3", "main.py"], source);
@@ -134,7 +134,7 @@ export class GoJudgeClient implements JudgeEngine {
     }
   }
 
-  async #runProgram(request: ExecutionRequest, args: string[], copyIn: object) {
+  async #runProgram(request: CodeRequest, args: string[], copyIn: object) {
     const limits = {
       cpuMs: request.timeLimitMs,
       wallMs: wallSeconds(request.timeLimitMs) * 1000,

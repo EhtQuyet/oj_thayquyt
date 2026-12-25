@@ -1,4 +1,5 @@
 import { SIMILAR_FROM } from "@thayquyt/contracts";
+import { projectTokens } from "@thayquyt/scratch";
 
 /** Bao nhiêu từ liền nhau phải trùng thì mới tính là một đoạn giống: chừng một dòng `for`. */
 const RUN = 12;
@@ -36,6 +37,7 @@ const LEXERS = {
 };
 
 export function tokenize(code: string, languageCode: string): Token[] {
+  if (languageCode === "scratch3") return projectTokens(code).slice(0, MAX_TOKENS);
   const python = languageCode.startsWith("python");
   const tokens: Token[] = [];
   let line = 1;

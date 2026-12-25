@@ -1,9 +1,9 @@
-import type { LanguageCode } from "@thayquyt/contracts";
+import type { CodeLanguage } from "@thayquyt/contracts";
 
 export interface EngineOptions {
   host: HTMLElement;
   value: string;
-  language: LanguageCode;
+  language: CodeLanguage;
   /** Tên của ô code cho trình đọc màn hình. */
   label: string;
   onChange: (value: string) => void;

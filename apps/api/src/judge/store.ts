@@ -1,6 +1,7 @@
 import {
   groupResultSchema,
   type LanguageCode,
+  scratchAskOf,
   type Submission,
   submissionSchema,
   type TestGroup,
@@ -24,6 +25,7 @@ export async function openProblem(db: Database, problemId: string, languageCode:
       timeLimitMs: problemVersions.timeLimitMs,
       memoryLimitMb: problemVersions.memoryLimitMb,
       allowCustomRun: problemVersions.allowCustomRun,
+      statement: problemVersions.statementJson,
     })
     .from(problems)
     .innerJoin(problemVersions, eq(problemVersions.id, problems.publishedVersionId))
@@ -33,7 +35,8 @@ export async function openProblem(db: Database, problemId: string, languageCode:
     const message = "Bài này không dùng ngôn ngữ đó";
     throw new AppError(422, "VALIDATION_ERROR", message, [{ path: "languageCode", message }]);
   }
-  return version;
+  const { statement, ...rest } = version;
+  return { ...rest, scratchAsk: scratchAskOf(statement) };
 }
 
 export const summaryColumns = {

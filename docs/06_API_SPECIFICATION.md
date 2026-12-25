@@ -135,6 +135,8 @@ POST submission body:
 }
 ```
 
+`languageCode` là `cpp17`, `python3` hoặc `scratch3`. Với `scratch3`, `sourceCode` là phần khối lệnh lấy từ `project.json` trong tệp `.sb3`, tối đa 512 KB; ngôn ngữ khác tối đa 64 KB. Dự án không có khối cờ xanh hoặc có khối máy chấm chưa hiểu thì trả 422 với tên khối. Đề có `statement.scratchAsk` (`word`, `line`).
+
 Nộp cho bài giao thì gửi thêm `assignmentItemId`; nộp trong kỳ thi thì gửi thêm `examAttemptId`; nộp trong contest thì gửi thêm `contestId`. Chỉ gửi một trong ba. Server kiểm tra lượt làm có phải của người gửi, còn hạn, và bài có thuộc ngữ cảnh đó không. Gửi lại cùng `clientRequestId` trả về submission đã có.
 
 Bài nộp trong kỳ thi có `hidden: true` cho tới lúc công bố: không trả verdict, điểm, nhóm test hay từng test, và không nằm trong `/submissions` của người làm. Đang thi mà nộp tự do một bài có trong đề thì nhận 409 `IN_EXAM`, để không dò được kết quả qua trang luyện tập.
@@ -309,7 +311,7 @@ Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_
 
 - Phần `/teacher/contests` cho vai trò `teacher`, `exam_manager`, `admin`. Chỉ hai vai trò sau đặt được `audience: "public"`.
 - `problems` là null khi chưa tới giờ, hoặc đang thi mà chưa ghi tên. `rows` và `mine.rank` là null khi đang thi mà `board` là `after`.
-- `rows` có tối đa 200 hạng đầu. `name` là null nếu bạn đó không chọn hiện biệt danh, khi đó dùng `seat`.
+- `rows` có tối đa 200 hạng đầu. `name` là null nếu bạn đó chưa có biệt danh hoặc đang ẩn mình, khi đó dùng `seat`.
 - Đang thi mà nộp bài trong đề qua đường khác thì nhận 409 `IN_CONTEST`.
 - Lỗi riêng, đều là 409: `IN_CONTEST`, `CONTEST_NOT_OPEN`, `CONTEST_CLOSED`, `CONTEST_LOCKED` (đã mở nên không sửa được), `CONTEST_IN_USE` (đã có người ghi tên nên không rút về được).
 

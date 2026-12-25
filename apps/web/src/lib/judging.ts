@@ -1,5 +1,6 @@
 import {
   judgeStatusResponseSchema,
+  type LanguageCode,
   reviewDetailResponseSchema,
   type Run,
   type RunBody,
@@ -134,7 +135,7 @@ export function usePolled<T extends { status: string }>(
 export type Program = Pick<RunBody, "languageCode" | "sourceCode">;
 export type Outcome =
   | { kind: "submission"; value: Submission | null; failure: string | null }
-  | { kind: "run"; value: Run | null; failure: string | null };
+  | { kind: "run"; language: LanguageCode; value: Run | null; failure: string | null };
 
 const messageOf = (error: unknown) =>
   error instanceof ApiRequestError
@@ -164,13 +165,19 @@ export function useBench(problemId: string, context: SubmitContext = {}) {
     if (unsure.current?.body !== key) unsure.current = { body: key, id: crypto.randomUUID() };
     const clientRequestId = unsure.current.id;
     setSending(true);
-    setOutcome({ kind, value: null, failure: null });
+    const blank = (failure: string | null): Outcome => ({
+      kind,
+      language: body.languageCode,
+      value: null,
+      failure,
+    });
+    setOutcome(blank(null));
     try {
       const path = `/problems/${problemId}`;
       if (kind === "run") {
         const options = { method: "POST", body: { ...body, clientRequestId } } as const;
         const { data } = await authorized(`${path}/runs`, runResponseSchema, options);
-        setOutcome({ kind, value: data, failure: null });
+        setOutcome({ kind, language: body.languageCode, value: data, failure: null });
       } else {
         const { languageCode, sourceCode } = body;
         const submission: SubmitBody = {
@@ -186,7 +193,7 @@ export function useBench(problemId: string, context: SubmitContext = {}) {
       unsure.current = null;
     } catch (error) {
       if (error instanceof ApiRequestError) unsure.current = null;
-      setOutcome({ kind, value: null, failure: messageOf(error) });
+      setOutcome(blank(messageOf(error)));
     } finally {
       setSending(false);
     }

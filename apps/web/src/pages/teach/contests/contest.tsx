@@ -177,7 +177,7 @@ function Scores({ initial }: { initial: TeacherContest }) {
         <>
           <Board rows={rows} scoring={scoring} problems={problems} />
           <p className="text-sm text-muc-nhat">
-            Bạn thấy tên thật. Học sinh chỉ thấy biệt danh của bạn nào đã chọn hiện công khai, còn
+            Bạn thấy tên thật. Học sinh chỉ thấy biệt danh của bạn nào đã đặt và không ẩn mình, còn
             lại là số báo danh.
           </p>
         </>

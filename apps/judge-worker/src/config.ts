@@ -1,4 +1,4 @@
-import type { LanguageCode } from "@thayquyt/contracts";
+import type { CodeLanguage } from "@thayquyt/contracts";
 import { z } from "zod";
 
 const baseUrl = z.url().transform((url) => url.replace(/\/+$/, ""));
@@ -55,7 +55,7 @@ export function loadConfig(env: NodeJS.ProcessEnv) {
             languages: {
               cpp17: c.JUDGE0_LANG_CPP17,
               python3: c.JUDGE0_LANG_PYTHON3,
-            } satisfies Record<LanguageCode, number>,
+            } satisfies Record<CodeLanguage, number>,
             memoryLimitRatio: c.JUDGE0_MEMORY_LIMIT_RATIO,
           },
   };

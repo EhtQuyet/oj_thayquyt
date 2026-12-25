@@ -2,6 +2,7 @@ import {
   checkerSchema,
   difficultySchema,
   languageCodeSchema,
+  scratchAskOf,
   testGroupSchema,
   verdictSchema,
   XP,
@@ -33,6 +34,7 @@ export function submissionStore(db: Database): SubmissionStore {
       return {
         languageCode: languageCodeSchema.parse(taken.languageCode),
         sourceCode: taken.sourceCode,
+        scratchAsk: scratchAskOf(version.statementJson),
         timeLimitMs: version.timeLimitMs,
         memoryLimitMb: version.memoryLimitMb,
         checker: checkerSchema.parse(version.checkerJson),

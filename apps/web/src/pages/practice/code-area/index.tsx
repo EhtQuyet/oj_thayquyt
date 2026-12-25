@@ -1,4 +1,4 @@
-import type { LanguageCode } from "@thayquyt/contracts";
+import type { CodeLanguage } from "@thayquyt/contracts";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 const TOUCH = "(pointer: coarse) and (width < 64rem)";
@@ -15,7 +15,7 @@ const engines = {
 };
 
 interface Props {
-  language: LanguageCode;
+  language: CodeLanguage;
   value: string;
   onChange: (value: string) => void;
 }

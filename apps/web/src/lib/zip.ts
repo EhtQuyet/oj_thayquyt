@@ -37,7 +37,11 @@ async function inflate(packed: Uint8Array<ArrayBuffer>, size: number): Promise<U
   return out;
 }
 
-export async function readZip(file: ArrayBuffer): Promise<ZipEntry[]> {
+/** `only` chọn tệp cần mở; tệp khác được bỏ qua và không bung ra. */
+export async function readZip(
+  file: ArrayBuffer,
+  only: (path: string) => boolean = () => true,
+): Promise<ZipEntry[]> {
   const bytes = new Uint8Array(file);
   const view = new DataView(file);
   let end = bytes.length - 22;
@@ -59,7 +63,7 @@ export async function readZip(file: ArrayBuffer): Promise<ZipEntry[]> {
       const local = view.getUint32(at + 42, true);
       const path = decodeName(bytes.subarray(at + 46, at + 46 + nameLength)).replaceAll("\\", "/");
       at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
-      if (path.endsWith("/")) continue;
+      if (path.endsWith("/") || !only(path)) continue;
       if (flags & 1) throw new ZipError("Tệp zip có mật khẩu. Nén lại không đặt mật khẩu giúp.");
       if (method !== 0 && method !== 8) {
         throw new ZipError("Tệp zip dùng kiểu nén lạ. Nén lại bằng Windows giúp.");

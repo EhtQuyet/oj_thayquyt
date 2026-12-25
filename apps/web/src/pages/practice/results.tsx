@@ -1,4 +1,4 @@
-import type { Run, Submission, Verdict } from "@thayquyt/contracts";
+import type { LanguageCode, Run, Submission, Verdict } from "@thayquyt/contracts";
 import { Icon, VerdictPanel, VERDICTS } from "@thayquyt/ui";
 import type { CSSProperties, ReactNode } from "react";
 import { clockAt } from "../../lib/time.ts";
@@ -13,6 +13,20 @@ const HINTS: Record<Verdict, string> = {
   COMPILATION_ERROR: "Đọc dòng lỗi đầu tiên trước, các dòng sau thường do nó mà ra.",
   SYSTEM_ERROR: "Không phải lỗi của em. Bài vẫn được giữ, nộp lại sau ít phút nhé.",
 };
+
+/** Người làm Scratch gặp lỗi khác với người viết code. */
+const SCRATCH_HINTS: Partial<Record<Verdict, string>> = {
+  WRONG_ANSWER:
+    "Chưa khớp. Xem em có nói thêm chữ nào ngoài kết quả không, rồi thử số lớn và số âm.",
+  TIME_LIMIT: "Có vòng lặp chạy mãi. Tìm khối liên tục, hoặc điều kiện dừng không bao giờ đúng.",
+  MEMORY_LIMIT: "Danh sách hoặc chuỗi dài ra mãi, hay có khối tự tạo gọi chính nó không dừng.",
+  RUNTIME_ERROR: "Hay gặp nhất: hỏi nhiều lần hơn số dữ liệu đề cho.",
+  COMPILATION_ERROR: "Dự án có khối mà máy chấm chưa hiểu.",
+};
+const hintOf = (verdict: Verdict, language: LanguageCode) =>
+  (language === "scratch3" && SCRATCH_HINTS[verdict]) || HINTS[verdict];
+const compilerSays = (language: LanguageCode) =>
+  language === "scratch3" ? "Máy chấm báo" : "Trình dịch báo";
 
 /** Con số của phiếu kết quả. */
 export const numbers = (timeMs: number | null, memoryKb: number | null) =>
@@ -71,11 +85,13 @@ export function SubmissionResult({
                 : undefined
             }
           >
-            <p className="mt-1">{HINTS[verdict]}</p>
+            <p className="mt-1">{hintOf(verdict, submission.languageCode)}</p>
           </VerdictPanel>
           {children}
         </div>
-        {compileOutput && <Output title="Trình dịch báo" text={compileOutput} />}
+        {compileOutput && (
+          <Output title={compilerSays(submission.languageCode)} text={compileOutput} />
+        )}
         {withGroups && <TestGrid groups={groups} tests={tests} />}
       </div>
     </div>
@@ -117,7 +133,7 @@ export function VerdictLamp({
 }
 
 /** Chạy thử chỉ cho xem chương trình in ra gì, không phải một kết quả chấm nên không có quả quýt. */
-export function RunResult({ run }: { run: Run }) {
+export function RunResult({ run, language }: { run: Run; language: LanguageCode }) {
   const { result } = run;
   if (!result) return <p>{run.status === "RUNNING" ? "Đang chạy" : "Đang chờ tới lượt"}</p>;
   const { outcome, stdout, stderr, compileOutput, stdoutTruncated, executionTimeMs, memoryKb } =
@@ -125,17 +141,19 @@ export function RunResult({ run }: { run: Run }) {
   return (
     <div className="grid gap-3">
       <p>
-        {outcome === "COMPLETED" ? "Chạy xong." : `${VERDICTS[outcome].label}. ${HINTS[outcome]}`}{" "}
+        {outcome === "COMPLETED"
+          ? "Chạy xong."
+          : `${VERDICTS[outcome].label}. ${hintOf(outcome, language)}`}{" "}
         <span className="text-muc-nhat">{numbers(executionTimeMs, memoryKb).join(", ")}</span>
       </p>
       {compileOutput && outcome === "COMPILATION_ERROR" ? (
-        <Output title="Trình dịch báo" text={compileOutput} />
+        <Output title={compilerSays(language)} text={compileOutput} />
       ) : (
         outcome !== "SYSTEM_ERROR" && (
           <Output
             title={stdoutTruncated ? "In ra (dài quá nên đã cắt bớt)" : "In ra"}
             text={stdout}
-            empty="Chương trình không in ra gì."
+            empty={language === "scratch3" ? "Dự án không nói gì." : "Chương trình không in ra gì."}
           />
         )
       )}

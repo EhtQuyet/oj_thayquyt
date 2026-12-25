@@ -4,7 +4,7 @@
 
 Tích hợp Judge0 để biên dịch/chạy C++ và Python an toàn trong môi trường thực thi cô lập. ThayQuyt quản lý bài toán, test, quyền truy cập, submission, điểm và trải nghiệm học tập; Judge0 đảm nhiệm execution.
 
-Scratch là luồng hoạt động dự án riêng, không chạy qua Judge0.
+Scratch không chạy qua Judge0. Dự án chấm theo tiêu chí là một luồng riêng; bài Scratch trong mục Luyện tập do Judge Worker tự chạy (mục 10).
 
 ## 2. Thành phần
 
@@ -155,6 +155,7 @@ Mỗi bài lưu danh sách mã nội bộ được dùng. Mã nội bộ đổi 
 Ví dụ mã nội bộ:
 - `cpp17` hoặc `cpp20` (chọn chuẩn chính thức sau khi xác nhận).
 - `python3`.
+- `scratch3`: không có mã Judge0, xem mục 10.1.
 
 Không cho client gửi tùy ý Judge0 language ID. Client chỉ gửi mã ngôn ngữ nội bộ đã whitelist.
 
@@ -178,6 +179,21 @@ Không cho client gửi tùy ý Judge0 language ID. Client chỉ gửi mã ngôn
 - Kiểm thử các mẫu code độc hại trong môi trường staging được phép.
 
 ## 10. Scratch submission
+
+### 10.1 Bài chấm tự động
+
+Bài trong mục Luyện tập có thể nhận `scratch3`, dùng chung đề, bộ test, cách so kết quả và bảng verdict với C++ và Python.
+
+- Trình duyệt mở tệp `.sb3`, chỉ lấy khối lệnh, biến và danh sách rồi gửi làm `sourceCode` (JSON, tối đa 512 KB). Hình và âm thanh không rời máy học sinh.
+- Gói `packages/scratch` đọc và chạy khối lệnh. Đây là bộ chạy tự viết, không dùng `scratch-vm` vì gói đó theo giấy phép AGPL và cần cả phần đồ hoạ. Khối lệnh được dịch thành hàm có sẵn, không có đường chạy mã lạ, đọc tệp hay ra mạng.
+- Dữ liệu vào: mỗi khối "hỏi và đợi" nhận phần kế tiếp. `scratchAsk` là `word` thì nhận một từ hoặc một số, là `line` thì nhận nguyên một dòng. Hỏi quá số dữ liệu là `RUNTIME_ERROR`.
+- Kết quả: mỗi khối "nói" là một dòng, số lẻ làm tròn hai chữ số như Scratch hiển thị. Có danh sách tên `ket qua` (có dấu cũng được) mà không trống thì chỉ chấm danh sách, mỗi mục một dòng và giữ đủ chữ số. Danh sách này được xoá trước khi chạy.
+- Khối chuyển động, hiển thị, âm thanh, bút vẽ bị bỏ qua. Khối cần màn hình, chuột, bàn phím hoặc bản sao thì bị từ chối ngay lúc nộp, kèm tên khối.
+- Khối "đợi" không tốn thời gian chấm vì đồng hồ của dự án là giả.
+- Giới hạn: thời gian theo bài, bộ nhớ theo bài nhưng không quá 128 MB, danh sách 200.000 mục. Bộ chạy đếm bộ nhớ của dữ liệu trong dự án, nên con số nhỏ hơn bộ nhớ thật của tiến trình.
+- Trang xem bài và phần so bài giống nhau hiển thị khối lệnh thành chữ.
+
+### 10.2 Dự án chấm theo tiêu chí
 
 Scratch activity dùng:
 - Link dự án trên scratch.mit.edu. Chỉ nhận đúng tên miền này và chỉ giữ lại số của dự án.

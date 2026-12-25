@@ -36,11 +36,16 @@ export function ScratchPage() {
         title="Làm dự án Scratch"
         lead="Chọn một dự án, làm từng bước trong Scratch, rồi dán link để nộp."
         actions={
-          signedIn && (
-            <ActionLink icon="block" to="/du-an">
-              Dự án em đã nộp
+          <>
+            <ActionLink icon="bolt" to="/luyen-tap?language=scratch3">
+              Bài Scratch máy chấm ngay
             </ActionLink>
-          )
+            {signedIn && (
+              <ActionLink icon="block" to="/du-an">
+                Dự án em đã nộp
+              </ActionLink>
+            )}
+          </>
         }
       />
       <ListFrame

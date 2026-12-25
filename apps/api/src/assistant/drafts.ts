@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   type Drafts,
   type DraftKind,
-  type LanguageCode,
+  type CodeLanguage,
   MAX_CRITERIA,
   MAX_DRAFT_QUESTIONS,
   MAX_GROUPS,
@@ -355,7 +355,7 @@ const same = (a: string, b: string) =>
  */
 export async function readProblem(
   json: unknown,
-  language: LanguageCode,
+  language: CodeLanguage,
   run: RunOnce | null,
 ): Promise<Drafts["problem"]> {
   const raw = read(rawProblem, json);

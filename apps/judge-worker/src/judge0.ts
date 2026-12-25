@@ -1,12 +1,12 @@
-import type { LanguageCode } from "@thayquyt/contracts";
+import type { CodeLanguage } from "@thayquyt/contracts";
 import { z } from "zod";
 import {
   CPP17_FLAGS,
   EngineRejected,
   EngineUnavailable,
-  type ExecutionRequest,
+  type CodeRequest,
   type ExecutionResult,
-  type JudgeEngine,
+  type CodeEngine,
   wallSeconds,
 } from "./engine.ts";
 import { classify } from "./normalize.ts";
@@ -25,7 +25,7 @@ const resultSchema = z.object({
 export interface Judge0Options {
   baseUrl: string;
   authToken: string;
-  languages: Record<LanguageCode, number>;
+  languages: Record<CodeLanguage, number>;
   memoryLimitRatio: number;
   /** Tổng thời gian chờ kết quả, tính cả lúc nằm trong hàng đợi của Judge0. */
   maxWaitMs?: number;
@@ -37,14 +37,14 @@ const decode = (s: string | null) =>
   s === null ? null : Buffer.from(s, "base64").toString("utf8");
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const COMPILER_OPTIONS: Partial<Record<LanguageCode, string>> = {
+const COMPILER_OPTIONS: Partial<Record<CodeLanguage, string>> = {
   cpp17: CPP17_FLAGS.join(" "),
 };
 /** Trần bộ nhớ mặc định của Judge0 (trần thời gian xem `wallSeconds`). Gửi quá trần thì cả lượt chạy bị từ chối. */
 const MAX_MEMORY_KB = 512_000;
 const FIELDS = "status,stdout,stderr,compile_output,time,memory";
 
-export class Judge0Client implements JudgeEngine {
+export class Judge0Client implements CodeEngine {
   readonly #options: Judge0Options;
 
   constructor(options: Judge0Options) {
@@ -59,7 +59,7 @@ export class Judge0Client implements JudgeEngine {
     return found.map((language) => language.name);
   }
 
-  async execute(request: ExecutionRequest): Promise<ExecutionResult> {
+  async execute(request: CodeRequest): Promise<ExecutionResult> {
     const { token } = await this.#call(
       "/submissions?base64_encoded=true&wait=false",
       createdSchema,

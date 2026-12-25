@@ -3,7 +3,7 @@ import {
   type AssistantModel,
   DRAFT_TIMEOUT_MS,
   draftBodySchema,
-  type LanguageCode,
+  type CodeLanguage,
   QUESTIONS_PER_MINUTE,
   saveAssistantBodySchema,
 } from "@thayquyt/contracts";
@@ -74,7 +74,7 @@ export function assistantService(deps: Dependencies): ServiceSchema {
       : error;
 
   /** Chạy lời giải mẫu trên máy chấm. null khi máy chấm đang nghỉ. */
-  async function sampleRunner(languageCode: LanguageCode): Promise<RunOnce | null> {
+  async function sampleRunner(languageCode: CodeLanguage): Promise<RunOnce | null> {
     if (!(await judge.online().catch(() => false))) return null;
     const until = Date.now() + RUNS_MS;
     return async (sourceCode, stdin) => {

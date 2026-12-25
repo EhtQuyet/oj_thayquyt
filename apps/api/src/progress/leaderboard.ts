@@ -58,7 +58,7 @@ async function figuresOf(db: Database, userIds: string[]) {
   });
 }
 
-/** Chỉ xếp những em đã tự bật hiện tên. Mỗi dòng chỉ có biệt danh, ảnh đại diện, màu quýt, cấp học và các con số. */
+/** Xếp mọi em trừ em đã tự ẩn. Mỗi dòng có biệt danh, chưa đặt thì là tên hiển thị, kèm ảnh đại diện, màu quýt, cấp học và các con số. */
 export async function loadLeaderboard(
   db: Database,
   storage: FileStorage | null,
@@ -86,13 +86,14 @@ export async function loadLeaderboard(
   const filters: (SQL | undefined)[] = [
     eq(users.status, "active"),
     eq(studentProfiles.profileVisibility, "public"),
-    sql`${studentProfiles.publicNickname} is not null`,
     level ? eq(educationLevels.code, level) : undefined,
   ];
   const ranked = db
     .select({
       userId: sql<string>`${scores.userId}`.as("ranked_user_id"),
-      nickname: studentProfiles.publicNickname,
+      nickname: sql<string>`coalesce(${studentProfiles.publicNickname}, ${users.displayName})`.as(
+        "nickname",
+      ),
       bugColor: studentProfiles.bugColor,
       avatarKey: keyOf(users.avatarId).as("avatar_key"),
       levelCode: sql<string>`${educationLevels.code}`.as("level_code"),
@@ -139,7 +140,7 @@ export async function loadLeaderboard(
       return {
         ...rest,
         rank: r.rank,
-        nickname: r.nickname ?? "",
+        nickname: r.nickname,
         bugColor: bugColorOf(r.userId, r.bugColor),
         avatar: avatars[i] ?? null,
         level: { code: r.levelCode, name: r.levelName },

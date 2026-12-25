@@ -1,4 +1,4 @@
-import type { LanguageCode } from "@thayquyt/contracts";
+import type { CodeLanguage } from "@thayquyt/contracts";
 import { editor } from "monaco-editor/editor/editor.api";
 import "monaco-editor/features/bracketMatching/register";
 import "monaco-editor/features/caretOperations/register";
@@ -16,7 +16,7 @@ import "monaco-editor/languages/definitions/cpp/register";
 import "monaco-editor/languages/definitions/python/register";
 import { type Engine, palette } from "./engine.ts";
 
-const LANGUAGES: Record<LanguageCode, string> = { cpp17: "cpp", python3: "python" };
+const LANGUAGES: Record<CodeLanguage, string> = { cpp17: "cpp", python3: "python" };
 const hex = (color: string) => color.replace("#", "");
 
 /** Monaco cho máy tính. Chỉ nạp những phần học sinh cần, không có gợi ý viết hộ code. */

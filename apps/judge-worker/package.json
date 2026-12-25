@@ -13,7 +13,8 @@
   },
   "devDependencies": {
     "@thayquyt/contracts": "workspace:*",
-    "@thayquyt/db": "workspace:*"
+    "@thayquyt/db": "workspace:*",
+    "@thayquyt/scratch": "workspace:*"
   },
   "scripts": {
     "dev": "node --watch --env-file-if-exists=../../.env src/main.ts",

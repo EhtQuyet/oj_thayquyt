@@ -5,7 +5,7 @@ import { Link, useSearchParams } from "react-router";
 import { Lamp } from "../../../lamp.tsx";
 import { ListFrame } from "../../../list-frame.tsx";
 import { classDesk, type SimilarityOf } from "../../../lib/classes.ts";
-import { LANGUAGE_CODES } from "../../../lib/problems.ts";
+import { LANGUAGE_CODES, readable } from "../../../lib/problems.ts";
 import { submittedAt } from "../../../lib/time.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { LoadView } from "../../../load-view.tsx";
@@ -149,7 +149,7 @@ function Compare({ title, pair }: { title: string; pair: SimilarPair }) {
                 Mở bài nộp
               </Link>
             </div>
-            <CodeLines code={side.sourceCode.trimEnd()} marked={side.lines} />
+            <CodeLines code={readable(pair.languageCode, side.sourceCode)} marked={side.lines} />
           </article>
         ))}
       </div>

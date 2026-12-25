@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { b, flag, project, say, when } from "@thayquyt/scratch/testing";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Engine } from "./pages/practice/code-area/engine.ts";
+import { writeZip } from "./lib/zip.ts";
 import { calls, fail, ok, open, press, session, type, uid } from "./testing.tsx";
 
 vi.mock("./pages/practice/code-area/monaco.ts", () => {
@@ -276,4 +278,41 @@ test("giáo viên xem bài nộp: mở sẵn test trượt, bấm test khác th�
   press("Test 1: đạt");
   expect(await screen.findByText("1 2")).toBeDefined();
   expect(screen.queryByText("7 8")).toBeNull();
+});
+
+test("bài Scratch: chọn tệp .sb3, soát lại khối lệnh rồi nộp đúng phần khối lệnh", async () => {
+  await open("/luyen-tap/tong", {
+    ...signedIn,
+    "GET /problems/tong": () => ok({ ...problem, languages: ["scratch3"] }),
+    [SUBMIT]: () => ok({ ...wrong, languageCode: "scratch3" }),
+  });
+  const input = await screen.findByLabelText("Chọn tệp .sb3");
+  const button = () => screen.getByRole<HTMLButtonElement>("button", { name: "Nộp bài" });
+  expect(button().disabled).toBe(true);
+  const pick = (name: string, blob: Blob) =>
+    fireEvent.change(input, { target: { files: [new File([blob], name)] } });
+  const sb3 = (text: string) =>
+    writeZip([
+      { path: "hinh.svg", text: "<svg/>" },
+      { path: "project.json", text },
+    ]);
+
+  pick("bai.docx", new Blob(["x"]));
+  expect((await screen.findByRole("alert")).textContent).toContain(".sb3");
+  pick("bai.sb3", new Blob(["không phải zip"]));
+  expect(await screen.findByText(/không phải dự án Scratch 3/)).toBeDefined();
+  pick("bai.sb3", sb3(project([flag(when(b("sensing_mousedown"), [say("1")]))])));
+  expect(await screen.findByText(/chuột được nhấn/)).toBeDefined();
+  expect(button().disabled).toBe(true);
+
+  pick("tổng.sb3", sb3(project([flag(say("xin chào"))])));
+  expect(await screen.findByText("tổng.sb3")).toBeDefined();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(document.querySelector(".tq-o-scratch")?.textContent).toContain('nói "xin chào"');
+  press("Nộp bài");
+  expect((await screen.findAllByText("Chưa khớp đáp án")).length).toBeGreaterThan(0);
+  const [sent] = bodies(SUBMIT);
+  expect(sent?.languageCode).toBe("scratch3");
+  expect(sent?.sourceCode).toContain("xin chào");
+  expect(sent?.sourceCode).not.toContain("costumes");
 });

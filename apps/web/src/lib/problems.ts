@@ -12,10 +12,15 @@ import {
   teacherProblemResponseSchema,
   teacherProblemsResponseSchema,
 } from "@thayquyt/contracts";
+import { projectText } from "@thayquyt/scratch";
 import { type Method, orNull, request } from "./api.ts";
 import { authorized } from "./session.ts";
 
-export const LANGUAGE_CODES: Record<LanguageCode, string> = { cpp17: "C++17", python3: "Python 3" };
+export const LANGUAGE_CODES: Record<LanguageCode, string> = {
+  cpp17: "C++17",
+  python3: "Python 3",
+  scratch3: "Scratch",
+};
 /** Thứ tự nằm ở topicSchema. */
 export const TOPICS: Record<Topic, string> = {
   basics: "Nhập xuất, tính toán",
@@ -32,7 +37,14 @@ export const TOPICS: Record<Topic, string> = {
   dp: "Quy hoạch động",
   graph: "Đồ thị",
 };
-export const FILE_NAMES: Record<LanguageCode, string> = { cpp17: "main.cpp", python3: "main.py" };
+export const FILE_NAMES: Record<LanguageCode, string> = {
+  cpp17: "main.cpp",
+  python3: "main.py",
+  scratch3: "Scratch",
+};
+/** Bài nộp viết ra chữ. Dự án Scratch lưu dạng máy đọc, nên đổi thành từng dòng khối lệnh. */
+export const readable = (language: LanguageCode | null, source: string) =>
+  language === "scratch3" ? projectText(source) : source.trimEnd();
 
 /** Cách so đáp án: tên cho người ra đề, và câu nói với học sinh (rỗng là không cần nói). */
 export const CHECKERS: Record<Checker["mode"], { name: string; hint: string }> = {

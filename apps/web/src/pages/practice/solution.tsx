@@ -1,4 +1,4 @@
-import { type LanguageCode, languageCodeSchema, type Solution } from "@thayquyt/contracts";
+import { type CodeLanguage, codeLanguageSchema, type Solution } from "@thayquyt/contracts";
 import { Button, CodeLines } from "@thayquyt/ui";
 import { useState } from "react";
 import { FILE_NAMES, practice } from "../../lib/problems.ts";
@@ -47,8 +47,8 @@ export function SolutionBox({ slug, signedIn }: { slug: string; signedIn: boolea
 
 /** Phần chữ rồi tới code mẫu. Có hai ngôn ngữ thì chọn được. */
 export function SolutionView({ solution }: { solution: Solution }) {
-  const codes = languageCodeSchema.options.filter((code) => solution[code] !== "");
-  const [picked, setPicked] = useState<LanguageCode | null>(null);
+  const codes = codeLanguageSchema.options.filter((code) => solution[code] !== "");
+  const [picked, setPicked] = useState<CodeLanguage | null>(null);
   const language = picked && codes.includes(picked) ? picked : codes[0];
   return (
     <div className="grid gap-5">

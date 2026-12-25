@@ -1,6 +1,7 @@
 import {
   type Checker,
-  type LanguageCode,
+  type CodeLanguage,
+  codeLanguageSchema,
   languageCodeSchema,
   MAX_GROUPS,
   MAX_SAMPLES,
@@ -9,6 +10,7 @@ import {
   problemGaps,
   type ProblemGap,
   type SaveProblemBody,
+  type ScratchAsk,
   saveProblemBodySchema,
   type TeacherProblem,
   topicSchema,
@@ -99,7 +101,7 @@ function Editor({ initial }: { initial: TeacherProblem }) {
   const { statement, groups, solution } = content;
   const editStatement = (change: Partial<typeof statement>) =>
     edit({ statement: { ...statement, ...change } });
-  const [language, setLanguage] = useState<LanguageCode>("cpp17");
+  const [language, setLanguage] = useState<CodeLanguage>("cpp17");
   const publish = usePublish({
     status: problem.status,
     actions: problem.actions,
@@ -190,7 +192,7 @@ function Editor({ initial }: { initial: TeacherProblem }) {
                   { value: "python3", label: "Python" },
                 ]}
                 value={language}
-                onChange={(v) => setLanguage(v as LanguageCode)}
+                onChange={(v) => setLanguage(v as CodeLanguage)}
               />
             </AiDraft>
           ) : null
@@ -523,7 +525,7 @@ function Settings({
   errors: Errors;
   onChange: (change: Partial<SaveProblemBody>) => void;
 }) {
-  const { languages, checker, topics } = content;
+  const { languages, checker, topics, statement } = content;
   return (
     <Part title="Luật chấm">
       <Chips
@@ -590,6 +592,27 @@ function Settings({
           ))}
         </div>
       </fieldset>
+      {languages.includes("scratch3") && (
+        <div className="grid gap-3">
+          <Chips
+            name="scratch-ask"
+            legend="Mỗi lần dự án Scratch hỏi thì nhận"
+            options={[
+              { value: "word", label: "Một số hoặc một từ" },
+              { value: "line", label: "Nguyên một dòng" },
+            ]}
+            value={statement.scratchAsk ?? "word"}
+            onChange={(ask) =>
+              onChange({ statement: { ...statement, scratchAsk: ask as ScratchAsk } })
+            }
+          />
+          <p className="text-sm text-muc-nhat">
+            Học sinh nộp tệp .sb3. Máy đưa dữ liệu vào qua khối hỏi, lấy kết quả từ khối nói hoặc
+            danh sách tên ket qua, rồi so với cùng bộ test. Bài đọc cả câu có dấu cách thì chọn
+            nguyên một dòng. Trò chơi, hoạt hình thì ra ở mục Bài Scratch để chấm theo tiêu chí.
+          </p>
+        </div>
+      )}
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <TextField
           name="timeLimitMs"
@@ -648,10 +671,10 @@ function SolutionPart({
   errors: Errors;
   onChange: (change: Partial<SaveProblemBody["solution"]>) => void;
 }) {
-  const [tab, setTab] = useState<LanguageCode | null>(null);
+  const [tab, setTab] = useState<CodeLanguage | null>(null);
   // Chưa chọn thì mở ngôn ngữ đã có code, để không tưởng lời giải còn trống.
   const shown =
-    tab ?? languageCodeSchema.options.find((code) => solution[code].trim() !== "") ?? "cpp17";
+    tab ?? codeLanguageSchema.options.find((code) => solution[code].trim() !== "") ?? "cpp17";
   return (
     <Part
       title="Lời giải"
@@ -671,7 +694,7 @@ function SolutionPart({
       <div className="min-w-0">
         <div className="tq-dem tq-khung overflow-clip">
           <div role="radiogroup" aria-label="Code mẫu" className="flex border-b border-ke">
-            {languageCodeSchema.options.map((code) => (
+            {codeLanguageSchema.options.map((code) => (
               <label key={code} className="tq-tab">
                 <input
                   type="radio"
@@ -685,7 +708,7 @@ function SolutionPart({
               </label>
             ))}
           </div>
-          {languageCodeSchema.options.map((code) => (
+          {codeLanguageSchema.options.map((code) => (
             <div key={code} hidden={shown !== code}>
               <CodeEditor
                 label={`Code mẫu ${LANGUAGE_CODES[code]}, tệp ${FILE_NAMES[code]}`}
@@ -696,7 +719,7 @@ function SolutionPart({
             </div>
           ))}
         </div>
-        {languageCodeSchema.options.map(
+        {codeLanguageSchema.options.map(
           (code) =>
             errors[`solution.${code}`] && (
               <p key={code} className="mt-1 text-sm text-but-do">

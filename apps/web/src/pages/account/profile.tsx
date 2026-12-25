@@ -211,7 +211,7 @@ function ProfileForm({ user, levels }: { user: Me; levels: EducationLevel[] }) {
               label="Biệt danh"
               maxLength={30}
               defaultValue={student.publicNickname ?? ""}
-              hint="Hiện thay cho tên thật ở nơi công khai. Có thể để trống."
+              hint="Hiện thay cho tên hiển thị trên bảng xếp hạng. Để trống thì bảng xếp hạng hiện tên của em."
               error={errors.publicNickname}
             />
           </div>
@@ -225,12 +225,12 @@ function ProfileForm({ user, levels }: { user: Me; levels: EducationLevel[] }) {
                 defaultChecked={student.showOnLeaderboard}
                 aria-describedby="goi-y-xep-hang"
               />
-              Hiện biệt danh cho mọi người
+              Hiện em trên bảng xếp hạng
             </label>
             <p id="goi-y-xep-hang" className="text-sm text-muc-nhat">
-              Người đã đăng nhập sẽ thấy biệt danh của em ở bảng xếp hạng, kèm ảnh đại diện, cấp học
-              và XP, và ở danh sách bài nộp, kèm kết quả chấm. Không bạn nào thấy tên thật, email,
-              lớp hay code của em. Tắt lúc nào cũng được.
+              Người đã đăng nhập sẽ thấy em ở đó, kèm ảnh đại diện, cấp học và XP. Nếu có biệt danh,
+              các bạn còn thấy biệt danh ở danh sách bài nộp và bảng contest. Không bạn nào thấy
+              email, lớp hay code của em. Tắt lúc nào cũng được.
             </p>
           </div>
           <LevelField

@@ -20,6 +20,7 @@
   "devDependencies": {
     "@thayquyt/contracts": "workspace:*",
     "@thayquyt/db": "workspace:*",
+    "@thayquyt/scratch": "workspace:*",
     "@types/nodemailer": "^8.0.2"
   },
   "scripts": {

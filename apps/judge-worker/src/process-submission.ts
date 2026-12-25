@@ -3,6 +3,7 @@ import {
   type GroupResult,
   type LanguageCode,
   MAX_STREAM_BYTES,
+  type ScratchAsk,
   type TestGroup,
   type Verdict,
 } from "@thayquyt/contracts";
@@ -13,6 +14,7 @@ import { truncate } from "./normalize.ts";
 export interface SubmissionToJudge {
   languageCode: LanguageCode;
   sourceCode: string;
+  scratchAsk?: ScratchAsk;
   timeLimitMs: number;
   memoryLimitMb: number;
   checker: Checker;
@@ -90,6 +92,7 @@ export async function processSubmission(id: string, ctx: Context): Promise<void>
   const submission = await ctx.store.start(id);
   if (!submission) return;
   const { groups, languageCode, sourceCode, timeLimitMs, memoryLimitMb, checker } = submission;
+  const { scratchAsk } = submission;
   const results = await ctx.store.results(id);
   const verdicts: Verdict[] = [];
 
@@ -103,6 +106,7 @@ export async function processSubmission(id: string, ctx: Context): Promise<void>
           languageCode,
           sourceCode,
           stdin: test.input,
+          ...(scratchAsk && { scratchAsk }),
           ...limits,
         });
         const { execution } = raw;
