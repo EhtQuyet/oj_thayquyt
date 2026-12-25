@@ -1,6 +1,6 @@
 /**
  * Identity, RBAC, danh mục gốc, khoá học, bài tập, bài nộp, Scratch, lớp học, bài giao, trắc nghiệm,
- * kỳ thi, sổ điểm XP, thông báo, audit và outbox (docs/04 mục 2, 3, 5 tới 10).
+ * kỳ thi, sổ điểm XP, rating, bảng tin, thông báo, audit và outbox (docs/04 mục 2, 3, 5 tới 10).
  * Bảng của module khác thêm bằng migration khi làm module đó. guardian_consents chờ chốt pháp lý.
  */
 import { sql } from "drizzle-orm";
@@ -85,6 +85,8 @@ export const studentProfiles = pgTable("student_profiles", {
   // Mặc định riêng tư vì phần lớn người dùng là trẻ em (docs/08 mục 4).
   profileVisibility: text("profile_visibility").notNull().default("private"),
   learningGoal: text("learning_goal"),
+  /** Mỗi ngày em tự hẹn làm chừng này việc. */
+  dailyGoal: integer("daily_goal").notNull().default(1),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -816,6 +818,8 @@ export const contests = pgTable(
     board: text("board").notNull().default("live"),
     audience: text("audience").notNull().default("classes"),
     status: text("status").notNull().default("draft"),
+    /** Lúc đã tính rating xong. Mỗi contest chỉ tính một lần. */
+    ratedAt: at("rated_at"),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => users.id),
@@ -882,6 +886,29 @@ export const contestParticipants = pgTable(
     primaryKey({ columns: [t.contestId, t.userId] }),
     unique().on(t.contestId, t.seat),
     index().on(t.userId),
+  ],
+);
+
+/** Rating thay đổi sau từng contest. Rating hiện tại là `after` của dòng mới nhất. */
+export const ratingChanges = pgTable(
+  "rating_changes",
+  {
+    contestId: uuid("contest_id")
+      .notNull()
+      .references(() => contests.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    rank: integer("rank").notNull(),
+    /** Số người có nộp bài, chỉ những người này được tính. */
+    players: integer("players").notNull(),
+    before: integer("before").notNull(),
+    after: integer("after").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.contestId, t.userId] }),
+    index().on(t.userId, t.createdAt.desc()),
   ],
 );
 
@@ -1100,9 +1127,74 @@ export const xpTransactions = pgTable(
     index().on(t.createdAt),
     check(
       "xp_transactions_source_check",
-      sql`${t.sourceType} in ('lesson', 'course', 'problem', 'scratch', 'adjustment')`,
+      sql`${t.sourceType} in ('lesson', 'course', 'problem', 'scratch', 'mission', 'adjustment')`,
     ),
     check("xp_transactions_points_check", sql`${t.points} <> 0`),
+  ],
+);
+
+// ---- Bảng tin và bình luận ----
+
+export const posts = pgTable(
+  "posts",
+  {
+    id: id(),
+    title: text("title").notNull(),
+    kind: text("kind").notNull().default("news"),
+    body: text("body").notNull().default(""),
+    imageId: uuid("image_id").references(() => mediaAssets.id),
+    pinned: boolean("pinned").notNull().default(false),
+    /** null: bản nháp, chỉ người soạn thấy. */
+    publishedAt: at("published_at"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index().on(t.publishedAt.desc()),
+    index().on(t.imageId),
+    check("posts_kind_check", sql`${t.kind} in ('news', 'tip', 'event')`),
+  ],
+);
+
+export const postLikes = pgTable(
+  "post_likes",
+  {
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.postId, t.userId] }), index().on(t.userId)],
+);
+
+/** Bình luận dưới một bài viết hoặc một bài code. Gỡ thì giữ lại dòng để còn tra. */
+export const comments = pgTable(
+  "comments",
+  {
+    id: id(),
+    postId: uuid("post_id").references(() => posts.id, { onDelete: "cascade" }),
+    problemId: uuid("problem_id").references(() => problems.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    body: text("body").notNull(),
+    createdAt: createdAt(),
+    removedAt: at("removed_at"),
+  },
+  (t) => [
+    index().on(t.postId, t.createdAt.desc()),
+    index().on(t.problemId, t.createdAt.desc()),
+    index().on(t.userId),
+    index("comments_recent_index")
+      .on(t.createdAt.desc())
+      .where(sql`${t.removedAt} is null`),
+    check("comments_target_check", sql`num_nonnulls(${t.postId}, ${t.problemId}) = 1`),
   ],
 );
 

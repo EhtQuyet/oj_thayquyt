@@ -3,8 +3,8 @@
 :root,
 .tq-giay {
   --giay: #ffffff; /* mặt khung, ô nhập */
-  --nen: #eef2f9; /* nền trang */
-  --ke: #d6deeb; /* dòng kẻ, lưới, viền khung: chỉ trang trí */
+  --nen: #f3f5fa; /* nền trang */
+  --ke: #dde3ee; /* dòng kẻ, lưới, viền khung: chỉ trang trí */
   --vien: #76819a; /* viền ô nhập, thứ đang tắt: >= 3:1 */
   --muc: #1a2138;
   --muc-nhat: #525d77;
@@ -28,8 +28,8 @@
   --manh-anh: #b9e4e8;
   --manh-tep: #dbe2ac;
 
-  /* Hình khối cứng: mặt sáng, cạnh dưới đậm hơn như phím bấm. Không bóng mờ. */
-  --canh: 4px;
+  /* Chỉ thứ bấm được mới có cạnh dưới dày như phím bấm. Khung đứng yên thì viền mảnh. */
+  --canh: 3px;
 
   /* Kết quả chấm: luôn đi cùng tên và hình */
   --kq-accepted: var(--la);
@@ -47,15 +47,15 @@
   --ma-ham: #8cc0f5;
   --ma-ghi-chu: #a9afb8;
 
-  /* Cả ba font đều đủ dấu tiếng Việt. */
-  --font-chu: "Inter Variable", "Segoe UI", sans-serif;
-  --font-tieu-de: "Space Grotesk Variable", var(--font-chu);
+  /* Phông vẽ riêng cho tiếng Việt nên dấu không bị chèn. */
+  --font-chu: "Be Vietnam Pro", "Segoe UI", sans-serif;
+  --font-tieu-de: var(--font-chu);
   --font-code: "IBM Plex Mono", Consolas, monospace; /* code, số, mã AC/WA */
 
   --bo-nho: 5px; /* ô đánh dấu, thanh tiến độ */
-  --bo-vua: 10px; /* nút, ô nhập, chip */
-  --bo-lon: 18px; /* khung, hộp thoại */
-  --bo-trong: 16px; /* góc của phần màu nằm sát trong khung */
+  --bo-vua: 8px; /* nút, ô nhập, chip */
+  --bo-lon: 12px; /* khung, hộp thoại */
+  --bo-trong: 11px; /* góc của phần màu nằm sát trong khung */
   --o-ly: 24px;
   --be-ngang: 100vw; /* bề ngang phần nội dung; khu quản lý trừ đi thanh bên */
   --dau: 0px; /* phần thanh đầu trang còn đứng yên khi cuộn, đặt ở .tq-trang */
@@ -149,6 +149,32 @@
   [data-khoi="nghe"] {
     --cham: 44px;
   }
+}
+
+/* Bậc rating. --bac: chữ và nét trên nền trắng; --bac-nhat: nền rất nhạt của nhãn. */
+[data-bac="nu"] {
+  --bac: #59657f;
+  --bac-nhat: #e9edf5;
+}
+[data-bac="xanh"] {
+  --bac: #1c7343;
+  --bac-nhat: #def4e6;
+}
+[data-bac="uong"] {
+  --bac: #7a5f00;
+  --bac-nhat: #fbf0c4;
+}
+[data-bac="chin"] {
+  --bac: #b04400;
+  --bac-nhat: #ffe8d9;
+}
+[data-bac="do"] {
+  --bac: #b4232c;
+  --bac-nhat: #ffe5e4;
+}
+[data-bac="vua"] {
+  --bac: #6b34b0;
+  --bac-nhat: #f0e8ff;
 }
 
 /* Màn hình thiết bị: máy chấm, bảng code. Đổi token nên component bên trong tự hợp nền tối. */

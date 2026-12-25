@@ -85,6 +85,12 @@ Quả quýt với nét mặt riêng, tên tiếng Việt, mã viết tắt, mộ
 | `Clock` | Đồng hồ đếm lùi theo giờ máy chủ. Còn 5 phút thì đảo màu, không nhấp nháy. |
 | `Medal`, `.tq-tu` | Tủ huy hiệu. Cái chưa đạt chỉ thấy bóng, nhưng tên và điều kiện vẫn viết đủ. |
 | `.tq-bang-diem` | Số lớn trên nền tối, chỉ cho tổng XP. |
+| `Panel` (`.tq-muc`) | Khung có tên và một lối đi tiếp ở góc phải. Dùng cho mọi phần của trang chủ và cột phụ. |
+| `.tq-hai-cot` | Cột chính và cột phụ 21rem; dưới 1024px thì xếp chồng. |
+| `RatingMark` | Con số rating và tên bậc. Màu theo bậc, không bao giờ thiếu số. |
+| `.tq-canh-quyt` | 14 ngày gần nhất: quả chín, quả xanh, nụ. |
+| `.tq-chang` | Các mốc nhiệm vụ trên một đường. |
+| `Comments` | Bình luận của bài viết hoặc bài code. Tự lo khách, chưa có biệt danh, tải thêm, gỡ. |
 | `NotHere` | Trang không có hoặc không được xem: nói lý do và lối quay về. |
 | `useConfirm` | Hỏi lại trước việc khó quay lui. Không dùng `window.confirm`. |
 | `CodeEditor` | Ô gõ code ngắn có tô màu. |

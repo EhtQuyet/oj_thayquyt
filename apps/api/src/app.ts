@@ -14,6 +14,7 @@ import { assistantService } from "./services/assistant.service.ts";
 import { authService } from "./services/auth.service.ts";
 import { catalogService } from "./services/catalog.service.ts";
 import { classroomService } from "./services/classroom.service.ts";
+import { communityService } from "./services/community.service.ts";
 import { contestService } from "./services/contest.service.ts";
 import { filesService } from "./services/files.service.ts";
 import { gatewayService } from "./services/gateway.service.ts";
@@ -72,6 +73,7 @@ export function createApp(deps: Dependencies): ServiceBroker {
     assignmentService,
     assessmentService,
     contestService,
+    communityService,
     notificationService,
     achievementService,
     adminService,

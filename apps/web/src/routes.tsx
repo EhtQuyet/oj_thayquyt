@@ -24,6 +24,8 @@ import { ContestPage } from "./pages/contests/contest.tsx";
 import { ContestsPage } from "./pages/contests/index.tsx";
 import { NoticesPage } from "./pages/classes/notices.tsx";
 import { NotFoundPage } from "./pages/not-found.tsx";
+import { PostPage } from "./pages/posts/post.tsx";
+import { PostsPage } from "./pages/posts/index.tsx";
 import { PracticePage } from "./pages/practice/index.tsx";
 import { ProblemPage } from "./pages/practice/problem.tsx";
 import { SubmissionsPage } from "./pages/submissions/index.tsx";
@@ -45,6 +47,7 @@ import { TeachScratchListPage, TeachScratchPage } from "./pages/teach/scratch.ts
 import { TeachCoursePage } from "./pages/teach/course.tsx";
 import { TeachCoursesPage } from "./pages/teach/courses.tsx";
 import { TeachLessonPage } from "./pages/teach/lesson.tsx";
+import { TeachPostPage, TeachPostsPage } from "./pages/teach/posts.tsx";
 import { TeachProblemPage } from "./pages/teach/problem.tsx";
 import { TeachProblemsPage } from "./pages/teach/problems.tsx";
 import { TeachAssignmentPage } from "./pages/teach/classes/assignment.tsx";
@@ -57,6 +60,7 @@ import { TeachQuizzesPage } from "./pages/teach/classes/quizzes.tsx";
 import { TeachContestPage } from "./pages/teach/contests/contest.tsx";
 import { TeachContestsPage } from "./pages/teach/contests/index.tsx";
 import { TeachShell } from "./pages/teach/shell.tsx";
+import { canPost } from "./lib/community.ts";
 import { canHost } from "./lib/contests.ts";
 import { RequireUser } from "./require-user.tsx";
 
@@ -79,6 +83,8 @@ export const routes: RouteObject[] = [
           { path: "luyen-tap/:slug", handle: RONG, element: <ProblemPage /> },
           { path: "scratch", element: <ScratchPage /> },
           { path: "scratch/:slug", element: <ScratchActivityPage /> },
+          { path: "bang-tin", element: <PostsPage /> },
+          { path: "bang-tin/:id", element: <PostPage /> },
           { path: "dang-ky", element: <RegisterPage /> },
           { path: "dang-nhap", element: <LoginPage /> },
           { path: "dang-nhap/google", element: <GoogleReturnPage /> },
@@ -111,6 +117,15 @@ export const routes: RouteObject[] = [
                 children: [
                   { index: true, element: <TeachContestsPage /> },
                   { path: ":id", element: <TeachContestPage /> },
+                ],
+              },
+              {
+                path: "soan/bang-tin",
+                handle: RONG,
+                element: <TeachShell allow={canPost} />,
+                children: [
+                  { index: true, element: <TeachPostsPage /> },
+                  { path: ":id", element: <TeachPostPage /> },
                 ],
               },
               {

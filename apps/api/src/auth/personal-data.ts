@@ -14,6 +14,7 @@ const {
   classroomMembers,
   classrooms,
   classroomSchedules,
+  comments,
   contestParticipants,
   contests,
   courses,
@@ -24,7 +25,10 @@ const {
   mediaAssets,
   notifications,
   outboxEvents,
+  postLikes,
+  posts,
   problems,
+  ratingChanges,
   refreshSessions,
   scratchActivities,
   scratchSubmissions,
@@ -61,6 +65,9 @@ export async function personalData(db: Database, userId: string) {
     asked,
     presence,
     contestList,
+    ratings,
+    written,
+    liked,
   ] = await Promise.all([
     loadMe(db, userId),
     db
@@ -209,6 +216,32 @@ export async function personalData(db: Database, userId: string) {
       .innerJoin(contests, eq(contests.id, contestParticipants.contestId))
       .where(eq(contestParticipants.userId, userId))
       .orderBy(asc(contestParticipants.joinedAt)),
+    db
+      .select({
+        contest: contests.title,
+        rank: ratingChanges.rank,
+        before: ratingChanges.before,
+        after: ratingChanges.after,
+      })
+      .from(ratingChanges)
+      .innerJoin(contests, eq(contests.id, ratingChanges.contestId))
+      .where(eq(ratingChanges.userId, userId))
+      .orderBy(asc(ratingChanges.createdAt)),
+    db
+      .select({
+        body: comments.body,
+        createdAt: comments.createdAt,
+        removedAt: comments.removedAt,
+      })
+      .from(comments)
+      .where(eq(comments.userId, userId))
+      .orderBy(asc(comments.createdAt)),
+    db
+      .select({ post: posts.title, createdAt: postLikes.createdAt })
+      .from(postLikes)
+      .innerJoin(posts, eq(posts.id, postLikes.postId))
+      .where(eq(postLikes.userId, userId))
+      .orderBy(asc(postLikes.createdAt)),
   ]);
   const { id, email, displayName, roles, student } = me;
   return {
@@ -230,6 +263,9 @@ export async function personalData(db: Database, userId: string) {
     notifications: notes,
     assistantQuestions: asked,
     attendance: presence,
+    ratings,
+    comments: written,
+    likedPosts: liked,
   };
 }
 
@@ -249,7 +285,10 @@ export async function eraseUser(tx: Database, userId: string) {
   for (const table of [
     submissions,
     scratchSubmissions,
+    ratingChanges,
     contestParticipants,
+    postLikes,
+    comments,
     attempts,
     attendance,
     assignmentAnswers,

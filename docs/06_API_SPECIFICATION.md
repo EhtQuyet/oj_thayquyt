@@ -342,13 +342,32 @@ Lỗi riêng: `TOO_EARLY` (409, còn hơn 30 phút mới tới giờ), `CODE_NOT
 | Method | Endpoint | Mô tả |
 |---|---|---|
 | GET | `/me/achievements` | Tổng XP, XP tuần này, huy hiệu, 10 dòng XP gần nhất |
-| GET | `/leaderboards` | 50 hạng đầu và hạng của người gọi. Lọc: `period` (`week`, `month`, `all`), `level` |
+| GET | `/leaderboards` | 50 hạng đầu và hạng của người gọi. Lọc: `period` (`week`, `month`, `all`), `level`. Xếp theo: `by` (`xp`, `rating`) |
+| GET | `/me/progress` | Mục tiêu, chuỗi ngày, 14 ngày gần nhất, nhiệm vụ, lịch sử rating |
+| PUT | `/me/daily-goal` | Đổi mục tiêu mỗi ngày: `goal` là 1, 2, 3 hoặc 5 |
 
-Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `bugColor`, `level`, `xp`, `me`; không trả mã tài khoản. `me` ở ngoài danh sách có `rank`, `xp` và `next` là hạng gần nhất phía trên (null khi đứng đầu). Màu quả quýt đổi bằng `PATCH /me` với `bugColor` (`do`, `vang`, `la`, `troi`, `tim`, `hong`). Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
+Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `bugColor`, `level`, `xp`, `rating` (null khi chưa thi), `solved`, `streak`, `bestStreak`, `me`; không trả mã tài khoản. `me` ở ngoài danh sách có `rank`, `score` (XP hoặc rating, tuỳ `by`) và `next` là hạng gần nhất phía trên (null khi đứng đầu). Màu quả quýt đổi bằng `PATCH /me` với `bugColor` (`do`, `vang`, `la`, `troi`, `tim`, `hong`). Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
 
 Bảng theo mùa (`/leaderboards/:seasonId`) và hồ sơ công khai (`/users/:id/public-profile`) chưa làm.
 
 Không có endpoint cho client tự cộng XP.
+
+### Bảng tin và bình luận
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/posts` | Bài đã đăng, có phân trang. Lọc `kind` (`news`, `tip`, `event`), xếp `sort` (`new`, `top`, `active`). Khách xem được |
+| GET | `/posts/:id` | Một bài đã đăng. Khách xem được |
+| PUT | `/posts/:id/like` | Thích hoặc bỏ thích: `liked` |
+| GET | `/comments` | Bình luận của `postId` hoặc `problemId`, mới nhất trước |
+| GET | `/comments/recent` | Các bình luận mới nhất ở mọi nơi |
+| POST | `/comments` | Viết bình luận. Thiếu biệt danh trả `NEED_NICKNAME`, đang thi trả `IN_EXAM` |
+| DELETE | `/comments/:id` | Người viết, `teacher`, `content_editor`, `support` và admin |
+| GET, POST | `/teacher/posts` | Danh sách kể cả bản nháp, tạo bài. `content_editor` và admin |
+| GET, PUT, DELETE | `/teacher/posts/:id` | Đọc, lưu, đăng hay rút về, xoá. Đang đăng thì không xoá được (`POST_OPEN`) |
+| GET | `/catalog/contests` | Contest mở cho mọi người, khách xem được: chỉ tên, giờ, số người ghi tên |
+
+`GET /posts` và `GET /posts/:id` nhận cả khách lẫn người đăng nhập; đăng nhập thì `liked` đúng theo người đó. Token hỏng vẫn trả 401.
 
 ### Uploads and notifications
 

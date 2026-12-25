@@ -1,11 +1,21 @@
-import { type Achievements, type Badge, SCRATCH_PASS, XP, type XpEntry } from "@thayquyt/contracts";
+import {
+  type Achievements,
+  type Badge,
+  RATING_TIERS,
+  SCRATCH_PASS,
+  XP,
+  type XpEntry,
+} from "@thayquyt/contracts";
 import { Medal } from "@thayquyt/ui";
 import { Link } from "react-router";
 import { Band } from "../../band.tsx";
 import { achievements, BADGE_TEXTS, SOURCES, xpText } from "../../lib/achievements.ts";
-import { submittedAt } from "../../lib/time.ts";
+import { progress } from "../../lib/progress.ts";
+import { dateOf, submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
+import { Panel } from "../../panel.tsx";
+import { RatingMark } from "../../rating-mark.tsx";
 import { AchievementNav } from "./nav.tsx";
 
 export function AchievementsPage() {
@@ -65,6 +75,7 @@ function View({ total, week, badges, recent }: Achievements) {
           )}
         </div>
       </Band>
+      <RatingHistory />
       <section aria-labelledby="huy-hieu" className="mt-8">
         <h2 id="huy-hieu" className="text-2xl">
           Huy hiệu
@@ -94,6 +105,59 @@ function View({ total, week, badges, recent }: Achievements) {
         <Rules />
       </div>
     </>
+  );
+}
+
+/** Rating hiện tại, còn bao xa tới bậc sau và từng contest đã làm nó đổi. */
+function RatingHistory() {
+  const { state } = useLoad(progress.mine);
+  if (state.status !== "ready") return null;
+  const { ratings, streak, bestStreak } = state.data;
+  const now = ratings[0]?.after ?? null;
+  const above = now === null ? undefined : RATING_TIERS.find((t) => t.from > now);
+  return (
+    <div className="mt-6">
+      <Panel title="Rating và chuỗi ngày" more={{ to: "/contest", label: "Contest" }}>
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-2 px-5 py-4">
+          <RatingMark value={now} named />
+          <p>
+            {now === null
+              ? "Nộp bài trong một contest thì em có rating đầu tiên, tính từ 1200."
+              : above
+                ? `Còn ${above.from - now} điểm nữa là lên bậc ${above.name}.`
+                : "Em đang ở bậc cao nhất."}
+          </p>
+          <p className="text-muc-nhat">
+            Chuỗi {streak} ngày, dài nhất {bestStreak} ngày
+          </p>
+        </div>
+        {ratings.length > 0 && (
+          <ul className="border-t border-ke">
+            {ratings.map(({ contestId, title, endsAt, rank, players, before, after }) => (
+              <li key={contestId} className="flex items-center justify-between gap-x-5">
+                <div className="min-w-0">
+                  <Link
+                    to={`/contest/${contestId}?muc=bang-diem`}
+                    className="tq-phu-dong wrap-anywhere"
+                  >
+                    {title}
+                  </Link>
+                  <p className="text-sm text-muc-nhat">
+                    Hạng {rank} trên {players} bạn nộp bài, {dateOf(endsAt)}
+                  </p>
+                </div>
+                <p className="shrink-0 text-right tabular-nums">
+                  <b className={after >= before ? "text-la" : "text-but-do"}>
+                    {after >= before ? `+${after - before}` : `−${before - after}`}
+                  </b>
+                  <span className="block text-sm text-muc-nhat">thành {after}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+    </div>
   );
 }
 
@@ -165,7 +229,8 @@ function Rules() {
         ))}
       </dl>
       <p className="mt-3 max-w-prose">
-        Mỗi việc chỉ tính một lần, làm sai không bị trừ. Bài trong kỳ thi không cộng XP.{" "}
+        Tới mỗi mốc nhiệm vụ tuần và tháng cũng được cộng XP. Mỗi việc chỉ tính một lần, làm sai
+        không bị trừ. Bài trong kỳ thi không cộng XP.{" "}
         <Link to="/luyen-tap">Chọn một bài để làm</Link>
       </p>
     </section>

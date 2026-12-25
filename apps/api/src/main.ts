@@ -10,11 +10,14 @@ import { loadConfig } from "./config.ts";
 import { toLogError } from "./errors.ts";
 import { redisJudgeGateway } from "./judge/gateway.ts";
 import { smtpMailer } from "./mailer.ts";
+import { settleNextContest } from "./progress/rating.ts";
 import { redisRateLimiter } from "./rate-limit.ts";
 
 const MAIL_POLL_MS = 2000;
 /** Database đang lỗi thì hỏi thưa ra để log không bị lấp. */
 const MAIL_RETRY_MS = 30_000;
+
+const RATING_POLL_MS = 60_000;
 
 const config = loadConfig(process.env);
 const { db, close } = connect(config.DATABASE_URL);
@@ -52,12 +55,28 @@ function startDrain() {
   mailRun = drainMail();
 }
 
+let ratingTimer: NodeJS.Timeout | undefined;
+let ratingRun = Promise.resolve();
+async function settleRatings() {
+  try {
+    while (!stopping && (await settleNextContest(db)));
+  } catch (error) {
+    onError("Chưa tính được rating", error);
+  }
+  if (!stopping) ratingTimer = setTimeout(startSettle, RATING_POLL_MS);
+}
+function startSettle() {
+  ratingRun = settleRatings();
+}
+
 async function stop() {
   if (stopping) return;
   stopping = true;
   clearTimeout(mailTimer);
+  clearTimeout(ratingTimer);
   await app.stop();
   await mailRun;
+  await ratingRun;
   mailer.close();
   await judge.close();
   redis.disconnect();
@@ -68,3 +87,4 @@ process.on("SIGTERM", () => void stop());
 
 await app.start();
 startDrain();
+startSettle();

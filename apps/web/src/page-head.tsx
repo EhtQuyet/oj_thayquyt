@@ -13,7 +13,7 @@ interface Props {
   actions?: ReactNode;
 }
 
-function Back({ to, label }: { to: string; label: ReactNode }) {
+export function BackLink({ to, label }: { to: string; label: ReactNode }) {
   return (
     <Link to={to} className="tq-ve">
       <Icon name="next" />
@@ -35,7 +35,7 @@ export function PageHead({
   return (
     <div className="tq-mo tq-bang-dau">
       <div className="min-w-0">
-        {back && <Back {...back} />}
+        {back && <BackLink {...back} />}
         <h1 className="wrap-anywhere">{title}</h1>
         {lead && <div className="mt-0.5 max-w-prose">{lead}</div>}
         {children}
@@ -65,7 +65,7 @@ export function DeskHead({
   const section = sectionOf(useLocation().pathname);
   return (
     <div className="tq-dau-ban">
-      {back && <Back {...back} />}
+      {back && <BackLink {...back} />}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <span className="tq-o-hinh max-sm:hidden">
           <Icon name={icon ?? SECTIONS[section].icon} />

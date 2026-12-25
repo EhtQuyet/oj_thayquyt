@@ -92,7 +92,7 @@ Deliverables:
 - Security review, privacy review.
 - Production runbook and support process.
 
-Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (đã chạy thật với `openai/gpt-oss-120b:nitro`). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13; đã làm mục 1 (checker chuẩn), mục 2 (câu đúng/sai bốn ý), mục 3 (lời giải), mục 4 (so code giống nhau), mục 5 (contest có bảng điểm) và mục 6 (lộ trình theo chủ đề). Xong AI soạn nháp cho kho nội dung, giao bài nhanh và bảng theo dõi trong trang lớp, trang làm bài và kết quả mới. Xong số đo cho hệ thống theo dõi, ghi lại lỗi giao diện và trang báo khi giao diện hỏng. Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
+Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (đã chạy thật với `openai/gpt-oss-120b:nitro`). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13; đã làm mục 1 (checker chuẩn), mục 2 (câu đúng/sai bốn ý), mục 3 (lời giải), mục 4 (so code giống nhau), mục 5 (contest có bảng điểm) và mục 6 (lộ trình theo chủ đề). Xong AI soạn nháp cho kho nội dung, giao bài nhanh và bảng theo dõi trong trang lớp, trang làm bài và kết quả mới. Xong số đo cho hệ thống theo dõi, ghi lại lỗi giao diện và trang báo khi giao diện hỏng. Xong bộ triển khai một lệnh cho máy chủ, có HTTPS, sao lưu mỗi đêm, cảnh báo qua email và quay lui (`infra/trien-khai`), đã chạy thử trên máy phát triển. Xong trang chủ mới, bảng tin và bình luận, mục tiêu mỗi ngày, chuỗi ngày, nhiệm vụ, rating từ contest (25/12/2026). Còn lại, cần chủ dự án: nơi đặt máy chủ và tên miền, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
 
 Exit criteria:
 - UAT được ký xác nhận.
@@ -120,11 +120,11 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 - [x] CI lint/typecheck/test/build.
 - [x] Migration và seed (CI chạy hai lần liền).
 - [x] Error tracking và structured logs: log JSON có `requestId`, kèm lỗi giao diện. Nơi gom log chờ chọn máy chủ.
-- [x] Metrics API/DB/Redis/Judge queue (`/metrics`). Nơi đọc số đo và gửi cảnh báo chờ chọn máy chủ.
+- [x] Metrics API/DB/Redis/Judge queue (`/metrics`). Prometheus đọc và gửi cảnh báo qua email.
 - [x] Rate limit cho đăng nhập, gửi thư, nộp bài, chạy thử, tải tệp và bot.
 - [ ] Backup và restore drill (đã đạt trên máy phát triển, chưa làm trên máy chủ thật).
 - [x] Secrets không nằm trong repo (đã dò cả lịch sử commit theo các mẫu khoá phổ biến).
-- [ ] Dependency/container scan (CI đã quét thư viện, chưa quét image).
+- [x] Dependency/container scan (CI quét thư viện và bốn image, chặn lỗ hổng mức cao đã có bản vá).
 - [ ] Load test theo target đã chốt (đã có số đo, chưa chốt target).
 - [ ] Runbook và rollback (đã viết, còn chỗ TBD).
 

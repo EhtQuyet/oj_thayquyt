@@ -23,10 +23,16 @@ export interface Meta {
 }
 
 /**
- * "public": ai cũng gọi được. "user": đã đăng nhập. Mảng: có ít nhất một vai trò trong danh sách.
+ * "public": ai cũng gọi được. "anyone": cũng vậy, nhưng đã đăng nhập thì biết là ai. "user": đã đăng nhập. Mảng: có ít nhất một vai trò trong danh sách.
  * Vai trò admin luôn qua được, kể cả khi không có tên trong mảng.
  */
-export type Access = "public" | "user" | RoleCode[];
+export type Access = "public" | "anyone" | "user" | RoleCode[];
+
+type Viewer<A extends Access> = A extends "public"
+  ? null
+  : A extends "anyone"
+    ? AuthUser | null
+    : AuthUser;
 
 interface Definition<A extends Access, S extends z.ZodType> {
   access: A;
@@ -35,7 +41,7 @@ interface Definition<A extends Access, S extends z.ZodType> {
   input?: S;
   handler(args: {
     input: z.output<S>;
-    user: A extends "public" ? null : AuthUser;
+    user: Viewer<A>;
     client: ClientInfo;
     meta: Meta;
     /** Thân request chưa đọc, chỉ có ở route nhận tệp. */
@@ -63,7 +69,8 @@ export function actionFactory({ config, db }: Pick<Dependencies, "config" | "db"
       async handler(ctx: Context<unknown, Meta>) {
         const { client } = ctx.meta;
         let user: AuthUser | null = null;
-        if (access !== "public") {
+        // Khách không gửi token. Token hỏng thì vẫn báo 401, để web xin token mới rồi hỏi lại.
+        if (access !== "public" && !(access === "anyone" && client.accessToken === null)) {
           const claims = client.accessToken ? await tokens.verify(client.accessToken) : null;
           user = claims && (await loadAuthUser(db, claims));
           if (!user) throw new AppError(401, "UNAUTHENTICATED", "Bạn cần đăng nhập");
@@ -85,7 +92,7 @@ export function actionFactory({ config, db }: Pick<Dependencies, "config" | "db"
         }
         return definition.handler({
           input: parsed.data as z.output<S>,
-          user: user as A extends "public" ? null : AuthUser,
+          user: user as Viewer<A>,
           client,
           meta: ctx.meta,
           stream: (ctx as unknown as { stream?: Readable }).stream,

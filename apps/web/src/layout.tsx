@@ -134,11 +134,11 @@ function AccountLinks() {
   if (session.status === "loading") return null;
   if (session.status !== "user") {
     return (
-      <div className="ml-auto flex items-center gap-x-3 sm:gap-x-5 lg:ml-0">
-        <Link to="/dang-nhap" className={LINK}>
+      <div className="ml-auto flex items-center gap-x-2 sm:gap-x-5 lg:ml-0">
+        <Link to="/dang-nhap" className={`${LINK} max-sm:text-sm`}>
           Đăng nhập
         </Link>
-        <Link to="/dang-ky" className="tq-nut whitespace-nowrap px-3 sm:px-5">
+        <Link to="/dang-ky" className="tq-nut whitespace-nowrap px-2.5 max-sm:text-sm sm:px-5">
           Đăng ký
         </Link>
       </div>

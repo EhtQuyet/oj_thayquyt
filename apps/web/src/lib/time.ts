@@ -12,6 +12,8 @@ export const submittedAt = format({ ...TIME, ...DAY, year: "numeric" });
 export const clockAt = format({ ...TIME, second: "2-digit" });
 /** Thứ Năm, 24/12/2026 */
 export const dayOf = format({ weekday: "long", ...DAY, year: "numeric" });
+/** 24/12/2026 */
+export const dateOf = format({ ...DAY, year: "numeric" });
 const hour = format(TIME);
 const day = format({ weekday: "long", ...DAY });
 
@@ -20,3 +22,13 @@ export const moment = (iso: string) => `${hour(iso)} ${day(iso)}`;
 /** 14:30 tới 16:00 Thứ Năm, 24/12. Khác ngày thì ghi đủ cả hai đầu. */
 export const period = (from: string, to: string) =>
   day(from) === day(to) ? `${hour(from)} tới ${moment(to)}` : `${moment(from)} tới ${moment(to)}`;
+
+/** "5 phút trước". Quá một tuần thì ghi ngày. */
+export function ago(iso: string, now: number): string {
+  const minutes = Math.floor((now - Date.parse(iso)) / 60_000);
+  if (minutes < 1) return "vừa xong";
+  if (minutes < 60) return `${minutes} phút trước`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} giờ trước`;
+  const days = Math.floor(minutes / (24 * 60));
+  return days <= 7 ? `${days} ngày trước` : dateOf(iso);
+}

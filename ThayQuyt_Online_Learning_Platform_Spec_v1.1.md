@@ -81,11 +81,14 @@ pnpm dev
 - Kéo code mới về thì chạy lại `pnpm install`, `docker compose up -d --wait`, `pnpm db:migrate`, và so `.env` với `.env.example`.
 - Judge worker chạy riêng bằng `pnpm dev:worker` và cần một máy chấm. Trên máy cá nhân: `pnpm judge:up`, xem `infra/go-judge/README.md`, chỉ chạy code của chính mình. Cho học sinh: máy ảo riêng, xem `infra/judge0/README.md`.
 
+Đưa lên máy chủ thật: xem `infra/trien-khai/README.md`.
+
 | Thư mục | Nội dung |
 |---|---|
 | `apps/web` | React, Vite, Tailwind |
 | `apps/api` | Moleculer: gateway và các module LMS |
 | `apps/judge-worker` | Tiến trình riêng, nhận job từ BullMQ và gọi máy chấm (Judge0 hoặc go-judge) |
+| `infra` | Dockerfile, máy chấm, bộ triển khai lên máy chủ |
 | `packages/contracts` | Schema Zod dùng chung giữa web, API và worker |
 | `packages/db` | Drizzle schema, migration, seed |
 | `packages/ui` | Token, bộ hình quả quýt và component dùng chung |
@@ -424,8 +427,18 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-10.3 Leaderboard theo tuần/tháng/toàn thời gian.
 - FR-10.4 Có cơ chế chống farm XP và xử lý thu hồi điểm khi phát hiện lỗi.
 - FR-10.5 Người dùng có thể chọn nickname/avatar công khai.
-- FR-10.6 Mặc định không có tên trên leaderboard. Học sinh tự bật, và phải có nickname khác tên thật. Leaderboard chỉ hiện nickname, cấp học và XP.
+- FR-10.6 Mặc định không có tên trên leaderboard. Học sinh tự bật, và phải có nickname khác tên thật. Leaderboard chỉ hiện nickname, cấp học, XP, rating, số bài đúng và chuỗi ngày.
 - FR-10.7 Bài làm trong kỳ thi không cộng XP, vì điểm tăng lên sẽ lộ kết quả trước giờ công bố.
+- FR-10.8 Mục tiêu mỗi ngày: em tự chọn 1, 2, 3 hay 5 việc. Một việc là học xong một bài, giải đúng một bài code hoặc đạt một dự án Scratch. Trang chủ hiện 14 ngày gần nhất.
+- FR-10.9 Chuỗi ngày: số ngày liền nhau có ít nhất một việc. Hôm nay chưa làm thì chuỗi vẫn còn tới hết ngày. Nghỉ thì đếm lại từ đầu, kỷ lục giữ nguyên. Không gửi thông báo hay email giục giữ chuỗi.
+- FR-10.10 Nhiệm vụ tuần và tháng có các mốc theo số việc. Tới mốc thì XP tự cộng, mỗi mốc một lần.
+- FR-10.11 Rating tính từ contest, bắt đầu ở 1200, có sáu bậc. Chỉ tính người có nộp bài, sau khi contest hết giờ và chấm xong. Leaderboard xếp được theo rating; chỉ em nào bật hiện công khai mới có tên.
+
+### FR-12 Community
+- FR-12.1 Người biên tập nội dung và admin viết bài ở bảng tin: thông báo, mẹo học, sự kiện; có ảnh bìa, ghim, bản nháp. Ai cũng đọc được bài đã đăng.
+- FR-12.2 Người đã đăng nhập thích bài viết, bình luận ở bài viết và bài code. Học sinh phải có biệt danh và chỉ hiện biệt danh.
+- FR-12.3 Không nhận địa chỉ web, email hay số điện thoại trong bình luận. Người viết tự gỡ được; giáo viên, người biên tập, support và admin gỡ được mọi bình luận, có ghi nhật ký.
+- FR-12.4 Đang trong giờ thi thì không đọc, không viết được bình luận.
 
 ### FR-11 Administration
 - FR-11.1 Quản lý user, role, permission.
@@ -926,7 +939,7 @@ PK `(schedule_id, user_id)`. `status`: present, late, excused, absent. Chưa đi
 ### xp_transactions
 `id, user_id, source_type, source_id, difficulty, points, reason, idempotency_key UNIQUE, created_at`
 XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa lịch sử tùy tiện.
-`source_type`: lesson, course, problem, scratch, adjustment. `idempotency_key` là `source_type:user_id:source_id` nên mỗi việc chỉ được cộng một lần. `reason` là tên bài lúc được điểm, hoặc lý do điều chỉnh. Ghi trong cùng transaction với việc được cộng điểm. Migration `0011` cộng bù cho bài làm trước khi có bảng này.
+`source_type`: lesson, course, problem, scratch, mission, adjustment. `idempotency_key` là `source_type:user_id:source_id` nên mỗi việc chỉ được cộng một lần. `reason` là tên bài lúc được điểm, hoặc lý do điều chỉnh. Ghi trong cùng transaction với việc được cộng điểm. Migration `0011` cộng bù cho bài làm trước khi có bảng này.
 
 | Việc | XP |
 |---|---|
@@ -936,6 +949,11 @@ XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa
 | Dự án Scratch được từ 50 điểm: basic, intermediate, advanced | 20, 40, 60 |
 
 Mức điểm và điều kiện huy hiệu nằm ở `packages/contracts/src/achievements.ts`. Bản đầu tính huy hiệu và bảng xếp hạng thẳng từ ledger, nên bốn bảng dưới đây **chưa tạo**; chỉ cần khi có mùa giải hoặc khi truy vấn trực tiếp không còn đủ nhanh.
+
+### rating_changes
+Mỗi dòng là rating của một thí sinh trước và sau một contest, kèm hạng và số người nộp bài. Ghi một lần bởi việc chạy nền mỗi phút, sau khi contest hết giờ và không còn bài chờ chấm; `contests.rated_at` đánh dấu đã tính. Rating hiện tại là dòng mới nhất. Cách tính ở `apps/api/src/progress/rating.ts`, các bậc ở `packages/contracts/src/progress.ts`.
+
+Mục tiêu mỗi ngày nằm ở `student_profiles.daily_goal`. Chuỗi ngày, 14 ngày gần nhất và nhiệm vụ tính thẳng từ `xp_transactions`, không có bảng riêng.
 
 ### badges
 `id, code UNIQUE, title, description, icon_url, criteria_json`
@@ -948,6 +966,9 @@ Mức điểm và điều kiện huy hiệu nằm ở `packages/contracts/src/ac
 
 ### leaderboard_snapshots
 `id, season_id, user_id, xp_total, rank, calculated_at`
+
+### posts, post_likes, comments
+Bảng tin: `posts` có loại (news, tip, event), nội dung chữ thường, ảnh bìa, ghim, `published_at` (trống là bản nháp). `post_likes` có PK `(post_id, user_id)`. `comments` thuộc đúng một bài viết hoặc một bài code (CHECK).
 
 ## 10. Notification and audit
 
@@ -1565,13 +1586,32 @@ Lỗi riêng: `TOO_EARLY` (409, còn hơn 30 phút mới tới giờ), `CODE_NOT
 | Method | Endpoint | Mô tả |
 |---|---|---|
 | GET | `/me/achievements` | Tổng XP, XP tuần này, huy hiệu, 10 dòng XP gần nhất |
-| GET | `/leaderboards` | 50 hạng đầu và hạng của người gọi. Lọc: `period` (`week`, `month`, `all`), `level` |
+| GET | `/leaderboards` | 50 hạng đầu và hạng của người gọi. Lọc: `period` (`week`, `month`, `all`), `level`. Xếp theo: `by` (`xp`, `rating`) |
+| GET | `/me/progress` | Mục tiêu, chuỗi ngày, 14 ngày gần nhất, nhiệm vụ, lịch sử rating |
+| PUT | `/me/daily-goal` | Đổi mục tiêu mỗi ngày: `goal` là 1, 2, 3 hoặc 5 |
 
-Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `bugColor`, `level`, `xp`, `me`; không trả mã tài khoản. `me` ở ngoài danh sách có `rank`, `xp` và `next` là hạng gần nhất phía trên (null khi đứng đầu). Màu quả quýt đổi bằng `PATCH /me` với `bugColor` (`do`, `vang`, `la`, `troi`, `tim`, `hong`). Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
+Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `bugColor`, `level`, `xp`, `rating` (null khi chưa thi), `solved`, `streak`, `bestStreak`, `me`; không trả mã tài khoản. `me` ở ngoài danh sách có `rank`, `score` (XP hoặc rating, tuỳ `by`) và `next` là hạng gần nhất phía trên (null khi đứng đầu). Màu quả quýt đổi bằng `PATCH /me` với `bugColor` (`do`, `vang`, `la`, `troi`, `tim`, `hong`). Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
 
 Bảng theo mùa (`/leaderboards/:seasonId`) và hồ sơ công khai (`/users/:id/public-profile`) chưa làm.
 
 Không có endpoint cho client tự cộng XP.
+
+### Bảng tin và bình luận
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/posts` | Bài đã đăng, có phân trang. Lọc `kind` (`news`, `tip`, `event`), xếp `sort` (`new`, `top`, `active`). Khách xem được |
+| GET | `/posts/:id` | Một bài đã đăng. Khách xem được |
+| PUT | `/posts/:id/like` | Thích hoặc bỏ thích: `liked` |
+| GET | `/comments` | Bình luận của `postId` hoặc `problemId`, mới nhất trước |
+| GET | `/comments/recent` | Các bình luận mới nhất ở mọi nơi |
+| POST | `/comments` | Viết bình luận. Thiếu biệt danh trả `NEED_NICKNAME`, đang thi trả `IN_EXAM` |
+| DELETE | `/comments/:id` | Người viết, `teacher`, `content_editor`, `support` và admin |
+| GET, POST | `/teacher/posts` | Danh sách kể cả bản nháp, tạo bài. `content_editor` và admin |
+| GET, PUT, DELETE | `/teacher/posts/:id` | Đọc, lưu, đăng hay rút về, xoá. Đang đăng thì không xoá được (`POST_OPEN`) |
+| GET | `/catalog/contests` | Contest mở cho mọi người, khách xem được: chỉ tên, giờ, số người ghi tên |
+
+`GET /posts` và `GET /posts/:id` nhận cả khách lẫn người đăng nhập; đăng nhập thì `liked` đúng theo người đó. Token hỏng vẫn trả 401.
 
 ### Uploads and notifications
 
@@ -1763,7 +1803,7 @@ Thiết kế thân thiện, hiện đại, dễ học; phù hợp học sinh ti�
 
 Nguồn là `design.md` ở gốc dự án: bàn thí nghiệm robot, chữ rõ, mỗi khu một màu, một màu cam cho hành động chính.
 
-- **Mặt bàn**: khung trắng bo góc, cạnh dưới đậm như phím bấm, hoạ tiết nền rất mờ. Mỗi khu (khoá học, luyện tập, Scratch, lớp, xếp hạng) có màu, biểu tượng và hình riêng. Dễ đọc là ưu tiên đầu tiên.
+- **Mặt bàn**: khung trắng viền mảnh trên nền xám nhạt trơn. Chỉ thứ bấm được mới có cạnh dưới đậm như phím. Mỗi khu (khoá học, luyện tập, Scratch, lớp, xếp hạng) có màu, biểu tượng và hình riêng. Dễ đọc là ưu tiên đầu tiên.
 - **Quả quýt**: nhận diện của ThayQuyt, giống logo kênh YouTube: quả cam tròn, lá xanh, trong ruột là `{ _ }`. Mỗi verdict là một nét mặt của nó; quả quýt nhăn mặt chứ giao diện không chê học sinh.
 - **Lộ trình**: bài học là dãy ô nối dây trên giấy kẻ ô, tiến độ là thanh chia vạch.
 - **Màn thiết bị**: vùng tối cho code và máy chấm, có đèn trạng thái và ô nhớ chạy bằng dữ liệu thật.
@@ -1840,8 +1880,10 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 ### Home
 - Khách: máy chấm mô phỏng tự chạy một lần khi hiện ra trên màn hình, người xem đụng vào thì thôi tự chạy. Máy bật giảm chuyển động thì không tự chạy.
 - Năm nét mặt: năm kiểu lỗi khi chấm, mỗi kiểu có đoạn code thật, dòng sai và cách sửa.
-- Học sinh: bài tiếp theo và nút học tiếp, ba bạn dẫn đầu tuần, bài cần nộp.
-- Người dạy, quản trị: số việc đang chờ và nút vào khu quản lý.
+- Học sinh: khung "Hôm nay" gồm bài tiếp theo, rating, mục tiêu trong ngày và cành quýt 14 ngày. Dưới đó cột chính là bài cần nộp, nhiệm vụ, bảng tin; cột phụ là bài code hôm nay, contest, xếp hạng, bình luận gần đây.
+- Cành quýt: quả chín là đủ mục tiêu, quả xanh là có làm, nụ là ngày nghỉ. Ngày nghỉ không tô đỏ, không có lời trách.
+- Người dạy, quản trị: số việc đang chờ và nút vào khu quản lý, rồi bảng tin và cột phụ.
+- Khách thấy bảng tin và contest mở cho mọi người. Xếp hạng và bình luận cần đăng nhập.
 - Khách không thấy biệt danh hay điểm của học sinh.
 
 ### Làm bài và kết quả
@@ -1940,7 +1982,9 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 ### Achievements
 - Tiến bộ của chính em đứng trước, bảng xếp hạng ở trang riêng.
 - Huy hiệu chưa đạt vẫn thấy tên, điều kiện và đang được bao nhiêu.
-- Ghi rõ cách tính XP. Không chuỗi ngày, không nhắc em đang thua bạn nào.
+- Ghi rõ cách tính XP. Không nhắc em đang thua bạn nào.
+- Chuỗi ngày là con số nhẹ nhàng: luôn đi kèm kỷ lục, không cảnh báo sắp mất, không đồng hồ đếm, không gửi thư giục.
+- Rating luôn có con số cạnh tên bậc, không chỉ đổi màu.
 - Bảng xếp hạng nói rõ em đang hiện hay ẩn tên, và người khác thấy những gì.
 - Ba hạng đầu đứng trên bục, mỗi em là một quả quýt màu em tự chọn trong hồ sơ. Bằng điểm thì đứng bục cao bằng nhau.
 - Chỉ nói còn bao nhiêu XP để lên hạng kế tiếp, không báo tụt hạng.
@@ -1964,8 +2008,8 @@ Mục "So code" chỉ có khi bài giao, kỳ thi hoặc contest có bài code. 
 ## 4. Design system
 
 - Dùng design tokens cho màu, spacing, radius, typography.
-- Bảng màu theo `packages/ui/src/tokens.css`: chữ `#1a2138`, nền `#eef2f9`, mặt khung `#ffffff`, cam `#ff6a00` chỉ cho hành động chính, chữ trên nền cam là chữ đen để đủ tương phản. Luôn gọi qua token.
-- Font: Space Grotesk (tiêu đề), Inter (chữ giao diện và đoạn đọc), IBM Plex Mono (code, mã, đồng hồ). Cả ba đủ dấu tiếng Việt. Tự lưu font, không tải từ bên thứ ba.
+- Bảng màu theo `packages/ui/src/tokens.css`: chữ `#1a2138`, nền `#f3f5fa`, mặt khung `#ffffff`, cam `#ff6a00` chỉ cho hành động chính, chữ trên nền cam là chữ đen để đủ tương phản. Luôn gọi qua token.
+- Font: Be Vietnam Pro (tiêu đề, chữ giao diện, đoạn đọc), IBM Plex Mono (code, mã, đồng hồ). Cả hai đủ dấu tiếng Việt. Tự lưu font, không tải từ bên thứ ba.
 - Không dùng màu sắc làm tín hiệu duy nhất cho verdict; luôn có text/icon.
 - Component cơ bản: Button, Input, Select, Dialog, Tabs, Table, Card, Badge, Toast, Empty State, Skeleton.
 - Có trạng thái loading, empty, error, success cho mọi luồng chính.
@@ -2063,6 +2107,7 @@ Yêu cầu thiết kế:
 - Không hiển thị email, ngày sinh đầy đủ, trường/lớp chi tiết trên profile công khai.
 - Dùng nickname và avatar; cho phép tắt profile/ranking công khai.
 - Bảng xếp hạng mặc định ẩn, học sinh tự bật và tắt lúc nào cũng được. Nickname trùng tên thật thì không cho hiện. API không trả mã tài khoản hay tên thật. Phải đăng nhập mới xem được, kể cả phần ba hạng đầu trên trang chủ.
+- Bình luận chỉ hiện biệt danh của học sinh, không nhận địa chỉ web, email, số điện thoại, giới hạn 5 lần mỗi phút. Bộ lọc này không chặn được mọi cách ghi lách, nên vẫn cần người xem lại và quy định cộng đồng trước khi mở rộng rãi.
 - Danh sách bài nộp cho mọi người đã đăng nhập thấy đề nào vừa được nộp và kết quả, chỉ với bài luyện tập. Tên thật và code chỉ hiện với chính em và người có quyền chấm; em nào bật hiện công khai thì các bạn thấy biệt danh. Tìm bằng tên thật không ra bài của người mình không có quyền xem.
 - Bot hỏi đáp gửi câu hỏi, vài tin gần nhất và đề bài đang mở tới OpenRouter rồi tới nơi chạy model, thường ở nước ngoài. Không gửi tên, email, mã tài khoản, lớp hay test ẩn, nhưng học sinh vẫn có thể tự gõ thông tin riêng vào. Yêu cầu nào cũng đặt `data_collection: deny`, để OpenRouter không chọn nơi chạy có giữ lại dữ liệu. Máy chủ của mình không lưu nội dung. Phần này phải nằm trong đợt rà soát pháp lý trước khi bật cho học sinh thật.
 - AI soạn nháp chỉ gửi đi tên bài và phần người soạn mô tả, không kèm tên người soạn hay dữ liệu học sinh. Màn soạn nhắc đừng ghi thông tin riêng của học sinh. Code mẫu AI viết chỉ chạy trong máy chấm.
@@ -2211,7 +2256,7 @@ Deliverables:
 - Security review, privacy review.
 - Production runbook and support process.
 
-Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (đã chạy thật với `openai/gpt-oss-120b:nitro`). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13; đã làm mục 1 (checker chuẩn), mục 2 (câu đúng/sai bốn ý), mục 3 (lời giải), mục 4 (so code giống nhau), mục 5 (contest có bảng điểm) và mục 6 (lộ trình theo chủ đề). Xong AI soạn nháp cho kho nội dung, giao bài nhanh và bảng theo dõi trong trang lớp, trang làm bài và kết quả mới. Xong số đo cho hệ thống theo dõi, ghi lại lỗi giao diện và trang báo khi giao diện hỏng. Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
+Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (đã chạy thật với `openai/gpt-oss-120b:nitro`). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13; đã làm mục 1 (checker chuẩn), mục 2 (câu đúng/sai bốn ý), mục 3 (lời giải), mục 4 (so code giống nhau), mục 5 (contest có bảng điểm) và mục 6 (lộ trình theo chủ đề). Xong AI soạn nháp cho kho nội dung, giao bài nhanh và bảng theo dõi trong trang lớp, trang làm bài và kết quả mới. Xong số đo cho hệ thống theo dõi, ghi lại lỗi giao diện và trang báo khi giao diện hỏng. Xong bộ triển khai một lệnh cho máy chủ, có HTTPS, sao lưu mỗi đêm, cảnh báo qua email và quay lui (`infra/trien-khai`), đã chạy thử trên máy phát triển. Xong trang chủ mới, bảng tin và bình luận, mục tiêu mỗi ngày, chuỗi ngày, nhiệm vụ, rating từ contest (25/12/2026). Còn lại, cần chủ dự án: nơi đặt máy chủ và tên miền, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
 
 Exit criteria:
 - UAT được ký xác nhận.
@@ -2239,11 +2284,11 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 - [x] CI lint/typecheck/test/build.
 - [x] Migration và seed (CI chạy hai lần liền).
 - [x] Error tracking và structured logs: log JSON có `requestId`, kèm lỗi giao diện. Nơi gom log chờ chọn máy chủ.
-- [x] Metrics API/DB/Redis/Judge queue (`/metrics`). Nơi đọc số đo và gửi cảnh báo chờ chọn máy chủ.
+- [x] Metrics API/DB/Redis/Judge queue (`/metrics`). Prometheus đọc và gửi cảnh báo qua email.
 - [x] Rate limit cho đăng nhập, gửi thư, nộp bài, chạy thử, tải tệp và bot.
 - [ ] Backup và restore drill (đã đạt trên máy phát triển, chưa làm trên máy chủ thật).
 - [x] Secrets không nằm trong repo (đã dò cả lịch sử commit theo các mẫu khoá phổ biến).
-- [ ] Dependency/container scan (CI đã quét thư viện, chưa quét image).
+- [x] Dependency/container scan (CI quét thư viện và bốn image, chặn lỗ hổng mức cao đã có bản vá).
 - [ ] Load test theo target đã chốt (đã có số đo, chưa chốt target).
 - [ ] Runbook và rollback (đã viết, còn chỗ TBD).
 
@@ -2494,6 +2539,8 @@ Dành cho người vận hành bản chạy thật. Chạy trên máy cá nhân:
 
 ## 2. Các phần của hệ thống
 
+Bộ chạy sẵn cho một máy chủ: [infra/trien-khai](../infra/trien-khai/README.md). Đã chạy thử trọn vòng ngày 25/12/2026 trên máy phát triển: triển khai, nâng cấp, quay lui, sao lưu, khôi phục thử và gửi cảnh báo. Chưa chạy trên máy chủ thật và chưa thử phần worker với Judge0.
+
 | Phần | Image | Ghi chú |
 |---|---|---|
 | Web | `infra/docker/web.Dockerfile` | nginx cổng 8080, chuyển `/api/` tới `API_URL`. TLS kết thúc ở lớp phía trước |
@@ -2502,6 +2549,7 @@ Dành cho người vận hành bản chạy thật. Chạy trên máy cá nhân:
 | PostgreSQL 17 | | Nguồn dữ liệu duy nhất. Không mở ra Internet |
 | Redis 7 | | Hàng đợi, giới hạn tần suất, lượt chạy thử |
 | Kho tệp tương thích S3 | | Ảnh, tài liệu, bài nộp dạng tệp. Bucket không công khai |
+| Sao lưu, migration | `infra/docker/ops.Dockerfile` | Chạy theo lịch và khi triển khai |
 | Judge0 | [infra/judge0](../infra/judge0/README.md) | Máy ảo riêng, bắt buộc (ADR-012) |
 
 Mất Redis: đăng nhập, nộp bài và chạy thử bị từ chối tới khi Redis trở lại. Bài đã nhận nằm trong PostgreSQL và tự vào lại hàng đợi. Lượt chạy thử thì mất.
@@ -2520,11 +2568,13 @@ Biến môi trường xem `.env.example`. Ở production phải khác bản mẫ
 
 ## 3. Triển khai
 
+Dùng bộ `infra/trien-khai` thì `./tq.sh trien-khai` làm thay các bước 1 đến 5, chỉ còn tạo admin và bước 6. Tự dựng cách khác thì làm theo thứ tự sau.
+
 Trước khi bắt đầu: CI của commit đó xanh, không có kỳ thi nào đang mở, đã thử trên staging.
 
 1. Build ba image, gắn tag bằng mã commit. Không dùng `latest`.
 2. Sao lưu: `pnpm db:backup`.
-3. Migration: `pnpm db:migrate`, chạy từ bản mã nguồn đúng commit với `DATABASE_URL` của production. Image không kèm migration.
+3. Migration: `pnpm db:migrate`, chạy từ bản mã nguồn đúng commit với `DATABASE_URL` của production. Hoặc dùng image `ops`: `node src/cli/migrate.ts`.
 4. Lần đầu tiên: `pnpm db:seed`, rồi tạo admin bằng `pnpm user:role <email> +admin`.
 5. Thay API, đợi `GET /api/v1/health/ready` trả 200, rồi thay worker, rồi web.
 6. Kiểm tra sau triển khai: đăng nhập, mở một bài học, nộp một bài và thấy kết quả, trang `/quan-tri/may-cham` báo máy chấm đang chạy.
@@ -2553,7 +2603,7 @@ Tài khoản Google do trường cấp có thể bị quản trị của trườ
 
 ## 4. Quay lui
 
-- **Lỗi ở mã:** chạy lại image có tag trước đó. Làm được ngay vì migration phải giữ cho bản mã liền trước vẫn chạy: thêm cột trước, bỏ cột cũ ở lần phát hành sau.
+- **Lỗi ở mã:** chạy lại image có tag trước đó (`./tq.sh quay-lui`). Làm được ngay vì migration phải giữ cho bản mã liền trước vẫn chạy: thêm cột trước, bỏ cột cũ ở lần phát hành sau.
 - **Lỗi ở migration:** không có lệnh lùi migration. Viết migration mới để sửa. Chỉ khôi phục bản sao lưu khi dữ liệu đã hỏng, vì mọi thứ ghi sau lúc sao lưu sẽ mất.
 - Quá 15 phút chưa rõ nguyên nhân thì quay lui trước, tìm hiểu sau.
 
@@ -2567,8 +2617,8 @@ Tài khoản Google do trường cấp có thể bị quản trị của trườ
 
 - Tạo khoá bằng `pnpm db:backup:key`. **Mất khoá là mất mọi bản sao lưu.** Đổi khoá thì giữ khoá cũ tới khi bản cũ cuối cùng hết hạn.
 - **`db:backup` không gồm kho tệp.** Bật versioning và chép bucket sang nơi khác theo dịch vụ đã chọn. Khôi phục database thì khôi phục bucket về cùng thời điểm hoặc muộn hơn, nếu không sẽ có tệp mất.
-- Chép tệp sao lưu sang nơi khác máy chủ. Lịch chạy và việc chép đi: TBD theo nơi đặt máy chủ.
-- Lệnh thất bại trả mã khác 0. Lịch chạy phải báo động khi gặp mã đó, và khi 26 giờ chưa có tệp mới.
+- Chép tệp sao lưu sang nơi khác máy chủ. Bộ `infra/trien-khai` tự sao lưu mỗi đêm và có `./tq.sh sao-luu`, `dien-tap`, `lay-sao-luu`. Nơi chép đi: TBD.
+- Lệnh thất bại trả mã khác 0. Lịch chạy phải báo động khi gặp mã đó, và khi 26 giờ chưa có tệp mới (bộ `infra/trien-khai` đã có cả hai).
 
 Khôi phục thật:
 
@@ -2591,11 +2641,11 @@ Diễn tập gần nhất: 24/12/2026 trên dữ liệu của máy phát triển
 - Log JSON ra stdout có `requestId`. Lỗi JavaScript ở trình duyệt cũng vào log này, bắt đầu bằng "Giao diện hỏng ở".
 - Trang `/quan-tri/may-cham` để xem bằng mắt.
 
-**Chưa có** nơi gom log, nơi đọc số đo và nơi gửi cảnh báo: chọn cùng lúc với nơi đặt máy chủ.
+Bộ `infra/trien-khai` kèm Prometheus đọc số đo và Alertmanager gửi email. Luật nằm ở [canh-bao.yml](../infra/trien-khai/canh-bao.yml): "Gọi ngay" nhắc lại mỗi giờ, mức khác mỗi 12 giờ. **Chưa có** nơi gom log và nơi kiểm tra trang từ bên ngoài; cả máy chủ chết thì chỉ nơi bên ngoài mới báo được.
 
 | Cảnh báo | Lấy từ | Mốc | Mức |
 |---|---|---|---|
-| Hệ thống không sẵn sàng | `/health/ready` không trả 200 | 3 lần liền, mỗi 30 giây | Gọi ngay |
+| Hệ thống không sẵn sàng | Không đọc được số đo, hoặc `thayquyt_dependency_up` bằng 0 | 90 giây | Gọi ngay |
 | Máy chấm nghỉ | `thayquyt_judge_up` bằng 0 | 5 phút | Gọi ngay nếu đang có kỳ thi |
 | Bài chờ chấm lâu nhất | `thayquyt_submissions_oldest_seconds` | Hơn 300 | Trong giờ |
 | Bài máy chấm báo hỏng | `thayquyt_submissions_broken_last_hour` | Hơn 5 | Trong giờ |
@@ -2603,9 +2653,9 @@ Diễn tập gần nhất: 24/12/2026 trên dữ liệu của máy phát triển
 | p95 của API | `thayquyt_http_request_duration_seconds` | Hơn 0,5 giây trong 10 phút | Trong giờ |
 | Thư không gửi được | `thayquyt_mail_failed`, `thayquyt_mail_oldest_seconds` | Có thư hỏng mới, hoặc chờ hơn 900 giây | Trong giờ |
 | Giao diện hỏng | `thayquyt_client_errors_total` | Tăng hơn 20 trong 10 phút | Trong giờ |
-| Ổ đĩa của PostgreSQL | Nơi đặt máy chủ | Đầy hơn 80% | Trong giờ |
-| Sao lưu | Lịch chạy sao lưu | Thất bại, hoặc 26 giờ chưa có tệp mới | Trong ngày |
-| Chứng chỉ TLS | Nơi đặt máy chủ | Còn dưới 14 ngày | Trong ngày |
+| Ổ đĩa | `node_filesystem_avail_bytes` | Đầy hơn 80% | Trong giờ |
+| Sao lưu | `thayquyt_backup_failed`, `thayquyt_backup_last_success_timestamp_seconds` | Thất bại, hoặc 26 giờ chưa có tệp mới | Trong ngày |
+| Chứng chỉ TLS (Caddy tự gia hạn) | Dịch vụ kiểm tra từ bên ngoài | Còn dưới 14 ngày | Trong ngày |
 
 Các mốc này là điểm khởi đầu, chỉnh lại sau tháng đầu chạy thật.
 

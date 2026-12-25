@@ -102,6 +102,13 @@ export const contestListResponseSchema = z.object({
   data: z.object({ items: z.array(contestSummarySchema), serverNow: z.string() }),
 });
 
+/** Khách chỉ thấy các contest mở cho mọi người, chưa kết thúc. */
+export const openContestSchema = contestSummarySchema.omit({ joined: true });
+export type OpenContest = z.infer<typeof openContestSchema>;
+export const openContestsResponseSchema = z.object({
+  data: z.object({ items: z.array(openContestSchema), serverNow: z.string() }),
+});
+
 const problemSchema = z.object({
   id,
   slug: z.string(),

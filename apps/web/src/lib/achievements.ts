@@ -47,6 +47,7 @@ export const SOURCES: Record<XpSource, string> = {
   course: "Học xong khoá",
   problem: "Giải đúng bài",
   scratch: "Dự án Scratch đạt",
+  mission: "Đạt mốc nhiệm vụ",
   adjustment: "Quản trị viên điều chỉnh",
 };
 

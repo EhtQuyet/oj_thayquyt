@@ -8,6 +8,7 @@ import { doneCount, learning, lessonUrl, toPath } from "../../lib/learning.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { PageHead } from "../../page-head.tsx";
+import { Panel } from "../../panel.tsx";
 import { ActionLink, PrimaryLink } from "../../primary-link.tsx";
 import { AssignmentList, isTodo } from "../classes/parts.tsx";
 
@@ -39,17 +40,14 @@ export function Homework() {
   const todo = state.status === "ready" ? state.data.filter(isTodo) : [];
   if (todo.length === 0) return null;
   return (
-    <section aria-labelledby="can-nop" className="min-w-0" data-khu="lop">
-      <h2 id="can-nop" className="mb-3 text-2xl">
-        Bài cần nộp
-      </h2>
+    <Panel title="Bài cần nộp" more={{ to: "/lop", label: "Theo lớp" }}>
       <AssignmentList showClass items={todo.slice(0, SHOWN)} now={now} />
       {todo.length > SHOWN && (
-        <p className="mt-3">
-          Còn {todo.length - SHOWN} bài nữa. <Link to="/lop">Xem theo lớp</Link>
+        <p className="border-t border-ke text-sm text-muc-nhat">
+          Còn {todo.length - SHOWN} bài nữa ở các lớp của em.
         </p>
       )}
-    </section>
+    </Panel>
   );
 }
 

@@ -17,7 +17,9 @@ Trả lời bốn câu, viết ngắn trong phần trả lời cho người dùn
 
 ## Học sinh
 
-**Tổng quan.** Trên cùng là bài đang học dở với bản đồ và nút "Học tiếp", chiếm khoảng hai phần ba chiều rộng. Bên cạnh là việc cần nộp, xếp theo hạn. Lịch học và kỳ thi bên dưới dạng danh sách. Thành tích nằm cuối. Không mở đầu bằng hàng ô số liệu: các em đến để học tiếp, không phải để xem báo cáo. *Nghịch: bản đồ.*
+**Trang chủ khi đăng nhập.** Khung `.tq-hom-nay`: trái là bài tiếp theo và nút "Học tiếp", phải là mục tiêu hôm nay với cành quýt 14 ngày. Dưới đó `.tq-hai-cot`: cột chính là việc phải làm (bài cần nộp, nhiệm vụ) rồi bảng tin; cột phụ là bài code hôm nay, contest, xếp hạng, bình luận. *Nghịch: cành quýt.*
+
+**Đang học.** Trên cùng là bài đang học dở với bản đồ và nút "Học tiếp", chiếm khoảng hai phần ba chiều rộng. Bên cạnh là việc cần nộp, xếp theo hạn. Lịch học và kỳ thi bên dưới dạng danh sách. Thành tích nằm cuối. Không mở đầu bằng hàng ô số liệu: các em đến để học tiếp, không phải để xem báo cáo. *Nghịch: bản đồ.*
 
 **Bài học.** Cột đọc 65-72 ký tự, mục lục bên trái thu gọn được, thành ngăn kéo ở màn hẹp. Video, quiz, bài code nằm trong mạch đọc. Cuối bài một nút duy nhất dẫn sang việc kế tiếp. Video không tự phát; video bị gỡ thì vẫn đọc được phần chữ. *Nghịch: gần như không, trừ minh hoạ trong nội dung.*
 
@@ -44,7 +46,7 @@ Trả lời bốn câu, viết ngắn trong phần trả lời cho người dùn
 
 ## Công khai
 
-**Trang chủ.** Nền tối, mở đầu bằng thứ thật của sản phẩm. Khách thấy máy chấm tự chạy một lượt rồi quả quýt hiện nét mặt; học sinh thấy bài tiếp theo và bục tuần này; người dạy thấy số việc đang chờ. Kế đó là năm nét mặt của năm kiểu lỗi, rồi ba lối vào theo cấp học, nội dung khác nhau thật. Không dùng ảnh học sinh cười trước laptop, không có số học viên hay lời nhận xét nếu chưa có thật. Khách không thấy biệt danh của học sinh. *Nghịch: năm nét mặt và quả quýt ở máy chấm.*
+**Trang chủ của khách.** Nền sáng, câu mở đầu bên trái, máy chấm thật tự chạy một lượt bên phải. Kế đó là bảng tin và contest mở cho mọi người, ba lối vào theo cấp học với nội dung khác nhau thật, rồi năm nét mặt của năm kiểu lỗi. Không dùng ảnh học sinh cười trước laptop, không có số học viên hay lời nhận xét nếu chưa có thật. Khách không thấy biệt danh của học sinh. *Nghịch: năm nét mặt và quả quýt ở máy chấm.*
 
 **Danh mục khoá.** Sách xếp như trên giá, lọc theo cấp học trước tiên.
 

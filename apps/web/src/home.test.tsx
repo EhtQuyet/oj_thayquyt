@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { fail, level, ok, open, press, session, uid } from "./testing.tsx";
+import { calls, fail, level, ok, open, press, progress, session, uid } from "./testing.tsx";
 
 afterEach(() => {
   cleanup();
@@ -13,6 +13,10 @@ const row = (rank: number, nickname: string, xp: number) => ({
   bugColor: "tim",
   level,
   xp,
+  rating: null,
+  solved: 0,
+  streak: 0,
+  bestStreak: 0,
   me: false,
 });
 const board = (rows: unknown[]) => () => ok({ since: null, rows, me: null });
@@ -27,7 +31,7 @@ test("khách thấy năm kiểu lỗi: chọn kiểu nào hiện dòng sai của
   expect(document.querySelector('[data-dong="loi"]')?.textContent).toContain("i <= n");
 });
 
-test("học sinh thấy bài tiếp theo và ba bạn dẫn đầu tuần", async () => {
+test("học sinh thấy bài tiếp theo, mục tiêu hôm nay và năm bạn dẫn đầu", async () => {
   await open("/", {
     "POST /auth/refresh": () => session("student"),
     "GET /me/assignments": () => ok([]),
@@ -36,7 +40,11 @@ test("học sinh thấy bài tiếp theo và ba bạn dẫn đầu tuần", asyn
       row(2, "Trà", 50),
       row(2, "Gấu", 50),
       row(4, "Kẹo", 10),
+      row(5, "Bơ", 8),
+      row(6, "Na", 5),
     ]),
+    "GET /leaderboards?by=rating": board([{ ...row(1, "Na", 300), rating: 1534 }]),
+    "PUT /me/daily-goal": () => ok({ ...progress, goal: 1 }),
     "GET /me/enrollments": () =>
       ok([
         {
@@ -56,13 +64,17 @@ test("học sinh thấy bài tiếp theo và ba bạn dẫn đầu tuần", asyn
   });
   const go = await screen.findByRole("link", { name: "Học tiếp" });
   expect(go.getAttribute("href")).toBe(`/hoc/${uid(20)}/${uid(22)}`);
-  const podium = await screen.findByRole("list", { name: "Ba hạng đầu" });
-  expect(
-    within(podium)
-      .getAllByRole("listitem")
-      .map((li) => li.lastElementChild?.textContent),
-  ).toEqual(["Hạng 1", "Hạng 2", "Hạng 2"]);
-  expect(screen.queryByText("Kẹo")).toBeNull();
+  const top = await screen.findByRole("list", { name: "Năm hạng đầu" });
+  expect(within(top).getAllByRole("listitem")).toHaveLength(5);
+  expect(screen.queryByText("Na")).toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: "Rating" }));
+  expect(await screen.findByText("1534")).toBeDefined();
+
+  expect(screen.getByRole("heading", { name: "Hôm nay: 1 trên 2 việc" })).toBeDefined();
+  expect(screen.getAllByRole("listitem").at(0)?.closest("ol")?.children).toHaveLength(14);
+  fireEvent.change(screen.getByLabelText("Mỗi ngày"), { target: { value: "1" } });
+  expect(await screen.findByRole("heading", { name: "Xong mục tiêu hôm nay" })).toBeDefined();
+  expect(calls.at(-1)?.body).toEqual({ goal: 1 });
   expect(screen.queryByRole("link", { name: "Quản lý" })).toBeNull();
 });
 
@@ -74,7 +86,7 @@ test("giáo viên thấy việc đang chờ, dẫn vào khu quản lý có số 
     "GET /teacher/classes": () => ok([]),
   });
   expect(await screen.findByRole("link", { name: /3\s*dự án Scratch chờ chấm/ })).toBeDefined();
-  expect(await screen.findByText(/bục còn trống/)).toBeDefined();
+  expect(await screen.findByText(/bảng còn trống/)).toBeDefined();
   fireEvent.click(screen.getByRole("link", { name: "Vào khu quản lý" }));
   expect(router.state.location.pathname).toBe("/soan/lop");
   const desk = await screen.findByRole("navigation", { name: "Quản lý" });

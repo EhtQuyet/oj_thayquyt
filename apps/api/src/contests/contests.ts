@@ -8,13 +8,15 @@ import {
   contestSummarySchema,
   type ExamAction,
   MAX_BOARD_ROWS,
+  type OpenContest,
+  openContestSchema,
   type TeacherContest,
   teacherContestSchema,
   type TeacherContestSummary,
   teacherContestSummarySchema,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
-import { and, asc, desc, eq, inArray, isNotNull, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, or, type SQL, sql } from "drizzle-orm";
 import type { AuthUser } from "../auth/sessions.ts";
 import {
   audit,
@@ -80,7 +82,7 @@ const visibleTo = (db: Database, userId: string): SQL | undefined =>
     ),
   );
 
-const problemsOf = (db: Database, contestId: string) =>
+export const problemsOf = (db: Database, contestId: string) =>
   db
     .select({
       id: problems.id,
@@ -96,7 +98,7 @@ const problemsOf = (db: Database, contestId: string) =>
     .orderBy(asc(contestProblems.sortOrder));
 
 /** Tính lại từ các bài nộp mỗi lần xem, nên chấm lại một bài là bảng tự đúng theo. */
-async function rank(
+export async function rank(
   db: Database,
   contest: Row,
   list: { id: string; points: number }[],
@@ -145,6 +147,30 @@ export async function listContests(db: Database, userId: string): Promise<Contes
     .limit(LISTED);
   return rows.map(({ contest, ...rest }) =>
     contestSummarySchema.parse({
+      ...contest,
+      ...rest,
+      startsAt: iso(contest.startsAt),
+      endsAt: iso(contest.endsAt),
+    }),
+  );
+}
+
+/** Trang chủ của khách: contest mở cho mọi người và chưa kết thúc. */
+export async function openContests(db: Database): Promise<OpenContest[]> {
+  const rows = await db
+    .select({ contest: contests, ...counts })
+    .from(contests)
+    .where(
+      and(
+        eq(contests.status, "published"),
+        eq(contests.audience, "public"),
+        gt(contests.endsAt, sql`now()`),
+      ),
+    )
+    .orderBy(asc(contests.startsAt), asc(contests.id))
+    .limit(10);
+  return rows.map(({ contest, ...rest }) =>
+    openContestSchema.parse({
       ...contest,
       ...rest,
       startsAt: iso(contest.startsAt),

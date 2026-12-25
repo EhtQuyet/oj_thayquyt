@@ -246,28 +246,6 @@ const svg = (inner) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${inner.replace(/(\.\d*?[1-9])0+(?=\D)/g, "$1")}</svg>\n`;
 const images = { quyt: fruit(), "quyt-nho": fruit({ face: "" }), ...MOODS, ...THINGS };
 
-// ---- Hoạ tiết nền: chấm lưới, vài quả quýt và dấu ngoặc, một màu, rất nhạt ----
-
-const FAINT = "#E5EBF5";
-const dots = Array.from({ length: 400 }, (_, i) =>
-  dot((i % 20) * 28 + 14, Math.floor(i / 20) * 28 + 14, 1.1, FAINT),
-).join("");
-const ghost = (full) =>
-  line("M31 12.500L29.500 6.500", FAINT, 3) +
-  leaf(FAINT) +
-  (full
-    ? body(FAINT) + braces(0, "#EFF3FA") + rect(27.5, 38.5, 9, 3.6, "#EFF3FA", 0.8)
-    : `<circle cx="32" cy="37.500" r="23" fill="none" stroke="${FAINT}" stroke-width="3"/>` +
-      braces(0, FAINT) +
-      rect(27.5, 38.5, 9, 3.6, FAINT, 0.8));
-const pattern = [
-  group(ghost(false), "translate(56 62) rotate(-10 32 36)"),
-  group(ghost(true), "translate(396 286) scale(.8) rotate(12 32 36)"),
-  group(braces(3, FAINT), "translate(318 40) scale(1.250)"),
-  group(line("M14 2L2 14l12 12M30 2l12 12-12 12", FAINT, 5), "translate(92 384)"),
-  group(line("M2 2l12 12M14 2L2 14", FAINT, 5), "translate(292 470)"),
-].join("");
-
 const DIRS = ["packages/ui/src/hinh", ".claude/skills/thayquyt-giao-dien/assets/hinh"];
 for (const dir of DIRS) {
   mkdirSync(dir, { recursive: true });
@@ -275,9 +253,5 @@ for (const dir of DIRS) {
     writeFileSync(`${dir}/${name}.svg`, svg(inner));
   }
 }
-writeFileSync(
-  `${DIRS[0]}/nen.svg`,
-  `<svg xmlns="http://www.w3.org/2000/svg" width="560" height="560">${dots}${pattern}</svg>\n`,
-);
 writeFileSync("apps/web/public/favicon.svg", svg(images.quyt));
 console.log(`Đã vẽ ${Object.keys(images).length + 1} hình.`);

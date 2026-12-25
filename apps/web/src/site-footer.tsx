@@ -10,6 +10,7 @@ const LEARN = [
   { to: "/khoa-hoc", label: "Tất cả khoá học" },
   { to: "/luyen-tap", label: "Kho bài luyện code" },
   { to: "/scratch", label: "Dự án Scratch" },
+  { to: "/bang-tin", label: "Tin của ThayQuyt" },
 ];
 const LEVELS = [
   { to: "/khoa-hoc?level=tieu-hoc", label: "Tiểu học" },

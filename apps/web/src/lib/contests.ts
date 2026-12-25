@@ -4,6 +4,7 @@ import {
   contestResponseSchema,
   type ContestScoring,
   type ExamAction,
+  openContestsResponseSchema,
   type RoleCode,
   type SaveContestBody,
   teacherContestResponseSchema,
@@ -11,7 +12,7 @@ import {
   WRONG_MINUTES,
 } from "@thayquyt/contracts";
 import { useCallback, useEffect, useState } from "react";
-import { type Method } from "./api.ts";
+import { type Method, request } from "./api.ts";
 import { call, find, isTeacher } from "./classes.ts";
 
 /** Chỉ để quyết định có hiện đường vào phần mở contest hay không; API tự kiểm tra quyền. */
@@ -26,6 +27,8 @@ const live = (contest: Contest): LiveContest => ({
 
 export const contests = {
   list: () => call("GET", "/contests", contestListResponseSchema),
+  /** Không cần đăng nhập: chỉ các contest mở cho mọi người. */
+  open: async () => (await request("/catalog/contests", openContestsResponseSchema)).data,
   get: async (id: string) => {
     const contest = await find(`/contests/${encodeURIComponent(id)}`, contestResponseSchema);
     return contest && live(contest);
@@ -45,12 +48,15 @@ export const contestDesk = {
   move: (id: string, action: ExamAction) => desk("POST", `/${id}/transition`, { action }),
 };
 
+const RATED =
+  "Có từ hai bạn nộp bài trở lên thì contest được tính rating. Ghi tên mà không nộp bài nào thì rating giữ nguyên.";
 export const SCORINGS: Record<ContestScoring, { name: string; rules: string[] }> = {
   ioi: {
     name: "Tính điểm từng phần",
     rules: [
       "Mỗi bài lấy lần nộp cao điểm nhất. Nộp lại không bị trừ điểm.",
       "Bằng điểm thì ai đạt tới số điểm đó sớm hơn đứng trên.",
+      RATED,
     ],
   },
   icpc: {
@@ -59,6 +65,7 @@ export const SCORINGS: Record<ContestScoring, { name: string; rules: string[] }>
       "Một bài chỉ được tính khi đúng hết mọi test.",
       `Bằng số bài thì xét thời gian phạt: số phút tới lúc giải xong từng bài, cộng ${WRONG_MINUTES} phút cho mỗi lần nộp sai trước đó. Bài chưa giải được thì không bị phạt.`,
       "Lỗi biên dịch không tính là nộp sai.",
+      RATED,
     ],
   },
 };

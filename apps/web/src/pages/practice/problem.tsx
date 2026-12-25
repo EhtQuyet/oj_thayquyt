@@ -9,7 +9,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { Link, useLocation, useParams, useSearchParams } from "react-router";
+import { Comments } from "../../comments.tsx";
 import {
   adoptDrafts,
   carryDrafts,
@@ -70,6 +71,7 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
   });
   const [stdin, setStdin] = useState(problem.statement.samples[0]?.input ?? "");
   const code = useRef<CodeHandle>(null);
+  const talking = useSearchParams()[0].get("muc") === TALK && !isTesting(origin);
   const userId = session.status === "user" ? session.user.id : null;
 
   function start(kind: Outcome["kind"]) {
@@ -136,13 +138,21 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
           tabIndex={0}
           className={`tq-khung min-w-0 p-5 lg:overflow-y-auto ${hide("de")}`}
         >
-          <StatementView
-            statement={problem.statement}
-            checker={problem.checker}
-            scoring={problem.scoring}
-          />
-          {problem.hasSolution && !isTesting(origin) && (
-            <SolutionBox slug={problem.slug} signedIn={userId !== null} />
+          {/* Đang thi thì không có bình luận, vì ở đó dễ lộ cách làm. */}
+          {!isTesting(origin) && <StatementTabs talking={talking} />}
+          {talking ? (
+            <Comments target={{ problemId: problem.id }} />
+          ) : (
+            <>
+              <StatementView
+                statement={problem.statement}
+                checker={problem.checker}
+                scoring={problem.scoring}
+              />
+              {problem.hasSolution && !isTesting(origin) && (
+                <SolutionBox slug={problem.slug} signedIn={userId !== null} />
+              )}
+            </>
           )}
         </section>
         <Divider value={left} onChange={setLeft} />
@@ -182,6 +192,33 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
         </div>
       </div>
     </>
+  );
+}
+
+const TALK = "binh-luan";
+
+function StatementTabs({ talking }: { talking: boolean }) {
+  const [params] = useSearchParams();
+  const item = (label: string, muc: string | null) => {
+    const next = new URLSearchParams(params);
+    if (muc) next.set("muc", muc);
+    else next.delete("muc");
+    return (
+      <Link
+        to={`?${next}`}
+        replace
+        className="tq-muc-loc"
+        aria-current={talking === (muc !== null) ? "true" : undefined}
+      >
+        {label}
+      </Link>
+    );
+  };
+  return (
+    <nav aria-label="Phần của bài" className="mb-5 flex gap-1.5">
+      {item("Đề và lời giải", null)}
+      {item("Bình luận", TALK)}
+    </nav>
   );
 }
 

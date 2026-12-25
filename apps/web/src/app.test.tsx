@@ -1,5 +1,5 @@
 import { clientErrorInputSchema } from "@thayquyt/contracts";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import { restoreSession } from "./lib/session.ts";
@@ -28,13 +28,16 @@ async function open(path: string, fetchMock: () => Promise<Response>) {
 
 test("trang chủ hiện cấp học từ API", async () => {
   await open("/", reply({ data: levels }));
-  expect(screen.getByRole("status")).toBeDefined();
+  expect(screen.getByText("Đang tải danh sách cấp học")).toBeDefined();
   expect(await screen.findByRole("heading", { name: "THCS" })).toBeDefined();
 });
 
 test("API lỗi thì báo và tải lại được", async () => {
   await open("/", reply({}, 503));
-  const retry = await screen.findByRole("button", { name: "Tải lại" });
+  const alert = (await screen.findByText(/Chưa tải được danh sách cấp học/)).closest(
+    '[role="alert"]',
+  );
+  const retry = within(alert as HTMLElement).getByRole("button", { name: "Tải lại" });
   vi.stubGlobal("fetch", vi.fn(reply({ data: levels })));
   fireEvent.click(retry);
   expect(await screen.findByRole("heading", { name: "THCS" })).toBeDefined();

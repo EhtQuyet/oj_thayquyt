@@ -18,6 +18,7 @@ import {
   loadContest,
   loadOwnContest,
   moveContest,
+  openContests,
   saveContest,
 } from "../contests/contests.ts";
 import { CONTEST_ROLES } from "../contests/entry.ts";
@@ -40,6 +41,13 @@ export function contestService(deps: Dependencies): ServiceSchema {
             items: await listContests(db, user.id),
             serverNow: new Date().toISOString(),
           },
+        }),
+      }),
+
+      open: defineAction({
+        access: "public",
+        handler: async () => ({
+          data: { items: await openContests(db), serverNow: new Date().toISOString() },
         }),
       }),
 

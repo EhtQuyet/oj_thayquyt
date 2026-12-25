@@ -140,8 +140,18 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-10.3 Leaderboard theo tuần/tháng/toàn thời gian.
 - FR-10.4 Có cơ chế chống farm XP và xử lý thu hồi điểm khi phát hiện lỗi.
 - FR-10.5 Người dùng có thể chọn nickname/avatar công khai.
-- FR-10.6 Mặc định không có tên trên leaderboard. Học sinh tự bật, và phải có nickname khác tên thật. Leaderboard chỉ hiện nickname, cấp học và XP.
+- FR-10.6 Mặc định không có tên trên leaderboard. Học sinh tự bật, và phải có nickname khác tên thật. Leaderboard chỉ hiện nickname, cấp học, XP, rating, số bài đúng và chuỗi ngày.
 - FR-10.7 Bài làm trong kỳ thi không cộng XP, vì điểm tăng lên sẽ lộ kết quả trước giờ công bố.
+- FR-10.8 Mục tiêu mỗi ngày: em tự chọn 1, 2, 3 hay 5 việc. Một việc là học xong một bài, giải đúng một bài code hoặc đạt một dự án Scratch. Trang chủ hiện 14 ngày gần nhất.
+- FR-10.9 Chuỗi ngày: số ngày liền nhau có ít nhất một việc. Hôm nay chưa làm thì chuỗi vẫn còn tới hết ngày. Nghỉ thì đếm lại từ đầu, kỷ lục giữ nguyên. Không gửi thông báo hay email giục giữ chuỗi.
+- FR-10.10 Nhiệm vụ tuần và tháng có các mốc theo số việc. Tới mốc thì XP tự cộng, mỗi mốc một lần.
+- FR-10.11 Rating tính từ contest, bắt đầu ở 1200, có sáu bậc. Chỉ tính người có nộp bài, sau khi contest hết giờ và chấm xong. Leaderboard xếp được theo rating; chỉ em nào bật hiện công khai mới có tên.
+
+### FR-12 Community
+- FR-12.1 Người biên tập nội dung và admin viết bài ở bảng tin: thông báo, mẹo học, sự kiện; có ảnh bìa, ghim, bản nháp. Ai cũng đọc được bài đã đăng.
+- FR-12.2 Người đã đăng nhập thích bài viết, bình luận ở bài viết và bài code. Học sinh phải có biệt danh và chỉ hiện biệt danh.
+- FR-12.3 Không nhận địa chỉ web, email hay số điện thoại trong bình luận. Người viết tự gỡ được; giáo viên, người biên tập, support và admin gỡ được mọi bình luận, có ghi nhật ký.
+- FR-12.4 Đang trong giờ thi thì không đọc, không viết được bình luận.
 
 ### FR-11 Administration
 - FR-11.1 Quản lý user, role, permission.

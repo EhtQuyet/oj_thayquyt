@@ -116,7 +116,7 @@ test("màu quýt: chưa chọn thì cố định theo tài khoản, chọn rồi
   await show(tu, "Tú Tài");
   await show(ly, "Ly Kem");
   const mine = await board(bi, "?level=tieu-hoc");
-  expect(mine.me).toEqual({ rank: 3, xp: 20, next: { rank: 2, xp: 50 } });
+  expect(mine.me).toEqual({ rank: 3, score: 20, next: { rank: 2, score: 50 } });
   expect(mine.rows.find((r) => r.me)?.bugColor).toBe("tim");
   expect((await board(ly, "?level=tieu-hoc")).me?.next).toBeNull();
   // Ẩn đi để không lẫn vào các bài test sau.
@@ -140,7 +140,7 @@ test("bảng xếp hạng: chỉ em tự bật, không lộ tên thật hay mã 
     [1, "Bọ Cạp", 40, false],
     [1, "Mèo Code", 40, true],
   ]);
-  expect(week.me).toMatchObject({ rank: 1, xp: 40, next: null });
+  expect(week.me).toMatchObject({ rank: 1, score: 40, next: null });
   expect((await board(kin)).me).toBeNull();
   const all = await as(nam, "GET /leaderboards?period=all");
   expect(all.body.data.rows[0]).toMatchObject({ nickname: "Mèo Code", xp: 140 });
@@ -365,10 +365,13 @@ test("bảng nào giữ dữ liệu của một người thì eraseUser phải x
     "attempts",
     "attendance",
     "classroom_members",
+    "comments",
     "contest_participants",
     "enrollments",
     "lesson_progress",
     "notifications",
+    "post_likes",
+    "rating_changes",
     "refresh_sessions",
     "scratch_submissions",
     "student_profiles",

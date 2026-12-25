@@ -233,7 +233,9 @@ test("mọi endpoint đều khai báo quyền, và endpoint riêng tư từ ch�
   ).toEqual([]);
 
   const open =
-    /^((GET health|GET catalog|POST auth)\/|POST client-errors$|GET (problems|scratch\/activities)(\/:slug)?$|GET (judge\/status|auth\/options)$)/;
+    /^((GET health|GET catalog|POST auth)\/|POST client-errors$|GET posts(\/:id)?$|GET (problems|scratch\/activities)(\/:slug)?$|GET (judge\/status|auth\/options)$)/;
+  // Bảng tin mở cho khách, nhưng token hỏng thì vẫn báo hết phiên chứ không coi là khách.
+  expect((await api.call("GET /posts", { token: "rac" })).status).toBe(401);
   const closed = Object.keys(ALIASES).filter((route) => !open.test(route));
   expect(closed.length).toBeGreaterThan(0);
   for (const route of closed) {

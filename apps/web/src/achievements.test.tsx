@@ -33,6 +33,10 @@ const row = (rank: number, nickname: string, xp: number, mine = false) => ({
   bugColor: "tim",
   level,
   xp,
+  rating: null,
+  solved: 0,
+  streak: 0,
+  bestStreak: 0,
   me: mine,
 });
 
@@ -72,19 +76,27 @@ test("bảng xếp hạng: đổi khoảng thời gian, đánh dấu dòng của
       ok({
         since: "2026-12-20T17:00:00.000Z",
         rows: [row(1, "Bọ Cạp", 90), row(2, "Mèo", 40, true)],
-        me: { rank: 2, xp: 40, next: { rank: 1, xp: 90 } },
+        me: { rank: 2, score: 40, next: { rank: 1, score: 90 } },
+      }),
+    "GET /leaderboards?by=rating": () =>
+      ok({
+        since: null,
+        rows: [{ ...row(1, "Bọ Cạp", 900), rating: 1280 }],
+        me: { rank: 2, score: 1246, next: { rank: 1, score: 1280 } },
       }),
     "GET /leaderboards?period=all": () =>
-      ok({ since: null, rows: [row(1, "Bọ Cạp", 900)], me: { rank: 71, xp: 40, next: null } }),
+      ok({ since: null, rows: [row(1, "Bọ Cạp", 900)], me: { rank: 71, score: 40, next: null } }),
   });
-  expect(await screen.findByText("Mèo (em)")).toBeDefined();
+  expect(await screen.findByRole("rowheader", { name: /Mèo \(em\)/ })).toBeDefined();
   expect(screen.getByRole("link", { name: "Xếp hạng" }).getAttribute("href")).toBe(
     "/thanh-tich/bang-xep-hang",
   );
   expect(screen.getByText(/^Tính từ 00:00 Thứ Hai, 21\/12\./)).toBeDefined();
   expect(screen.getByText(/Thêm 50 XP là lên hạng 1, bằng khoảng 2 bài/)).toBeDefined();
-  fireEvent.click(screen.getByRole("link", { name: "Từ trước tới nay" }));
+  fireEvent.click(screen.getByRole("link", { name: "XP từ trước tới nay" }));
   expect(await screen.findByText(/Em đang ở hạng 71 với 40 XP/)).toBeDefined();
+  fireEvent.click(screen.getByRole("link", { name: "Rating" }));
+  expect(await screen.findByText("Hạng 1 hơn em 34 điểm rating.")).toBeDefined();
 });
 
 test("chưa bật thì nói rõ đang ẩn; bật mà thiếu biệt danh thì báo ngay tại ô", async () => {
@@ -99,7 +111,7 @@ test("chưa bật thì nói rõ đang ẩn; bật mà thiếu biệt danh thì b
           ]),
   });
   expect(await screen.findByText(/Em đang không có tên ở đây/)).toBeDefined();
-  expect(screen.getByText("Chưa có ai trên bảng trong khoảng này.")).toBeDefined();
+  expect(screen.getByText("Chưa ai có trên bảng trong khoảng này.")).toBeDefined();
   await router.navigate("/ho-so");
   const box = await screen.findByRole<HTMLInputElement>("checkbox", {
     name: "Hiện biệt danh cho mọi người",

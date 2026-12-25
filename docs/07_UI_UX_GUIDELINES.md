@@ -14,7 +14,7 @@ Thiết kế thân thiện, hiện đại, dễ học; phù hợp học sinh ti�
 
 Nguồn là `design.md` ở gốc dự án: bàn thí nghiệm robot, chữ rõ, mỗi khu một màu, một màu cam cho hành động chính.
 
-- **Mặt bàn**: khung trắng bo góc, cạnh dưới đậm như phím bấm, hoạ tiết nền rất mờ. Mỗi khu (khoá học, luyện tập, Scratch, lớp, xếp hạng) có màu, biểu tượng và hình riêng. Dễ đọc là ưu tiên đầu tiên.
+- **Mặt bàn**: khung trắng viền mảnh trên nền xám nhạt trơn. Chỉ thứ bấm được mới có cạnh dưới đậm như phím. Mỗi khu (khoá học, luyện tập, Scratch, lớp, xếp hạng) có màu, biểu tượng và hình riêng. Dễ đọc là ưu tiên đầu tiên.
 - **Quả quýt**: nhận diện của ThayQuyt, giống logo kênh YouTube: quả cam tròn, lá xanh, trong ruột là `{ _ }`. Mỗi verdict là một nét mặt của nó; quả quýt nhăn mặt chứ giao diện không chê học sinh.
 - **Lộ trình**: bài học là dãy ô nối dây trên giấy kẻ ô, tiến độ là thanh chia vạch.
 - **Màn thiết bị**: vùng tối cho code và máy chấm, có đèn trạng thái và ô nhớ chạy bằng dữ liệu thật.
@@ -91,8 +91,10 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 ### Home
 - Khách: máy chấm mô phỏng tự chạy một lần khi hiện ra trên màn hình, người xem đụng vào thì thôi tự chạy. Máy bật giảm chuyển động thì không tự chạy.
 - Năm nét mặt: năm kiểu lỗi khi chấm, mỗi kiểu có đoạn code thật, dòng sai và cách sửa.
-- Học sinh: bài tiếp theo và nút học tiếp, ba bạn dẫn đầu tuần, bài cần nộp.
-- Người dạy, quản trị: số việc đang chờ và nút vào khu quản lý.
+- Học sinh: khung "Hôm nay" gồm bài tiếp theo, rating, mục tiêu trong ngày và cành quýt 14 ngày. Dưới đó cột chính là bài cần nộp, nhiệm vụ, bảng tin; cột phụ là bài code hôm nay, contest, xếp hạng, bình luận gần đây.
+- Cành quýt: quả chín là đủ mục tiêu, quả xanh là có làm, nụ là ngày nghỉ. Ngày nghỉ không tô đỏ, không có lời trách.
+- Người dạy, quản trị: số việc đang chờ và nút vào khu quản lý, rồi bảng tin và cột phụ.
+- Khách thấy bảng tin và contest mở cho mọi người. Xếp hạng và bình luận cần đăng nhập.
 - Khách không thấy biệt danh hay điểm của học sinh.
 
 ### Làm bài và kết quả
@@ -191,7 +193,9 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 ### Achievements
 - Tiến bộ của chính em đứng trước, bảng xếp hạng ở trang riêng.
 - Huy hiệu chưa đạt vẫn thấy tên, điều kiện và đang được bao nhiêu.
-- Ghi rõ cách tính XP. Không chuỗi ngày, không nhắc em đang thua bạn nào.
+- Ghi rõ cách tính XP. Không nhắc em đang thua bạn nào.
+- Chuỗi ngày là con số nhẹ nhàng: luôn đi kèm kỷ lục, không cảnh báo sắp mất, không đồng hồ đếm, không gửi thư giục.
+- Rating luôn có con số cạnh tên bậc, không chỉ đổi màu.
 - Bảng xếp hạng nói rõ em đang hiện hay ẩn tên, và người khác thấy những gì.
 - Ba hạng đầu đứng trên bục, mỗi em là một quả quýt màu em tự chọn trong hồ sơ. Bằng điểm thì đứng bục cao bằng nhau.
 - Chỉ nói còn bao nhiêu XP để lên hạng kế tiếp, không báo tụt hạng.
@@ -215,8 +219,8 @@ Mục "So code" chỉ có khi bài giao, kỳ thi hoặc contest có bài code. 
 ## 4. Design system
 
 - Dùng design tokens cho màu, spacing, radius, typography.
-- Bảng màu theo `packages/ui/src/tokens.css`: chữ `#1a2138`, nền `#eef2f9`, mặt khung `#ffffff`, cam `#ff6a00` chỉ cho hành động chính, chữ trên nền cam là chữ đen để đủ tương phản. Luôn gọi qua token.
-- Font: Space Grotesk (tiêu đề), Inter (chữ giao diện và đoạn đọc), IBM Plex Mono (code, mã, đồng hồ). Cả ba đủ dấu tiếng Việt. Tự lưu font, không tải từ bên thứ ba.
+- Bảng màu theo `packages/ui/src/tokens.css`: chữ `#1a2138`, nền `#f3f5fa`, mặt khung `#ffffff`, cam `#ff6a00` chỉ cho hành động chính, chữ trên nền cam là chữ đen để đủ tương phản. Luôn gọi qua token.
+- Font: Be Vietnam Pro (tiêu đề, chữ giao diện, đoạn đọc), IBM Plex Mono (code, mã, đồng hồ). Cả hai đủ dấu tiếng Việt. Tự lưu font, không tải từ bên thứ ba.
 - Không dùng màu sắc làm tín hiệu duy nhất cho verdict; luôn có text/icon.
 - Component cơ bản: Button, Input, Select, Dialog, Tabs, Table, Card, Badge, Toast, Empty State, Skeleton.
 - Có trạng thái loading, empty, error, success cho mọi luồng chính.

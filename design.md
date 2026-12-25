@@ -11,15 +11,15 @@ colors:
   on-primary: "#FFFFFF"
 typography:
   display:
-    fontFamily: Space Grotesk
+    fontFamily: Be Vietnam Pro
     fontSize: 3.75rem
     fontWeight: 600
   h1:
-    fontFamily: Space Grotesk
+    fontFamily: Be Vietnam Pro
     fontSize: 2rem
     fontWeight: 600
   body:
-    fontFamily: Inter
+    fontFamily: Be Vietnam Pro
     fontSize: 0.95rem
     lineHeight: 1.55
   label:
@@ -61,9 +61,9 @@ The palette is built around high-contrast neutrals and a single accent that driv
 
 ## Typography
 
-- **display:** Space Grotesk 3.75rem
-- **h1:** Space Grotesk 2rem
-- **body:** Inter 0.95rem
+- **display:** Be Vietnam Pro 3.75rem
+- **h1:** Be Vietnam Pro 2rem
+- **body:** Be Vietnam Pro 0.95rem
 - **label:** IBM Plex Mono 0.72rem
 
 ## Do's and Don'ts

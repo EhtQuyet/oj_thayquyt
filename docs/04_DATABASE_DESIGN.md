@@ -257,7 +257,7 @@ PK `(schedule_id, user_id)`. `status`: present, late, excused, absent. Chưa đi
 ### xp_transactions
 `id, user_id, source_type, source_id, difficulty, points, reason, idempotency_key UNIQUE, created_at`
 XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa lịch sử tùy tiện.
-`source_type`: lesson, course, problem, scratch, adjustment. `idempotency_key` là `source_type:user_id:source_id` nên mỗi việc chỉ được cộng một lần. `reason` là tên bài lúc được điểm, hoặc lý do điều chỉnh. Ghi trong cùng transaction với việc được cộng điểm. Migration `0011` cộng bù cho bài làm trước khi có bảng này.
+`source_type`: lesson, course, problem, scratch, mission, adjustment. `idempotency_key` là `source_type:user_id:source_id` nên mỗi việc chỉ được cộng một lần. `reason` là tên bài lúc được điểm, hoặc lý do điều chỉnh. Ghi trong cùng transaction với việc được cộng điểm. Migration `0011` cộng bù cho bài làm trước khi có bảng này.
 
 | Việc | XP |
 |---|---|
@@ -267,6 +267,11 @@ XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa
 | Dự án Scratch được từ 50 điểm: basic, intermediate, advanced | 20, 40, 60 |
 
 Mức điểm và điều kiện huy hiệu nằm ở `packages/contracts/src/achievements.ts`. Bản đầu tính huy hiệu và bảng xếp hạng thẳng từ ledger, nên bốn bảng dưới đây **chưa tạo**; chỉ cần khi có mùa giải hoặc khi truy vấn trực tiếp không còn đủ nhanh.
+
+### rating_changes
+Mỗi dòng là rating của một thí sinh trước và sau một contest, kèm hạng và số người nộp bài. Ghi một lần bởi việc chạy nền mỗi phút, sau khi contest hết giờ và không còn bài chờ chấm; `contests.rated_at` đánh dấu đã tính. Rating hiện tại là dòng mới nhất. Cách tính ở `apps/api/src/progress/rating.ts`, các bậc ở `packages/contracts/src/progress.ts`.
+
+Mục tiêu mỗi ngày nằm ở `student_profiles.daily_goal`. Chuỗi ngày, 14 ngày gần nhất và nhiệm vụ tính thẳng từ `xp_transactions`, không có bảng riêng.
 
 ### badges
 `id, code UNIQUE, title, description, icon_url, criteria_json`
@@ -279,6 +284,9 @@ Mức điểm và điều kiện huy hiệu nằm ở `packages/contracts/src/ac
 
 ### leaderboard_snapshots
 `id, season_id, user_id, xp_total, rank, calculated_at`
+
+### posts, post_likes, comments
+Bảng tin: `posts` có loại (news, tip, event), nội dung chữ thường, ảnh bìa, ghim, `published_at` (trống là bản nháp). `post_likes` có PK `(post_id, user_id)`. `comments` thuộc đúng một bài viết hoặc một bài code (CHECK).
 
 ## 10. Notification and audit
 

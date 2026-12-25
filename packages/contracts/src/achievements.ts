@@ -10,7 +10,14 @@ export const XP = { lesson: 5, course: 30, problem: byDifficulty, scratch: byDif
 /** Dự án Scratch từ mức điểm này trở lên mới được XP. */
 export const SCRATCH_PASS = 50;
 
-export const xpSourceSchema = z.enum(["lesson", "course", "problem", "scratch", "adjustment"]);
+export const xpSourceSchema = z.enum([
+  "lesson",
+  "course",
+  "problem",
+  "scratch",
+  "mission",
+  "adjustment",
+]);
 export type XpSource = z.infer<typeof xpSourceSchema>;
 
 export const badgeCodeSchema = z.enum([
@@ -73,10 +80,12 @@ export type Period = z.infer<typeof periodSchema>;
 export const leaderboardQuerySchema = z.object({
   period: periodSchema.default("week"),
   level: z.string().max(30).optional(),
+  /** Xếp theo XP trong khoảng thời gian, hay theo rating hiện tại (khi đó bỏ qua `period`). */
+  by: z.enum(["xp", "rating"]).default("xp"),
 });
 
 export const LEADERBOARD_SIZE = 50;
-/** Chỉ có biệt danh, màu quýt và điểm. Không trả mã tài khoản, tên thật, trường hay lớp. */
+/** Chỉ có biệt danh, màu quýt và các con số. Không trả mã tài khoản, tên thật, trường hay lớp. */
 export const leaderboardSchema = z.object({
   /** Lúc bắt đầu tính, null là từ trước tới nay. */
   since: z.string().nullable(),
@@ -86,7 +95,13 @@ export const leaderboardSchema = z.object({
       nickname: z.string(),
       bugColor: bugColorSchema,
       level: levelRef,
+      /** XP trong khoảng thời gian đang xem; xếp theo rating thì là tổng XP. */
       xp: z.number().int(),
+      /** null khi chưa có contest nào được tính. */
+      rating: z.number().int().nullable(),
+      solved: z.number().int(),
+      streak: z.number().int(),
+      bestStreak: z.number().int(),
       me: z.boolean(),
     }),
   ),
@@ -94,9 +109,10 @@ export const leaderboardSchema = z.object({
   me: z
     .object({
       rank: z.number().int(),
-      xp: z.number().int(),
+      /** XP hoặc rating, tuỳ bảng đang xem. */
+      score: z.number().int(),
       /** Hạng gần nhất phía trên và điểm của hạng đó; null khi đang đứng đầu. */
-      next: z.object({ rank: z.number().int(), xp: z.number().int() }).nullable(),
+      next: z.object({ rank: z.number().int(), score: z.number().int() }).nullable(),
     })
     .nullable(),
 });

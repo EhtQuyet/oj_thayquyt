@@ -6,7 +6,7 @@ import { useLoad } from "../../lib/use-load.ts";
 import { ActionLink } from "../../primary-link.tsx";
 import { DifficultyMark } from "./difficulty.tsx";
 
-function reason({ why, topic }: NextProblem): string {
+export function nextReason({ why, topic }: NextProblem): string {
   if (why === "unfinished") return "Em đang làm dở bài này.";
   if (!topic) return "Bài em chưa giải.";
   const name = TOPICS[topic].toLowerCase();
@@ -34,7 +34,7 @@ export function NextUp({ after }: { after?: string }) {
           {unfinished ? "Làm nốt" : "Bài tiếp theo"}: {next.title}
         </h2>
         <p className="flex flex-wrap items-center gap-x-3 text-sm">
-          {reason(next)}
+          {nextReason(next)}
           <DifficultyMark difficulty={next.difficulty} />
         </p>
       </div>

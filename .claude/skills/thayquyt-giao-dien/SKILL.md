@@ -49,17 +49,16 @@ Học lập trình là làm việc ở bàn thí nghiệm robot: mặt bàn sán
 
 **Màu chung.** Nền trang `--nen`, mặt khung trắng `--giay`, chữ `--muc`. Cam `--quyt` **chỉ** cho hành động chính, mỗi màn một nút (ngoại lệ duy nhất: đèn "đang dở", bài đang học và khối đang sửa). Chữ trên nền cam là chữ đen. Mục đang chọn trong menu và tab thì tô `--khu`; ô chọn trong form thì đảo sang nền mực. Liên kết là chữ mực gạch chân, không thêm màu nhấn thứ hai. Màu khác chỉ để phân loại dữ liệu: `--manh-*` cho loại nội dung và ngôn ngữ, `--kq-*` cho kết quả chấm. Tên token `--quyt` giữ từ thương hiệu.
 
-**Chữ.** Ba font, đều đủ dấu tiếng Việt:
+**Chữ.** Hai font, đều đủ dấu tiếng Việt:
 
 | Font | Lớp | Dùng cho |
 |---|---|---|
-| Space Grotesk | `font-tieu` | Tiêu đề, tên kết quả, logo |
-| Inter | mặc định, `font-chinh` | Chữ giao diện và đoạn đọc. Đoạn dài thêm `tq-doc` |
+| Be Vietnam Pro | mặc định, `font-tieu`, `font-chinh` | Tiêu đề, chữ giao diện và đoạn đọc. Vẽ riêng cho dấu tiếng Việt. Đoạn dài thêm `tq-doc` |
 | IBM Plex Mono | `font-ma` | Code, mã lớp, mã AC/WA, đồng hồ |
 
 Nhấn bằng cỡ hoặc độ đậm (500, 600). Không viết hoa toàn bộ, không giãn chữ. Không nhỏ hơn 13px.
 
-**Hình khối.** Viền 1px; 2px chỉ cho thứ đang chọn. Góc bo theo ba nấc: `rounded-sm` 5px, `rounded-md` 10px, `rounded-lg` 18px. Khung, nút và ô hình có cạnh dưới dày `--canh` cùng tông đậm hơn; đó là chiều sâu duy nhất, không bóng mờ, không gradient. Chữ và bảng luôn nằm trên khung trắng, không nằm trần trên nền có hoạ tiết. Danh sách là **một** khung `.tq-ds` với các dòng kẻ bên trong, cả dòng bấm được nhờ `.tq-phu-dong`; đừng bọc từng dòng thành khung riêng. Thứ có hình (khoá học, lớp, dự án) thì dùng thẻ `.tq-the`.
+**Hình khối.** Viền 1px; 2px chỉ cho thứ đang chọn. Góc bo theo ba nấc: `rounded-sm` 5px, `rounded-md` 8px, `rounded-lg` 12px. Chỉ thứ bấm được (nút, thẻ `.tq-the`, mục đang chọn) có cạnh dưới dày `--canh`; khung đứng yên chỉ có viền mảnh. Đó là chiều sâu duy nhất, không bóng mờ, không gradient. Chữ và bảng luôn nằm trên khung trắng, không nằm trần trên nền trang. Danh sách là **một** khung `.tq-ds` với các dòng kẻ bên trong, cả dòng bấm được nhờ `.tq-phu-dong`; đừng bọc từng dòng thành khung riêng. Thứ có hình (khoá học, lớp, dự án) thì dùng thẻ `.tq-the`.
 
 **Bề rộng trang.** Khai trong `handle` của route: `GON` cho trang một cột, mặc định cho trang có thẻ, `RONG` cho bảng và khu làm việc. Menu trên cố định; dưới 1024px menu chính nằm ở đáy.
 
@@ -101,5 +100,5 @@ Cũng tránh trượt sang cực kia: bánh răng, robot, mạch điện rải k
 - Tương phản chữ từ 4.5:1; vùng chạm từ 44px (tiểu học 56px); viền focus luôn thấy được.
 - Trạng thái luôn có chữ đi kèm màu và hình.
 - Chạy tốt từ 360px.
-- Không tạo áp lực: không chuỗi ngày bị "đứt", không đồng hồ giả, không so sánh học sinh với bạn khác khi em chưa bật xếp hạng.
+- Không tạo áp lực: chuỗi ngày luôn đi kèm kỷ lục, không báo "sắp mất chuỗi" hay gửi thư giục, không đồng hồ giả, không so sánh học sinh với bạn khác khi em chưa bật xếp hạng.
 - Không lộ dữ liệu test ẩn trong thông báo lỗi. Không hiện họ tên, email, trường lớp nơi công khai.
