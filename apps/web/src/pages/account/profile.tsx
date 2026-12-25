@@ -1,7 +1,14 @@
-import { type EducationLevel, type Me, updateMeInputSchema } from "@thayquyt/contracts";
+import {
+  type EducationLevel,
+  loginNameOf,
+  type Me,
+  updateMeInputSchema,
+} from "@thayquyt/contracts";
 import { QuytPicker, Button, SelectField, TextField } from "@thayquyt/ui";
 import { useState } from "react";
 import { useLocation } from "react-router";
+import { ActionLink } from "../../primary-link.tsx";
+import { GRADES } from "../../lib/grades.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
 import { api } from "../../lib/api.ts";
@@ -13,12 +20,6 @@ import { ImagePick } from "../../image-pick.tsx";
 import { LoadView } from "../../load-view.tsx";
 import { PageHead } from "../../page-head.tsx";
 import { FormFailure, LevelField } from "./parts.tsx";
-
-const GRADES: Record<string, number[]> = {
-  "tieu-hoc": [1, 2, 3, 4, 5],
-  thcs: [6, 7, 8, 9],
-  thpt: [10, 11, 12],
-};
 
 export function ProfilePage() {
   const session = useSession();
@@ -33,7 +34,7 @@ export function ProfilePage() {
         title="Hồ sơ"
         lead={
           <>
-            Đăng nhập bằng <span className="wrap-anywhere">{user.email}</span>
+            Đăng nhập bằng <span className="wrap-anywhere">{loginNameOf(user)}</span>
           </>
         }
       />
@@ -228,9 +229,9 @@ function ProfileForm({ user, levels }: { user: Me; levels: EducationLevel[] }) {
               Hiện em trên bảng xếp hạng
             </label>
             <p id="goi-y-xep-hang" className="text-sm text-muc-nhat">
-              Người đã đăng nhập sẽ thấy em ở đó, kèm ảnh đại diện, cấp học và XP. Nếu có biệt danh,
-              các bạn còn thấy biệt danh ở danh sách bài nộp và bảng contest. Không bạn nào thấy
-              email, lớp hay code của em. Tắt lúc nào cũng được.
+              Người đã đăng nhập sẽ thấy em ở đó, kèm ảnh đại diện, cấp học và XP. Bảng điểm contest
+              cũng hiện tên như vậy. Nếu có biệt danh, các bạn còn thấy biệt danh ở danh sách bài
+              nộp. Không bạn nào thấy email, lớp hay code của em. Tắt lúc nào cũng được.
             </p>
           </div>
           <LevelField
@@ -262,7 +263,15 @@ function ProfileForm({ user, levels }: { user: Me; levels: EducationLevel[] }) {
           />
         </>
       )}
-      <EmailNotices user={user} />
+      {user.email ? (
+        <EmailNotices user={user} />
+      ) : (
+        <div>
+          <ActionLink icon="edit" to="/doi-mat-khau">
+            Đổi mật khẩu
+          </ActionLink>
+        </div>
+      )}
       {failure && <FormFailure>{failure.message}</FormFailure>}
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" disabled={pending}>

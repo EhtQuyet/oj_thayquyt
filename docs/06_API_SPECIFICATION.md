@@ -38,7 +38,7 @@
 | Method | Endpoint | Mô tả |
 |---|---|---|
 | POST | `/auth/register` | Đăng ký và đăng nhập luôn |
-| POST | `/auth/login` | Đăng nhập |
+| POST | `/auth/login` | Đăng nhập: `email` nhận email hoặc tên tài khoản, `password` |
 | GET | `/auth/options` | Cách đăng nhập đang bật: `googleClientId`, null khi chưa cấu hình |
 | POST | `/auth/google` | Đăng nhập Google: `code`, `codeVerifier`. Trả như `login`, thêm `created` khi vừa tạo tài khoản |
 | POST | `/auth/refresh` | Refresh session |
@@ -49,10 +49,12 @@
 | GET | `/me` | Hồ sơ hiện tại |
 | PATCH | `/me` | Cập nhật hồ sơ |
 | POST | `/me/verify-email` | Gửi thư xác nhận email (202) |
+| POST | `/me/password` | Đổi mật khẩu: `password`, kèm `currentPassword` trừ khi đang dùng mật khẩu tạm. Thu hồi mọi phiên cũ, trả phiên mới như `login` |
 | GET | `/me/data` | Bản sao dữ liệu của chính mình, tối đa 5 lần mỗi giờ. Không kèm điểm thi và trắc nghiệm vì có thể chưa tới lúc công bố |
 
 Quy ước:
 
+- `user.mustChangePassword` là true thì mọi endpoint cần đăng nhập trả 403 `PASSWORD_CHANGE_REQUIRED`, trừ `GET /me`, `POST /me/password` và đăng xuất.
 - `register` (201), `login` và `refresh` trả `{ data: { accessToken, user } }`. Access token sống 15 phút, gửi qua header `Authorization: Bearer`. Refresh token sống 30 ngày, chỉ nằm trong cookie `tq_refresh` (httpOnly, SameSite=Strict, Path=/api/v1/auth, Secure ở staging và production).
 - `refresh` đổi refresh token mỗi lần gọi. Dùng lại token đã đổi sau hơn 10 giây thì cả phiên bị thu hồi; trong 10 giây được coi là hai tab cùng làm mới và chỉ nhận access token.
 - `register` trả 409 `EMAIL_TAKEN` kèm `details` ở ô email khi email đã có tài khoản. `forgot-password` luôn trả 202 giống nhau.
@@ -107,7 +109,7 @@ Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nh�
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/problems` | Danh sách bài đang mở, lọc theo `topic`, `difficulty`, `language`, `q`, `page`. Lọc theo `topic` thì bài dễ đứng trước. Mỗi bài kèm `topics`, `triers`, `solvers`: số em đã thử và đã giải được |
+| GET | `/problems` | Danh sách bài đang mở, lọc theo `topic`, `difficulty`, `language`, `q`, `page`. Xếp theo lộ trình chủ đề rồi từ dễ tới khó. Mỗi bài kèm `topics`, `triers`, `solvers`: số em đã thử và đã giải được |
 | GET | `/catalog/problem-topics` | Các chủ đề có bài đang mở, theo thứ tự nên học: `topic`, `total` |
 | GET | `/problems/:slug` | Đề bài, ví dụ, giới hạn, cách so đáp án, tên và điểm từng nhóm test, `hasSolution` |
 | GET | `/problems/:slug/solution` | Lời giải, phải đăng nhập. `data` là null khi chưa tới lúc xem |
@@ -310,10 +312,11 @@ Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_
 | POST | `/teacher/contests/:id/transition` | `action`: publish, withdraw |
 
 - Phần `/teacher/contests` cho vai trò `teacher`, `exam_manager`, `admin`. Chỉ hai vai trò sau đặt được `audience: "public"`.
-- `problems` là null khi chưa tới giờ, hoặc đang thi mà chưa ghi tên. `rows` và `mine.rank` là null khi đang thi mà `board` là `after`.
-- `rows` có tối đa 200 hạng đầu. `name` là null nếu bạn đó chưa có biệt danh hoặc đang ẩn mình, khi đó dùng `seat`.
+- `problems` là null khi chưa tới giờ, hoặc đang thi mà chưa ghi tên. `rows` có mọi thí sinh đã ghi tên, kể cả chưa nộp bài. Trước giờ thi thì `rank` và `mine` là null.
+- `rows` có tối đa 200 hạng đầu. `name` là biệt danh, chưa đặt thì là tên hiển thị; là null nếu bạn đó đang ẩn mình, khi đó dùng `seat`.
 - Đang thi mà nộp bài trong đề qua đường khác thì nhận 409 `IN_CONTEST`.
-- Lỗi riêng, đều là 409: `IN_CONTEST`, `CONTEST_NOT_OPEN`, `CONTEST_CLOSED`, `CONTEST_LOCKED` (đã mở nên không sửa được), `CONTEST_IN_USE` (đã có người ghi tên nên không rút về được).
+- `lateJoin` là false thì chỉ ghi tên được trước giờ bắt đầu. `PUT` dùng được cả khi contest đã mở; `locked` và `rated` cho biết phần nào phải giữ nguyên.
+- Lỗi riêng, đều là 409: `IN_CONTEST`, `CONTEST_NOT_OPEN`, `CONTEST_CLOSED`, `CONTEST_JOIN_CLOSED`, `CONTEST_LOCKED` (đã có bài nộp nên không đổi được đề, cách tính điểm, giờ bắt đầu), `CONTEST_RATED` (đã tính rating nên không đổi được giờ), `CONTEST_IN_USE` (đã có người ghi tên nên không rút về được).
 
 ## 8. Classroom
 
@@ -325,7 +328,9 @@ Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_
 | GET, POST | `/teacher/classrooms` | Lớp mình dạy, tạo lớp |
 | GET, PATCH | `/teacher/classrooms/:id` | Lớp kèm thành viên và bảng tiến độ; sửa tên, mô tả, `status` |
 | POST | `/teacher/classrooms/:id/join-code` | Đổi mã, mã cũ hết dùng được |
-| POST | `/teacher/classrooms/:id/members` | Thêm học sinh đã có tài khoản: `email` |
+| POST | `/teacher/classrooms/:id/members` | Thêm học sinh đã có tài khoản: `email` nhận email hoặc tên tài khoản |
+| POST | `/teacher/classrooms/:id/accounts` | Tạo tài khoản và đưa vào lớp: `names` (tối đa 60), `educationLevel`, `grade`. Tạo hết hoặc không tạo gì. Trả `username` và mật khẩu tạm, chỉ một lần này |
+| POST | `/teacher/classrooms/:id/members/:userId/password` | Cấp lại mật khẩu tạm, thu hồi mọi phiên. Chỉ với tài khoản do chính lớp này tạo, còn lại trả 404 |
 | DELETE | `/teacher/classrooms/:id/members/:userId` | Đưa học sinh ra khỏi lớp |
 | POST | `/teacher/classrooms/:id/schedules` | Thêm buổi học: `title`, `startsAt`, `endsAt`, `meetingUrl` (https), `weeks` (1 tới 40, mặc định 1: số buổi cùng giờ mỗi tuần) |
 | PUT | `/teacher/schedules/:id` | Sửa một buổi |
@@ -479,7 +484,7 @@ Lỗi riêng: `ACTIVITY_NOT_READY` (422, `details` liệt kê chỗ thiếu), `A
 
 | Method | Endpoint | Vai trò | Mô tả |
 |---|---|---|---|
-| GET | `/admin/users` | support, admin | Tìm không dấu theo tên hoặc email. Lọc: `q`, `role`, `status`, `page` |
+| GET | `/admin/users` | support, admin | Tìm không dấu theo tên, email hoặc tên tài khoản. Lọc: `q`, `role`, `status`, `page` |
 | GET | `/admin/users/:id` | support, admin | Chi tiết; `actions` là các việc người gọi được làm |
 | POST | `/admin/users/:id/reset-mail` | support, admin | Gửi thư đặt lại mật khẩu tới chủ tài khoản, trả 202. Người gọi không thấy liên kết |
 | DELETE | `/admin/users/:id/nickname` | support, admin | Gỡ nickname không phù hợp và ẩn khỏi leaderboard |
@@ -487,7 +492,7 @@ Lỗi riêng: `ACTIVITY_NOT_READY` (422, `details` liệt kê chỗ thiếu), `A
 | PUT | `/admin/users/:id/status` | admin | `status` (`active`, `suspended`), `reason`. Khoá thì thu hồi mọi phiên |
 | PUT | `/admin/users/:id/roles` | admin | `roles` là danh sách đầy đủ, ít nhất một vai trò |
 | POST | `/admin/users/:id/xp` | admin | Điều chỉnh XP: `points` âm hoặc dương, `reason`, `clientRequestId` |
-| POST | `/admin/users/:id/erase` | admin | Xoá hẳn một tài khoản chỉ có vai trò học sinh: `email` gõ lại cho khớp, `reason`. Không lấy lại được |
+| POST | `/admin/users/:id/erase` | admin | Xoá hẳn một tài khoản chỉ có vai trò học sinh: `email` gõ lại email hoặc tên tài khoản cho khớp, `reason`. Không lấy lại được |
 | GET | `/admin/audit-logs` | admin | Lọc: `group` (loại bị tác động), `user`, `page` |
 
 Không ai khoá hay đổi vai trò của chính mình (409 `OWN_ACCOUNT`), nên luôn còn ít nhất một admin. Tài khoản đã xoá chỉ xem được (409 `ACCOUNT_DELETED`). Mỗi thay đổi ghi một dòng audit.

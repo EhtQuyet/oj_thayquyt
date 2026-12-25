@@ -14,7 +14,10 @@
 
 ### users
 - id UUID PK
-- email CITEXT UNIQUE
+- email CITEXT UNIQUE nullable: null với tài khoản giáo viên tạo cho học sinh
+- username CITEXT UNIQUE nullable: tên tài khoản, chỉ có chữ thường không dấu và số. Mỗi tài khoản phải có email hoặc username
+- home_classroom_id FK classrooms nullable: lớp đã tạo tài khoản; chỉ người phụ trách lớp này cấp lại được mật khẩu
+- must_change_password: đang dùng mật khẩu tạm
 - password_hash nullable: null khi chỉ vào bằng Google
 - google_subject UNIQUE nullable: mã cố định của tài khoản Google
 - display_name
@@ -219,7 +222,7 @@ PK `(assignment_item_id, user_id)`. Chỉ giữ phần giáo viên thêm: điể
 Bài nộp trong contest thì người mở contest xem được. Với bài nộp khác, lấy `assignment_item_id` hoặc `exam_attempt_id`, tới bài giao hoặc kỳ thi, rồi tới lớp mà giáo viên phụ trách. Bài luyện tập tự do thì người ra đề xem được, còn `content_editor` xem được của mọi đề. Admin xem được hết. Dự án Scratch nộp cho bài giao do giáo viên của lớp chấm, không vào hàng chờ của người ra đề.
 
 ### contests
-`id`, `title`, `instructions`, `starts_at`, `ends_at`, `scoring` (ioi, icpc), `board` (live, after), `audience` (classes, public), `status` (draft, published), `created_by`, `created_at`, `updated_at`.
+`id`, `title`, `instructions`, `starts_at`, `ends_at`, `scoring` (ioi, icpc), `board` (không dùng nữa, bảng điểm luôn hiện trực tiếp), `audience` (classes, public), `late_join` (đang thi còn ghi tên được không, mặc định có), `status` (draft, published), `created_by`, `created_at`, `updated_at`.
 
 CHECK: đã mở thì phải có đủ giờ, giờ kết thúc sau giờ bắt đầu.
 

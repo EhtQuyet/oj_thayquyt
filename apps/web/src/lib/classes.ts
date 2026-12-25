@@ -7,7 +7,10 @@ import {
   type Answers,
   classReportResponseSchema,
   classroomResponseSchema,
+  type CreateAccountsBody,
   type CreateClassroomInput,
+  newAccountResponseSchema,
+  newAccountsResponseSchema,
   type ExamAction,
   examLobbyResponseSchema,
   type GradeBody,
@@ -119,6 +122,17 @@ export const classDesk = {
   update: (id: string, body: UpdateClassroomBody) => room("PATCH", `/classrooms/${id}`, body),
   changeCode: (id: string) => room("POST", `/classrooms/${id}/join-code`),
   addMember: (id: string, email: string) => room("POST", `/classrooms/${id}/members`, { email }),
+  /** Băm mấy chục mật khẩu mất vài giây, nên chờ lâu hơn bình thường. */
+  createAccounts: async (id: string, body: CreateAccountsBody) =>
+    (
+      await authorized(`/teacher/classrooms/${id}/accounts`, newAccountsResponseSchema, {
+        method: "POST",
+        body,
+        timeoutMs: 60_000,
+      })
+    ).data,
+  resetPassword: (id: string, userId: string) =>
+    call("POST", `/teacher/classrooms/${id}/members/${userId}/password`, newAccountResponseSchema),
   removeMember: (id: string, userId: string) =>
     room("DELETE", `/classrooms/${id}/members/${userId}`),
   addSchedule: (id: string, body: AddScheduleBody) =>

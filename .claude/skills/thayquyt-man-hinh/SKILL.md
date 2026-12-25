@@ -84,9 +84,13 @@ Mật độ cao, không hình vui, có phím tắt, thao tác hàng loạt. Vẫ
 
 **Giờ thi trong danh sách.** Dùng `When`: giờ ở dòng trên, ngày ở dòng dưới. Trạng thái: đang mở xanh lá, sắp tới cam, đã đóng xám, giống nhau ở kỳ thi và contest.
 
-**Trước giờ contest.** Khung tối đếm ngày, giờ, phút, giây kèm nút ghi tên; dưới là lời dặn và thể lệ; cột phải là bảng thông tin. Tới giờ thì trang tự đổi sang đề.
+**Trang contest.** Một khung tối ở đầu trang cho mọi lúc: tên, giờ thi, em đang đứng ở đâu (nút ghi tên hoặc điểm và hạng), đồng hồ bốn ô bên phải; còn 5 phút thì đồng hồ đảo màu. Dưới là các mục. Bài thi và Thể lệ có cột phải với "Đầu bảng" và "Thông tin"; Bảng điểm trải hết bề ngang. Trước giờ thi thì lời dặn, thể lệ và bảng tên nằm chung một trang; tới giờ trang tự đổi sang đề.
+
+**Soạn contest.** Tạo mới chỉ hỏi tên, giờ bắt đầu và thi trong bao lâu. Trang soạn có thanh đứng yên nói còn thiếu gì, kèm nút lưu và nút mở. Cột trái là thông tin và đề thi (A, B, C, đổi thứ tự được), cột phải là thời gian, ai được thi, cách tính điểm.
 
 **Trang lớp.** Mở đầu bằng "Cần chú ý": em nào trễ hạn, bài nào nhiều người sai. Sau đó là ma trận học sinh × bài tập, cột tên và hàng tiêu đề cố định, ô ghi điểm hoặc mã kết quả. Bấm ô mở bài nộp ở ngăn bên phải để không mất chỗ đang xem.
+
+**Tạo tài khoản cho lớp.** Ô dán danh sách bên trái, phần chung (cấp học, lớp) và nút tạo bên phải. Xong thì bảng tài khoản chiếm cả trang, nút "In phiếu" ở trên cùng, rời trang khi chưa in hay tải thì hỏi lại.
 
 **Chấm bài.** Bài nộp trái, rubric và lời phê phải, có nút sang em kế tiếp. Lời phê hiện với học sinh kèm tên giáo viên, nên cho xem trước.
 

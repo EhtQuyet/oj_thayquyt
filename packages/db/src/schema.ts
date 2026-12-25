@@ -51,7 +51,15 @@ export const users = pgTable(
   "users",
   {
     id: id(),
-    email: citext("email").notNull().unique(),
+    /** null: tài khoản giáo viên tạo cho học sinh, đăng nhập bằng `username`. */
+    email: citext("email").unique(),
+    username: citext("username").unique(),
+    /** Lớp đã tạo tài khoản này. Chỉ người phụ trách lớp đó cấp lại được mật khẩu. */
+    homeClassroomId: uuid("home_classroom_id").references((): AnyPgColumn => classrooms.id, {
+      onDelete: "set null",
+    }),
+    /** Đang dùng mật khẩu người khác cấp: phải đổi xong mới làm được việc khác. */
+    mustChangePassword: boolean("must_change_password").notNull().default(false),
     /** null: chỉ vào bằng Google, chưa từng đặt mật khẩu. */
     passwordHash: text("password_hash"),
     /** Mã cố định của tài khoản Google. Email Google đổi được, mã này thì không. */
@@ -70,7 +78,13 @@ export const users = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [check("users_status_check", sql`${t.status} in ('active', 'suspended', 'deleted')`)],
+  (t) => [
+    index().on(t.homeClassroomId),
+    check("users_status_check", sql`${t.status} in ('active', 'suspended', 'deleted')`),
+    check("users_login_check", sql`${t.email} is not null or ${t.username} is not null`),
+    // Không có @ thì không bao giờ lẫn với email lúc đăng nhập.
+    check("users_username_check", sql`${t.username}::text ~ '^[a-z][a-z0-9]{1,29}$'`),
+  ],
 );
 
 export const studentProfiles = pgTable("student_profiles", {
@@ -86,7 +100,7 @@ export const studentProfiles = pgTable("student_profiles", {
   bugColor: text("bug_color"),
   ageGroup: text("age_group"),
   birthYear: integer("birth_year"),
-  // Mặc định riêng tư vì phần lớn người dùng là trẻ em (docs/08 mục 4).
+  // Mặc định hiện trên bảng xếp hạng, em tắt lúc nào cũng được (docs/08 mục 4).
   profileVisibility: text("profile_visibility").notNull().default("public"),
   learningGoal: text("learning_goal"),
   /** Mỗi ngày em tự hẹn làm chừng này việc. */
@@ -824,9 +838,11 @@ export const contests = pgTable(
     startsAt: at("starts_at"),
     endsAt: at("ends_at"),
     scoring: text("scoring").notNull().default("ioi"),
-    /** Bảng điểm hiện ngay trong giờ, hay hết giờ mới hiện. */
+    /** Không dùng nữa: từ 25/12/2026 bảng điểm luôn hiện trực tiếp. */
     board: text("board").notNull().default("live"),
     audience: text("audience").notNull().default("classes"),
+    /** Đang thi vẫn ghi tên được. false thì hết nhận từ giờ bắt đầu. */
+    lateJoin: boolean("late_join").notNull().default(true),
     status: text("status").notNull().default("draft"),
     /** Lúc đã tính rating xong. Mỗi contest chỉ tính một lần. */
     ratedAt: at("rated_at"),

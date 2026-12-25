@@ -9,19 +9,20 @@ const { notifications, refreshSessions, roles, studentProfiles, userRoles, users
 /** Google không cho biết cấp học, nên đặt tạm rồi mời em xem lại ở hồ sơ. */
 const DEFAULT_LEVEL = "thcs";
 
-/** Trả null khi email đã có tài khoản: ràng buộc unique quyết định, nên hai lượt cùng lúc chỉ một lượt được. */
+/** Trả null khi email hoặc tên tài khoản đã có người dùng: ràng buộc unique quyết định, nên hai lượt cùng lúc chỉ một lượt được. */
 export async function createStudent(
   tx: Database,
   values: typeof users.$inferInsert,
   levelId: string,
+  grade: number | null = null,
 ): Promise<string | null> {
   const [created] = await tx
     .insert(users)
-    .values({ ...values, lastLoginAt: new Date() })
+    .values({ lastLoginAt: new Date(), ...values })
     .onConflictDoNothing()
     .returning({ id: users.id });
   if (!created) return null;
-  await tx.insert(studentProfiles).values({ userId: created.id, educationLevelId: levelId });
+  await tx.insert(studentProfiles).values({ userId: created.id, educationLevelId: levelId, grade });
   const [role] = await tx.select().from(roles).where(eq(roles.code, "student"));
   if (!role) throw new Error("Chưa seed vai trò student");
   await tx.insert(userRoles).values({ userId: created.id, roleId: role.id });

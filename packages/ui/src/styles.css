@@ -1343,6 +1343,12 @@
     cursor: not-allowed;
   }
 
+  .tq-nut[aria-pressed="true"] {
+    border-color: var(--chinh);
+    background: var(--chinh-nhat);
+    color: var(--chinh-dam);
+  }
+
   .tq-chip {
     display: inline-flex;
     align-items: center;
@@ -1945,6 +1951,76 @@
   }
   .tq-bang tbody tr:last-child > * {
     border-bottom: 0;
+  }
+
+  /* Bảng điểm contest: tên và tổng điểm bên trái, các bài chia đều và căn giữa. */
+  .tq-bang-thi :is(th, td):nth-child(n + 3) {
+    min-width: 5.5rem;
+    text-align: center;
+  }
+  .tq-bang td[data-dang] {
+    background: color-mix(in srgb, var(--quyt) 12%, var(--giay));
+    font-weight: 600;
+  }
+  /* Thứ hạng: ba hạng đầu tô vàng, bạc, đồng, luôn kèm con số. */
+  .tq-hang {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: 50%;
+    color: var(--muc-nhat);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .tq-hang[data-hang] {
+    background: #ffd766;
+    color: #3d2c00;
+  }
+  .tq-hang[data-hang="2"] {
+    background: #d6dde7;
+    color: #243044;
+  }
+  .tq-hang[data-hang="3"] {
+    background: #f0c39a;
+    color: #4a2508;
+  }
+  /* Chữ cái của bài trong đề: A, B, C. */
+  .tq-chu-bai {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--bo-vua);
+    background: var(--chinh-nhat);
+    color: var(--chinh-dam);
+    font-weight: 700;
+  }
+  .tq-chu-bai[data-dung] {
+    background: color-mix(in srgb, var(--la) 14%, var(--giay));
+    color: var(--la);
+  }
+  /* Ô ngày ở đầu dòng: ngày to, tháng nhỏ. */
+  .tq-o-ngay {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    flex-shrink: 0;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: var(--bo-vua);
+    background: var(--chinh-nhat);
+    color: var(--chinh-dam);
+    line-height: 1.15;
+  }
+  .tq-o-ngay > :first-child {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .tq-o-ngay > :last-child {
+    font-size: 0.8125rem;
   }
 
   /* Dòng bấm được trong danh sách; dòng đang mở đảo màu. */
@@ -3090,6 +3166,17 @@
     gap: 0.5rem;
     max-width: 30rem;
   }
+  .tq-dem-gio:not(:has(> :nth-child(4))) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* Sắp hết giờ: đảo màu một lần, không nhấp nháy. */
+  .tq-dem-gio[data-gap] > div {
+    background: var(--muc);
+    color: var(--giay);
+  }
+  .tq-dem-gio[data-gap] dt {
+    color: inherit;
+  }
   .tq-dem-gio > div {
     display: flex;
     flex-direction: column-reverse;
@@ -4020,6 +4107,43 @@
 @keyframes tq-in-phieu {
   from {
     transform: translateY(-100%);
+  }
+}
+/* Phiếu đăng nhập của học sinh: chỉ có trên giấy, mỗi phiếu cắt rời được. */
+.tq-in {
+  display: none;
+}
+@media print {
+  body:has(> .tq-in) > :not(.tq-in) {
+    display: none;
+  }
+  .tq-in {
+    display: block;
+    columns: 2;
+    column-gap: 0;
+    color: #000;
+    font-size: 11pt;
+    line-height: 1.4;
+  }
+  .tq-in > section {
+    break-inside: avoid;
+    border: 1px dashed #888;
+    padding: 5mm;
+  }
+  .tq-in p {
+    margin: 0 0 1.5mm;
+  }
+  .tq-in dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1mm 4mm;
+    margin: 2mm 0;
+  }
+  .tq-in dd {
+    margin: 0;
+    font-family: var(--font-code);
+    font-size: 13pt;
+    font-weight: 600;
   }
 }
 @keyframes tq-bat-ra {

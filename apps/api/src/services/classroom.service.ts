@@ -1,5 +1,6 @@
 import {
   addMemberInputSchema,
+  createAccountsInputSchema,
   createClassroomInputSchema,
   idInputSchema,
   joinClassroomInputSchema,
@@ -32,11 +33,14 @@ import {
   saveAttendance,
   updateClassroom,
 } from "../classes/classrooms.ts";
+import { createAccounts, resetPassword } from "../classes/accounts.ts";
 import { classReport } from "../classes/report.ts";
 import { CLASS_ROLES } from "../classes/shared.ts";
 import { enforceLimit } from "../rate-limit.ts";
 
 const ADDS_PER_MINUTE = 30;
+const BATCHES_PER_HOUR = 20;
+const RESETS_PER_HOUR = 120;
 
 /** Lớp học, thành viên và lịch. Link học chỉ nằm trong phản hồi cho người của lớp. */
 export function classroomService(deps: Dependencies): ServiceSchema {
@@ -121,6 +125,28 @@ export function classroomService(deps: Dependencies): ServiceSchema {
           await enforceLimit(limiter, `add-member:${user.id}`, ADDS_PER_MINUTE, 60);
           await addMember(db, id, user, email);
           return show(id, user);
+        },
+      }),
+
+      createAccounts: defineAction({
+        access: CLASS_ROLES,
+        input: createAccountsInputSchema,
+        // Băm mấy chục mật khẩu mất vài giây.
+        timeout: 60_000,
+        async handler({ input: { id, ...body }, user, meta }) {
+          await enforceLimit(limiter, `accounts:${user.id}`, BATCHES_PER_HOUR, 3600);
+          const data = await createAccounts(db, id, user, body);
+          meta.$statusCode = 201;
+          return { data };
+        },
+      }),
+
+      resetPassword: defineAction({
+        access: CLASS_ROLES,
+        input: removeMemberInputSchema,
+        async handler({ input: { id, userId }, user }) {
+          await enforceLimit(limiter, `reset:${user.id}`, RESETS_PER_HOUR, 3600);
+          return { data: await resetPassword(db, id, user, userId) };
         },
       }),
 

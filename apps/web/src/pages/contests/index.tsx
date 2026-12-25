@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Lamp } from "../../lamp.tsx";
 import { contests, SCORINGS } from "../../lib/contests.ts";
-import { period } from "../../lib/time.ts";
+import { dayNumber, monthNumber, period } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { ListFrame } from "../../list-frame.tsx";
 import { LoadView } from "../../load-view.tsx";
@@ -106,12 +106,13 @@ function Nearest({
   skew: number;
   onEnd: () => void;
 }) {
-  const { id, title, startsAt, endsAt, problemCount, scoring, joined } = contest;
+  const { id, title, startsAt, endsAt, problemCount, scoring, joined, lateJoin } = contest;
+  const shut = open && !joined && !lateJoin;
   const left = useLeft(open ? endsAt : startsAt, skew, onEnd);
   return (
     <section
       aria-label={open ? "Contest đang diễn ra" : "Contest gần nhất"}
-      className="tq-khung tq-dem tq-cho-thi mt-5 items-center lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]"
+      className="tq-khung tq-dem tq-cho-thi mt-5 items-center lg:grid-cols-[minmax(0,1fr)_auto]"
     >
       <div className="min-w-0">
         <h2 className="text-2xl wrap-anywhere">{title}</h2>
@@ -121,8 +122,9 @@ function Nearest({
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
           <Link to={`/contest/${id}`} className="tq-nut" data-kieu="primary">
-            {!joined ? "Ghi tên tham gia" : open ? "Vào thi" : "Xem thể lệ"}
+            {shut ? "Xem thể lệ" : !joined ? "Ghi tên tham gia" : open ? "Vào thi" : "Xem thể lệ"}
           </Link>
+          {shut && <p>Đã hết hạn ghi tên.</p>}
           {joined && (
             <p className="flex items-center gap-2">
               <span className="text-la">
@@ -133,28 +135,45 @@ function Nearest({
           )}
         </div>
       </div>
-      <CountTiles left={left}>{open ? "Đang diễn ra, còn" : "Bắt đầu sau"}</CountTiles>
+      <div className="w-full lg:w-md">
+        <CountTiles left={left} ending={open}>
+          {open ? "Đang diễn ra, còn" : "Bắt đầu sau"}
+        </CountTiles>
+      </div>
     </section>
   );
 }
 
 function Item({ contest, phase }: { contest: ContestSummary; phase: string }) {
-  const { id, title, startsAt, endsAt, scoring, joined } = contest;
+  const { id, title, startsAt, endsAt, scoring, joined, lateJoin } = contest;
+  const shut = phase === "open" && !joined && !lateJoin;
   const action =
     phase === "over"
       ? ({ icon: "trophy", text: "Xem bảng điểm", to: `/contest/${id}?muc=bang-diem` } as const)
       : ({
           icon: joined && phase === "open" ? "next" : "target",
-          text: !joined ? "Ghi tên" : phase === "open" ? "Vào thi" : "Xem thể lệ",
+          text: shut
+            ? "Xem thể lệ"
+            : !joined
+              ? "Ghi tên"
+              : phase === "open"
+                ? "Vào thi"
+                : "Xem thể lệ",
           to: `/contest/${id}`,
         } as const);
   return (
     <li className="grid items-center gap-x-6 gap-y-2 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_9rem_11rem]">
-      <div className="min-w-0">
-        <Link to={action.to} className="tq-phu-dong text-lg font-semibold wrap-anywhere">
-          {title}
-        </Link>
-        <p className="text-sm text-muc-nhat">{period(startsAt, endsAt)}</p>
+      <div className="flex min-w-0 items-center gap-4">
+        <span aria-hidden="true" className="tq-o-ngay">
+          <span>{dayNumber(startsAt)}</span>
+          <span>Th {monthNumber(startsAt)}</span>
+        </span>
+        <div className="min-w-0">
+          <Link to={action.to} className="tq-phu-dong text-lg font-semibold wrap-anywhere">
+            {title}
+          </Link>
+          <p className="text-sm text-muc-nhat">{period(startsAt, endsAt)}</p>
+        </div>
       </div>
       <p className="text-sm">
         {contest.problemCount} bài, {SCORINGS[scoring].name.toLowerCase()}
@@ -163,7 +182,9 @@ function Item({ contest, phase }: { contest: ContestSummary; phase: string }) {
       {phase === "over" ? (
         <p className="text-sm text-muc-nhat">{joined && "Em có tham gia"}</p>
       ) : (
-        <Lamp den={joined ? "xanh" : undefined}>{joined ? "Đã ghi tên" : "Chưa ghi tên"}</Lamp>
+        <Lamp den={joined ? "xanh" : undefined}>
+          {joined ? "Đã ghi tên" : shut ? "Hết hạn ghi tên" : "Chưa ghi tên"}
+        </Lamp>
       )}
       <RowActions>
         <RowLink to={action.to} icon={action.icon} about={title}>

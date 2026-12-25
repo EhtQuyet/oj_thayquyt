@@ -10,8 +10,6 @@ export const MAX_BOARD_ROWS = 200;
 /** "ioi": cộng điểm từng bài. "icpc": đếm số bài đúng trọn vẹn, bằng nhau thì xét thời gian phạt. */
 export const contestScoringSchema = z.enum(["ioi", "icpc"]);
 export type ContestScoring = z.infer<typeof contestScoringSchema>;
-export const contestBoardSchema = z.enum(["live", "after"]);
-export type ContestBoard = z.infer<typeof contestBoardSchema>;
 export const contestAudienceSchema = z.enum(["classes", "public"]);
 export type ContestAudience = z.infer<typeof contestAudienceSchema>;
 
@@ -25,8 +23,9 @@ export const saveContestBodySchema = z
     startsAt: moment.nullable(),
     endsAt: moment.nullable(),
     scoring: contestScoringSchema,
-    board: contestBoardSchema,
     audience: contestAudienceSchema,
+    /** Đang thi vẫn ghi tên được. */
+    lateJoin: z.boolean().default(true),
     classroomIds: z.array(id).max(100, "Tối đa 100 lớp"),
     problems: pickedProblemsSchema,
   })
@@ -71,10 +70,10 @@ export const contestCellSchema = z.object({
 export type ContestCell = z.infer<typeof contestCellSchema>;
 
 export const contestRowSchema = z.object({
-  /** null khi bảng điểm chưa được hiện. */
+  /** null khi chưa tới giờ thi. */
   rank: z.number().int().nullable(),
   seat: z.number().int(),
-  /** Người mở contest thấy tên thật. Thí sinh thấy biệt danh đã bật công khai, còn lại là null. */
+  /** Người mở contest thấy tên thật. Thí sinh thấy biệt danh, chưa đặt thì tên hiển thị; bạn đang ẩn mình là null. */
   name: z.string().nullable(),
   me: z.boolean(),
   /** IOI: tổng điểm. ICPC: số bài đúng. */
@@ -93,6 +92,7 @@ export const contestSummarySchema = z.object({
   endsAt: z.string(),
   scoring: contestScoringSchema,
   audience: contestAudienceSchema,
+  lateJoin: z.boolean().default(true),
   problemCount: z.number().int(),
   participantCount: z.number().int(),
   joined: z.boolean(),
@@ -117,12 +117,11 @@ const problemSchema = z.object({
 });
 export const contestSchema = contestSummarySchema.extend({
   instructions: z.string(),
-  board: contestBoardSchema,
   /** null khi chưa tới giờ, hoặc đang trong giờ mà em chưa tham gia. */
   problems: z.array(problemSchema).nullable(),
   mine: contestRowSchema.nullable(),
-  /** null khi bảng điểm chưa được hiện. */
-  rows: z.array(contestRowSchema).nullable(),
+  /** Mọi thí sinh đã ghi tên, kể cả em chưa nộp bài nào. */
+  rows: z.array(contestRowSchema),
   serverNow: z.string(),
 });
 export type Contest = z.infer<typeof contestSchema>;
@@ -154,6 +153,10 @@ export const teacherContestSchema = z.object({
   classrooms: z.array(z.object({ id, name: z.string() })),
   /** Được mở cho mọi người, không chỉ cho lớp mình dạy. */
   canOpenPublic: z.boolean(),
+  /** Đã có bài nộp: đề, cách tính điểm và giờ bắt đầu giữ nguyên. */
+  locked: z.boolean().default(false),
+  /** Kết quả đã tính vào rating: giờ thi giữ nguyên. */
+  rated: z.boolean().default(false),
   rows: z.array(contestRowSchema),
   serverNow: z.string(),
 });

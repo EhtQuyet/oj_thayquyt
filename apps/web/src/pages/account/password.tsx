@@ -22,7 +22,10 @@ export function ForgotPasswordPage() {
     );
   }
   return (
-    <AccountPage title="Quên mật khẩu" intro="Nhập email đã đăng ký để nhận liên kết đặt lại.">
+    <AccountPage
+      title="Quên mật khẩu"
+      intro="Nhập email đã đăng ký để nhận liên kết đặt lại. Tài khoản do thầy cô cấp thì nhờ thầy cô cấp lại mật khẩu."
+    >
       <form noValidate onSubmit={(e) => void onSubmit(e)} className="grid gap-5">
         <TextField
           name="email"

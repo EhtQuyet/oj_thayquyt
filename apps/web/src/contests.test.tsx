@@ -41,11 +41,11 @@ const running = (): Contest => ({
   endsAt: at(1),
   scoring: "ioi",
   audience: "classes",
+  lateJoin: true,
   problemCount: 2,
   participantCount: 2,
   joined: true,
   instructions: "Làm bài một mình.",
-  board: "live",
   problems,
   mine,
   rows: [top, mine],
@@ -92,14 +92,20 @@ test("đang thi: bài mở kèm ngữ cảnh contest, bảng điểm giấu tên
   expect(within(board).getAllByText("Sau 9 phút 5 giây")).toHaveLength(2);
 });
 
-test("bảng điểm đóng trong giờ: chỉ thấy kết quả của mình", async () => {
-  await show(
-    { ...running(), board: "after", rows: null, mine: { ...mine, rank: null } },
-    "?muc=bang-diem",
-  );
-  expect(await screen.findByText(/^Bảng điểm hiện sau khi hết giờ/)).toBeDefined();
-  expect(screen.getByText("Hiện sau giờ thi")).toBeDefined();
-  expect(screen.queryByRole("table")).toBeNull();
+test("trước giờ thi: ai ghi tên đã có trên bảng, chưa có hạng", async () => {
+  const waiting = { ...mine, rank: null, score: 0, penalty: 0, cells: [empty, empty] };
+  await show({
+    ...running(),
+    startsAt: at(1),
+    endsAt: at(2),
+    problems: null,
+    mine: null,
+    rows: [waiting],
+  });
+  const board = await screen.findByRole("region", { name: "Kết quả từng thí sinh" });
+  expect(within(board).getByText("Thí sinh 7 (em)")).toBeDefined();
+  expect(within(board).queryByText("Hạng")).toBeNull();
+  expect(screen.getByText("Em đã ghi tên.")).toBeDefined();
 });
 
 test("ghi tên: chưa ghi thì chưa có mục Bài thi, ghi xong thấy đề", async () => {
@@ -130,8 +136,10 @@ const draft = (): TeacherContest => ({
   startsAt: at(24),
   endsAt: at(26),
   scoring: "ioi",
-  board: "live",
   audience: "classes",
+  lateJoin: true,
+  locked: false,
+  rated: false,
   classroomIds: [],
   problems,
   status: "draft",
@@ -158,7 +166,7 @@ test("soạn contest: chưa đủ thì chưa mở được, lưu đúng lớp v�
   fireEvent.click(screen.getByRole("radio", { name: "Đếm số bài đúng" }));
   expect(screen.queryByLabelText("Điểm")).toBeNull();
   type("Tên contest", "Đấu trường 8A");
-  press("Lưu bài");
+  press("Lưu thay đổi");
   await waitFor(() => expect(publish().disabled).toBe(false));
   expect(calls.find((c) => c.route.startsWith("PUT"))?.body).toMatchObject({
     title: "Đấu trường 8A",
@@ -175,4 +183,37 @@ test("người coi thi vào được phần contest, học sinh thì không", as
   await open("/soan/contest", { ...student, ...list });
   await waitFor(() => expect(calls.length).toBeGreaterThan(0));
   expect(screen.queryByLabelText("Tên contest")).toBeNull();
+});
+
+test("contest đã mở: thêm giờ rồi lưu, đã có bài nộp thì đề chỉ để xem", async () => {
+  const endsAt = at(1);
+  const live: TeacherContest = {
+    ...draft(),
+    status: "published",
+    startsAt: at(-1),
+    endsAt,
+    classroomIds: [uid(40)],
+    locked: true,
+  };
+  await open(`/soan/contest/${uid(20)}?muc=noi-dung`, {
+    "POST /auth/refresh": () => session("teacher"),
+    [`GET /teacher/contests/${uid(20)}`]: () => ok(live),
+    [`PUT /teacher/contests/${uid(20)}`]: (body) => ok({ ...live, ...(body as object), problems }),
+  });
+  expect((await screen.findByLabelText<HTMLInputElement>("Bắt đầu")).disabled).toBe(true);
+  expect(screen.queryByLabelText("Điểm")).toBeNull();
+  press("Thêm 30 phút");
+  fireEvent.click(screen.getByRole("radio", { name: "Chỉ trước giờ bắt đầu" }));
+  press("Lưu thay đổi");
+  await waitFor(() => expect(calls.some((c) => c.route.startsWith("PUT"))).toBe(true));
+  expect(calls.find((c) => c.route.startsWith("PUT"))?.body).toMatchObject({
+    endsAt: new Date(Date.parse(endsAt) + 30 * 60_000).toISOString(),
+    lateJoin: false,
+  });
+});
+
+test("contest giới hạn đang thi: chưa ghi tên thì không còn nút", async () => {
+  await show({ ...running(), joined: false, lateJoin: false, problems: null, mine: null });
+  expect(await screen.findByText(/^Contest này chỉ nhận ghi tên trước giờ bắt đầu/)).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Ghi tên và vào thi" })).toBeNull();
 });

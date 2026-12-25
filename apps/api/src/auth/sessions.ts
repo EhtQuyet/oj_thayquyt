@@ -12,6 +12,8 @@ const ROTATION_GRACE_MS = 10_000;
 export interface AuthUser {
   id: string;
   roles: RoleCode[];
+  /** Đang dùng mật khẩu người khác cấp. */
+  mustChangePassword?: boolean;
 }
 
 export async function createSession(db: Database, userId: string) {
@@ -76,7 +78,7 @@ export async function loadAuthUser(
   { userId, sessionId }: { userId: string; sessionId: string },
 ): Promise<AuthUser | null> {
   const rows = await db
-    .select({ role: roles.code })
+    .select({ role: roles.code, mustChangePassword: users.mustChangePassword })
     .from(refreshSessions)
     .innerJoin(users, eq(users.id, refreshSessions.userId))
     .leftJoin(userRoles, eq(userRoles.userId, users.id))
@@ -90,6 +92,11 @@ export async function loadAuthUser(
         gt(refreshSessions.expiresAt, new Date()),
       ),
     );
-  if (rows.length === 0) return null;
-  return { id: userId, roles: rows.flatMap((r) => (r.role ? [r.role as RoleCode] : [])) };
+  const [first] = rows;
+  if (!first) return null;
+  return {
+    id: userId,
+    roles: rows.flatMap((r) => (r.role ? [r.role as RoleCode] : [])),
+    mustChangePassword: first.mustChangePassword,
+  };
 }

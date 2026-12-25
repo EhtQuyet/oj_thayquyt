@@ -13,15 +13,25 @@ export const roleCodeSchema = z.enum([
 export type RoleCode = z.infer<typeof roleCodeSchema>;
 
 const email = z.string().trim().max(254).pipe(z.email("Email chưa đúng dạng, ví dụ ten@truong.vn"));
+/** Email, hoặc tên tài khoản do thầy cô cấp. Tên tài khoản không bao giờ có @. */
+export const loginNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Nhập email hoặc tên tài khoản")
+  .max(254)
+  .refine((v) => !v.includes("@") || z.email().safeParse(v).success, {
+    message: "Email chưa đúng dạng, ví dụ ten@truong.vn",
+  });
 const password = z
   .string()
   .min(8, "Mật khẩu cần ít nhất 8 ký tự")
   .max(128, "Mật khẩu dài tối đa 128 ký tự");
-const displayName = z
+export const displayNameSchema = z
   .string()
   .trim()
   .min(2, "Tên cần ít nhất 2 ký tự")
   .max(50, "Tên dài tối đa 50 ký tự");
+const displayName = displayNameSchema;
 const token = z.string().min(20).max(200);
 const levelCode = z.string().min(1, "Chọn cấp học").max(30);
 
@@ -35,7 +45,8 @@ export type RegisterInput = z.infer<typeof registerInputSchema>;
 
 /** Đăng nhập không kiểm tra độ dài mật khẩu, để không tiết lộ quy tắc và không khoá tài khoản cũ. */
 export const loginInputSchema = z.object({
-  email,
+  /** Nhận cả tên tài khoản do thầy cô cấp. */
+  email: loginNameSchema,
   password: z.string().min(1, "Nhập mật khẩu").max(128, "Mật khẩu dài tối đa 128 ký tự"),
 });
 export type LoginInput = z.infer<typeof loginInputSchema>;
@@ -55,6 +66,12 @@ export const signInOptionsResponseSchema = z.object({
 export const emailInputSchema = z.object({ email });
 export const verifyEmailInputSchema = z.object({ token });
 export const resetPasswordInputSchema = z.object({ token, password });
+/** Đang dùng mật khẩu tạm thì vừa gõ nó để đăng nhập, nên không phải gõ lại. */
+export const changePasswordInputSchema = z.object({
+  currentPassword: z.string().max(128, "Mật khẩu dài tối đa 128 ký tự").optional(),
+  password,
+});
+export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>;
 
 /** Chuỗi rỗng nghĩa là xoá giá trị. */
 const optionalText = (max: number, message: string) =>
@@ -84,7 +101,10 @@ export type UpdateMeInput = z.input<typeof updateMeInputSchema>;
 
 export const meSchema = z.object({
   id: z.uuid(),
-  email: z.string(),
+  /** null: tài khoản thầy cô cấp, đăng nhập bằng `username`. */
+  email: z.string().nullable(),
+  username: z.string().nullable().default(null),
+  mustChangePassword: z.boolean().default(false),
   emailVerified: z.boolean(),
   /** Có gửi thông báo của lớp qua email không. Chỉ gửi khi email đã xác nhận. */
   emailNotices: z.boolean(),
@@ -103,6 +123,14 @@ export const meSchema = z.object({
     .nullable(),
 });
 export type Me = z.infer<typeof meSchema>;
+/** Thứ người này gõ để đăng nhập. */
+export const loginNameOf = ({
+  email,
+  username,
+}: {
+  email: string | null;
+  username: string | null;
+}) => email ?? username ?? "";
 export const meResponseSchema = z.object({ data: meSchema });
 
 export const sessionResponseSchema = z.object({

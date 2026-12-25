@@ -1,0 +1,1 @@
+ALTER TABLE "contests" ADD COLUMN "late_join" boolean DEFAULT true NOT NULL;

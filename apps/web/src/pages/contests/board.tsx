@@ -21,11 +21,16 @@ export function Board({
 }: {
   rows: ContestRow[];
   scoring: ContestScoring;
-  problems: { title: string }[] | null;
+  problems: { title: string; points: number }[] | null;
 }) {
   const width = rows[0]?.cells.length ?? 0;
   return (
-    <div className="tq-bang" tabIndex={0} role="region" aria-label="Kết quả từng thí sinh">
+    <div
+      className="tq-bang tq-bang-thi"
+      tabIndex={0}
+      role="region"
+      aria-label="Kết quả từng thí sinh"
+    >
       <table className="min-w-full tabular-nums">
         <thead>
           <tr>
@@ -34,7 +39,10 @@ export function Board({
             {Array.from({ length: width }, (_, i) => (
               <th key={i} scope="col" title={problems?.[i]?.title}>
                 <span className="sr-only">Bài </span>
-                {letter(i)}
+                <span className="font-ma font-semibold">{letter(i)}</span>
+                {scoring === "ioi" && problems?.[i] && (
+                  <span className="block text-sm text-muc-nhat">{problems[i].points} điểm</span>
+                )}
               </th>
             ))}
           </tr>
@@ -43,25 +51,25 @@ export function Board({
           {rows.map((row) => (
             <tr key={row.seat} data-minh={row.me || undefined}>
               <th scope="row" className="max-w-44 min-w-36 sm:max-w-72 sm:min-w-56">
-                <span className="flex items-baseline gap-3">
-                  {row.rank !== null && (
-                    <span className="w-7 shrink-0 text-right font-ma font-semibold">
-                      <span className="sr-only">Hạng </span>
-                      {row.rank}
-                    </span>
-                  )}
+                <span className="flex items-center gap-3">
+                  <Rank row={row} />
                   <span className="min-w-0 wrap-anywhere">{nameOf(row)}</span>
                 </span>
               </th>
               <td className="whitespace-nowrap">
-                <span className="block font-semibold">{num(row.score)}</span>
+                <span className="block text-lg font-semibold">{num(row.score)}</span>
                 <span className="block text-sm font-normal text-muc-nhat">
                   {row.score > 0 &&
                     `${scoring === "icpc" ? "Phạt" : "Sau"} ${tieText(scoring, row.penalty)}`}
                 </span>
               </td>
               {row.cells.map((cell, i) => (
-                <td key={i} data-dung={cell.solved || undefined} className="whitespace-nowrap">
+                <td
+                  key={i}
+                  data-dung={cell.solved || undefined}
+                  data-dang={(!cell.solved && cell.earned > 0) || undefined}
+                  className="whitespace-nowrap"
+                >
                   <Cell cell={cell} scoring={scoring} />
                 </td>
               ))}
@@ -70,6 +78,17 @@ export function Board({
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Ô thứ hạng. Ba hạng đầu có điểm thì được tô màu; chưa tới giờ thi thì chưa có hạng. */
+export function Rank({ row: { rank, score } }: { row: ContestRow }) {
+  if (rank === null) return null;
+  return (
+    <span className="tq-hang" data-hang={rank <= 3 && score > 0 ? rank : undefined}>
+      <span className="sr-only">Hạng </span>
+      {rank}
+    </span>
   );
 }
 

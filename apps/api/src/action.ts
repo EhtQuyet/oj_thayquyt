@@ -36,6 +36,8 @@ type Viewer<A extends Access> = A extends "public"
 
 interface Definition<A extends Access, S extends z.ZodType> {
   access: A;
+  /** Gọi được cả khi chưa đổi mật khẩu tạm. */
+  allowTemporary?: boolean;
   /** Mặc định 10 giây. */
   timeout?: number;
   input?: S;
@@ -74,6 +76,9 @@ export function actionFactory({ config, db }: Pick<Dependencies, "config" | "db"
           const claims = client.accessToken ? await tokens.verify(client.accessToken) : null;
           user = claims && (await loadAuthUser(db, claims));
           if (!user) throw new AppError(401, "UNAUTHENTICATED", "Bạn cần đăng nhập");
+          if (user.mustChangePassword && !definition.allowTemporary) {
+            throw new AppError(403, "PASSWORD_CHANGE_REQUIRED", "Đặt mật khẩu mới trước đã nhé");
+          }
           const roles = user.roles;
           if (
             Array.isArray(access) &&

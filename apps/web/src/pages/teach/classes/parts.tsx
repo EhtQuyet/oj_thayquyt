@@ -60,6 +60,7 @@ export function MomentField({
   label: string;
   hint?: ReactNode;
   error?: string;
+  disabled?: boolean;
   value: string | null;
   onChange: (value: string | null) => void;
 }) {

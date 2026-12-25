@@ -1,4 +1,4 @@
-import type { AccountStatus, AdminUser } from "@thayquyt/contracts";
+import { type AccountStatus, type AdminUser, loginNameOf } from "@thayquyt/contracts";
 import { useCallback } from "react";
 import { Link } from "react-router";
 import { FilterForm, useFilters } from "../../filters.tsx";
@@ -102,7 +102,7 @@ function Row({ user }: { user: AdminUser }) {
           <Link to={`/quan-tri/nguoi-dung/${user.id}`} className="tq-phu-dong wrap-anywhere">
             {user.displayName}
           </Link>
-          <p className="text-sm text-muc-nhat wrap-anywhere">{user.email}</p>
+          <p className="text-sm text-muc-nhat wrap-anywhere">{loginNameOf(user)}</p>
         </div>
       </div>
       <span className="flex flex-wrap gap-1.5">

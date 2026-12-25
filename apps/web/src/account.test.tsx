@@ -102,7 +102,7 @@ test("đăng ký: báo lỗi tại ô, email trùng báo ngay, xong thì vào h�
 test("khách mở hồ sơ thì đăng nhập xong quay lại đúng trang", async () => {
   const router = await open("/ho-so", { "POST /auth/login": () => signedIn() });
   expect(router.state.location.pathname).toBe("/dang-nhap");
-  type("Email", "an@example.test");
+  type("Email hoặc tên tài khoản", "an@example.test");
   type("Mật khẩu", "mat-khau-thu-1");
   press("Đăng nhập");
   expect(await screen.findByRole("heading", { name: "Hồ sơ" })).toBeDefined();
@@ -113,11 +113,13 @@ test("đăng nhập sai thì giữ lại email", async () => {
   await open("/dang-nhap", {
     "POST /auth/login": () => fail(401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu chưa đúng"),
   });
-  type("Email", "an@example.test");
+  type("Email hoặc tên tài khoản", "an@example.test");
   type("Mật khẩu", "sai");
   press("Đăng nhập");
   expect(await screen.findByText("Email hoặc mật khẩu chưa đúng")).toBeDefined();
-  expect(screen.getByLabelText<HTMLInputElement>("Email").value).toBe("an@example.test");
+  expect(screen.getByLabelText<HTMLInputElement>("Email hoặc tên tài khoản").value).toBe(
+    "an@example.test",
+  );
 });
 
 test("liên kết thiếu token hoặc đã dùng thì chỉ cách lấy liên kết mới", async () => {

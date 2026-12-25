@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { examSummarySchema } from "./exams.ts";
 import { assignmentSummarySchema, teacherAssignmentSummarySchema } from "./assignments.ts";
+import { displayNameSchema, loginNameSchema } from "./auth.ts";
 import { httpsUrl, id, moment, text, whole } from "./fields.ts";
 
 export const JOINS_PER_10_MINUTES = 10;
@@ -30,10 +31,35 @@ export const joinClassroomInputSchema = z.object({
     .pipe(z.string().length(JOIN_CODE_LENGTH, `Mã lớp có ${JOIN_CODE_LENGTH} ký tự`)),
 });
 export const addMemberBodySchema = z.object({
-  email: z.string().trim().pipe(z.email("Email chưa đúng dạng")),
+  /** Email hoặc tên tài khoản. */
+  email: loginNameSchema,
 });
 export const addMemberInputSchema = addMemberBodySchema.extend({ id });
 export const removeMemberInputSchema = z.object({ id, userId: id });
+
+// ---- Tài khoản giáo viên tạo cho học sinh ----
+
+export const MAX_NEW_ACCOUNTS = 60;
+export const createAccountsBodySchema = z.object({
+  names: z
+    .array(displayNameSchema)
+    .min(1, "Nhập tên ít nhất một em")
+    .max(MAX_NEW_ACCOUNTS, `Mỗi lần tạo tối đa ${MAX_NEW_ACCOUNTS} tài khoản`),
+  educationLevel: z.string().min(1, "Chọn cấp học").max(30),
+  grade: z.number().int().min(1).max(12).nullable(),
+});
+export type CreateAccountsBody = z.input<typeof createAccountsBodySchema>;
+export const createAccountsInputSchema = createAccountsBodySchema.extend({ id });
+/** Mật khẩu tạm chỉ có trong đúng một phản hồi này; máy chủ chỉ giữ hash. */
+export const newAccountSchema = z.object({
+  id,
+  displayName: z.string(),
+  username: z.string(),
+  password: z.string(),
+});
+export type NewAccount = z.infer<typeof newAccountSchema>;
+export const newAccountsResponseSchema = z.object({ data: z.array(newAccountSchema) });
+export const newAccountResponseSchema = z.object({ data: newAccountSchema });
 
 // ---- Buổi học ----
 
@@ -178,7 +204,12 @@ export const progressCellSchema = z.object({
 });
 export type ProgressCell = z.infer<typeof progressCellSchema>;
 
-export const memberSchema = z.object({ id, displayName: z.string() });
+export const memberSchema = z.object({
+  id,
+  displayName: z.string(),
+  /** Chỉ có khi tài khoản do chính lớp này tạo; khi đó giáo viên cấp lại được mật khẩu. */
+  username: z.string().nullable().default(null),
+});
 export type Member = z.infer<typeof memberSchema>;
 export const teacherClassroomSchema = teacherClassroomBase.extend({
   joinCode: z.string(),

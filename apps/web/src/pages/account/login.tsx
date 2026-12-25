@@ -32,8 +32,10 @@ export function LoginPage() {
       <form noValidate onSubmit={(e) => void onSubmit(e)} className="grid gap-5">
         <TextField
           name="email"
-          label="Email"
-          type="email"
+          label="Email hoặc tên tài khoản"
+          inputMode="email"
+          autoCapitalize="none"
+          spellCheck={false}
           autoComplete="username"
           error={errors.email}
         />

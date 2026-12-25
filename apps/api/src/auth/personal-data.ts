@@ -330,6 +330,9 @@ export async function eraseUser(tx: Database, userId: string) {
     .update(users)
     .set({
       email: `da-xoa-${userId}@thayquyt.invalid`,
+      username: null,
+      homeClassroomId: null,
+      mustChangePassword: false,
       displayName: "Tài khoản đã xoá",
       avatarUrl: null,
       avatarId: null,

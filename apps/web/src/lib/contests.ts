@@ -70,6 +70,10 @@ export const SCORINGS: Record<ContestScoring, { name: string; rules: string[] }>
   },
 };
 
+/** Mốc giờ sau đó bấy nhiêu phút. */
+export const later = (time: string, minutes: number) =>
+  new Date(Date.parse(time) + minutes * 60_000).toISOString();
+
 /** A, B, C theo thứ tự trong đề. */
 export const letter = (index: number) => String.fromCharCode(65 + index);
 

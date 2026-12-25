@@ -24,6 +24,8 @@ export async function loadMe(
     .select({
       id: users.id,
       email: users.email,
+      username: users.username,
+      mustChangePassword: users.mustChangePassword,
       displayName: users.displayName,
       avatarKey: keyOf(users.avatarId),
       emailVerifiedAt: users.emailVerifiedAt,
@@ -42,10 +44,13 @@ export async function loadMe(
     .innerJoin(roles, eq(roles.id, userRoles.roleId))
     .where(eq(userRoles.userId, userId));
 
+  const { username, mustChangePassword } = row;
   const { profile, level, id, email, displayName, emailVerifiedAt, emailNotices } = row;
   return {
     id,
     email,
+    username,
+    mustChangePassword,
     displayName,
     avatar: await imageLink(storage, row.avatarKey),
     emailVerified: emailVerifiedAt !== null,

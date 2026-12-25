@@ -9,6 +9,7 @@ import type {
   UserAction,
   userListQuerySchema,
 } from "@thayquyt/contracts";
+import { loginNameOf } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import type { FileStorage } from "@thayquyt/db/storage";
 import { and, asc, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
@@ -37,6 +38,7 @@ const plainName = plainColumn(users.displayName);
 const summary = {
   id: users.id,
   email: users.email,
+  username: users.username,
   displayName: users.displayName,
   status: users.status,
   createdAt: users.createdAt,
@@ -82,6 +84,7 @@ export async function listUsers(
       ? or(
           sql`${plainName} like ${containing(q)}`,
           sql`lower(${users.email}::text) like ${containing(q)}`,
+          sql`${users.username}::text like ${containing(q)}`,
         )
       : undefined,
     role
@@ -115,7 +118,7 @@ const onlyStudent = (owned: RoleCode[]) => owned.every((r) => r === "student");
 /** Không ai tự khoá hay tự đổi quyền của mình, nên hệ thống luôn còn ít nhất một quản trị viên. */
 function allowed(
   viewer: AuthUser,
-  target: { id: string; status: string; roles: RoleCode[] },
+  target: { id: string; email: string | null; status: string; roles: RoleCode[] },
   has: { nickname: boolean; avatar: boolean },
 ) {
   const actions: UserAction[] = [];
@@ -125,7 +128,7 @@ function allowed(
     actions.push(target.status === "active" ? "suspend" : "restore", "roles");
   }
   if (isAdmin) actions.push("adjust_xp");
-  if (target.status === "active") actions.push("send_reset");
+  if (target.status === "active" && target.email) actions.push("send_reset");
   if (has.nickname) actions.push("clear_nickname");
   if (has.avatar) actions.push("clear_avatar");
   if (isAdmin && target.id !== viewer.id && onlyStudent(target.roles)) actions.push("erase");
@@ -294,7 +297,7 @@ export function adjustXp(
   });
 }
 
-/** Xoá hẳn dữ liệu của một người. Phải gõ đúng email, và người đó không còn vai trò nào ngoài học sinh. */
+/** Xoá hẳn dữ liệu của một người. Phải gõ đúng email hoặc tên tài khoản, và người đó không còn vai trò nào ngoài học sinh. */
 export function eraseAccount(
   db: Database,
   viewer: AuthUser,
@@ -306,8 +309,8 @@ export function eraseAccount(
     if (!onlyStudent(owned)) {
       throw conflict("HAS_ROLES", "Gỡ các vai trò khác của người này trước khi xoá");
     }
-    if (target.email.toLowerCase() !== email.toLowerCase()) {
-      throw invalid("email", "Email không khớp với tài khoản này");
+    if (loginNameOf(target).toLowerCase() !== email.toLowerCase()) {
+      throw invalid("email", "Không khớp với tài khoản này");
     }
     await eraseUser(tx, id);
     await audit(tx, viewer, "user.erase", id, { after: { reason } });

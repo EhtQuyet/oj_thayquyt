@@ -76,6 +76,7 @@ Quả quýt với nét mặt riêng, tên tiếng Việt, mã viết tắt, mộ
 | `.tq-khay` | Thanh thêm khối, dính ở đáy từ 1024px. |
 | `.tq-the-tin` | `dl` một cột: tên bên trái, giá trị bên phải. Đặt trong `Panel`. |
 | `.tq-cho-thi`, `CountTiles` | Khung contest đếm giờ bốn ô, đi cùng `.tq-khung .tq-dem`. |
+| `.tq-chu-bai`, `Rank` (`.tq-hang`), `.tq-o-ngay` | Chữ cái của bài trong đề; thứ hạng, ba hạng đầu tô màu; ô ngày ở đầu dòng danh sách. |
 | `.tq-thanh[data-muc-diem]` | Thanh điểm: `thap` đỏ, `cao` xanh lá. Luôn có số đứng cạnh. |
 | `.tq-den` | Dãy đèn kiểm tra: test của bài nộp. |
 | `.tq-led` | Một đèn trạng thái, luôn kèm chữ: xanh là xong, cam là đang dở, đỏ là cần sửa. |

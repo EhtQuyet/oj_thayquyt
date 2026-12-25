@@ -221,7 +221,7 @@ test("vào lớp bằng mã: gõ thường và có dấu cách vẫn nhận, mã
   const seen = teacherClassroomResponseSchema.parse(
     await done(teacher, `GET /teacher/classrooms/${id}`),
   ).data;
-  expect(seen.members).toEqual([{ id: khoi.id, displayName: "Khôi" }]);
+  expect(seen.members).toEqual([{ id: khoi.id, displayName: "Khôi", username: null }]);
   expect(JSON.stringify(seen)).not.toContain("@example.test");
 
   expect(await refused(lan, "POST /classrooms/join", { joinCode: "AAAAAAAA" })).toEqual([

@@ -133,7 +133,6 @@ const content = (change: Partial<SaveContestBody> = {}): SaveContestBody => ({
   startsAt: hours(1),
   endsAt: hours(3),
   scoring: "ioi",
-  board: "live",
   audience: "classes",
   classroomIds: [classId],
   problems: [
@@ -190,18 +189,14 @@ test("soạn và mở: thiếu gì báo nấy, lớp được báo, người ngo
   });
   // Trước giờ: biết có mấy bài, chưa biết bài nào.
   const before = await see(khoi, id);
-  expect(before).toMatchObject({ problemCount: 2, problems: null, rows: null, joined: false });
+  expect(before).toMatchObject({ problemCount: 2, problems: null, rows: [], joined: false });
   expect(JSON.stringify(before)).not.toContain("Bài tong");
   const { items } = contestListResponseSchema.parse(await done(khoi, "GET /contests")).data;
   expect(items.map((c) => c.id)).toContain(id);
   expect(await refused(stranger, `GET /contests/${id}`)).toEqual([404, "NOT_FOUND"]);
   expect(await refused(stranger, `POST /contests/${id}/join`)).toEqual([404, "NOT_FOUND"]);
 
-  // Đã mở thì khoá đề; chưa ai ghi tên thì rút về được, có người rồi thì không.
-  expect(await refused(teacher, `PUT /teacher/contests/${id}`, content())).toEqual([
-    409,
-    "CONTEST_LOCKED",
-  ]);
+  // Chưa ai ghi tên thì rút về được, có người rồi thì không.
   const move = (action: string) => [`POST /teacher/contests/${id}/transition`, { action }] as const;
   await done(teacher, ...move("withdraw"));
   await done(teacher, ...move("publish"));
@@ -274,7 +269,7 @@ test("nộp bài: phải ghi tên, đúng giờ, đúng bài; trong giờ không
   await done(khoi, at(first), code());
 });
 
-test("bảng điểm: bạn chưa bật công khai thì ẩn tên, giáo viên thấy tên thật", async () => {
+test("bảng điểm: chưa có biệt danh thì hiện tên, ẩn mình thì chỉ còn số báo danh, giáo viên thấy tên thật", async () => {
   const id = await newContest();
   for (const who of [khoi, lan]) await done(who, `POST /contests/${id}/join`);
   await begin(id);
@@ -284,6 +279,11 @@ test("bảng điểm: bạn chưa bật công khai thì ẩn tên, giáo viên t
     .update(schema.studentProfiles)
     .set({ publicNickname: "TômSú", profileVisibility: "public" })
     .where(eq(schema.studentProfiles.userId, khoi.id));
+  expect((await see(khoi, id)).rows.map((r) => r.name)).toEqual(["Lan", "TômSú"]);
+  await api.db
+    .update(schema.studentProfiles)
+    .set({ profileVisibility: "private" })
+    .where(eq(schema.studentProfiles.userId, lan.id));
   const seen = await see(khoi, id);
   expect(seen.rows).toMatchObject([
     { rank: 1, name: null, seat: 2, me: false, score: 40 },
@@ -295,18 +295,28 @@ test("bảng điểm: bạn chưa bật công khai thì ẩn tên, giáo viên t
   expect((await own(teacher, id)).rows.map((r) => r.name)).toEqual(["Lan", "Khôi"]);
 });
 
-test("bảng điểm hiện sau giờ: trong giờ chỉ thấy điểm của mình", async () => {
-  const id = await newContest({ board: "after", scoring: "icpc" });
+test("bảng điểm trực tiếp: ghi tên là có tên, kể cả trước giờ và khi chưa nộp bài", async () => {
+  const id = await newContest({ scoring: "icpc" });
   for (const who of [khoi, lan]) await done(who, `POST /contests/${id}/join`);
+  const waiting = await see(khoi, id);
+  expect(waiting.rows.map((r) => [r.seat, r.rank, r.score])).toEqual([
+    [1, null, 0],
+    [2, null, 0],
+  ]);
+  expect(waiting.mine).toBeNull();
+  expect(JSON.stringify(waiting)).not.toContain("Bài tong");
   await begin(id);
   await solve(khoi, id, first, 0);
   await solve(khoi, id, first, 100);
   const running = await see(khoi, id);
-  expect(running.rows).toBeNull();
-  expect(running.mine).toMatchObject({ rank: null, score: 1 });
+  expect(running.rows.map((r) => [r.seat, r.rank, r.score])).toEqual([
+    [1, 1, 1],
+    [2, 2, 0],
+  ]);
+  expect(running.mine).toMatchObject({ rank: 1, score: 1 });
   await finish(id);
   const after = await see(lan, id);
-  expect(after.rows?.map((r) => r.rank)).toEqual([1, 2]);
+  expect(after.rows.map((r) => r.rank)).toEqual([1, 2]);
 });
 
 test("bài nộp contest: bạn khác không thấy, người mở contest đọc được code và so code", async () => {
@@ -339,4 +349,99 @@ test("đang trong giờ contest thì lời giải đóng", async () => {
   await begin(id);
   expect(await inTest(api.db, khoi.id)).toBe(true);
   expect(await inTest(api.db, stranger.id)).toBe(false);
+});
+
+const save = (id: string, change: Partial<SaveContestBody>) =>
+  [`PUT /teacher/contests/${id}`, content(change)] as const;
+const titles = async (who: Person) =>
+  notificationsResponseSchema
+    .parse(await done(who, "GET /me/notifications"))
+    .data.map((n) => n.title);
+
+test("sửa contest đã mở: đổi được giờ và đề, ai liên quan được báo; có bài nộp thì chỉ còn đổi giờ kết thúc", async () => {
+  const id = await newContest({ title: "Đổi giờ" });
+  await done(khoi, `POST /contests/${id}/join`);
+  const only = [{ id: first, points: 100 }];
+  const startsAt = hours(-1);
+  await done(
+    teacher,
+    ...save(id, { title: "Đổi giờ", startsAt, endsAt: hours(1), problems: only }),
+  );
+  expect(await titles(lan)).toContain("Đổi giờ contest: Đổi giờ");
+  expect((await see(khoi, id)).problems).toHaveLength(1);
+  // Sửa lời dặn thì không báo ai.
+  const told = (await titles(lan)).length;
+  const now = { title: "Đổi giờ", startsAt, endsAt: hours(1), problems: only };
+  const same = { ...now, endsAt: (await own(teacher, id)).endsAt };
+  await done(teacher, ...save(id, { ...same, instructions: "Đọc kỹ đề." }));
+  expect(await titles(lan)).toHaveLength(told);
+
+  await solve(khoi, id, first, 100);
+  expect(await own(teacher, id)).toMatchObject({ locked: true, rated: false });
+  for (const change of [
+    { problems: [{ id: second, points: 100 }] },
+    { problems: [{ id: first, points: 50 }] },
+    { scoring: "icpc" as const },
+    { startsAt: hours(-2) },
+  ]) {
+    const [route, body] = save(id, { ...same, ...change });
+    expect(await refused(teacher, route, body)).toEqual([409, "CONTEST_LOCKED"]);
+  }
+  await finish(id);
+  // Hết giờ rồi vẫn cho làm thêm được.
+  const { startsAt: started } = await own(teacher, id);
+  await done(teacher, ...save(id, { ...same, startsAt: started, endsAt: hours(2) }));
+  await solve(khoi, id, first, 100);
+  // Bỏ trống giờ, bỏ hết lớp thì không lưu.
+  for (const change of [{ endsAt: null }, { classroomIds: [] }]) {
+    const [route, body] = save(id, { ...same, startsAt: started, endsAt: hours(2), ...change });
+    expect((await refused(teacher, route, body))[0]).toBe(409);
+  }
+});
+
+test("đã tính rating thì giữ giờ, chưa đủ người để tính thì chạy thêm giờ được", async () => {
+  const id = await newContest();
+  for (const who of [khoi, lan]) await done(who, `POST /contests/${id}/join`);
+  await begin(id);
+  for (const who of [khoi, lan]) await solve(who, id, first, 100);
+  await finish(id);
+  const { startsAt } = await own(teacher, id);
+  const more = save(id, { startsAt, endsAt: hours(1) });
+  await api.db
+    .update(schema.contests)
+    .set({ ratedAt: new Date() })
+    .where(eq(schema.contests.id, id));
+  await done(teacher, ...more);
+  const [row] = await api.db.select().from(schema.contests).where(eq(schema.contests.id, id));
+  expect(row?.ratedAt).toBeNull();
+  await api.db.insert(schema.ratingChanges).values({
+    contestId: id,
+    userId: khoi.id,
+    rank: 1,
+    players: 2,
+    before: 1200,
+    after: 1210,
+  });
+  expect(await refused(teacher, ...save(id, { startsAt, endsAt: hours(3) }))).toEqual([
+    409,
+    "CONTEST_RATED",
+  ]);
+  expect((await own(teacher, id)).rated).toBe(true);
+});
+
+test("ghi tên trong giờ: mặc định được, contest giới hạn thì chỉ nhận trước giờ", async () => {
+  const free = await newContest();
+  await begin(free);
+  await done(khoi, `POST /contests/${free}/join`);
+  const strict = await newContest({ lateJoin: false });
+  await done(khoi, `POST /contests/${strict}/join`);
+  await begin(strict);
+  expect(await refused(lan, `POST /contests/${strict}/join`)).toEqual([409, "CONTEST_JOIN_CLOSED"]);
+  // Đã ghi tên từ trước thì bấm lại vẫn vào được.
+  await done(khoi, `POST /contests/${strict}/join`);
+
+  const { data } = await done(manager, "POST /teacher/contests", { title: "Mới" });
+  expect(data.audience).toBe("public");
+  expect((await done(teacher, "POST /teacher/contests", { title: "Mới" })).data.audience) //
+    .toBe("classes");
 });

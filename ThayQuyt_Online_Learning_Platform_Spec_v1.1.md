@@ -404,6 +404,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-08.5 MVP cho phép nhập link Meet/Zoom thủ công; API tạo meeting là bước tích hợp tiếp theo.
 - FR-08.6 Học sinh bị đưa ra khỏi lớp không tự vào lại bằng mã; bài đã nộp vẫn được giữ.
 - FR-08.7 Tạo một lần nhiều buổi cùng giờ mỗi tuần (tối đa 40); huỷ riêng một buổi hoặc huỷ từ một buổi trở đi. Lớp chỉ nhận một thông báo.
+- FR-08.10 Giáo viên tạo tài khoản cho cả lớp từ danh sách họ tên: dán từ Excel hoặc chọn tệp .xlsx, .csv, tối đa 60 em một lần. Tệp được đọc ngay trên trình duyệt, chỉ họ tên được gửi đi. Em đăng nhập bằng tên tài khoản, không cần email, vào lớp luôn và phải đặt mật khẩu mới ở lần vào đầu tiên. Mật khẩu tạm chỉ hiện một lần để in phiếu hoặc tải về; quên thì giáo viên của lớp đó cấp lại.
 - FR-08.9 Giáo viên của lớp xem được các cặp bài code giống nhau trong một bài giao, kỳ thi hoặc contest, đặt cạnh nhau với dòng trùng được đánh dấu. So ngay trong máy chủ, không gửi code ra ngoài. Kết quả chỉ để xem lại: không tự trừ điểm, không báo cho học sinh.
 - FR-08.8 Giáo viên điểm danh từng buổi: có mặt, đi trễ, có phép, vắng. Mở từ 30 phút trước giờ học, sửa lại được. Mỗi em chỉ thấy điểm danh của mình; báo cáo lớp có số buổi đi học.
 
@@ -416,10 +417,10 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-09.6 Contest chỉ có bài code, mọi thí sinh chung một khoảng giờ, nộp xong biết kết quả ngay.
   - Giáo viên mở cho một hay nhiều lớp của mình; Exam Manager và Admin mở được cho mọi tài khoản.
   - Người mở chọn một trong hai cách tính. Tính điểm từng phần (kiểu IOI): mỗi bài lấy lần cao nhất, bằng điểm thì ai đạt sớm hơn đứng trên. Đếm số bài đúng (kiểu ICPC): bằng số bài thì xét thời gian phạt, là số phút tới lúc giải xong từng bài cộng 20 phút cho mỗi lần sai trước đó; lỗi biên dịch và lỗi hệ thống không tính.
-  - Thí sinh ghi tên từ lúc contest được mở tới lúc hết giờ. Đề chỉ hiện khi tới giờ và đã ghi tên; hết giờ thì ai vào được contest cũng xem được.
-  - Bảng điểm hiện ngay trong giờ hoặc chỉ sau giờ, do người mở chọn. Học sinh thấy biệt danh của bạn đã đặt và không ẩn mình, còn lại là số báo danh; người mở thấy tên thật.
+  - Mặc định thí sinh ghi tên lúc nào cũng được tới khi hết giờ, kể cả khi đang thi; người mở có thể giới hạn chỉ nhận trước giờ bắt đầu, hoặc chỉ cho các lớp đã chọn. Quản lý kỳ thi và admin tạo contest mới thì mặc định mở cho mọi tài khoản. Vào trễ không được bù giờ. Đề chỉ hiện khi tới giờ và đã ghi tên; hết giờ thì ai vào được contest cũng xem được.
+  - Bảng điểm luôn hiện trực tiếp, kể cả trước và trong giờ thi. Ai ghi tên là có tên trên bảng ngay, chưa nộp bài thì 0 điểm. Học sinh thấy biệt danh của bạn, chưa đặt thì thấy tên hiển thị; bạn đang ẩn mình thì chỉ có số báo danh. Người mở thấy tên thật.
   - Trong giờ, thí sinh không mở được lời giải và bot hỏi đáp, và chỉ nộp được bài trong đề qua contest.
-  - Mở rồi thì khoá đề và luật; chỉ rút về được khi chưa ai ghi tên.
+  - Mở rồi vẫn sửa được. Đổi giờ thì thí sinh và các lớp được mời nhận thông báo. Có bài nộp đầu tiên thì giữ nguyên đề, cách tính điểm và giờ bắt đầu, giờ kết thúc vẫn đổi được. Kết quả đã tính vào rating thì giờ thi giữ nguyên. Rút về bản nháp chỉ khi chưa ai ghi tên.
 - FR-09.1 đến FR-09.5 là P0 (kỳ thi cơ bản); FR-09.6 là P1.
 
 ### FR-10 Gamification
@@ -697,7 +698,10 @@ Mọi môi trường phải có cấu hình và secret riêng. Không sao chép 
 
 ### users
 - id UUID PK
-- email CITEXT UNIQUE
+- email CITEXT UNIQUE nullable: null với tài khoản giáo viên tạo cho học sinh
+- username CITEXT UNIQUE nullable: tên tài khoản, chỉ có chữ thường không dấu và số. Mỗi tài khoản phải có email hoặc username
+- home_classroom_id FK classrooms nullable: lớp đã tạo tài khoản; chỉ người phụ trách lớp này cấp lại được mật khẩu
+- must_change_password: đang dùng mật khẩu tạm
 - password_hash nullable: null khi chỉ vào bằng Google
 - google_subject UNIQUE nullable: mã cố định của tài khoản Google
 - display_name
@@ -902,7 +906,7 @@ PK `(assignment_item_id, user_id)`. Chỉ giữ phần giáo viên thêm: điể
 Bài nộp trong contest thì người mở contest xem được. Với bài nộp khác, lấy `assignment_item_id` hoặc `exam_attempt_id`, tới bài giao hoặc kỳ thi, rồi tới lớp mà giáo viên phụ trách. Bài luyện tập tự do thì người ra đề xem được, còn `content_editor` xem được của mọi đề. Admin xem được hết. Dự án Scratch nộp cho bài giao do giáo viên của lớp chấm, không vào hàng chờ của người ra đề.
 
 ### contests
-`id`, `title`, `instructions`, `starts_at`, `ends_at`, `scoring` (ioi, icpc), `board` (live, after), `audience` (classes, public), `status` (draft, published), `created_by`, `created_at`, `updated_at`.
+`id`, `title`, `instructions`, `starts_at`, `ends_at`, `scoring` (ioi, icpc), `board` (không dùng nữa, bảng điểm luôn hiện trực tiếp), `audience` (classes, public), `late_join` (đang thi còn ghi tên được không, mặc định có), `status` (draft, published), `created_by`, `created_at`, `updated_at`.
 
 CHECK: đã mở thì phải có đủ giờ, giờ kết thúc sau giờ bắt đầu.
 
@@ -1299,7 +1303,7 @@ Chạy ngay trong API khi giáo viên mở mục "So code" của bài giao hoặ
 | Method | Endpoint | Mô tả |
 |---|---|---|
 | POST | `/auth/register` | Đăng ký và đăng nhập luôn |
-| POST | `/auth/login` | Đăng nhập |
+| POST | `/auth/login` | Đăng nhập: `email` nhận email hoặc tên tài khoản, `password` |
 | GET | `/auth/options` | Cách đăng nhập đang bật: `googleClientId`, null khi chưa cấu hình |
 | POST | `/auth/google` | Đăng nhập Google: `code`, `codeVerifier`. Trả như `login`, thêm `created` khi vừa tạo tài khoản |
 | POST | `/auth/refresh` | Refresh session |
@@ -1310,10 +1314,12 @@ Chạy ngay trong API khi giáo viên mở mục "So code" của bài giao hoặ
 | GET | `/me` | Hồ sơ hiện tại |
 | PATCH | `/me` | Cập nhật hồ sơ |
 | POST | `/me/verify-email` | Gửi thư xác nhận email (202) |
+| POST | `/me/password` | Đổi mật khẩu: `password`, kèm `currentPassword` trừ khi đang dùng mật khẩu tạm. Thu hồi mọi phiên cũ, trả phiên mới như `login` |
 | GET | `/me/data` | Bản sao dữ liệu của chính mình, tối đa 5 lần mỗi giờ. Không kèm điểm thi và trắc nghiệm vì có thể chưa tới lúc công bố |
 
 Quy ước:
 
+- `user.mustChangePassword` là true thì mọi endpoint cần đăng nhập trả 403 `PASSWORD_CHANGE_REQUIRED`, trừ `GET /me`, `POST /me/password` và đăng xuất.
 - `register` (201), `login` và `refresh` trả `{ data: { accessToken, user } }`. Access token sống 15 phút, gửi qua header `Authorization: Bearer`. Refresh token sống 30 ngày, chỉ nằm trong cookie `tq_refresh` (httpOnly, SameSite=Strict, Path=/api/v1/auth, Secure ở staging và production).
 - `refresh` đổi refresh token mỗi lần gọi. Dùng lại token đã đổi sau hơn 10 giây thì cả phiên bị thu hồi; trong 10 giây được coi là hai tab cùng làm mới và chỉ nhận access token.
 - `register` trả 409 `EMAIL_TAKEN` kèm `details` ở ô email khi email đã có tài khoản. `forgot-password` luôn trả 202 giống nhau.
@@ -1368,7 +1374,7 @@ Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nh�
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/problems` | Danh sách bài đang mở, lọc theo `topic`, `difficulty`, `language`, `q`, `page`. Lọc theo `topic` thì bài dễ đứng trước. Mỗi bài kèm `topics`, `triers`, `solvers`: số em đã thử và đã giải được |
+| GET | `/problems` | Danh sách bài đang mở, lọc theo `topic`, `difficulty`, `language`, `q`, `page`. Xếp theo lộ trình chủ đề rồi từ dễ tới khó. Mỗi bài kèm `topics`, `triers`, `solvers`: số em đã thử và đã giải được |
 | GET | `/catalog/problem-topics` | Các chủ đề có bài đang mở, theo thứ tự nên học: `topic`, `total` |
 | GET | `/problems/:slug` | Đề bài, ví dụ, giới hạn, cách so đáp án, tên và điểm từng nhóm test, `hasSolution` |
 | GET | `/problems/:slug/solution` | Lời giải, phải đăng nhập. `data` là null khi chưa tới lúc xem |
@@ -1571,10 +1577,11 @@ Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_
 | POST | `/teacher/contests/:id/transition` | `action`: publish, withdraw |
 
 - Phần `/teacher/contests` cho vai trò `teacher`, `exam_manager`, `admin`. Chỉ hai vai trò sau đặt được `audience: "public"`.
-- `problems` là null khi chưa tới giờ, hoặc đang thi mà chưa ghi tên. `rows` và `mine.rank` là null khi đang thi mà `board` là `after`.
-- `rows` có tối đa 200 hạng đầu. `name` là null nếu bạn đó chưa có biệt danh hoặc đang ẩn mình, khi đó dùng `seat`.
+- `problems` là null khi chưa tới giờ, hoặc đang thi mà chưa ghi tên. `rows` có mọi thí sinh đã ghi tên, kể cả chưa nộp bài. Trước giờ thi thì `rank` và `mine` là null.
+- `rows` có tối đa 200 hạng đầu. `name` là biệt danh, chưa đặt thì là tên hiển thị; là null nếu bạn đó đang ẩn mình, khi đó dùng `seat`.
 - Đang thi mà nộp bài trong đề qua đường khác thì nhận 409 `IN_CONTEST`.
-- Lỗi riêng, đều là 409: `IN_CONTEST`, `CONTEST_NOT_OPEN`, `CONTEST_CLOSED`, `CONTEST_LOCKED` (đã mở nên không sửa được), `CONTEST_IN_USE` (đã có người ghi tên nên không rút về được).
+- `lateJoin` là false thì chỉ ghi tên được trước giờ bắt đầu. `PUT` dùng được cả khi contest đã mở; `locked` và `rated` cho biết phần nào phải giữ nguyên.
+- Lỗi riêng, đều là 409: `IN_CONTEST`, `CONTEST_NOT_OPEN`, `CONTEST_CLOSED`, `CONTEST_JOIN_CLOSED`, `CONTEST_LOCKED` (đã có bài nộp nên không đổi được đề, cách tính điểm, giờ bắt đầu), `CONTEST_RATED` (đã tính rating nên không đổi được giờ), `CONTEST_IN_USE` (đã có người ghi tên nên không rút về được).
 
 ## 8. Classroom
 
@@ -1586,7 +1593,9 @@ Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_
 | GET, POST | `/teacher/classrooms` | Lớp mình dạy, tạo lớp |
 | GET, PATCH | `/teacher/classrooms/:id` | Lớp kèm thành viên và bảng tiến độ; sửa tên, mô tả, `status` |
 | POST | `/teacher/classrooms/:id/join-code` | Đổi mã, mã cũ hết dùng được |
-| POST | `/teacher/classrooms/:id/members` | Thêm học sinh đã có tài khoản: `email` |
+| POST | `/teacher/classrooms/:id/members` | Thêm học sinh đã có tài khoản: `email` nhận email hoặc tên tài khoản |
+| POST | `/teacher/classrooms/:id/accounts` | Tạo tài khoản và đưa vào lớp: `names` (tối đa 60), `educationLevel`, `grade`. Tạo hết hoặc không tạo gì. Trả `username` và mật khẩu tạm, chỉ một lần này |
+| POST | `/teacher/classrooms/:id/members/:userId/password` | Cấp lại mật khẩu tạm, thu hồi mọi phiên. Chỉ với tài khoản do chính lớp này tạo, còn lại trả 404 |
 | DELETE | `/teacher/classrooms/:id/members/:userId` | Đưa học sinh ra khỏi lớp |
 | POST | `/teacher/classrooms/:id/schedules` | Thêm buổi học: `title`, `startsAt`, `endsAt`, `meetingUrl` (https), `weeks` (1 tới 40, mặc định 1: số buổi cùng giờ mỗi tuần) |
 | PUT | `/teacher/schedules/:id` | Sửa một buổi |
@@ -1740,7 +1749,7 @@ Lỗi riêng: `ACTIVITY_NOT_READY` (422, `details` liệt kê chỗ thiếu), `A
 
 | Method | Endpoint | Vai trò | Mô tả |
 |---|---|---|---|
-| GET | `/admin/users` | support, admin | Tìm không dấu theo tên hoặc email. Lọc: `q`, `role`, `status`, `page` |
+| GET | `/admin/users` | support, admin | Tìm không dấu theo tên, email hoặc tên tài khoản. Lọc: `q`, `role`, `status`, `page` |
 | GET | `/admin/users/:id` | support, admin | Chi tiết; `actions` là các việc người gọi được làm |
 | POST | `/admin/users/:id/reset-mail` | support, admin | Gửi thư đặt lại mật khẩu tới chủ tài khoản, trả 202. Người gọi không thấy liên kết |
 | DELETE | `/admin/users/:id/nickname` | support, admin | Gỡ nickname không phù hợp và ẩn khỏi leaderboard |
@@ -1748,7 +1757,7 @@ Lỗi riêng: `ACTIVITY_NOT_READY` (422, `details` liệt kê chỗ thiếu), `A
 | PUT | `/admin/users/:id/status` | admin | `status` (`active`, `suspended`), `reason`. Khoá thì thu hồi mọi phiên |
 | PUT | `/admin/users/:id/roles` | admin | `roles` là danh sách đầy đủ, ít nhất một vai trò |
 | POST | `/admin/users/:id/xp` | admin | Điều chỉnh XP: `points` âm hoặc dương, `reason`, `clientRequestId` |
-| POST | `/admin/users/:id/erase` | admin | Xoá hẳn một tài khoản chỉ có vai trò học sinh: `email` gõ lại cho khớp, `reason`. Không lấy lại được |
+| POST | `/admin/users/:id/erase` | admin | Xoá hẳn một tài khoản chỉ có vai trò học sinh: `email` gõ lại email hoặc tên tài khoản cho khớp, `reason`. Không lấy lại được |
 | GET | `/admin/audit-logs` | admin | Lọc: `group` (loại bị tác động), `user`, `page` |
 
 Không ai khoá hay đổi vai trò của chính mình (409 `OWN_ACCOUNT`), nên luôn còn ít nhất một admin. Tài khoản đã xoá chỉ xem được (409 `ACCOUNT_DELETED`). Mỗi thay đổi ghi một dòng audit.
@@ -1996,7 +2005,7 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Đếm ngược theo server: trước giờ là "Bắt đầu sau", trong giờ là "Còn".
 - Ba mục: Bài thi, Bảng điểm, Thể lệ. Chưa ghi tên hoặc chưa tới giờ thì mở ở Thể lệ.
 - Kết quả của em (điểm, thời gian, hạng) luôn ở trên các mục.
-- Bảng điểm tự mới sau mỗi 30 giây khi đang thi. Dòng của em có nền màu và chữ "(em)"; ô giải đúng có màu và số.
+- Bảng điểm tự mới sau mỗi 15 giây khi đang chờ và đang thi. Dòng của em có nền màu và chữ "(em)"; ô giải đúng có màu và số.
 - Thể lệ viết cách tính điểm bằng câu đầy đủ, không chỉ ghi IOI hay ICPC.
 - Cảnh báo trước khi kết thúc.
 - Không công bố dữ liệu đối thủ nếu contest đang diễn ra và quy chế không cho phép.
@@ -2078,6 +2087,8 @@ Mục "So code" chỉ có khi bài giao, kỳ thi hoặc contest có bài code. 
 - Vai trò `admin` là quản trị cao nhất, luôn qua kiểm tra vai trò ở mọi endpoint. Chỉ gán cho ít người; mỗi lần gán hoặc gỡ đều ghi audit.
 - Rate limit đăng nhập, reset password, submit code, upload. Đăng nhập: 10 lần/15 phút theo cặp email và IP. Hạn mức chỉ theo IP để rộng (300 lần/15 phút) vì cả phòng máy của trường thường dùng chung một IP. Redis lỗi thì từ chối.
 - Không xác minh email khi đăng ký (quyết định 23/12/2026). Chấp nhận: người khác có thể biết một email đã có tài khoản hay chưa, và có thể đăng ký bằng email không phải của mình. Vì vậy không coi email là danh tính đã xác thực, không gửi dữ liệu học tập tới email có `email_verified_at` rỗng. Chủ email lấy lại tài khoản bằng quên mật khẩu, thao tác này thu hồi mọi phiên cũ.
+- Tài khoản giáo viên tạo cho lớp: mật khẩu tạm do máy sinh, chỉ lưu hash, không ghi vào log hay nhật ký, hiện một lần cho giáo viên. API chặn mọi việc khác tới khi em đặt mật khẩu mới. Giáo viên chỉ cấp lại được mật khẩu cho tài khoản do chính lớp mình tạo và còn trong lớp, không cấp được cho tài khoản có quyền khác; mỗi lần đều có nhật ký và thu hồi mọi phiên.
+- Phụ huynh hoặc nhà trường phải đồng ý trước khi giáo viên tạo tài khoản cho các em. Trang chỉ nhắc, chưa thu được bằng chứng đồng ý; phải chốt cách thu khi rà soát pháp lý, trước khi dùng với học sinh thật.
 - Vào bằng Google với email có tài khoản mà chưa từng xác nhận: mật khẩu và mọi phiên cũ bị tắt, vì có thể người khác đã đăng ký hộ bằng email này. Chủ tài khoản nhận thông báo trên trang và đặt lại được mật khẩu qua thư. Chỉ nhận tài khoản Google có `email_verified`.
 - Từ Google chỉ lấy email, tên và mã tài khoản. Không lấy ảnh, không lưu token của Google.
 - Thư của lớp chỉ gửi tới email đã xác nhận, không có ảnh hay mã theo dõi, và cuối thư có chỗ tắt.
@@ -2129,7 +2140,7 @@ Yêu cầu thiết kế:
 - Không hiển thị email, ngày sinh đầy đủ, trường/lớp chi tiết trên profile công khai.
 - Dùng nickname và avatar; cho phép tắt profile/ranking công khai.
 - Ảnh đại diện hiện ngay sau khi tải lên cho mọi người đã đăng nhập, không duyệt trước. Trang hồ sơ nhắc không dùng ảnh có tên trường, lớp hay địa chỉ. Trình duyệt vẽ lại ảnh về 320 × 320 nên thông tin máy ảnh và vị trí chụp bị bỏ. Hỗ trợ và admin gỡ được, việc gỡ được ghi nhật ký; đổi ảnh, gỡ ảnh hoặc xoá tài khoản thì tệp cũ bị xoá.
-- Bảng xếp hạng mặc định hiện, học sinh tắt lúc nào cũng được (chủ dự án chốt ngày 25/12/2026). Chưa đặt nickname thì hiện tên hiển thị, và chỉ ở bảng xếp hạng; danh sách bài nộp và bảng contest không hiện tên thật. Nickname trùng tên hiển thị thì coi như chưa đặt. Trang đăng ký nói trước điều này. API không trả mã tài khoản hay email. Cần rà lại cùng phần đồng ý của phụ huynh trước khi mở cho học sinh thật. Phải đăng nhập mới xem được, kể cả phần ba hạng đầu trên trang chủ.
+- Bảng xếp hạng mặc định hiện, học sinh tắt lúc nào cũng được (chủ dự án chốt ngày 25/12/2026). Chưa đặt nickname thì hiện tên hiển thị, ở bảng xếp hạng và bảng điểm contest; danh sách bài nộp không hiện tên thật. Nickname trùng tên hiển thị thì coi như chưa đặt. Trang đăng ký nói trước điều này. API không trả mã tài khoản hay email. Cần rà lại cùng phần đồng ý của phụ huynh trước khi mở cho học sinh thật. Phải đăng nhập mới xem được, kể cả phần ba hạng đầu trên trang chủ.
 - Bình luận chỉ hiện biệt danh của học sinh, không nhận địa chỉ web, email, số điện thoại, giới hạn 5 lần mỗi phút. Bộ lọc này không chặn được mọi cách ghi lách, nên vẫn cần người xem lại và quy định cộng đồng trước khi mở rộng rãi.
 - Danh sách bài nộp cho mọi người đã đăng nhập thấy đề nào vừa được nộp và kết quả, chỉ với bài luyện tập. Tên thật và code chỉ hiện với chính em và người có quyền chấm; em nào có biệt danh và không ẩn mình thì các bạn thấy biệt danh. Tìm bằng tên thật không ra bài của người mình không có quyền xem.
 - Bot hỏi đáp gửi câu hỏi, vài tin gần nhất và đề bài đang mở tới OpenRouter rồi tới nơi chạy model, thường ở nước ngoài. Không gửi tên, email, mã tài khoản, lớp hay test ẩn, nhưng học sinh vẫn có thể tự gõ thông tin riêng vào. Yêu cầu nào cũng đặt `data_collection: deny`, để OpenRouter không chọn nơi chạy có giữ lại dữ liệu. Máy chủ của mình không lưu nội dung. Phần này phải nằm trong đợt rà soát pháp lý trước khi bật cho học sinh thật.
@@ -2795,7 +2806,7 @@ Nhận xét: các trang chấm bài trong nước mạnh về thi đấu nhưng 
 | 4 | **Xong 24/12/2026.** So code giống nhau trong một bài giao hay kỳ thi | Giáo viên hỏi tới đầu tiên khi chấm bài về nhà | Danh sách bài nộp | Vừa |
 | 5 | **Xong 24/12/2026.** Contest có bảng điểm, mở cho nhiều lớp | Giữ học sinh quay lại, thu hút trường khác. Đã là P1 | Kỳ thi, chấm theo nhóm test | Lớn |
 | 6 | **Xong 24/12/2026.** Lộ trình theo chủ đề: gắn chủ đề cho bài, gợi ý bài kế tiếp | Kho đề lớn lên thì em không biết làm gì tiếp | Danh sách luyện tập, độ khó | Vừa |
-| 7 | Tạo tài khoản cả lớp từ tệp Excel | Mở lớp 40 em trong vài phút | Trang lớp, mã vào lớp | Vừa, chờ tư vấn pháp lý về tài khoản trẻ em |
+| 7 | Tạo tài khoản cả lớp từ tệp Excel | Mở lớp 40 em trong vài phút | Trang lớp, mã vào lớp | Đã làm 25/12/2026. Còn chờ tư vấn pháp lý trước khi dùng với học sinh thật |
 
 Công là ước lượng tương đối: nhỏ là sửa trong một hai phần có sẵn, vừa là thêm bảng và trang mới, lớn là nhiều phần cùng đổi.
 

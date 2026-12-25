@@ -5,6 +5,7 @@ import {
   type RoleCode,
   setStatusBodySchema,
   type UserAction,
+  loginNameOf,
 } from "@thayquyt/contracts";
 import { Face } from "../../face.tsx";
 import { Button, TextField, useConfirm } from "@thayquyt/ui";
@@ -76,7 +77,7 @@ function View({ initial }: { initial: AdminUserDetail }) {
         mark={<Face photo={user.avatar} name={user.displayName} size={48} />}
         title={user.displayName}
         back={{ to: "/quan-tri/nguoi-dung", label: "Tài khoản" }}
-        lead={<span className="wrap-anywhere">{user.email}</span>}
+        lead={<span className="wrap-anywhere">{loginNameOf(user)}</span>}
         actions={<StatusLamp status={user.status} />}
       />
       <dl className="tq-khung tq-o-nho mt-5">
@@ -84,7 +85,13 @@ function View({ initial }: { initial: AdminUserDetail }) {
         <Fact name="Đăng nhập gần nhất">
           {user.lastLoginAt ? submittedAt(user.lastLoginAt) : "Chưa lần nào"}
         </Fact>
-        <Fact name="Email">{user.emailVerified ? "Đã xác nhận" : "Chưa xác nhận"}</Fact>
+        <Fact name="Email">
+          {!user.email
+            ? "Không có, tài khoản do lớp tạo"
+            : user.emailVerified
+              ? "Đã xác nhận"
+              : "Chưa xác nhận"}
+        </Fact>
         {student && (
           <>
             <Fact name="Đang học">
@@ -218,7 +225,7 @@ function Actions({ user, onChange }: PartProps) {
   async function sendReset() {
     await run(async () => {
       const next = await accounts.sendReset(user.id);
-      finish(next, `Đã gửi thư đặt lại mật khẩu tới ${user.email}.`);
+      finish(next, `Đã gửi thư đặt lại mật khẩu tới ${loginNameOf(user)}.`);
     });
   }
   async function clearNickname() {
@@ -397,9 +404,9 @@ function EraseForm({ user, onChange, onClose }: FormProps) {
       <TextField
         autoFocus
         name="email"
-        label="Gõ lại email của tài khoản"
+        label={user.email ? "Gõ lại email của tài khoản" : "Gõ lại tên tài khoản"}
         autoComplete="off"
-        hint={user.email}
+        hint={loginNameOf(user)}
         error={errors.email}
       />
       <TextField

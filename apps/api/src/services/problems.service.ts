@@ -56,8 +56,8 @@ export function problemsService(deps: Dependencies): ServiceSchema {
           const data = await publicProblems(db, where, {
             limit: PAGE_SIZE,
             offset: (page - 1) * PAGE_SIZE,
-            // Học theo chủ đề thì đi từ dễ tới khó.
-            easyFirst: topic !== undefined,
+            // Đang xem một chủ đề thì chỉ còn xếp theo độ khó.
+            byPath: topic === undefined,
           });
           return { data, meta: { page, pageSize: PAGE_SIZE, total: counted?.total ?? 0 } };
         },

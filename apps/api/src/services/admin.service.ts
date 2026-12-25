@@ -91,6 +91,12 @@ export function adminService(deps: Dependencies): ServiceSchema {
           if (target.status !== "active") {
             throw conflict("ACCOUNT_SUSPENDED", "Tài khoản đang bị khoá nên chưa gửi thư được");
           }
+          if (!target.email) {
+            throw conflict(
+              "NO_EMAIL",
+              "Tài khoản này không có email. Nhờ giáo viên của lớp cấp lại mật khẩu.",
+            );
+          }
           await enforceLimit(limiter, `mail:${target.email.toLowerCase()}`, 5, 3600);
           await db.transaction(async (tx) => {
             await enqueueMail(tx, id, "user.reset_password");

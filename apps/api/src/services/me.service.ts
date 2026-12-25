@@ -9,6 +9,7 @@ import { educationLevelId, loadMe } from "../auth/me.ts";
 import { personalData } from "../auth/personal-data.ts";
 import { plain } from "../courses/text.ts";
 import { dropAvatars, ownFile } from "../files/store.ts";
+import { AppError } from "../errors.ts";
 import { enforceLimit } from "../rate-limit.ts";
 
 const { studentProfiles, users } = schema;
@@ -46,6 +47,7 @@ export function meService(deps: Dependencies): ServiceSchema {
     actions: {
       get: defineAction({
         access: "user",
+        allowTemporary: true,
         handler: async ({ user }) => ({ data: await loadMe(db, storage, user.id) }),
       }),
 
@@ -62,6 +64,9 @@ export function meService(deps: Dependencies): ServiceSchema {
         access: "user",
         async handler({ user, meta }) {
           const me = await loadMe(db, storage, user.id);
+          if (!me.email) {
+            throw new AppError(409, "NO_EMAIL", "Tài khoản này không có email");
+          }
           if (!me.emailVerified) {
             await enforceLimit(limiter, `mail:${me.email.toLowerCase()}`, 5, 3600);
             await enqueueMail(db, user.id, "user.verify_email");

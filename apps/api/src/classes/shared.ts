@@ -1,6 +1,6 @@
 import { type RoleCode, TIME_ZONE } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
-import { and, asc, eq, type SQL } from "drizzle-orm";
+import { and, asc, eq, type SQL, sql } from "drizzle-orm";
 import { enqueueNotices } from "../auth/account-mail.ts";
 import type { AuthUser } from "../auth/sessions.ts";
 import { AppError } from "../errors.ts";
@@ -98,7 +98,13 @@ export const byName = (a: string, b: string) =>
 
 export async function activeMembers(db: Database, classroomId: string) {
   const members = await db
-    .select({ id: users.id, displayName: users.displayName })
+    .select({
+      id: users.id,
+      displayName: users.displayName,
+      username: sql<
+        string | null
+      >`case when ${users.homeClassroomId} = ${classroomId} then ${users.username} end`,
+    })
     .from(classroomMembers)
     .innerJoin(users, eq(users.id, classroomMembers.userId))
     .where(

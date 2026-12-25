@@ -62,6 +62,8 @@ import { TeachContestsPage } from "./pages/teach/contests/index.tsx";
 import { TeachShell } from "./pages/teach/shell.tsx";
 import { canPost } from "./lib/community.ts";
 import { canHost } from "./lib/contests.ts";
+import { NewPasswordPage } from "./pages/account/new-password.tsx";
+import { NewAccountsPage } from "./pages/teach/classes/accounts.tsx";
 import { RequireUser } from "./require-user.tsx";
 
 const GON: PageWidth = "gon";
@@ -98,6 +100,7 @@ export const routes: RouteObject[] = [
               { path: "bai-nop/:id", element: <SubmissionPage /> },
               { path: "du-an", handle: GON, element: <MyProjectsPage /> },
               { path: "ho-so", element: <ProfilePage /> },
+              { path: "doi-mat-khau", element: <NewPasswordPage /> },
               { path: "lop", element: <ClassesPage /> },
               { path: "lop/:id", element: <ClassroomPage /> },
               { path: "bai-giao/:id", handle: GON, element: <AssignmentPage /> },
@@ -142,6 +145,7 @@ export const routes: RouteObject[] = [
                   { path: "scratch/:id", element: <TeachScratchPage /> },
                   { path: "lop", element: <TeachClassesPage /> },
                   { path: "lop/:id", element: <TeachClassroomPage /> },
+                  { path: "lop/:id/tai-khoan", element: <NewAccountsPage /> },
                   { path: "bai-giao/:id", element: <TeachAssignmentPage /> },
                   { path: "trac-nghiem", element: <TeachQuizzesPage /> },
                   { path: "trac-nghiem/:id", element: <TeachQuizPage /> },

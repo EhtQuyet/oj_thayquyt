@@ -80,7 +80,7 @@ async function compose(
   webOrigin: string,
 ): Promise<Mail | null> {
   const [user] = await db.select().from(users).where(eq(users.id, event.aggregateId));
-  if (!user || user.status !== "active") return null;
+  if (!user?.email || user.status !== "active") return null;
   const head = { to: user.email, hello: `Chào ${user.displayName},` };
   // Token nằm sau dấu # để không lọt vào log máy chủ hay header Referer.
   switch (event.eventType as AccountMail) {

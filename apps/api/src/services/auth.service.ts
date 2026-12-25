@@ -1,4 +1,5 @@
 import {
+  changePasswordInputSchema,
   emailInputSchema,
   googleLoginInputSchema,
   loginInputSchema,
@@ -99,6 +100,10 @@ export function authService(deps: Dependencies): ServiceSchema {
     return new AppError(502, "GOOGLE_FAILED", "Chưa hỏi được Google. Thử lại sau ít phút.");
   }
 
+  const findByLogin = async (name: string) =>
+    name.includes("@")
+      ? findByEmail(name)
+      : (await db.select().from(users).where(eq(users.username, name)))[0];
   const findByEmail = async (email: string) =>
     (await db.select().from(users).where(eq(users.email, email)))[0];
 
@@ -143,12 +148,12 @@ export function authService(deps: Dependencies): ServiceSchema {
           await enforceLimit(limiter, `login:ip:${client.ip}`, PER_IP.login, 15 * MINUTE);
           // Kèm IP để người lạ không khoá được tài khoản của học sinh từ nơi khác.
           await enforceLimit(limiter, `login:${email}:${client.ip}`, 10, 15 * MINUTE);
-          const user = await findByEmail(input.email);
+          const user = await findByLogin(input.email);
           const hash = user?.passwordHash ?? null;
           const matches = await verifyPassword(input.password, hash ?? (await dummyHash));
           // hash null là tài khoản chỉ vào bằng Google: khớp với hash giả không có nghĩa gì.
           if (!user || hash === null || !matches || user.status === "deleted") {
-            throw new AppError(401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu chưa đúng");
+            throw new AppError(401, "INVALID_CREDENTIALS", "Tên đăng nhập hoặc mật khẩu chưa đúng");
           }
           // Chỉ nói trạng thái tài khoản cho người biết đúng mật khẩu.
           if (user.status !== "active") {
@@ -224,6 +229,45 @@ export function authService(deps: Dependencies): ServiceSchema {
         },
       }),
 
+      /** Đổi xong thì mọi máy khác bị đăng xuất, máy này nhận phiên mới. */
+      changePassword: defineAction({
+        access: "user",
+        allowTemporary: true,
+        input: changePasswordInputSchema,
+        async handler({ input: { currentPassword, password }, user, client, meta }) {
+          assertSameOrigin(client);
+          await enforceLimit(limiter, `password:${user.id}`, 10, 15 * MINUTE);
+          const [account] = await db.select().from(users).where(eq(users.id, user.id));
+          const hash = account?.passwordHash;
+          if (!hash) throw new AppError(409, "NO_PASSWORD", "Tài khoản này chưa có mật khẩu");
+          const wrong = (path: string, message: string) =>
+            new AppError(422, "VALIDATION_ERROR", message, [{ path, message }]);
+          if (
+            !user.mustChangePassword &&
+            !(currentPassword && (await verifyPassword(currentPassword, hash)))
+          ) {
+            throw wrong("currentPassword", "Mật khẩu đang dùng chưa đúng");
+          }
+          if (await verifyPassword(password, hash)) {
+            throw wrong("password", "Chọn mật khẩu khác với mật khẩu đang dùng");
+          }
+          const passwordHash = await hashPassword(password);
+          const session = await db.transaction(async (tx) => {
+            // Thầy cô vừa cấp lại mật khẩu khác thì lượt này không được đè lên.
+            const [changed] = await tx
+              .update(users)
+              .set({ passwordHash, mustChangePassword: false })
+              .where(and(eq(users.id, user.id), eq(users.passwordHash, hash)))
+              .returning({ id: users.id });
+            if (!changed) throw new AppError(409, "CONFLICT", "Mật khẩu vừa được đổi ở nơi khác");
+            await revokeAllSessions(tx, user.id);
+            return createSession(tx, user.id);
+          });
+          setCookie(meta, session.refreshToken, REFRESH_TTL_SECONDS);
+          return sessionBody(session);
+        },
+      }),
+
       logout: defineAction({
         access: "public",
         async handler({ client, meta }) {
@@ -258,7 +302,7 @@ export function authService(deps: Dependencies): ServiceSchema {
             // Mở được thư đặt lại mật khẩu là đã chứng minh sở hữu email.
             await tx
               .update(users)
-              .set({ passwordHash, emailVerifiedAt: new Date() })
+              .set({ passwordHash, mustChangePassword: false, emailVerifiedAt: new Date() })
               .where(eq(users.id, userId));
             await revokeAllSessions(tx, userId);
           });

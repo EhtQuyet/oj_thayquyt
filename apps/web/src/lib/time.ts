@@ -18,6 +18,10 @@ export const dateOf = format({ ...DAY, year: "numeric" });
 export const hour = format(TIME);
 const day = format({ weekday: "long", ...DAY });
 
+/** 25 và Th 12, cho ô ngày trong danh sách. */
+export const dayNumber = format({ day: "2-digit" });
+export const monthNumber = format({ month: "numeric" });
+
 /** 14:30 Thứ Năm, 24/12 */
 export const moment = (iso: string) => `${hour(iso)} ${day(iso)}`;
 /** 14:30 tới 16:00 Thứ Năm, 24/12. Khác ngày thì ghi đủ cả hai đầu. */
@@ -29,6 +33,24 @@ export const periodLines = (from: string, to: string): [string, string] =>
   day(from) === day(to)
     ? [`${hour(from)} tới ${hour(to)}`, day(from)]
     : [moment(from), `tới ${moment(to)}`];
+
+/** Khoảng cách giữa hai mốc: "2 giờ 30 phút", dài hơn hai ngày thì "4 ngày 2 giờ". */
+export function span(from: string, to: string): string {
+  const minutes = Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 60_000));
+  const days = Math.floor(minutes / 1440);
+  const parts: [number, string][] =
+    days >= 2
+      ? [
+          [days, "ngày"],
+          [Math.floor((minutes % 1440) / 60), "giờ"],
+        ]
+      : [
+          [Math.floor(minutes / 60), "giờ"],
+          [minutes % 60, "phút"],
+        ];
+  const shown = parts.filter(([n]) => n > 0).map(([n, unit]) => `${n} ${unit}`);
+  return shown.join(" ") || "0 phút";
+}
 
 /** "5 phút trước". Quá một tuần thì ghi ngày. */
 export function ago(iso: string, now: number): string {

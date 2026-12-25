@@ -189,7 +189,7 @@ export async function joinClassroom(db: Database, joinCode: string, userId: stri
   });
 }
 
-async function addToClass(tx: Database, classroomId: string, userId: string) {
+export async function addToClass(tx: Database, classroomId: string, userId: string) {
   const size = await tx.$count(
     classroomMembers,
     and(eq(classroomMembers.classroomId, classroomId), eq(classroomMembers.status, "active")),
@@ -231,7 +231,7 @@ export async function listClassrooms(db: Database, user: AuthUser) {
 }
 
 /** Khoá lớp tới hết transaction, sau khi biết người gọi phụ trách lớp đó. */
-async function lockClassroom(tx: Database, id: string, user: AuthUser) {
+export async function lockClassroom(tx: Database, id: string, user: AuthUser) {
   const [classroom] = await tx
     .select()
     .from(classrooms)
@@ -349,8 +349,13 @@ export function addMember(db: Database, id: string, user: AuthUser, email: strin
     const [student] = await tx
       .select({ id: users.id })
       .from(users)
-      .where(and(eq(users.email, email), eq(users.status, "active")));
-    if (!student) throw invalid("email", "Chưa có tài khoản nào dùng email này");
+      .where(
+        and(
+          eq(email.includes("@") ? users.email : users.username, email),
+          eq(users.status, "active"),
+        ),
+      );
+    if (!student) throw invalid("email", "Chưa có tài khoản nào như vậy");
     if (student.id === classroom.teacherId) throw invalid("email", "Đây là giáo viên của lớp");
     const [member] = await tx
       .select({ status: classroomMembers.status })

@@ -1,5 +1,5 @@
 import { Icon, type IconName } from "@thayquyt/ui";
-import { Link, Outlet, ScrollRestoration, useLocation, useMatches } from "react-router";
+import { Link, Navigate, Outlet, ScrollRestoration, useLocation, useMatches } from "react-router";
 import { AccountMenu, type AccountLink } from "./account-menu.tsx";
 import { Assistant } from "./assistant.tsx";
 import { DeskNav, deskHome, inDesk } from "./desk-nav.tsx";
@@ -21,6 +21,9 @@ export function PublicLayout() {
   const { pathname } = useLocation();
   const desk = inDesk(pathname);
   const width = usePageWidth();
+  const session = useSession();
+  /** Thầy cô vừa cấp mật khẩu: đặt mật khẩu riêng xong mới đi tiếp. API cũng chặn như vậy. */
+  const locked = session.status === "user" && session.user.mustChangePassword;
   return (
     <div
       className="tq-trang flex min-h-dvh flex-col"
@@ -50,7 +53,11 @@ export function PublicLayout() {
         {desk && <DeskNav />}
         <main id="noi-dung" className="min-w-0 flex-1 px-4 pb-16 sm:px-8">
           <div className={`mx-auto ${width}`}>
-            <Outlet />
+            {locked && pathname !== "/doi-mat-khau" ? (
+              <Navigate to="/doi-mat-khau" replace />
+            ) : (
+              <Outlet />
+            )}
           </div>
         </main>
       </div>
@@ -126,7 +133,9 @@ function MainLinks() {
 
 function AccountLinks() {
   const session = useSession();
-  const unread = useUnread(session.status === "user" ? session.user.id : null);
+  const unread = useUnread(
+    session.status === "user" && !session.user.mustChangePassword ? session.user.id : null,
+  );
 
   if (session.status === "loading") return null;
   if (session.status !== "user") {
@@ -144,7 +153,9 @@ function AccountLinks() {
   const { displayName, roles } = session.user;
   return (
     <div className="ml-auto flex min-w-0 items-center justify-end sm:gap-x-2 lg:ml-0">
-      <Assistant key={session.user.id} userId={session.user.id} />
+      {!session.user.mustChangePassword && (
+        <Assistant key={session.user.id} userId={session.user.id} />
+      )}
       <Link
         to="/thong-bao"
         aria-label={unread > 0 ? `Thông báo, ${unread} chưa đọc` : "Thông báo"}

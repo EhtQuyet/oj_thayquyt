@@ -1,5 +1,6 @@
 import {
   acceptedResponseSchema,
+  type ChangePasswordInput,
   type GoogleLoginInput,
   type LoginInput,
   type Me,
@@ -85,6 +86,15 @@ export async function authorized<T>(
 export async function updateMe(input: UpdateMeInput): Promise<void> {
   const { data } = await authorized("/me", meResponseSchema, { method: "PATCH", body: input });
   set({ status: "user", user: data }, accessToken);
+}
+
+/** Máy chủ thu hồi mọi phiên cũ và mở phiên mới cho máy này. */
+export async function changePassword(input: ChangePasswordInput): Promise<void> {
+  const { data } = await authorized("/me/password", sessionResponseSchema, {
+    method: "POST",
+    body: input,
+  });
+  set({ status: "user", user: data.user }, data.accessToken);
 }
 
 /** Gửi thư xác nhận tới email của người đang đăng nhập. */

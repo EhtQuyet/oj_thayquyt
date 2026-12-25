@@ -7,11 +7,12 @@ import {
   type AttendanceStatus,
   type CancelScope,
   MAX_REPEAT_WEEKS,
+  type NewAccount,
   type TeacherSchedule,
   type Schedule,
   type TeacherClassroom,
 } from "@thayquyt/contracts";
-import { Button, Icon, TextAreaField, TextField, useConfirm } from "@thayquyt/ui";
+import { Button, Dialog, Icon, TextAreaField, TextField, useConfirm } from "@thayquyt/ui";
 import { type FormEvent, type ReactNode, useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
 import { CreateButton } from "../../../create-button.tsx";
@@ -34,6 +35,8 @@ import { initials } from "../../../lib/initials.ts";
 import { RowActions, RowButton, RowLink } from "../../../row-actions.tsx";
 import { Bar, Homework, memberProgress } from "./homework.tsx";
 import { MomentField, NewForm, type PaneProps, useSection } from "./parts.tsx";
+import { SlipActions } from "./slips.tsx";
+import { ActionLink } from "../../../primary-link.tsx";
 import { Report } from "./report.tsx";
 
 export function TeachClassroomPage() {
@@ -637,6 +640,8 @@ function Members({ room, onChange }: PaneProps) {
   const [ask, dialog] = useConfirm();
   const [now] = useState(() => Date.now());
   const [copied, copy] = useCopyLink(room.joinCode);
+  /** Mật khẩu vừa cấp lại, chỉ có trong bộ nhớ của trang này. */
+  const [issued, setIssued] = useState<NewAccount | null>(null);
   async function change() {
     const yes = await ask({
       title: "Đổi mã lớp?",
@@ -645,6 +650,14 @@ function Members({ room, onChange }: PaneProps) {
     });
     if (!yes) return;
     await run(async () => onChange(await classDesk.changeCode(room.id)));
+  }
+  async function reissue(id: string, name: string) {
+    const yes = await ask({
+      title: `Cấp lại mật khẩu cho ${name}?`,
+      text: "Mật khẩu cũ hết dùng ngay và em bị đăng xuất khỏi mọi máy. Bài đã làm vẫn còn.",
+      action: "Cấp lại",
+    });
+    if (yes) await run(async () => setIssued(await classDesk.resetPassword(room.id, id)));
   }
   async function remove(id: string, name: string) {
     const yes = await ask({
@@ -657,10 +670,37 @@ function Members({ room, onChange }: PaneProps) {
   return (
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
       {dialog}
-      <ListFrame title="Học sinh" count={room.members.length}>
+      {issued && (
+        <Dialog title={`Mật khẩu mới của ${issued.displayName}`} onClose={() => setIssued(null)}>
+          <dl className="mb-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-1">
+            <dt>Tên tài khoản</dt>
+            <dd className="font-ma">{issued.username}</dd>
+            <dt>Mật khẩu</dt>
+            <dd className="font-ma">{issued.password}</dd>
+          </dl>
+          <p className="mb-5 text-muc-nhat">
+            Mật khẩu chỉ hiện một lần này. Em đăng nhập xong sẽ tự đặt mật khẩu mới.
+          </p>
+          <SlipActions className={room.name} accounts={[issued]} />
+        </Dialog>
+      )}
+      <ListFrame
+        title="Học sinh"
+        count={room.members.length}
+        tools={
+          room.status === "active" && (
+            <ActionLink icon="plus" small to={`/soan/lop/${room.id}/tai-khoan`}>
+              Tạo tài khoản cho cả lớp
+            </ActionLink>
+          )
+        }
+      >
         <TaskFailure failure={failure} />
         {room.members.length === 0 ? (
-          <p>Chưa có ai vào lớp. Gửi mã hoặc link mời cho các em.</p>
+          <p>
+            Chưa có ai vào lớp. Gửi mã hoặc link mời cho các em, hoặc tạo tài khoản cho cả lớp từ
+            danh sách Excel.
+          </p>
         ) : (
           <ul className="tq-ds">
             <li
@@ -679,12 +719,29 @@ function Members({ room, onChange }: PaneProps) {
                     <span aria-hidden="true" className="tq-chu-dau">
                       {initials(m.displayName)}
                     </span>
-                    <span className="min-w-0 font-medium wrap-anywhere">{m.displayName}</span>
+                    <span className="min-w-0 font-medium wrap-anywhere">
+                      {m.displayName}
+                      {m.username && (
+                        <span className="block font-ma text-sm font-normal text-muc-nhat">
+                          {m.username}
+                        </span>
+                      )}
+                    </span>
                   </span>
                   <Bar done={done} total={total} unit="bài">
                     {late > 0 && <span className="text-but-do">thiếu {late} bài quá hạn</span>}
                   </Bar>
                   <RowActions>
+                    {m.username && (
+                      <RowButton
+                        icon="edit"
+                        disabled={busy}
+                        about={m.displayName}
+                        onClick={() => void reissue(m.id, m.displayName)}
+                      >
+                        Mật khẩu
+                      </RowButton>
+                    )}
                     <RowButton
                       icon="leave"
                       danger
@@ -728,7 +785,7 @@ function Members({ room, onChange }: PaneProps) {
   );
 }
 
-const MEMBER_COLUMNS = "md:grid-cols-[minmax(0,1fr)_13rem_7rem]";
+const MEMBER_COLUMNS = "md:grid-cols-[minmax(0,1fr)_13rem_14rem]";
 
 function AddMember({ room, onChange }: PaneProps) {
   const [round, setRound] = useState(0);
@@ -749,8 +806,7 @@ function AddMember({ room, onChange }: PaneProps) {
     >
       <TextField
         name="email"
-        type="email"
-        label="Thêm bằng email"
+        label="Thêm bằng email hoặc tên tài khoản"
         hint="Học sinh phải có tài khoản ThayQuyt trước."
         autoComplete="off"
         error={errors.email}

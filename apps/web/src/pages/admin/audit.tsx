@@ -56,6 +56,7 @@ const ACTIONS: Record<string, string> = {
   "submission.rejudge": "Chấm lại bài nộp",
   "exam.publish": "Mở kỳ thi",
   "contest.publish": "Mở contest",
+  "contest.update": "Sửa contest đã mở",
   "contest.withdraw": "Đóng contest để sửa",
   "assistant.save": "Đổi cấu hình bot",
   "assistant.remove_key": "Xoá khoá API của bot",

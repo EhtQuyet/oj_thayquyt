@@ -205,7 +205,7 @@ test("khách xem khoá được mời đăng nhập, xong thì quay lại đúng
     [`GET /courses/${course.id}/content`]: () => fail(403, "NOT_ENROLLED"),
   });
   fireEvent.click(await screen.findByRole("link", { name: "Đăng nhập để học" }));
-  type("Email", "gv@example.test");
+  type("Email hoặc tên tài khoản", "gv@example.test");
   type("Mật khẩu", "mat-khau-thu-1");
   press("Đăng nhập");
   expect(await screen.findByRole("button", { name: "Vào học miễn phí" })).toBeDefined();

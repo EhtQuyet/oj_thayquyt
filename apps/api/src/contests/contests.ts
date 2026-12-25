@@ -44,6 +44,7 @@ const {
   contests,
   problems,
   problemVersions,
+  ratingChanges,
   studentProfiles,
   submissions,
   users,
@@ -113,7 +114,7 @@ export async function rank(
           ? users.displayName
           : sql<
               string | null
-            >`case when ${studentProfiles.profileVisibility} = 'public' then ${studentProfiles.publicNickname} end`,
+            >`case when ${studentProfiles.userId} is null or ${studentProfiles.profileVisibility} = 'public' then coalesce(${studentProfiles.publicNickname}, ${users.displayName}) end`,
       })
       .from(contestParticipants)
       .innerJoin(users, eq(users.id, contestParticipants.userId))
@@ -190,34 +191,43 @@ export async function loadContest(db: Database, id: string, userId: string): Pro
   const now = new Date();
   const started = now >= startsAt;
   const over = now >= endsAt;
-  const list = started ? await problemsOf(db, id) : [];
-  const ranked = started ? await rank(db, contest, list, { me: userId, realNames: false }) : [];
-  const shown = started && (over || contest.board === "live");
-  const mine = ranked.find((r) => r.me);
+  const list = await problemsOf(db, id);
+  const ranked = await rank(db, contest, list, { me: userId, realNames: false });
+  // Chưa thi thì ai cũng 0 điểm, chưa có hạng.
+  const rows = started ? ranked : ranked.map((r) => ({ ...r, rank: null }));
   return contestSchema.parse({
     ...contest,
     ...found,
     startsAt: startsAt.toISOString(),
     endsAt: endsAt.toISOString(),
     problems: over || (started && joined) ? list : null,
-    mine: mine ? { ...mine, rank: shown ? mine.rank : null } : null,
-    rows: shown ? ranked.slice(0, MAX_BOARD_ROWS) : null,
+    mine: (started && rows.find((r) => r.me)) || null,
+    rows: rows.slice(0, MAX_BOARD_ROWS),
     serverNow: now.toISOString(),
   });
 }
 
-/** Ghi tên trước giờ hay trong giờ đều được. Bấm hai lần vẫn giữ số báo danh cũ. */
+/** Ghi tên được tới lúc hết giờ, trừ contest chỉ nhận trước giờ bắt đầu. Bấm hai lần vẫn giữ số báo danh cũ. */
 export function joinContest(db: Database, id: string, userId: string) {
   return db.transaction(async (tx) => {
     // Khoá contest để hai em ghi tên cùng lúc không nhận trùng số báo danh.
     const [contest] = await tx
-      .select({ endsAt: contests.endsAt })
+      .select({
+        startsAt: contests.startsAt,
+        endsAt: contests.endsAt,
+        lateJoin: contests.lateJoin,
+        joined: joinedBy(userId),
+      })
       .from(contests)
       .where(and(eq(contests.id, id), visibleTo(tx, userId)))
       .for("update");
     if (!contest) throw notFound();
     if (!contest.endsAt || new Date() >= contest.endsAt) {
       throw conflict("CONTEST_CLOSED", "Contest đã hết giờ");
+    }
+    if (contest.joined) return;
+    if (!contest.lateJoin && contest.startsAt && new Date() >= contest.startsAt) {
+      throw conflict("CONTEST_JOIN_CLOSED", "Contest này chỉ nhận ghi tên trước giờ bắt đầu");
     }
     await tx
       .insert(contestParticipants)
@@ -274,7 +284,11 @@ export async function listOwnContests(
 export async function createContest(db: Database, user: AuthUser, title: string): Promise<string> {
   const [created] = await db
     .insert(contests)
-    .values({ title, createdBy: user.id })
+    .values({
+      title,
+      createdBy: user.id,
+      audience: canOpenPublic(user) ? "public" : "classes",
+    })
     .returning({ id: contests.id });
   if (!created) throw new Error("Không tạo được contest");
   return created.id;
@@ -290,7 +304,7 @@ export async function loadOwnContest(
     .from(contests)
     .where(and(eq(contests.id, id), ownedBy(user)));
   if (!contest) throw notFound();
-  const [list, chosen, options] = await Promise.all([
+  const [list, chosen, options, locked, rated] = await Promise.all([
     problemsOf(db, id),
     db
       .select({ id: classrooms.id, name: classrooms.name })
@@ -298,6 +312,8 @@ export async function loadOwnContest(
       .innerJoin(classrooms, eq(classrooms.id, contestClassrooms.classroomId))
       .where(eq(contestClassrooms.contestId, id)),
     db.select({ id: classrooms.id, name: classrooms.name }).from(classrooms).where(classesOf(user)),
+    hasSubmissions(db, id),
+    hasRating(db, id),
   ]);
   // Lớp đã chọn mà sau đó bị cất vẫn phải hiện ra để bỏ được.
   const all = [...new Map([...chosen, ...options].map((c) => [c.id, c])).values()];
@@ -309,36 +325,139 @@ export async function loadOwnContest(
     classroomIds: chosen.map((c) => c.id),
     classrooms: all.sort((a, b) => byName(a.name, b.name)),
     canOpenPublic: canOpenPublic(user),
+    locked,
+    rated,
     rows: await rank(db, contest, list, { me: null, realNames: true }),
     serverNow: new Date().toISOString(),
   });
 }
 
-/** Đã mở thì không sửa được, để mọi thí sinh thi cùng một đề và một luật. */
-export function saveContest(
-  db: Database,
-  id: string,
-  user: AuthUser,
-  { problems: list, classroomIds, startsAt, endsAt, ...rest }: ContestContent,
+const hasSubmissions = async (db: Database, id: string) =>
+  (await db.$count(submissions, eq(submissions.contestId, id))) > 0;
+const hasRating = async (db: Database, id: string) =>
+  (await db.$count(ratingChanges, eq(ratingChanges.contestId, id))) > 0;
+
+const sameTime = (a: Date | null, b: Date | null) => a?.getTime() === b?.getTime();
+
+/**
+ * Contest đã mở vẫn sửa được, trừ những gì làm sai kết quả đã có: có bài nộp thì giữ đề, cách tính
+ * điểm và giờ bắt đầu; đã tính rating thì giữ cả giờ kết thúc.
+ */
+async function assertEditable(tx: Database, contest: Row, next: ContestContent) {
+  const startMoved = !sameTime(contest.startsAt, toDate(next.startsAt));
+  const endMoved = !sameTime(contest.endsAt, toDate(next.endsAt));
+  if ((startMoved || endMoved) && (await hasRating(tx, contest.id))) {
+    throw conflict("CONTEST_RATED", "Contest đã tính vào rating nên không đổi giờ được nữa");
+  }
+  if (await hasSubmissions(tx, contest.id)) {
+    const list = await problemsOf(tx, contest.id);
+    const same =
+      list.length === next.problems.length &&
+      list.every((p, i) => p.id === next.problems[i]?.id && p.points === next.problems[i]?.points);
+    if (!same || startMoved || next.scoring !== contest.scoring) {
+      throw conflict(
+        "CONTEST_LOCKED",
+        "Đã có bài nộp nên không đổi được đề, cách tính điểm và giờ bắt đầu",
+      );
+    }
+  }
+  // Giờ kết thúc đã qua thì vẫn lưu được: có thể thầy cô đang sửa lời dặn, hoặc cho nghỉ sớm.
+  const gaps = contestGaps(next, 0);
+  if (gaps.length > 0) {
+    const details = gaps.map((message) => ({ path: "contest", message }));
+    throw new AppError(409, "NOT_READY", gaps.join(" "), details);
+  }
+  return startMoved || endMoved;
+}
+
+const activeMembers = async (tx: Database, classIds: string[]) =>
+  classIds.length === 0
+    ? []
+    : (
+        await tx
+          .selectDistinct({ id: classroomMembers.userId })
+          .from(classroomMembers)
+          .where(
+            and(
+              inArray(classroomMembers.classroomId, classIds),
+              eq(classroomMembers.status, "active"),
+            ),
+          )
+      ).map((m) => m.id);
+
+const opened = (id: string, title: string, startsAt: Date, count: number) => ({
+  type: "contest" as const,
+  title: `Contest: ${title}`,
+  body: `Bắt đầu lúc ${when(startsAt)}, có ${count} bài. Ghi tên trước để vào thi cho nhanh.`,
+  link: `/contest/${id}`,
+});
+
+/** Lớp mới thêm thì được mời; người đã biết giờ cũ thì được báo giờ mới. */
+async function announceChange(
+  tx: Database,
+  contest: Row,
+  title: string,
+  { startsAt, endsAt, moved }: { startsAt: Date; endsAt: Date; moved: boolean },
+  { before, after, count }: { before: string[]; after: string[]; count: number },
 ) {
+  const [old, players] = await Promise.all([
+    activeMembers(tx, before),
+    tx
+      .select({ id: contestParticipants.userId })
+      .from(contestParticipants)
+      .where(eq(contestParticipants.contestId, contest.id)),
+  ]);
+  const known = new Set([...old, ...players.map((p) => p.id)]);
+  if (moved) {
+    await notify(tx, [...known], {
+      type: "contest",
+      title: `Đổi giờ contest: ${title}`,
+      body: `Giờ mới: từ ${when(startsAt)} tới ${when(endsAt)}.`,
+      link: `/contest/${contest.id}`,
+    });
+  }
+  if (endsAt <= new Date()) return;
+  const added = await activeMembers(
+    tx,
+    after.filter((id) => !before.includes(id)),
+  );
+  await notify(
+    tx,
+    added.filter((id) => !known.has(id)),
+    opened(contest.id, title, startsAt, count),
+  );
+}
+
+export function saveContest(db: Database, id: string, user: AuthUser, content: ContestContent) {
+  const { problems: list, classroomIds, startsAt, endsAt, ...rest } = content;
   return db.transaction(async (tx) => {
     const contest = await lockContest(tx, id, user);
-    if (contest.status !== "draft") {
-      throw conflict("CONTEST_LOCKED", "Contest đã mở. Rút về rồi mới sửa được.");
-    }
-    if (rest.audience === "public" && !canOpenPublic(user)) {
+    const live = contest.status === "published";
+    const moved = live && (await assertEditable(tx, contest, content));
+    const before = (
+      await tx
+        .select({ id: contestClassrooms.classroomId })
+        .from(contestClassrooms)
+        .where(eq(contestClassrooms.contestId, id))
+    ).map((c) => c.id);
+    // Contest đang mở cho mọi người từ trước thì người tạo vẫn sửa được phần khác.
+    const wasPublic = live && contest.audience === "public";
+    if (rest.audience === "public" && !wasPublic && !canOpenPublic(user)) {
       throw invalid("audience", "Bạn chỉ mở được contest cho lớp mình dạy");
     }
     const classIds = rest.audience === "public" ? [] : [...new Set(classroomIds)];
-    if (classIds.length > 0) {
+    // Lớp đã mời từ trước mà nay đã cất thì không cản việc đổi giờ.
+    const added = live ? classIds.filter((c) => !before.includes(c)) : classIds;
+    if (added.length > 0) {
       const known = await tx.$count(
         classrooms,
-        and(inArray(classrooms.id, classIds), classesOf(user)),
+        and(inArray(classrooms.id, added), classesOf(user)),
       );
-      if (known < classIds.length) {
+      if (known < added.length) {
         throw invalid("classroomIds", "Có lớp đã cất hoặc không phải lớp của bạn");
       }
     }
+    const kept = live ? (await problemsOf(tx, id)).map((p) => p.id) : [];
     const problemIds = list.map((p) => p.id);
     const known =
       list.length === 0
@@ -347,7 +466,9 @@ export function saveContest(
             .select({ id: problems.id })
             .from(problems)
             .where(and(isNotNull(problems.publishedVersionId), inArray(problems.id, problemIds)));
-    const missing = list.findIndex((p) => !known.some((k) => k.id === p.id));
+    const missing = list.findIndex(
+      (p) => !known.some((k) => k.id === p.id) && !kept.includes(p.id),
+    );
     if (missing >= 0) {
       throw invalid(`problems.${missing}`, "Bài này không còn mở để đưa vào contest");
     }
@@ -370,8 +491,27 @@ export function saveContest(
     }
     await tx
       .update(contests)
-      .set({ ...rest, startsAt: toDate(startsAt), endsAt: toDate(endsAt) })
+      .set({
+        ...rest,
+        startsAt: toDate(startsAt),
+        endsAt: toDate(endsAt),
+        // Lần chốt trước chưa đủ người để tính; chạy thêm giờ thì phải xét lại.
+        ...(moved && { ratedAt: null }),
+      })
       .where(eq(contests.id, id));
+    const [from, to] = [toDate(startsAt), toDate(endsAt)];
+    if (!live || !from || !to) return;
+    await announceChange(
+      tx,
+      contest,
+      rest.title,
+      { startsAt: from, endsAt: to, moved },
+      { before, after: classIds, count: list.length },
+    );
+    await audit(tx, user, "contest.update", id, {
+      before: { startsAt: iso(contest.startsAt), endsAt: iso(contest.endsAt) },
+      after: { startsAt, endsAt },
+    });
   });
 }
 
@@ -422,28 +562,11 @@ async function publish(tx: Database, contest: Row, user: AuthUser) {
   }
   // Contest cho mọi người thì chỉ hiện ở trang contest, không báo cho cả hệ thống.
   if (chosen.length === 0) return;
-  const members = await tx
-    .selectDistinct({ id: classroomMembers.userId })
-    .from(classroomMembers)
-    .where(
-      and(
-        inArray(
-          classroomMembers.classroomId,
-          chosen.map((c) => c.id),
-        ),
-        eq(classroomMembers.status, "active"),
-      ),
-    );
-  await notify(
+  const members = await activeMembers(
     tx,
-    members.map((m) => m.id),
-    {
-      type: "contest",
-      title: `Contest: ${contest.title}`,
-      body: `Bắt đầu lúc ${when(contest.startsAt)}, có ${list.length} bài. Ghi tên trước để vào thi cho nhanh.`,
-      link: `/contest/${contest.id}`,
-    },
+    chosen.map((c) => c.id),
   );
+  await notify(tx, members, opened(contest.id, contest.title, contest.startsAt, list.length));
 }
 
 export async function contestSimilarity(db: Database, id: string, user: AuthUser) {

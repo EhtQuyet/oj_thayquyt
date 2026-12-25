@@ -15,7 +15,7 @@ const pageMeta = z.object({
 });
 
 export const userListQuerySchema = z.object({
-  /** Một phần tên hoặc email. */
+  /** Một phần tên, email hoặc tên tài khoản. */
   q: z.string().trim().max(100).optional(),
   role: roleCodeSchema.optional(),
   status: accountStatusSchema.optional(),
@@ -24,7 +24,8 @@ export const userListQuerySchema = z.object({
 
 export const adminUserSchema = z.object({
   id: z.uuid(),
-  email: z.string(),
+  email: z.string().nullable(),
+  username: z.string().nullable().default(null),
   displayName: z.string(),
   status: accountStatusSchema,
   roles: z.array(roleCodeSchema),

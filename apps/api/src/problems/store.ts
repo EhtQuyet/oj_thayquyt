@@ -14,6 +14,7 @@ import {
   statementSchema,
   type TeacherProblem,
   testGroupSchema,
+  topicSchema,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import { and, asc, countDistinct, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
@@ -190,11 +191,17 @@ const DIFFICULTY_ORDER = sql.raw(
   `array[${difficultySchema.options.map((d) => `'${d}'`).join(", ")}]::text[]`,
 );
 
-/** Một trang danh sách. Học sinh chỉ đọc từ bản đã xuất bản, không bao giờ từ bản đang soạn. */
+const TOPIC_ORDER = sql.raw(
+  `array[${topicSchema.options.map((t) => `'${t}'`).join(", ")}]::text[]`,
+);
+/** Chặng của bài trên lộ trình: chủ đề khó nhất, giống `mainTopic`. Chưa gắn chủ đề thì null. */
+const PATH_STAGE = sql`(select max(array_position(${TOPIC_ORDER}, t)) from unnest(${problemVersions.topics}) t)`;
+
+/** Một trang danh sách, bài dễ trước; `byPath` thì đi theo lộ trình trước đã. Học sinh chỉ đọc từ bản đã xuất bản, không bao giờ từ bản đang soạn. */
 export async function publicProblems(
   db: Database,
   where: SQL | undefined,
-  { limit, offset, easyFirst }: { limit: number; offset: number; easyFirst: boolean },
+  { limit, offset, byPath }: { limit: number; offset: number; byPath: boolean },
 ) {
   const rows = await db
     .select({ ...publicColumns, topics: problemVersions.topics, id: problems.id })
@@ -202,10 +209,9 @@ export async function publicProblems(
     .innerJoin(problemVersions, eq(problemVersions.id, problems.publishedVersionId))
     .where(where)
     .orderBy(
-      ...(easyFirst
-        ? [sql`array_position(${DIFFICULTY_ORDER}, ${problemVersions.difficulty})`]
-        : []),
-      desc(problemVersions.createdAt),
+      ...(byPath ? [sql`${PATH_STAGE} nulls last`] : []),
+      sql`array_position(${DIFFICULTY_ORDER}, ${problemVersions.difficulty})`,
+      asc(problems.createdAt),
       asc(problems.id),
     )
     .limit(limit)
