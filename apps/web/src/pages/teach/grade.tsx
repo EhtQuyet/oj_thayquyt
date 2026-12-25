@@ -11,6 +11,7 @@ import { useSession } from "../../lib/session.ts";
 import { useLeaveGuard } from "../../lib/use-leave-guard.tsx";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
+import { Panel } from "../../panel.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
 import { ProjectResult } from "../scratch/parts.tsx";
 import { submittedAt } from "../../lib/time.ts";
@@ -118,7 +119,7 @@ function Grade({ initial }: { initial: GradingDetail }) {
             </div>
           )}
         </section>
-        <div className="grid min-w-0 gap-10">
+        <div className="grid min-w-0 gap-5">
           <form
             ref={form}
             noValidate
@@ -130,9 +131,9 @@ function Grade({ initial }: { initial: GradingDetail }) {
               {criteria.map((c, i) => (
                 <li
                   key={i}
-                  className="grid grid-cols-[minmax(0,1fr)_5rem_4.5rem] items-center gap-3 border-b border-ke py-2"
+                  className="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 border-b border-ke py-2.5 sm:grid-cols-[minmax(0,1fr)_5rem_4.5rem]"
                 >
-                  <span className="wrap-anywhere">{c.text}</span>
+                  <span className="wrap-anywhere max-sm:col-span-full">{c.text}</span>
                   <TextField
                     name={`points.${i}`}
                     hideLabel
@@ -151,8 +152,11 @@ function Grade({ initial }: { initial: GradingDetail }) {
                 </li>
               ))}
             </ul>
-            <p className="text-lg">
-              Tổng {score} trên {TOTAL_POINTS} điểm
+            <p className="flex items-baseline justify-between gap-x-4">
+              Tổng điểm
+              <span>
+                <b className="text-2xl font-semibold">{score}</b> trên {TOTAL_POINTS}
+              </span>
             </p>
             <TextAreaField
               name="feedback"
@@ -160,7 +164,7 @@ function Grade({ initial }: { initial: GradingDetail }) {
               hint="Học sinh đọc được lời này kèm tên của bạn."
               rows={3}
               maxLength={2000}
-              className="tq-tu-gian"
+              className="tq-tu-gian min-h-24"
               value={feedback}
               onChange={(e) => {
                 setFeedback(e.target.value);
@@ -191,25 +195,26 @@ function Grade({ initial }: { initial: GradingDetail }) {
             </div>
             <TaskFailure failure={failure} />
           </form>
-          <section aria-labelledby="xem-truoc" className="tq-khung min-w-0 p-5">
-            <p id="xem-truoc" className="border-b border-ke pb-2 text-muc-nhat">
-              Học sinh sẽ thấy
-            </p>
-            <div className="mt-4">
-              <ProjectResult
-                submission={{
-                  ...detail,
-                  review: {
-                    points: given,
-                    score,
-                    feedback,
-                    reviewer: session.status === "user" ? session.user.displayName : "",
-                    reviewedAt: detail.submittedAt,
-                  },
-                }}
-              />
-            </div>
-          </section>
+          <Panel title="Học sinh sẽ thấy">
+            {points.some((p) => p.trim() !== "") ? (
+              <div className="p-5">
+                <ProjectResult
+                  submission={{
+                    ...detail,
+                    review: {
+                      points: given,
+                      score,
+                      feedback,
+                      reviewer: session.status === "user" ? session.user.displayName : "",
+                      reviewedAt: detail.submittedAt,
+                    },
+                  }}
+                />
+              </div>
+            ) : (
+              <p className="text-muc-nhat">Bắt đầu cho điểm thì bản xem trước hiện ở đây.</p>
+            )}
+          </Panel>
         </div>
       </div>
     </>
@@ -239,11 +244,12 @@ function Player({ url }: { url: string }) {
       )}
       <p className="mt-2">
         <a href={url} target="_blank" rel="noreferrer" className="tq-nut" data-kieu="secondary">
-          Mở trên Scratch để xem khối lệnh
+          Mở trên Scratch
         </a>
       </p>
-      <p className="text-sm text-muc-nhat">
-        Không chạy được thì có thể học sinh chưa bấm Chia sẻ, hoặc đã xoá dự án.
+      <p className="mt-2 text-sm text-muc-nhat">
+        Mở trên Scratch thì xem được khối lệnh. Không chạy được thì có thể học sinh chưa bấm Chia
+        sẻ, hoặc đã xoá dự án.
       </p>
     </div>
   );

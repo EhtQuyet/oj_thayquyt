@@ -10,6 +10,8 @@ import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
 import { Clock } from "./clock.tsx";
 import { AnswerInput, QuestionHead } from "./question.tsx";
+import { Panel } from "../../panel.tsx";
+import { RowActions, RowLink } from "../../row-actions.tsx";
 import { ActionLink } from "../../primary-link.tsx";
 import { AttemptResult } from "./result.tsx";
 
@@ -129,7 +131,7 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
             .join(", ")}
         </p>
       </div>
-      <div className="tq-khung sticky top-2 z-10 px-3 py-2 sm:px-5">
+      <div className="tq-khung sticky top-0 z-10 px-3 py-2 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           {deadlineAt ? (
             <Clock deadlineAt={deadlineAt} skew={skew} onEnd={() => setOver(true)} />
@@ -153,7 +155,7 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
         )}
       </div>
       <div
-        className={`mt-5 grid items-start gap-5 ${questions.length > 0 ? "lg:grid-cols-[18rem_minmax(0,1fr)]" : ""}`}
+        className={`mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 ${questions.length > 0 ? "lg:grid-cols-[18rem_minmax(0,1fr)]" : ""}`}
       >
         <nav
           aria-label="Danh sách câu"
@@ -210,41 +212,44 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
             </ul>
           )}
         </nav>
-        <div className="grid min-w-0 gap-5">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
           {problems.length > 0 && (
-            <section aria-labelledby="bai-code">
-              <h2 id="bai-code" className="text-2xl">
-                Bài code
-              </h2>
-              <ul className="mt-3 tq-ds">
+            <Panel title="Bài code">
+              <ul>
                 {problems.map((p) => (
-                  <li key={p.slug} className="flex flex-wrap items-center justify-between gap-x-6">
-                    <Link
-                      to={`/luyen-tap/${p.slug}?thi=${attempt.id}`}
-                      className="inline-flex min-h-11 items-center wrap-anywhere"
-                    >
-                      {p.title}
-                    </Link>
-                    <span className="text-muc-nhat">
-                      {p.points} điểm.{" "}
-                      {p.submissionCount === 0 ? "Chưa nộp" : `Đã nộp ${p.submissionCount} lần`}
-                    </span>
+                  <li key={p.slug} className="flex items-center justify-between gap-x-6">
+                    <div className="min-w-0">
+                      <p className="font-semibold wrap-anywhere">{p.title}</p>
+                      <p className="text-sm text-muc-nhat">
+                        {p.points} điểm.{" "}
+                        {p.submissionCount === 0 ? "Chưa nộp" : `Đã nộp ${p.submissionCount} lần`}
+                      </p>
+                    </div>
+                    <RowActions>
+                      <RowLink
+                        to={`/luyen-tap/${p.slug}?thi=${attempt.id}`}
+                        icon="code"
+                        about={p.title}
+                      >
+                        {p.submissionCount === 0 ? "Làm bài" : "Làm tiếp"}
+                      </RowLink>
+                    </RowActions>
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 text-sm text-muc-nhat">
+              <p className="border-t border-ke text-sm text-muc-nhat">
                 Lấy lần nộp cao điểm nhất. Kết quả chấm chưa hiện trong lúc thi.
               </p>
-            </section>
+            </Panel>
           )}
-          <ol className="grid gap-5 empty:hidden">
+          <ol className="grid grid-cols-[minmax(0,1fr)] gap-5 empty:hidden">
             {questions.map((q, i) => (
               <li key={q.id} id={`cau-${i + 1}`} className="tq-khung scroll-mt-36 p-5 sm:p-6">
                 <QuestionHead
                   number={i + 1}
                   question={q}
                   extra={
-                    <label className="tq-chip gap-2">
+                    <label className="tq-chip gap-2" title="Xem lại sau">
                       <input
                         type="checkbox"
                         className="sr-only"
@@ -252,7 +257,7 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
                         onChange={() => toggleMark(q.id)}
                       />
                       <Icon name="flag" />
-                      Xem lại sau
+                      <span className="max-sm:sr-only">Xem lại sau</span>
                     </label>
                   }
                 />

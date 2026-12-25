@@ -76,6 +76,8 @@ Mật độ cao, không hình vui, có phím tắt, thao tác hàng loạt. Vẫ
 
 **Thông báo.** Chia theo ngày (Hôm nay, Hôm qua, rồi thứ và ngày), mỗi dòng chỉ ghi giờ. Chỉ thông báo chưa đọc mới có nhãn "Mới".
 
+**Lưới một cột có code bên trong.** Luôn ghi `grid-cols-[minmax(0,1fr)]`. Để trống thì dòng code dài đẩy cả trang tràn ngang trên điện thoại.
+
 **Lịch học của lớp (giáo viên).** Hai khung: "Buổi học sắp tới" và "Buổi đã qua", cột giờ đứng đầu, việc của từng buổi là nút nhỏ có hình ở cuối dòng. Buổi đã qua luôn hiện sẵn vì còn phải điểm danh; mỗi khung mở sáu buổi, bấm mới hiện hết.
 
 **Giờ thi trong danh sách.** Dùng `When`: giờ ở dòng trên, ngày ở dòng dưới. Trạng thái: đang mở xanh lá, sắp tới cam, đã đóng xám, giống nhau ở kỳ thi và contest.

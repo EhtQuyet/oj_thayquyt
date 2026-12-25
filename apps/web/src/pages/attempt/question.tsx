@@ -34,8 +34,8 @@ export function QuestionHead({
 }) {
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:gap-x-6">
+        <div className="flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-x-3 gap-y-1">
           <h3 className="tq-so-de">Câu {number}</h3>
           <p className="text-sm text-muc-nhat">
             {QUESTION_TYPES[type]}, {points} điểm
