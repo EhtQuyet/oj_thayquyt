@@ -14,6 +14,7 @@ import { num } from "../../../lib/class-labels.ts";
 import { moment } from "../../../lib/time.ts";
 import { RowActions, RowLink } from "../../../row-actions.tsx";
 import { dueText } from "../../classes/parts.tsx";
+import { CopyToClass } from "../copy.tsx";
 import { GiveForm } from "./give-form.tsx";
 import type { PaneProps } from "./parts.tsx";
 
@@ -137,7 +138,7 @@ export function Homework({ room, onChange }: PaneProps) {
             {others.map((a) => (
               <li
                 key={a.id}
-                className="grid items-center gap-x-6 gap-y-1.5 md:grid-cols-[minmax(0,1fr)_17rem_7rem]"
+                className="grid items-center gap-x-6 gap-y-1.5 md:grid-cols-[minmax(0,1fr)_15rem_14rem]"
               >
                 <Link
                   to={`/soan/bai-giao/${a.id}`}
@@ -150,6 +151,7 @@ export function Homework({ room, onChange }: PaneProps) {
                   <RowLink to={`/soan/bai-giao/${a.id}`} icon="edit" about={a.title}>
                     {a.status === "draft" ? "Soạn" : "Mở"}
                   </RowLink>
+                  <CopyToClass kind="assignment" id={a.id} title={a.title} classroomId={room.id} />
                 </RowActions>
               </li>
             ))}
@@ -212,7 +214,7 @@ function phase(a: TeacherAssignmentSummary, now: number) {
 }
 
 const GIVEN_COLUMNS =
-  "lg:grid-cols-[minmax(0,1fr)_9rem_9rem_7rem] 2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_9rem_8rem]";
+  "lg:grid-cols-[minmax(0,1fr)_9rem_9rem_15rem] 2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_9rem_15rem]";
 
 /** Mỗi bài đang giao một dòng: còn bao lâu, mấy em nộp đủ, điểm trung bình. */
 function Given({
@@ -262,6 +264,7 @@ function Given({
               <RowLink to={to} icon="chart" about={a.title}>
                 Theo dõi
               </RowLink>
+              <CopyToClass kind="assignment" id={a.id} title={a.title} classroomId={room.id} />
             </RowActions>
           </li>
         );

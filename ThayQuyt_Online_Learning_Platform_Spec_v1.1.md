@@ -405,6 +405,8 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-08.6 Học sinh bị đưa ra khỏi lớp không tự vào lại bằng mã; bài đã nộp vẫn được giữ.
 - FR-08.7 Tạo một lần nhiều buổi cùng giờ mỗi tuần (tối đa 40); huỷ riêng một buổi hoặc huỷ từ một buổi trở đi. Lớp chỉ nhận một thông báo.
 - FR-08.10 Giáo viên tạo tài khoản cho cả lớp từ danh sách họ tên: dán từ Excel hoặc chọn tệp .xlsx, .csv, tối đa 60 em một lần. Tệp được đọc ngay trên trình duyệt, chỉ họ tên được gửi đi. Em đăng nhập bằng tên tài khoản, không cần email, vào lớp luôn và phải đặt mật khẩu mới ở lần vào đầu tiên. Mật khẩu tạm chỉ hiện một lần để in phiếu hoặc tải về; quên thì giáo viên của lớp đó cấp lại.
+- FR-08.11 Giáo viên nhân bản bài giao và kỳ thi sang lớp khác mình phụ trách, hoặc ngay trong lớp đó. Bản sao là bản nháp, chưa có giờ; bài của học sinh không đi theo. Mục đã cất hoặc thuộc người khác thì bỏ qua và báo rõ mấy mục. Bộ trắc nghiệm và contest nhân bản được ngay ở danh sách.
+- FR-08.12 Tải bảng điểm kỳ thi, contest và báo cáo lớp về thành tệp .xlsx. Tệp tạo ngay trên trình duyệt. Em chưa thi thì ô điểm để trống, không ghi 0.
 - FR-08.9 Giáo viên của lớp xem được các cặp bài code giống nhau trong một bài giao, kỳ thi hoặc contest, đặt cạnh nhau với dòng trùng được đánh dấu. So ngay trong máy chủ, không gửi code ra ngoài. Kết quả chỉ để xem lại: không tự trừ điểm, không báo cho học sinh.
 - FR-08.8 Giáo viên điểm danh từng buổi: có mặt, đi trễ, có phép, vắng. Mở từ 30 phút trước giờ học, sửa lại được. Mỗi em chỉ thấy điểm danh của mình; báo cáo lớp có số buổi đi học.
 
@@ -1554,10 +1556,12 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | GET, PUT | `/teacher/assignments/:id` | Xem kèm bảng theo dõi, lưu cả bài |
 | GET | `/teacher/assignments/:id/similarity`, `/teacher/exams/:id/similarity`, `/teacher/contests/:id/similarity` | Các cặp code giống nhau từ 60%, mỗi bài tối đa 20 cặp, kèm code và số dòng trùng. 30 lượt mỗi phút |
 | POST | `/teacher/assignments/:id/transition` | `action`: publish, archive |
+| POST | `/teacher/assignments/:id/copy`, `/teacher/exams/:id/copy` | Nhân bản thành nháp: `classroomId` là lớp nhận |
 | GET | `/teacher/assignment-items/:itemId/work/:userId` | Mọi lần nộp của một em cho một mục |
 | PUT | `/teacher/assignment-items/:itemId/grades/:userId` | Chấm: `score` (null là dùng điểm tự chấm), `feedback` |
 | GET, POST | `/teacher/quizzes` | Bộ trắc nghiệm của mình, tạo mới |
 | GET, PUT, DELETE | `/teacher/quizzes/:id` | Xem, lưu, xoá bộ chưa giao |
+| POST | `/teacher/quizzes/:id/copy` | Nhân bản bộ của mình |
 | POST | `/teacher/classrooms/:id/exams` | Tạo kỳ thi nháp: `title` |
 | GET, PUT | `/teacher/exams/:id` | Xem kèm tình hình từng em, lưu đề |
 | POST | `/teacher/exams/:id/transition` | `action`: publish, withdraw |
@@ -1575,6 +1579,7 @@ Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_
 | GET, POST | `/teacher/contests` | Contest mình tạo, tạo nháp: `title` |
 | GET, PUT | `/teacher/contests/:id` | Xem kèm bảng điểm tên thật, lưu cả đề |
 | POST | `/teacher/contests/:id/transition` | `action`: publish, withdraw |
+| POST | `/teacher/contests/:id/copy` | Nhân bản thành nháp, chưa có giờ thi |
 
 - Phần `/teacher/contests` cho vai trò `teacher`, `exam_manager`, `admin`. Chỉ hai vai trò sau đặt được `audience: "public"`.
 - `problems` là null khi chưa tới giờ, hoặc đang thi mà chưa ghi tên. `rows` có mọi thí sinh đã ghi tên, kể cả chưa nộp bài. Trước giờ thi thì `rank` và `mine` là null.
@@ -1991,6 +1996,7 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Bấm một ô để mở bài nộp và chấm ngay bên cạnh.
 - Không hiện email học sinh.
 - Báo cáo học sinh cần hỗ trợ.
+- Nút "Nhân bản" ở mỗi dòng. Chép xong mở luôn bản sao, trên cùng có một câu nhắc học sinh chưa thấy và còn phải đặt gì.
 
 ### Exam page
 - Đồng hồ theo server, luôn hiển thị, không nhấp nháy.
@@ -2807,6 +2813,12 @@ Nhận xét: các trang chấm bài trong nước mạnh về thi đấu nhưng 
 | 5 | **Xong 24/12/2026.** Contest có bảng điểm, mở cho nhiều lớp | Giữ học sinh quay lại, thu hút trường khác. Đã là P1 | Kỳ thi, chấm theo nhóm test | Lớn |
 | 6 | **Xong 24/12/2026.** Lộ trình theo chủ đề: gắn chủ đề cho bài, gợi ý bài kế tiếp | Kho đề lớn lên thì em không biết làm gì tiếp | Danh sách luyện tập, độ khó | Vừa |
 | 7 | Tạo tài khoản cả lớp từ tệp Excel | Mở lớp 40 em trong vài phút | Trang lớp, mã vào lớp | Đã làm 25/12/2026. Còn chờ tư vấn pháp lý trước khi dùng với học sinh thật |
+| 8 | **Xong 25/12/2026.** Nhân bản contest, bài giao, kỳ thi, bộ trắc nghiệm | Dạy lớp khác hay năm sau không phải soạn lại | Trang soạn của từng loại | Nhỏ |
+| 9 | **Xong 25/12/2026.** Tải bảng điểm ra Excel cho contest và kỳ thi | Nộp trường, vào sổ điểm | Báo cáo lớp đã tải được | Nhỏ |
+| 10 | Thi lại contest cũ, không tính rating | Contest đã qua thành kho luyện thi | Contest, cách xếp hạng | Vừa |
+| 11 | Bài "Tìm lỗi sai": sửa đoạn code có sẵn cho đúng | Hợp với em mới học | Máy chấm, trang làm bài | Vừa |
+| 12 | Gắn video YouTube vào bài luyện tập | Em làm sai biết xem lại chỗ nào | Khối video của bài học | Vừa |
+| 13 | Phiếu kết quả hằng tháng cho phụ huynh | Phụ huynh nắm được việc học | Báo cáo lớp. Cần phiếu đồng ý trước | Vừa |
 
 Công là ước lượng tương đối: nhỏ là sửa trong một hai phần có sẵn, vừa là thêm bảng và trang mới, lớn là nhiều phần cùng đổi.
 

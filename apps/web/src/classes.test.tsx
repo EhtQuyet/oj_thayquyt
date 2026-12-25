@@ -1,7 +1,8 @@
 import type { Assignment, Attempt, Question, TeacherAssignment } from "@thayquyt/contracts";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { sheetText } from "./lib/sheet.ts";
+import { sheetFile } from "./lib/sheet.ts";
+import { readZip } from "./lib/zip.ts";
 import { calls, fail, ok, open, press, session, type, uid } from "./testing.tsx";
 
 const student = () => session("student");
@@ -809,10 +810,14 @@ test("báo cáo lớp: nêu em cần giúp kèm lý do, chưa có điểm thì n
   expect(screen.getByText("1 trên 2 em")).toBeTruthy();
 });
 
-test("bảng tải về: tên bắt đầu bằng dấu = không chạy thành công thức trong Excel", () => {
-  expect(sheetText([["=1+1", "-2", -2, 'Tèo "Tin"', "a\tb", null]])).toBe(
-    `'=1+1\t'-2\t-2\t"Tèo ""Tin"""\ta b\t`,
-  );
+test("bảng tải về: số là số, tên lạ vẫn là chữ chứ không thành công thức trong Excel", async () => {
+  const file = sheetFile([["Tên"], ["=1+1", "A<b>&\u0007", -2, null, 0]]);
+  const [sheet] = await readZip(await file.arrayBuffer(), (path) => path.endsWith("sheet1.xml"));
+  const xml = new TextDecoder().decode(sheet?.bytes);
+  expect(xml).not.toContain("<f>");
+  expect(xml).toContain('t="inlineStr"><is><t xml:space="preserve">=1+1</t>');
+  expect(xml).toContain(">A&lt;b&gt;&amp;</t>");
+  expect(xml).toContain('<c r="C2" s="0"><v>-2</v></c><c r="E2" s="0"><v>0</v></c>');
 });
 
 test("AI soạn trắc nghiệm: nối vào bản nháp, chưa lưu gì, bỏ đi thì câu cũ còn nguyên", async () => {
@@ -931,4 +936,37 @@ test("bài giao không có bài code thì không có mục so code", async () =>
   });
   expect(await screen.findByRole("link", { name: "Theo dõi" })).toBeTruthy();
   expect(screen.queryByRole("link", { name: "So code" })).toBeNull();
+});
+
+test("nhân bản bài giao: chọn lớp khác, lớp đã cất không có trong danh sách", async () => {
+  const to = { ...room, id: uid(88), name: "Tin 8B" };
+  const [source] = room.assignments;
+  const full = {
+    ...source,
+    classroom: { id: room.id, name: room.name },
+    instructions: "",
+    latePolicy: "accept",
+    maxAttempts: null,
+    scoringPolicy: "best",
+    items: [],
+    members: [],
+    cells: [],
+  };
+  const copy = { ...full, id: uid(89), status: "draft", dueAt: null };
+  await open(`/soan/lop/${room.id}?muc=bai-giao`, {
+    "POST /auth/refresh": () => session("teacher"),
+    [`GET /teacher/classrooms/${room.id}`]: () => ok(room),
+    "GET /teacher/classrooms": () =>
+      ok([room, to, { ...room, id: uid(87), name: "Lớp cũ", status: "archived" }]),
+    [`GET /teacher/assignments/${source?.id}`]: () => ok(full),
+    [`POST /teacher/assignments/${source?.id}/copy`]: () => ok(copy),
+    [`GET /teacher/assignments/${uid(89)}`]: () => ok(copy),
+  });
+  fireEvent.click(await screen.findByRole("button", { name: `Nhân bản: ${source?.title}` }));
+  const pick = await screen.findByLabelText<HTMLSelectElement>("Chép sang lớp");
+  expect([...pick.options].map((o) => o.text)).toEqual([`${room.name} (lớp này)`, "Tin 8B"]);
+  expect(pick.value).toBe(to.id);
+  press("Nhân bản");
+  expect(await screen.findByText(/^Đây là bản sao, học sinh chưa thấy/)).toBeTruthy();
+  expect(calls.find((c) => c.route.endsWith("/copy"))?.body).toEqual({ classroomId: to.id });
 });

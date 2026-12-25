@@ -37,6 +37,7 @@ import { Bar, Homework, memberProgress } from "./homework.tsx";
 import { MomentField, NewForm, type PaneProps, useSection } from "./parts.tsx";
 import { SlipActions } from "./slips.tsx";
 import { ActionLink } from "../../../primary-link.tsx";
+import { CopyToClass } from "../copy.tsx";
 import { Report } from "./report.tsx";
 
 export function TeachClassroomPage() {
@@ -132,7 +133,7 @@ const LAMPS = { unset: undefined, soon: "vang", open: "xanh", over: undefined } 
 const PHASES = { unset: "Chưa đặt giờ", soon: "Chờ tới giờ", open: "Đang mở", over: "Đã đóng" };
 
 const EXAM_COLUMNS =
-  "lg:grid-cols-[minmax(0,1fr)_17rem_8rem_8rem] xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_minmax(0,0.7fr)_8rem]";
+  "lg:grid-cols-[minmax(0,1fr)_12rem_7rem_15rem] xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_minmax(0,0.7fr)_15rem]";
 
 function Exams({ room }: PaneProps) {
   const [now] = useState(() => Date.now());
@@ -191,6 +192,7 @@ function Exams({ room }: PaneProps) {
                   >
                     {live ? "Theo dõi" : "Soạn"}
                   </RowLink>
+                  <CopyToClass kind="exam" id={exam.id} title={exam.title} classroomId={room.id} />
                 </RowActions>
               </li>
             );

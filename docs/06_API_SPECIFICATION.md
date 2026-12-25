@@ -289,10 +289,12 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | GET, PUT | `/teacher/assignments/:id` | Xem kèm bảng theo dõi, lưu cả bài |
 | GET | `/teacher/assignments/:id/similarity`, `/teacher/exams/:id/similarity`, `/teacher/contests/:id/similarity` | Các cặp code giống nhau từ 60%, mỗi bài tối đa 20 cặp, kèm code và số dòng trùng. 30 lượt mỗi phút |
 | POST | `/teacher/assignments/:id/transition` | `action`: publish, archive |
+| POST | `/teacher/assignments/:id/copy`, `/teacher/exams/:id/copy` | Nhân bản thành nháp: `classroomId` là lớp nhận |
 | GET | `/teacher/assignment-items/:itemId/work/:userId` | Mọi lần nộp của một em cho một mục |
 | PUT | `/teacher/assignment-items/:itemId/grades/:userId` | Chấm: `score` (null là dùng điểm tự chấm), `feedback` |
 | GET, POST | `/teacher/quizzes` | Bộ trắc nghiệm của mình, tạo mới |
 | GET, PUT, DELETE | `/teacher/quizzes/:id` | Xem, lưu, xoá bộ chưa giao |
+| POST | `/teacher/quizzes/:id/copy` | Nhân bản bộ của mình |
 | POST | `/teacher/classrooms/:id/exams` | Tạo kỳ thi nháp: `title` |
 | GET, PUT | `/teacher/exams/:id` | Xem kèm tình hình từng em, lưu đề |
 | POST | `/teacher/exams/:id/transition` | `action`: publish, withdraw |
@@ -310,6 +312,7 @@ Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_
 | GET, POST | `/teacher/contests` | Contest mình tạo, tạo nháp: `title` |
 | GET, PUT | `/teacher/contests/:id` | Xem kèm bảng điểm tên thật, lưu cả đề |
 | POST | `/teacher/contests/:id/transition` | `action`: publish, withdraw |
+| POST | `/teacher/contests/:id/copy` | Nhân bản thành nháp, chưa có giờ thi |
 
 - Phần `/teacher/contests` cho vai trò `teacher`, `exam_manager`, `admin`. Chỉ hai vai trò sau đặt được `audience: "public"`.
 - `problems` là null khi chưa tới giờ, hoặc đang thi mà chưa ghi tên. `rows` có mọi thí sinh đã ghi tên, kể cả chưa nộp bài. Trước giờ thi thì `rank` và `mine` là null.

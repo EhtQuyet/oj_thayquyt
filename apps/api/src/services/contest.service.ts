@@ -11,6 +11,7 @@ import type { AuthUser } from "../auth/sessions.ts";
 import { COMPARES_PER_MINUTE } from "../classes/similarity.ts";
 import {
   contestSimilarity,
+  copyContest,
   createContest,
   joinContest,
   listContests,
@@ -76,6 +77,16 @@ export function contestService(deps: Dependencies): ServiceSchema {
         input: createContestInputSchema,
         async handler({ input, user, meta }) {
           const id = await createContest(db, user, input.title);
+          meta.$statusCode = 201;
+          return showOwn(id, user);
+        },
+      }),
+
+      copy: defineAction({
+        access: CONTEST_ROLES,
+        input: idInputSchema,
+        async handler({ input, user, meta }) {
+          const id = await copyContest(db, input.id, user);
           meta.$statusCode = 201;
           return showOwn(id, user);
         },

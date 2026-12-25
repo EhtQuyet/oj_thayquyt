@@ -1092,3 +1092,62 @@ test("so code giống nhau: lấy bài điểm cao nhất của mỗi em, chỉ 
     "NOT_FOUND",
   ]);
 });
+
+test("nhân bản bài giao, kỳ thi, trắc nghiệm: sang lớp mình dạy, thành bản nháp chưa có giờ", async () => {
+  const { id: from } = await newClass(khoi);
+  const { id: to } = await newClass(lan);
+  const quizId = await newQuiz();
+  const { id } = await assign(from, [codeItem(), quizItem(quizId), textItem], { maxAttempts: 3 });
+  const copyTo = (classroomId: string) =>
+    [`POST /teacher/assignments/${id}/copy`, { classroomId }] as const;
+  const moved = teacherAssignmentResponseSchema.parse(await done(teacher, ...copyTo(to))).data;
+  expect(moved).toMatchObject({
+    title: "Tuần 1",
+    status: "draft",
+    dueAt: null,
+    maxAttempts: 3,
+    classroom: { id: to },
+  });
+  expect(moved.items.map((i) => [i.type, i.refId, i.points])).toEqual([
+    ["problem", problemId, 10],
+    ["quiz", quizId, 10],
+    ["text", null, 5],
+  ]);
+  expect((await done(teacher, ...copyTo(from))).data.title).toBe("Tuần 1 (bản sao)");
+  expect((await done(lan, "GET /me/assignments")).data).not.toContainEqual(
+    expect.objectContaining({ id: moved.id }),
+  );
+
+  const theirs = await done(other, "POST /teacher/classrooms", { name: "Lớp khác" });
+  expect(await refused(teacher, ...copyTo(theirs.data.id))).toEqual([422, "VALIDATION_ERROR"]);
+  expect(await refused(other, ...copyTo(theirs.data.id))).toEqual([404, "NOT_FOUND"]);
+
+  const quiz = quizResponseSchema.parse(
+    await done(teacher, `POST /teacher/quizzes/${quizId}/copy`),
+  ).data;
+  expect(quiz).toMatchObject({ title: "Vòng lặp (bản sao)", usedCount: 0 });
+  expect(quiz.questions).toHaveLength(questions.length);
+  expect(await refused(other, `POST /teacher/quizzes/${quizId}/copy`)).toEqual([404, "NOT_FOUND"]);
+
+  const exam = (await done(teacher, `POST /teacher/classrooms/${from}/exams`, { title: "Giữa kỳ" }))
+    .data;
+  await done(teacher, `PUT /teacher/exams/${exam.id}`, {
+    ...exam,
+    startsAt: inHours(1),
+    endsAt: inHours(2),
+    durationMinutes: 30,
+    questions,
+    problems: [{ id: problemId, points: 7 }],
+  });
+  const copied = (await done(teacher, `POST /teacher/exams/${exam.id}/copy`, { classroomId: to }))
+    .data;
+  expect(copied).toMatchObject({
+    title: "Giữa kỳ",
+    status: "draft",
+    startsAt: null,
+    durationMinutes: 30,
+    problems: [{ id: problemId, points: 7 }],
+    classroom: { id: to },
+  });
+  expect(copied.questions).toHaveLength(questions.length);
+});

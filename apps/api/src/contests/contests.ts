@@ -22,6 +22,7 @@ import {
   audit,
   byName,
   conflict,
+  copyTitle,
   invalid,
   iso,
   managed,
@@ -292,6 +293,50 @@ export async function createContest(db: Database, user: AuthUser, title: string)
     .returning({ id: contests.id });
   if (!created) throw new Error("Không tạo được contest");
   return created.id;
+}
+
+/** Chép đề, luật thi và các lớp còn mở thành bản nháp. Giờ thi, thí sinh và bài nộp không đi theo. */
+export function copyContest(db: Database, id: string, user: AuthUser): Promise<string> {
+  return db.transaction(async (tx) => {
+    const { title, instructions, scoring, audience, lateJoin } = await lockContest(tx, id, user);
+    const [made] = await tx
+      .insert(contests)
+      .values({
+        title: copyTitle(title),
+        instructions,
+        scoring,
+        audience: canOpenPublic(user) ? audience : "classes",
+        lateJoin,
+        createdBy: user.id,
+      })
+      .returning({ id: contests.id });
+    if (!made) throw new Error("Không chép được contest");
+    const contestId = made.id;
+    const [list, rooms] = await Promise.all([
+      problemsOf(tx, id),
+      tx
+        .select({ classroomId: contestClassrooms.classroomId })
+        .from(contestClassrooms)
+        .innerJoin(classrooms, eq(classrooms.id, contestClassrooms.classroomId))
+        .where(and(eq(contestClassrooms.contestId, id), classesOf(user))),
+    ]);
+    // Bài đã cất thì không đưa vào đề mới được.
+    const open = list.filter((p) => p.open);
+    if (open.length > 0) {
+      await tx.insert(contestProblems).values(
+        open.map((p, sortOrder) => ({
+          contestId,
+          problemId: p.id,
+          points: p.points,
+          sortOrder,
+        })),
+      );
+    }
+    if (rooms.length > 0) {
+      await tx.insert(contestClassrooms).values(rooms.map((r) => ({ ...r, contestId })));
+    }
+    return contestId;
+  });
 }
 
 export async function loadOwnContest(

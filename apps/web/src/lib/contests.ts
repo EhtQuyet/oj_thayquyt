@@ -42,6 +42,7 @@ const desk = (method: Method, path: string, body?: unknown) =>
 export const contestDesk = {
   list: () => call("GET", "/teacher/contests", teacherContestsResponseSchema),
   create: (title: string) => desk("POST", "", { title }),
+  copy: (id: string) => desk("POST", `/${id}/copy`),
   get: (id: string) =>
     find(`/teacher/contests/${encodeURIComponent(id)}`, teacherContestResponseSchema),
   save: (id: string, body: SaveContestBody) => desk("PUT", `/${id}`, body),

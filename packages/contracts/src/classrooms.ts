@@ -184,6 +184,9 @@ export const joinedResponseSchema = z.object({ data: z.object({ id }) });
 
 // ---- Giáo viên ----
 
+/** Chép một bài giao hay kỳ thi sang lớp nào, kể cả chính lớp đang có nó. */
+export const copyToClassInputSchema = z.object({ id, classroomId: id });
+
 const teacherClassroomBase = classroomBase.extend({
   status: classroomStatusSchema,
   memberCount: z.number().int(),

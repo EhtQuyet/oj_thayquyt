@@ -1,4 +1,5 @@
 import {
+  copyToClassInputSchema,
   createExamInputSchema,
   createQuizInputSchema,
   examTransitionInputSchema,
@@ -13,6 +14,7 @@ import type { Dependencies } from "../app.ts";
 import type { AuthUser } from "../auth/sessions.ts";
 import { loadAttempt, loadTeacherAttempt, saveAnswers } from "../classes/attempts.ts";
 import {
+  copyExam,
   createExam,
   loadLobby,
   loadTeacherExam,
@@ -20,7 +22,14 @@ import {
   saveExam,
   startExam,
 } from "../classes/exams.ts";
-import { createQuiz, listQuizzes, loadQuiz, removeQuiz, saveQuiz } from "../classes/quizzes.ts";
+import {
+  copyQuiz,
+  createQuiz,
+  listQuizzes,
+  loadQuiz,
+  removeQuiz,
+  saveQuiz,
+} from "../classes/quizzes.ts";
 import { CLASS_ROLES } from "../classes/shared.ts";
 import { COMPARES_PER_MINUTE, examSimilarity } from "../classes/similarity.ts";
 import { enforceLimit } from "../rate-limit.ts";
@@ -85,6 +94,16 @@ export function assessmentService(deps: Dependencies): ServiceSchema {
         },
       }),
 
+      copyQuiz: defineAction({
+        access: CLASS_ROLES,
+        input: idInputSchema,
+        async handler({ input, user, meta }) {
+          const id = await copyQuiz(db, input.id, user);
+          meta.$statusCode = 201;
+          return { data: await loadQuiz(db, id, user) };
+        },
+      }),
+
       getQuiz: defineAction({
         access: CLASS_ROLES,
         input: idInputSchema,
@@ -130,6 +149,16 @@ export function assessmentService(deps: Dependencies): ServiceSchema {
         input: createExamInputSchema,
         async handler({ input, user, meta }) {
           const id = await createExam(db, input.id, user, input.title);
+          meta.$statusCode = 201;
+          return showExam(id, user);
+        },
+      }),
+
+      copyExam: defineAction({
+        access: CLASS_ROLES,
+        input: copyToClassInputSchema,
+        async handler({ input, user, meta }) {
+          const id = await copyExam(db, input.id, input.classroomId, user);
           meta.$statusCode = 201;
           return showExam(id, user);
         },

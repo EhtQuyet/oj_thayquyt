@@ -1,5 +1,6 @@
 import {
   type ContestAudience,
+  type ContestCell,
   contestGaps,
   type ContestScoring,
   type SaveContestBody,
@@ -12,6 +13,7 @@ import { Link, useParams } from "react-router";
 import { Lamp } from "../../../lamp.tsx";
 import { contestDesk, later, letter, SCORINGS, useFresh } from "../../../lib/contests.ts";
 import { duration } from "../../../lib/course-labels.ts";
+import { downloadSheet } from "../../../lib/sheet.ts";
 import { hour, period, span } from "../../../lib/time.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { ListFrame } from "../../../list-frame.tsx";
@@ -20,7 +22,8 @@ import { NotHere } from "../../../not-here.tsx";
 import { DeskHead } from "../../../page-head.tsx";
 import { TaskFailure, useTask } from "../../../task.tsx";
 import { examPhase } from "../../classes/parts.tsx";
-import { Board } from "../../contests/board.tsx";
+import { Board, tieText } from "../../contests/board.tsx";
+import { CopyNote } from "../copy.tsx";
 import { MomentField, useSection } from "../classes/parts.tsx";
 import { ProblemPicks } from "../classes/problem-picks.tsx";
 import { Similarity } from "../classes/similarity.tsx";
@@ -81,6 +84,7 @@ function View({ initial }: { initial: TeacherContest }) {
         actions={<Status contest={contest} onChange={setItem} />}
         tabs={live && tabs}
       />
+      {!live && <CopyNote>Đây là bản sao, học sinh chưa thấy. Đặt giờ thi rồi mở.</CopyNote>}
       {here === "bang-diem" ? (
         <Scores initial={contest} />
       ) : here === "so-code" ? (
@@ -182,6 +186,37 @@ function SaveBar({ editor: { item, setItem, unsaved, errors, save } }: { editor:
   );
 }
 
+/** ICPC không có điểm từng bài nên ghi bằng chữ. Bài chưa nộp thì để ô trống, không ghi 0. */
+const cellText = ({ attempts, solved, earned }: ContestCell, scoring: ContestScoring) =>
+  attempts === 0
+    ? null
+    : scoring === "ioi"
+      ? earned
+      : `${solved ? "Đúng" : "Chưa đúng"}, ${attempts} lần`;
+
+export const scoreSheet = ({ rows, problems, scoring }: TeacherContest) => [
+  [
+    "Hạng",
+    "Số báo danh",
+    "Học sinh",
+    ...problems.map(
+      (p, i) => `${letter(i)}. ${p.title}${scoring === "ioi" ? ` (${p.points} điểm)` : ""}`,
+    ),
+    scoring === "icpc" ? "Số bài đúng" : "Tổng điểm",
+    scoring === "icpc" ? "Thời gian phạt" : "Đạt điểm sau",
+    "Ghi chú",
+  ],
+  ...rows.map((r) => [
+    r.rank,
+    r.seat,
+    r.name,
+    ...r.cells.map((c) => cellText(c, scoring)),
+    r.score,
+    r.score > 0 ? tieText(scoring, r.penalty) : null,
+    r.cells.some((c) => c.judging) ? "Còn bài đang chấm" : null,
+  ]),
+];
+
 function Scores({ initial }: { initial: TeacherContest }) {
   const load = useCallback(() => contestDesk.get(initial.id), [initial.id]);
   const running = examPhase(initial, Date.parse(initial.serverNow)) !== "over";
@@ -198,6 +233,14 @@ function Scores({ initial }: { initial: TeacherContest }) {
           <Button variant="secondary" onClick={() => void refresh()}>
             Xem mới nhất
           </Button>
+          {rows.length > 0 && (
+            <Button
+              variant="secondary"
+              onClick={() => downloadSheet(`Bảng điểm ${value.title}`, scoreSheet(value))}
+            >
+              Tải bảng Excel
+            </Button>
+          )}
         </>
       }
     >

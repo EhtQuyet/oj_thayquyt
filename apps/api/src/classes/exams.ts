@@ -15,9 +15,11 @@ import type { AuthUser } from "../auth/sessions.ts";
 import { AppError } from "../errors.ts";
 import { attemptScore, closeExpired, codeScores, problemsOf, readQuestions } from "./attempts.ts";
 import {
+  assertOpenClass,
   audit,
   byName,
   conflict,
+  copyTitle,
   invalid,
   iso,
   managed,
@@ -150,6 +152,42 @@ export async function createExam(
     .returning({ id: exams.id });
   if (!created) throw new Error("Không tạo được kỳ thi");
   return created.id;
+}
+
+/** Chép đề và luật thi thành bản nháp. Giờ mở, giờ đóng và bài làm không đi theo. */
+export function copyExam(db: Database, id: string, classroomId: string, user: AuthUser) {
+  return db.transaction(async (tx) => {
+    const { exam } = await lockExam(tx, id, user);
+    const { title, instructions, durationMinutes, questionsJson, reveal } = exam;
+    await assertOpenClass(tx, classroomId, user);
+    const [made] = await tx
+      .insert(exams)
+      .values({
+        classroomId,
+        title: classroomId === exam.classroomId ? copyTitle(title) : title,
+        instructions,
+        durationMinutes,
+        questionsJson,
+        reveal,
+        createdBy: user.id,
+      })
+      .returning({ id: exams.id });
+    if (!made) throw new Error("Không chép được kỳ thi");
+    // Bài code đã cất thì không đưa vào đề mới được.
+    const list = await tx
+      .select({
+        problemId: examProblems.problemId,
+        points: examProblems.points,
+        sortOrder: examProblems.sortOrder,
+      })
+      .from(examProblems)
+      .innerJoin(problems, eq(problems.id, examProblems.problemId))
+      .where(and(eq(examProblems.examId, id), isNotNull(problems.publishedVersionId)));
+    if (list.length > 0) {
+      await tx.insert(examProblems).values(list.map((p) => ({ ...p, examId: made.id })));
+    }
+    return made.id;
+  });
 }
 
 export async function loadTeacherExam(

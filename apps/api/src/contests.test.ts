@@ -445,3 +445,42 @@ test("ghi tên trong giờ: mặc định được, contest giới hạn thì ch
   expect((await done(teacher, "POST /teacher/contests", { title: "Mới" })).data.audience) //
     .toBe("classes");
 });
+
+test("nhân bản: chép đề, luật và lớp thành bản nháp, không kéo theo giờ thi hay thí sinh", async () => {
+  const id = await newContest({ scoring: "icpc", lateJoin: false });
+  await done(khoi, `POST /contests/${id}/join`);
+  const copy = teacherContestResponseSchema.parse(
+    await done(teacher, `POST /teacher/contests/${id}/copy`),
+  ).data;
+  expect(copy).toMatchObject({
+    title: "Đấu trường tháng 12 (bản sao)",
+    status: "draft",
+    startsAt: null,
+    endsAt: null,
+    scoring: "icpc",
+    lateJoin: false,
+    instructions: "Không trao đổi bài.",
+    classroomIds: [classId],
+    locked: false,
+    rows: [],
+  });
+  expect(copy.problems.map((p) => [p.id, p.points])).toEqual([
+    [first, 40],
+    [second, 60],
+  ]);
+  expect((await own(teacher, id)).rows).toHaveLength(1);
+  const again = await done(teacher, `POST /teacher/contests/${copy.id}/copy`);
+  expect(again.data.title).toBe("Đấu trường tháng 12 (bản sao)");
+  expect(await refused(other, `POST /teacher/contests/${id}/copy`)).toEqual([404, "NOT_FOUND"]);
+
+  // Bài đã cất thì không chép theo, vì đề mới không nhận bài đó.
+  const { problems } = schema;
+  const [kept] = await api.db.select().from(problems).where(eq(problems.id, first));
+  await api.db.update(problems).set({ publishedVersionId: null }).where(eq(problems.id, first));
+  const short = await done(teacher, `POST /teacher/contests/${id}/copy`);
+  await api.db
+    .update(problems)
+    .set({ publishedVersionId: kept?.publishedVersionId ?? null })
+    .where(eq(problems.id, first));
+  expect(short.data.problems.map((p: { id: string }) => p.id)).toEqual([second]);
+});

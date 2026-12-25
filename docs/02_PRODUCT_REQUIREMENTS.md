@@ -118,6 +118,8 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-08.6 Học sinh bị đưa ra khỏi lớp không tự vào lại bằng mã; bài đã nộp vẫn được giữ.
 - FR-08.7 Tạo một lần nhiều buổi cùng giờ mỗi tuần (tối đa 40); huỷ riêng một buổi hoặc huỷ từ một buổi trở đi. Lớp chỉ nhận một thông báo.
 - FR-08.10 Giáo viên tạo tài khoản cho cả lớp từ danh sách họ tên: dán từ Excel hoặc chọn tệp .xlsx, .csv, tối đa 60 em một lần. Tệp được đọc ngay trên trình duyệt, chỉ họ tên được gửi đi. Em đăng nhập bằng tên tài khoản, không cần email, vào lớp luôn và phải đặt mật khẩu mới ở lần vào đầu tiên. Mật khẩu tạm chỉ hiện một lần để in phiếu hoặc tải về; quên thì giáo viên của lớp đó cấp lại.
+- FR-08.11 Giáo viên nhân bản bài giao và kỳ thi sang lớp khác mình phụ trách, hoặc ngay trong lớp đó. Bản sao là bản nháp, chưa có giờ; bài của học sinh không đi theo. Mục đã cất hoặc thuộc người khác thì bỏ qua và báo rõ mấy mục. Bộ trắc nghiệm và contest nhân bản được ngay ở danh sách.
+- FR-08.12 Tải bảng điểm kỳ thi, contest và báo cáo lớp về thành tệp .xlsx. Tệp tạo ngay trên trình duyệt. Em chưa thi thì ô điểm để trống, không ghi 0.
 - FR-08.9 Giáo viên của lớp xem được các cặp bài code giống nhau trong một bài giao, kỳ thi hoặc contest, đặt cạnh nhau với dòng trùng được đánh dấu. So ngay trong máy chủ, không gửi code ra ngoài. Kết quả chỉ để xem lại: không tự trừ điểm, không báo cho học sinh.
 - FR-08.8 Giáo viên điểm danh từng buổi: có mặt, đi trễ, có phép, vắng. Mở từ 30 phút trước giờ học, sửa lại được. Mỗi em chỉ thấy điểm danh của mình; báo cáo lớp có số buổi đi học.
 

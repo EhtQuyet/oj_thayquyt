@@ -14,12 +14,14 @@ import { DeskHead } from "../../../page-head.tsx";
 import { Lamp } from "../../../lamp.tsx";
 import { num } from "../../../lib/class-labels.ts";
 import { classDesk } from "../../../lib/classes.ts";
+import { downloadSheet } from "../../../lib/sheet.ts";
 import { moment, period, submittedAt } from "../../../lib/time.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { LoadView } from "../../../load-view.tsx";
 import { NotHere } from "../../../not-here.tsx";
 import { RowActions, RowLink } from "../../../row-actions.tsx";
 import { TaskFailure, useTask } from "../../../task.tsx";
+import { CopyNote } from "../copy.tsx";
 import { Part, useEditor } from "../use-editor.tsx";
 import { MomentField, useSection } from "./parts.tsx";
 import { ProblemPicks } from "./problem-picks.tsx";
@@ -81,6 +83,11 @@ function View({ initial }: { initial: TeacherExam }) {
       >
         <Publish exam={exam} unsaved={editor.unsaved} onChange={setItem} />
       </DeskHead>
+      {!live && (
+        <CopyNote>
+          Đây là bản sao, học sinh chưa thấy. Đặt giờ mở, giờ đóng rồi mở cho lớp.
+        </CopyNote>
+      )}
       {here === "theo-doi" ? (
         <Rows exam={exam} onChange={setItem} />
       ) : here === "so-code" ? (
@@ -176,6 +183,20 @@ const ROW: Record<ExamRow["status"], { den?: "vang" | "xanh"; text: string }> = 
   SUBMITTED: { den: "xanh", text: "Đã nộp" },
 };
 
+/** Em chưa thi thì để trống ô điểm: cho 0 hay cho thi bù là việc của giáo viên. */
+export const examSheet = ({ rows, points }: TeacherExam) => [
+  ["Học sinh", "Trạng thái", "Vào thi", "Nộp bài", `Điểm (trên ${points})`, "Thang 10", "Ghi chú"],
+  ...rows.map((r) => [
+    r.student,
+    ROW[r.status].text,
+    r.startedAt && submittedAt(r.startedAt),
+    r.submittedAt && submittedAt(r.submittedAt),
+    r.score,
+    r.score === null || points === 0 ? null : Math.round((r.score / points) * 1000) / 100,
+    r.judging ? "Còn bài đang chấm" : null,
+  ]),
+];
+
 const ROW_COLUMNS = "md:grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1.2fr)_minmax(0,0.7fr)_8rem]";
 
 function Rows({ exam, onChange }: { exam: TeacherExam; onChange: (exam: TeacherExam) => void }) {
@@ -191,9 +212,19 @@ function Rows({ exam, onChange }: { exam: TeacherExam; onChange: (exam: TeacherE
     <ListFrame
       title="Bài thi của từng em"
       tools={
-        <Button variant="secondary" disabled={busy} onClick={() => void reload()}>
-          Xem mới nhất
-        </Button>
+        <>
+          <Button variant="secondary" disabled={busy} onClick={() => void reload()}>
+            Xem mới nhất
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() =>
+              downloadSheet(`Điểm thi ${exam.title} ${exam.classroom.name}`, examSheet(exam))
+            }
+          >
+            Tải bảng Excel
+          </Button>
+        </>
       }
     >
       <p>

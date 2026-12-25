@@ -23,8 +23,10 @@ import { type Asset, ownFile, refOrNull } from "../files/store.ts";
 import { closeExpired, isRevealed, readQuestions } from "./attempts.ts";
 import {
   activeMembers,
+  assertOpenClass,
   audit,
   conflict,
+  copyTitle,
   invalid,
   iso,
   managed,
@@ -635,6 +637,41 @@ export function saveAssignment(
   });
 }
 const refOf = (item: ItemRow) => item.problemId ?? item.activityId ?? item.quizId;
+
+/** Chép các mục và luật nộp thành bản nháp. Giờ mở, hạn nộp và bài làm không đi theo. */
+export function copyAssignment(db: Database, id: string, classroomId: string, user: AuthUser) {
+  return db.transaction(async (tx) => {
+    const { row } = await lockAssignment(tx, id, user);
+    await assertOpenClass(tx, classroomId, user);
+    const { title, instructions, latePolicy, maxAttempts, scoringPolicy } = row;
+    const [made] = await tx
+      .insert(assignments)
+      .values({
+        classroomId,
+        title: classroomId === row.classroomId ? copyTitle(title) : title,
+        instructions,
+        latePolicy,
+        maxAttempts,
+        scoringPolicy,
+        createdBy: user.id,
+      })
+      .returning({ id: assignments.id });
+    if (!made) throw new Error("Không chép được bài giao");
+    const items = await tx
+      .select()
+      .from(assignmentItems)
+      .where(eq(assignmentItems.assignmentId, id));
+    for (const item of items) {
+      const [type, refId] = [item.itemType as ItemType, refOf(item)];
+      // Bài đã cất hoặc bộ trắc nghiệm của người khác thì không giao lại được.
+      if (isLibraryType(type) && !(refId && (await assertAssignable(tx, type, refId, user)))) {
+        continue;
+      }
+      await tx.insert(assignmentItems).values({ ...item, id: undefined, assignmentId: made.id });
+    }
+    return made.id;
+  });
+}
 
 export function moveAssignment(db: Database, id: string, user: AuthUser, action: AssignmentAction) {
   return db.transaction(async (tx) => {

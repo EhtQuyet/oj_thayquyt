@@ -171,6 +171,7 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Bấm một ô để mở bài nộp và chấm ngay bên cạnh.
 - Không hiện email học sinh.
 - Báo cáo học sinh cần hỗ trợ.
+- Nút "Nhân bản" ở mỗi dòng. Chép xong mở luôn bản sao, trên cùng có một câu nhắc học sinh chưa thấy và còn phải đặt gì.
 
 ### Exam page
 - Đồng hồ theo server, luôn hiển thị, không nhấp nháy.

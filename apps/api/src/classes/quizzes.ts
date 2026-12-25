@@ -2,7 +2,7 @@ import { type Quiz, quizSchema, type QuizSummary, type SaveQuizBody } from "@tha
 import { type Database, schema } from "@thayquyt/db";
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { AuthUser } from "../auth/sessions.ts";
-import { conflict, notFound } from "./shared.ts";
+import { conflict, copyTitle, notFound } from "./shared.ts";
 
 const { assignmentItems, quizzes } = schema;
 
@@ -39,6 +39,24 @@ export async function createQuiz(db: Database, title: string, user: AuthUser): P
     .returning({ id: quizzes.id });
   if (!created) throw new Error("Không tạo được bộ câu hỏi");
   return created.id;
+}
+
+export async function copyQuiz(db: Database, id: string, user: AuthUser): Promise<string> {
+  const [found] = await db.select().from(quizzes).where(own(id, user));
+  if (!found) throw notFound();
+  const { title, questionsJson, durationMinutes, reveal } = found;
+  const [made] = await db
+    .insert(quizzes)
+    .values({
+      title: copyTitle(title),
+      questionsJson,
+      durationMinutes,
+      reveal,
+      createdBy: user.id,
+    })
+    .returning({ id: quizzes.id });
+  if (!made) throw new Error("Không chép được bộ câu hỏi");
+  return made.id;
 }
 
 /** Lượt đang làm giữ bản chụp riêng nên sửa ở đây chỉ ảnh hưởng lượt bắt đầu sau. */

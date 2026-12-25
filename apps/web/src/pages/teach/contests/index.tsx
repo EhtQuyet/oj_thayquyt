@@ -16,10 +16,12 @@ import { useSubmit } from "../../../lib/use-submit.ts";
 import { ListFrame, useQuickFind } from "../../../list-frame.tsx";
 import { LoadView } from "../../../load-view.tsx";
 import { DeskHead } from "../../../page-head.tsx";
-import { RowActions, RowLink } from "../../../row-actions.tsx";
+import { RowActions, RowButton, RowLink } from "../../../row-actions.tsx";
+import { TaskFailure } from "../../../task.tsx";
 import { FormFailure } from "../../account/parts.tsx";
 import { examPhase } from "../../classes/parts.tsx";
 import { When } from "../classes/when.tsx";
+import { useCopy } from "../copy.tsx";
 import { FirstOne } from "../first-one.tsx";
 
 export function TeachContestsPage() {
@@ -110,7 +112,7 @@ function NewContest() {
 }
 
 const COLUMNS =
-  "md:grid-cols-[minmax(0,1fr)_9rem_12.5rem] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_4rem_5rem_9rem_12.5rem]";
+  "md:grid-cols-[minmax(0,1fr)_9rem_20.5rem] 2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_4rem_5rem_9rem_20.5rem]";
 
 const PHASES = {
   open: { den: "xanh", text: "Đang diễn ra" },
@@ -153,6 +155,7 @@ function PhaseTabs({ phases, wanted }: { phases: Phase[]; wanted: string | null 
 
 function List({ items }: { items: TeacherContestSummary[] }) {
   const { found, box } = useQuickFind(items);
+  const { busy, failure, copy } = useCopy();
   const [now] = useState(() => Date.now());
   const asked = useSearchParams()[0].get("trang-thai");
   const phases = items.map((c) => phaseOf(c, now));
@@ -164,9 +167,10 @@ function List({ items }: { items: TeacherContestSummary[] }) {
     .toSorted((a, b) => ORDER.indexOf(a.phase) - ORDER.indexOf(b.phase));
   return (
     <ListFrame tabs={<PhaseTabs phases={phases} wanted={wanted} />} tools={box}>
+      <TaskFailure failure={failure} />
       {shown.length === 0 && <p>Không có contest nào khớp.</p>}
       <ul className="tq-ds" hidden={shown.length === 0}>
-        <li aria-hidden="true" className={`tq-dau-bang grid gap-x-6 max-xl:hidden ${COLUMNS}`}>
+        <li aria-hidden="true" className={`tq-dau-bang grid gap-x-6 max-2xl:hidden ${COLUMNS}`}>
           <span>Contest</span>
           <span>Thời gian</span>
           <span className="text-right">Bài</span>
@@ -192,16 +196,16 @@ function List({ items }: { items: TeacherContestSummary[] }) {
                     : c.classroomCount > 0
                       ? `Cho ${c.classroomCount} lớp`
                       : "Chưa chọn lớp"}
-                  <span className="xl:hidden">
+                  <span className="2xl:hidden">
                     , {c.problemCount} bài, {c.participantCount} thí sinh
                   </span>
                 </p>
               </div>
-              <div className="max-xl:order-last max-xl:col-span-full">
+              <div className="max-2xl:order-last max-2xl:col-span-full">
                 <When startsAt={c.startsAt} endsAt={c.endsAt} />
               </div>
-              <span className="text-right tabular-nums max-xl:hidden">{c.problemCount}</span>
-              <span className="text-right tabular-nums max-xl:hidden">{c.participantCount}</span>
+              <span className="text-right tabular-nums max-2xl:hidden">{c.problemCount}</span>
+              <span className="text-right tabular-nums max-2xl:hidden">{c.participantCount}</span>
               <Lamp den={PHASES[phase].den}>{PHASES[phase].text}</Lamp>
               <RowActions>
                 {phase !== "draft" && (
@@ -212,6 +216,23 @@ function List({ items }: { items: TeacherContestSummary[] }) {
                 <RowLink to={edit} icon="edit" about={c.title}>
                   {phase === "draft" ? "Soạn" : "Sửa"}
                 </RowLink>
+                <RowButton
+                  icon="copy"
+                  about={c.title}
+                  disabled={busy}
+                  onClick={() =>
+                    void copy(async () => {
+                      const made = await contestDesk.copy(c.id);
+                      return {
+                        to: `/soan/contest/${made.id}`,
+                        had: c.problemCount,
+                        has: made.problems.length,
+                      };
+                    })
+                  }
+                >
+                  Nhân bản
+                </RowButton>
               </RowActions>
             </li>
           );

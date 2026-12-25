@@ -1,6 +1,7 @@
 import type { Contest, ContestCell, ContestRow, TeacherContest } from "@thayquyt/contracts";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { scoreSheet } from "./pages/teach/contests/contest.tsx";
 import { calls, fail, ok, open, press, session, type, uid } from "./testing.tsx";
 
 afterEach(() => {
@@ -216,4 +217,38 @@ test("contest giới hạn đang thi: chưa ghi tên thì không còn nút", asy
   await show({ ...running(), joined: false, lateJoin: false, problems: null, mine: null });
   expect(await screen.findByText(/^Contest này chỉ nhận ghi tên trước giờ bắt đầu/)).toBeDefined();
   expect(screen.queryByRole("button", { name: "Ghi tên và vào thi" })).toBeNull();
+});
+
+test("nhân bản contest: mở luôn bản sao, nói rõ có bài đã cất không chép theo", async () => {
+  const { id, title, status, startsAt, endsAt, audience } = draft();
+  const row = { id, title, status, startsAt, endsAt, audience, classroomCount: 1 };
+  const copy = { ...draft(), id: uid(50), title: "Đấu trường (bản sao)", startsAt: null };
+  await open("/soan/contest", {
+    "POST /auth/refresh": () => session("teacher"),
+    "GET /teacher/contests": () => ok([{ ...row, problemCount: 3, participantCount: 5 }]),
+    [`POST /teacher/contests/${id}/copy`]: () => ok(copy),
+    [`GET /teacher/contests/${uid(50)}`]: () => ok(copy),
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Nhân bản: Đấu trường" }));
+  expect(await screen.findByRole("heading", { name: "Đấu trường (bản sao)" })).toBeDefined();
+  expect(screen.getByText(/^Đây là bản sao.*Có 1 bài không chép theo vì đã cất/)).toBeDefined();
+});
+
+test("bảng điểm tải về: IOI ghi điểm, ICPC ghi đúng hay chưa, bài chưa nộp để trống", () => {
+  const board = { ...draft(), rows: [{ ...top, cells: [solved, empty] }] };
+  expect(scoreSheet(board)).toEqual([
+    [
+      "Hạng",
+      "Số báo danh",
+      "Học sinh",
+      "A. Tổng hai số (40 điểm)",
+      "B. Đếm ước số (60 điểm)",
+      "Tổng điểm",
+      "Đạt điểm sau",
+      "Ghi chú",
+    ],
+    [1, 3, "Mây Tím", 40, null, 100, "9 phút 5 giây", null],
+  ]);
+  const icpc = scoreSheet({ ...board, scoring: "icpc" });
+  expect(icpc[1]?.[3]).toBe("Đúng, 2 lần");
 });

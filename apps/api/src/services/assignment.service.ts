@@ -2,6 +2,7 @@ import {
   answerInputSchema,
   ANSWERS_PER_MINUTE,
   assignmentTransitionInputSchema,
+  copyToClassInputSchema,
   createAssignmentInputSchema,
   gradeInputSchema,
   idInputSchema,
@@ -15,6 +16,7 @@ import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
 import type { AuthUser } from "../auth/sessions.ts";
 import {
+  copyAssignment,
   createAssignment,
   gradeWork,
   library,
@@ -89,6 +91,16 @@ export function assignmentService(deps: Dependencies): ServiceSchema {
         input: createAssignmentInputSchema,
         async handler({ input, user, meta }) {
           const id = await createAssignment(db, input.id, user, input.title);
+          meta.$statusCode = 201;
+          return show(id, user);
+        },
+      }),
+
+      copy: defineAction({
+        access: CLASS_ROLES,
+        input: copyToClassInputSchema,
+        async handler({ input, user, meta }) {
+          const id = await copyAssignment(db, input.id, input.classroomId, user);
           meta.$statusCode = 201;
           return show(id, user);
         },

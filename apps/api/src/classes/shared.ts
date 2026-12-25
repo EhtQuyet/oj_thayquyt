@@ -93,6 +93,23 @@ export const round = (value: number) => Math.round(value * 100) / 100;
 const vietnamese = new Intl.Collator("vi");
 const givenName = (name: string) => name.trim().split(/\s+/).at(-1) ?? "";
 /** Thứ tự như sổ điểm: theo tên gọi, trùng tên thì theo cả họ tên. */
+const TITLE_MAX = 120;
+/** Tên bản sao nằm cạnh bản gốc thì phải phân biệt được, và vẫn vừa giới hạn độ dài. */
+export function copyTitle(title: string) {
+  const mark = " (bản sao)";
+  const base = title.endsWith(mark) ? title.slice(0, -mark.length) : title;
+  return `${base.slice(0, TITLE_MAX - mark.length)}${mark}`;
+}
+
+/** Lớp nhận bản sao: phải đang mở và do người này phụ trách. */
+export async function assertOpenClass(tx: Database, classroomId: string, user: AuthUser) {
+  const found = await tx.$count(
+    classrooms,
+    and(eq(classrooms.id, classroomId), eq(classrooms.status, "active"), managed(user)),
+  );
+  if (found === 0) throw invalid("classroomId", "Lớp này đã cất hoặc không phải lớp của bạn");
+}
+
 export const byName = (a: string, b: string) =>
   vietnamese.compare(givenName(a), givenName(b)) || vietnamese.compare(a, b);
 

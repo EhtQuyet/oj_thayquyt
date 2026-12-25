@@ -155,6 +155,8 @@ export const classDesk = {
     assignment("PUT", `/assignments/${id}`, body),
   moveAssignment: (id: string, action: AssignmentAction) =>
     assignment("POST", `/assignments/${id}/transition`, { action }),
+  copyAssignment: (id: string, classroomId: string) =>
+    assignment("POST", `/assignments/${id}/copy`, { classroomId }),
   similarity: (of: SimilarityOf, id: string) =>
     call("GET", `/teacher/${of}/${at(id)}/similarity`, similarityResponseSchema),
   work: (itemId: string, userId: string) =>
@@ -166,6 +168,7 @@ export const classDesk = {
   createQuiz: (title: string) => quiz("POST", "", { title }),
   quiz: (id: string) => find(`/teacher/quizzes/${at(id)}`, quizResponseSchema),
   saveQuiz: (id: string, body: SaveQuizBody) => quiz("PUT", `/${id}`, body),
+  copyQuiz: (id: string) => quiz("POST", `/${id}/copy`),
   removeQuiz: (id: string) => call("DELETE", `/teacher/quizzes/${id}`, quizListResponseSchema),
 
   createExam: (classId: string, title: string) =>
@@ -173,5 +176,6 @@ export const classDesk = {
   exam: (id: string) => find(`/teacher/exams/${at(id)}`, teacherExamResponseSchema),
   saveExam: (id: string, body: SaveExamBody) => exam("PUT", `/exams/${id}`, body),
   moveExam: (id: string, action: ExamAction) => exam("POST", `/exams/${id}/transition`, { action }),
+  copyExam: (id: string, classroomId: string) => exam("POST", `/exams/${id}/copy`, { classroomId }),
   attempt: (id: string) => find(`/teacher/attempts/${at(id)}`, teacherAttemptResponseSchema),
 };

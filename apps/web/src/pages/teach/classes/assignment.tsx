@@ -24,6 +24,7 @@ import { NotHere } from "../../../not-here.tsx";
 import { TaskFailure, useTask } from "../../../task.tsx";
 import { dueText } from "../../classes/parts.tsx";
 import { type Errors, Part, removeAt, replaceAt, useEditor } from "../use-editor.tsx";
+import { CopyNote } from "../copy.tsx";
 import { LibraryPicker, PICK_LABELS } from "./library.tsx";
 import { MomentField, useSection } from "./parts.tsx";
 import { Similarity } from "./similarity.tsx";
@@ -85,6 +86,9 @@ function View({ initial }: { initial: TeacherAssignment }) {
       >
         <Publish assignment={assignment} unsaved={editor.unsaved} onChange={setItem} />
       </DeskHead>
+      {status === "draft" && (
+        <CopyNote>Đây là bản sao, học sinh chưa thấy. Đặt hạn nộp rồi giao.</CopyNote>
+      )}
       {here === "theo-doi" ? (
         <Track assignment={assignment} onChange={setItem} />
       ) : here === "so-code" ? (

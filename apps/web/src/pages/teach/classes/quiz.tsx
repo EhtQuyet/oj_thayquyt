@@ -15,6 +15,7 @@ import { LoadView } from "../../../load-view.tsx";
 import { NotHere } from "../../../not-here.tsx";
 import { AnswerInput, QuestionHead } from "../../attempt/question.tsx";
 import { AiDraft } from "../ai-draft.tsx";
+import { CopyNote } from "../copy.tsx";
 import { Part, StudentPreview, useEditor } from "../use-editor.tsx";
 import { usePanes, Workbench } from "../workbench.tsx";
 import { type DraftQuestion, QuestionsEditor } from "./questions.tsx";
@@ -108,6 +109,7 @@ function Editor({ initial }: { initial: Quiz }) {
             ? `Đang nằm trong ${quiz.usedCount} bài giao. Sửa ở đây chỉ đổi đề cho lượt làm mới.`
             : "Soạn xong thì vào lớp, tạo bài giao và thêm bộ này vào."
         }
+        notices={<CopyNote>Đây là bản sao, sửa ở đây không đổi bộ gốc.</CopyNote>}
         panes={panes}
         errors={errors}
         save={editor.save}
