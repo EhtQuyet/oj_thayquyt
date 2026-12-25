@@ -29,6 +29,8 @@ const configSchema = z
     /** Đăng nhập Google: phải có đủ cả hai, thiếu cả hai thì nút Google tự ẩn. */
     GOOGLE_CLIENT_ID: optionalText,
     GOOGLE_CLIENT_SECRET: optionalText,
+    /** Token để hệ thống theo dõi đọc số đo. Bỏ trống thì không ai đọc được. */
+    METRICS_TOKEN: optionalText.pipe(z.string().min(32).optional()),
     /** Khoá API và model của bot nhập ở trang quản trị, không nằm trong env. */
     OPENROUTER_BASE_URL: z.url().default("https://openrouter.ai/api/v1"),
   })

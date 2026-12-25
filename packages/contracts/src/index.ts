@@ -26,3 +26,4 @@ export * from "./scratch.ts";
 export * from "./similarity.ts";
 export * from "./submissions.ts";
 export * from "./topics.ts";
+export * from "./client-errors.ts";

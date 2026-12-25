@@ -29,6 +29,7 @@ export const TEST_ENV = {
   REGISTRATION_ENABLED: "true",
   SMTP_URL: "khong-dung",
   MAIL_FROM: "khong-dung",
+  METRICS_TOKEN: "token-theo-doi-chi-dung-trong-test-01",
   GOOGLE_CLIENT_ID: "id-trong-test",
   GOOGLE_CLIENT_SECRET: "bi-mat-trong-test",
 };
@@ -49,6 +50,8 @@ export interface TestApi {
   counts: Map<string, number>;
   /** Hàng đợi chấm giả: test đọc và đổi thẳng. */
   judge: { online: boolean; broken: boolean; queued: string[]; runs: Map<string, RunRecord> };
+  /** Những lỗi API đã ghi log. */
+  errors: { message: string; error: unknown }[];
   /** Kho tệp giả: khoá và ruột tệp. */
   files: Map<string, Uint8Array>;
   /** OpenRouter giả: các lần bot đã gọi, và lỗi muốn nó trả. */
@@ -140,6 +143,7 @@ export async function startTestApi(
       return found;
     },
   };
+  const errors: TestApi["errors"] = [];
   const broker = createApp({
     config: loadConfig({ ...TEST_ENV, ...env }),
     db,
@@ -149,7 +153,7 @@ export async function startTestApi(
     storage,
     assistant,
     google: env.GOOGLE_CLIENT_ID === "" ? null : google,
-    onError: () => undefined,
+    onError: (message, error) => void errors.push({ message, error }),
   });
   await broker.start();
   const gateway = broker.getLocalService("gateway") as unknown as {
@@ -164,6 +168,7 @@ export async function startTestApi(
     ping,
     counts,
     judge,
+    errors,
     files,
     assistant: bot,
     google: people,

@@ -1,7 +1,9 @@
+import { clientErrorInputSchema } from "@thayquyt/contracts";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import { restoreSession } from "./lib/session.ts";
+import { CrashPage } from "./pages/crash.tsx";
 import { routes } from "./routes.tsx";
 
 afterEach(() => {
@@ -56,6 +58,31 @@ test("chạy từng dòng với n = 0 thì in ra 0", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Chạy từng dòng" }));
   expect(screen.getByRole("button", { name: "Dừng lại" })).toBeDefined();
   expect(await screen.findByText("Chạy xong sau 5 bước, in ra 0.", {}, SLOW)).toBeDefined();
+});
+
+test("trang hỏng thì hiện lời nhắn thay vì màn trắng, và báo lỗi về máy chủ một lần", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const send = vi.fn<typeof fetch>(async () => Response.json({ data: { status: "received" } }));
+  vi.stubGlobal("fetch", send);
+  const Broken = () => {
+    throw new TypeError("hỏng trong test");
+  };
+  const router = createMemoryRouter([
+    { path: "/", element: <Broken />, errorElement: <CrashPage /> },
+  ]);
+  const { unmount } = render(<RouterProvider router={router} />);
+  expect(screen.getByRole("heading", { name: "Trang này đang trục trặc" })).toBeDefined();
+  expect(screen.getByRole("button", { name: "Tải lại trang" })).toBeDefined();
+  unmount();
+  render(<RouterProvider router={router} />);
+  expect(send).toHaveBeenCalledOnce();
+  const [url, init] = send.mock.calls[0] ?? [];
+  expect(url).toBe("/api/v1/client-errors");
+  expect(clientErrorInputSchema.parse(JSON.parse(String(init?.body)))).toMatchObject({
+    name: "TypeError",
+    message: "hỏng trong test",
+  });
+  vi.mocked(console.error).mockRestore();
 });
 
 test("đường dẫn lạ có lối về trang chủ", async () => {

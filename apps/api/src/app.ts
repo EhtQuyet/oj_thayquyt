@@ -21,6 +21,8 @@ import { healthService } from "./services/health.service.ts";
 import { judgeService } from "./services/judge.service.ts";
 import { learningService } from "./services/learning.service.ts";
 import { meService } from "./services/me.service.ts";
+import { createTraffic } from "./monitoring/traffic.ts";
+import { monitoringService } from "./services/monitoring.service.ts";
 import { notificationService } from "./services/notification.service.ts";
 import { problemsService } from "./services/problems.service.ts";
 import { scratchService } from "./services/scratch.service.ts";
@@ -44,6 +46,7 @@ export interface Dependencies {
 
 /** Modular monolith: mọi service chạy trong một broker, không có transporter (ADR-006). */
 export function createApp(deps: Dependencies): ServiceBroker {
+  const traffic = createTraffic();
   const broker = new ServiceBroker({
     nodeID: "api",
     logger:
@@ -74,9 +77,10 @@ export function createApp(deps: Dependencies): ServiceBroker {
     adminService,
     filesService,
     assistantService,
-    gatewayService,
   ]) {
     broker.createService(service(deps));
   }
+  broker.createService(monitoringService(deps, traffic));
+  broker.createService(gatewayService(deps, traffic));
   return broker;
 }

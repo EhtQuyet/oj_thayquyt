@@ -13,7 +13,7 @@ const noticePayload = z.object({ notificationId: z.uuid() });
 
 export const RESET_TTL_MINUTES = 30;
 const VERIFY_TTL_HOURS = 24;
-const MAX_ATTEMPTS = 8;
+export const MAX_MAIL_ATTEMPTS = 8;
 
 /** Ghi yêu cầu gửi thư cùng transaction với dữ liệu. Payload không chứa token. */
 export async function enqueueMail(
@@ -155,7 +155,7 @@ export async function sendNextMail(
         and(
           isNull(outboxEvents.publishedAt),
           lte(outboxEvents.availableAt, new Date()),
-          lte(outboxEvents.attempts, MAX_ATTEMPTS - 1),
+          lte(outboxEvents.attempts, MAX_MAIL_ATTEMPTS - 1),
           eq(outboxEvents.aggregateType, "user"),
         ),
       )

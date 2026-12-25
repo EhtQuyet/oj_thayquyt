@@ -4,6 +4,7 @@ import type { Context, Service, ServiceSchema, ServiceSettingSchema } from "mole
 import ApiGateway from "moleculer-web";
 import type { ClientInfo, Meta } from "../action.ts";
 import type { Dependencies } from "../app.ts";
+import type { Traffic } from "../monitoring/traffic.ts";
 import { REFRESH_COOKIE } from "./auth.service.ts";
 import { toApiError, toLogError } from "../errors.ts";
 
@@ -33,6 +34,8 @@ type GatewayRequest = IncomingMessage & { $ctx?: { requestID?: string | null } }
 export const ALIASES = {
   "GET health/live": "health.live",
   "GET health/ready": "health.ready",
+  "GET metrics": "monitoring.metrics",
+  "POST client-errors": "monitoring.clientError",
   "GET catalog/education-levels": "catalog.educationLevels",
   "GET catalog/courses": "catalog.courses",
   "GET catalog/courses/:slug": "catalog.course",
@@ -179,13 +182,14 @@ export const ALIASES = {
   "DELETE teacher/lessons/:id": "teaching.removeLesson",
 };
 
-export function gatewayService({ config }: Dependencies): ServiceSchema {
+export function gatewayService({ config }: Dependencies, traffic: Traffic): ServiceSchema {
   return {
     name: "gateway",
     mixins: [ApiGateway as unknown as ServiceSchema],
     settings: {
       ip: config.API_HOST,
       port: config.API_PORT,
+      use: [traffic.middleware],
       cors: {
         origin: config.WEB_ORIGIN,
         methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],

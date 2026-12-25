@@ -106,19 +106,28 @@ Diễn tập gần nhất: 24/12/2026 trên dữ liệu của máy phát triển
 
 ## 6. Theo dõi và cảnh báo
 
-Đang có: `/api/v1/health/live` (tiến trình sống), `/api/v1/health/ready` (gọi được PostgreSQL và Redis), log JSON ra stdout có `requestId`, và trang `/quan-tri/may-cham`. **Chưa có** hệ thống gom log, metrics và gửi cảnh báo: chọn cùng lúc với nơi đặt máy chủ.
+Đang có:
 
-| Cảnh báo | Mốc | Mức |
-|---|---|---|
-| `/health/ready` không trả 200 | 3 lần liền, mỗi 30 giây | Gọi ngay |
-| Máy chấm nghỉ (không có khoá Redis `judge:online`) | 5 phút | Gọi ngay nếu đang có kỳ thi |
-| Bài chờ chấm lâu nhất | Hơn 5 phút | Trong giờ |
-| Bài SYSTEM_ERROR | Hơn 5 bài mỗi giờ | Trong giờ |
-| Tỉ lệ trả 5xx | Hơn 1% trong 5 phút | Gọi ngay |
-| p95 của API | Hơn 500 ms trong 10 phút | Trong giờ |
-| Ổ đĩa của PostgreSQL | Đầy hơn 80% | Trong giờ |
-| Sao lưu | Thất bại, hoặc 26 giờ chưa có tệp mới | Trong ngày |
-| Chứng chỉ TLS | Còn dưới 14 ngày | Trong ngày |
+- `/api/v1/health/live` (tiến trình sống) và `/api/v1/health/ready` (gọi được PostgreSQL và Redis).
+- `/api/v1/metrics`: số đo theo định dạng Prometheus. Đặt `METRICS_TOKEN` (ít nhất 32 ký tự) ở API và ở hệ thống theo dõi. Chạy nhiều bản API thì đọc từng bản, vì số đếm yêu cầu nằm riêng trong mỗi tiến trình.
+- Log JSON ra stdout có `requestId`. Lỗi JavaScript ở trình duyệt cũng vào log này, bắt đầu bằng "Giao diện hỏng ở".
+- Trang `/quan-tri/may-cham` để xem bằng mắt.
+
+**Chưa có** nơi gom log, nơi đọc số đo và nơi gửi cảnh báo: chọn cùng lúc với nơi đặt máy chủ.
+
+| Cảnh báo | Lấy từ | Mốc | Mức |
+|---|---|---|---|
+| Hệ thống không sẵn sàng | `/health/ready` không trả 200 | 3 lần liền, mỗi 30 giây | Gọi ngay |
+| Máy chấm nghỉ | `thayquyt_judge_up` bằng 0 | 5 phút | Gọi ngay nếu đang có kỳ thi |
+| Bài chờ chấm lâu nhất | `thayquyt_submissions_oldest_seconds` | Hơn 300 | Trong giờ |
+| Bài máy chấm báo hỏng | `thayquyt_submissions_broken_last_hour` | Hơn 5 | Trong giờ |
+| Tỉ lệ trả 5xx | `thayquyt_http_requests_total` | Hơn 1% trong 5 phút | Gọi ngay |
+| p95 của API | `thayquyt_http_request_duration_seconds` | Hơn 0,5 giây trong 10 phút | Trong giờ |
+| Thư không gửi được | `thayquyt_mail_failed`, `thayquyt_mail_oldest_seconds` | Có thư hỏng mới, hoặc chờ hơn 900 giây | Trong giờ |
+| Giao diện hỏng | `thayquyt_client_errors_total` | Tăng hơn 20 trong 10 phút | Trong giờ |
+| Ổ đĩa của PostgreSQL | Nơi đặt máy chủ | Đầy hơn 80% | Trong giờ |
+| Sao lưu | Lịch chạy sao lưu | Thất bại, hoặc 26 giờ chưa có tệp mới | Trong ngày |
+| Chứng chỉ TLS | Nơi đặt máy chủ | Còn dưới 14 ngày | Trong ngày |
 
 Các mốc này là điểm khởi đầu, chỉnh lại sau tháng đầu chạy thật.
 

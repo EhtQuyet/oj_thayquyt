@@ -42,6 +42,8 @@
 - Kiểm tra magic bytes, không tin Content-Type.
 - Giới hạn dung lượng và số lượng.
 - Random object key, không dùng tên file làm path.
+- Lỗi giao diện gửi về máy chủ chỉ có tên lỗi, thông báo, vị trí trong mã và đường dẫn trang. Không kèm tài khoản; email và phần trong ngoặc kép bị xoá trước khi ghi log.
+- `/metrics` chỉ có số đếm, mở bằng token riêng.
 - Quét malware: chưa có, TBD. Tệp Office có macro bị từ chối.
 - Lưu ngoài web root; download qua signed URL.
 - Không thực thi file upload.

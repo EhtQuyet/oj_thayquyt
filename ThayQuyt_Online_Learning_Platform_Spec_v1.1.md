@@ -1247,6 +1247,15 @@ Chạy ngay trong API khi giáo viên mở mục "So code" của bài giao hoặ
 - Không trả stack trace, SQL, secret hoặc test ẩn.
 - OpenAPI là hợp đồng chuẩn; tài liệu này là danh mục endpoint ban đầu.
 
+## 1b. Theo dõi hệ thống
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/health/live` | Tiến trình còn sống |
+| GET | `/health/ready` | Gọi được PostgreSQL và Redis, không thì 503 |
+| GET | `/metrics` | Số đo dạng văn bản Prometheus. Cần `Authorization: Bearer <METRICS_TOKEN>`; chưa đặt token thì luôn 401 |
+| POST | `/client-errors` | Trình duyệt báo lỗi JavaScript: `name`, `message`, `stack`, `path`. Không cần đăng nhập, tối đa 60 lần mỗi phút cho một IP. `path` không được có phần sau `?` và `#` |
+
 ## 2. Authentication
 
 | Method | Endpoint | Mô tả |
@@ -2035,6 +2044,8 @@ Mục "So code" chỉ có khi bài giao, kỳ thi hoặc contest có bài code. 
 - Kiểm tra magic bytes, không tin Content-Type.
 - Giới hạn dung lượng và số lượng.
 - Random object key, không dùng tên file làm path.
+- Lỗi giao diện gửi về máy chủ chỉ có tên lỗi, thông báo, vị trí trong mã và đường dẫn trang. Không kèm tài khoản; email và phần trong ngoặc kép bị xoá trước khi ghi log.
+- `/metrics` chỉ có số đếm, mở bằng token riêng.
 - Quét malware: chưa có, TBD. Tệp Office có macro bị từ chối.
 - Lưu ngoài web root; download qua signed URL.
 - Không thực thi file upload.
@@ -2200,7 +2211,7 @@ Deliverables:
 - Security review, privacy review.
 - Production runbook and support process.
 
-Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (đã chạy thật với `openai/gpt-oss-120b:nitro`). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13; đã làm mục 1 (checker chuẩn), mục 2 (câu đúng/sai bốn ý), mục 3 (lời giải), mục 4 (so code giống nhau), mục 5 (contest có bảng điểm) và mục 6 (lộ trình theo chủ đề). Xong AI soạn nháp cho kho nội dung, giao bài nhanh và bảng theo dõi trong trang lớp, trang làm bài và kết quả mới. Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
+Tiến độ (24/12/2026): xong XP, huy hiệu, bảng xếp hạng theo tuần, tháng, từ trước tới nay (học sinh tự bật mới có tên), trang quản lý tài khoản, vai trò và nhật ký cho admin, trang tra cứu tài khoản cho support. Xong báo cáo lớp và số liệu nền tảng, rà soát accessibility và màn hẹp ở các trang chính, sao lưu mã hoá kèm diễn tập khôi phục, đo tải trên máy phát triển (đạt tới 450 người cùng lúc với một bản API), tải và xoá dữ liệu cá nhân, runbook và quy trình hỗ trợ (tài liệu 12). Xong tải tệp cho bài học, Scratch và bài giao; danh sách bài nộp kèm từng test; nhập bộ test bằng tệp zip; trang Tổng quan cho admin; danh sách bài nộp chung trên menu, phân quyền xem code; cột thao tác; bot hỏi đáp qua OpenRouter (đã chạy thật với `openai/gpt-oss-120b:nitro`). Tính năng đề xuất cho giai đoạn sau nằm ở tài liệu 13; đã làm mục 1 (checker chuẩn), mục 2 (câu đúng/sai bốn ý), mục 3 (lời giải), mục 4 (so code giống nhau), mục 5 (contest có bảng điểm) và mục 6 (lộ trình theo chủ đề). Xong AI soạn nháp cho kho nội dung, giao bài nhanh và bảng theo dõi trong trang lớp, trang làm bài và kết quả mới. Xong số đo cho hệ thống theo dõi, ghi lại lỗi giao diện và trang báo khi giao diện hỏng. Còn lại, cần chủ dự án: nơi đặt máy chủ và hệ thống cảnh báo, máy ảo Judge0, tư vấn pháp lý, người trực sự cố, UAT. Có máy chủ thật thì đo tải và diễn tập khôi phục lại ở đó.
 
 Exit criteria:
 - UAT được ký xác nhận.
@@ -2225,14 +2236,14 @@ Tổng thời gian tham khảo: khoảng 12–15 tuần (tổng các phase chạ
 - [x] Ranking công khai dùng nickname và có tùy chọn riêng tư.
 
 ### Engineering
-- [ ] CI lint/typecheck/test/build.
-- [ ] Migration và seed.
-- [ ] Error tracking và structured logs.
-- [ ] Metrics API/DB/Redis/Judge queue.
-- [ ] Rate limit.
+- [x] CI lint/typecheck/test/build.
+- [x] Migration và seed (CI chạy hai lần liền).
+- [x] Error tracking và structured logs: log JSON có `requestId`, kèm lỗi giao diện. Nơi gom log chờ chọn máy chủ.
+- [x] Metrics API/DB/Redis/Judge queue (`/metrics`). Nơi đọc số đo và gửi cảnh báo chờ chọn máy chủ.
+- [x] Rate limit cho đăng nhập, gửi thư, nộp bài, chạy thử, tải tệp và bot.
 - [ ] Backup và restore drill (đã đạt trên máy phát triển, chưa làm trên máy chủ thật).
-- [ ] Secrets không nằm trong repo.
-- [ ] Dependency/container scan.
+- [x] Secrets không nằm trong repo (đã dò cả lịch sử commit theo các mẫu khoá phổ biến).
+- [ ] Dependency/container scan (CI đã quét thư viện, chưa quét image).
 - [ ] Load test theo target đã chốt (đã có số đo, chưa chốt target).
 - [ ] Runbook và rollback (đã viết, còn chỗ TBD).
 
@@ -2573,19 +2584,28 @@ Diễn tập gần nhất: 24/12/2026 trên dữ liệu của máy phát triển
 
 ## 6. Theo dõi và cảnh báo
 
-Đang có: `/api/v1/health/live` (tiến trình sống), `/api/v1/health/ready` (gọi được PostgreSQL và Redis), log JSON ra stdout có `requestId`, và trang `/quan-tri/may-cham`. **Chưa có** hệ thống gom log, metrics và gửi cảnh báo: chọn cùng lúc với nơi đặt máy chủ.
+Đang có:
 
-| Cảnh báo | Mốc | Mức |
-|---|---|---|
-| `/health/ready` không trả 200 | 3 lần liền, mỗi 30 giây | Gọi ngay |
-| Máy chấm nghỉ (không có khoá Redis `judge:online`) | 5 phút | Gọi ngay nếu đang có kỳ thi |
-| Bài chờ chấm lâu nhất | Hơn 5 phút | Trong giờ |
-| Bài SYSTEM_ERROR | Hơn 5 bài mỗi giờ | Trong giờ |
-| Tỉ lệ trả 5xx | Hơn 1% trong 5 phút | Gọi ngay |
-| p95 của API | Hơn 500 ms trong 10 phút | Trong giờ |
-| Ổ đĩa của PostgreSQL | Đầy hơn 80% | Trong giờ |
-| Sao lưu | Thất bại, hoặc 26 giờ chưa có tệp mới | Trong ngày |
-| Chứng chỉ TLS | Còn dưới 14 ngày | Trong ngày |
+- `/api/v1/health/live` (tiến trình sống) và `/api/v1/health/ready` (gọi được PostgreSQL và Redis).
+- `/api/v1/metrics`: số đo theo định dạng Prometheus. Đặt `METRICS_TOKEN` (ít nhất 32 ký tự) ở API và ở hệ thống theo dõi. Chạy nhiều bản API thì đọc từng bản, vì số đếm yêu cầu nằm riêng trong mỗi tiến trình.
+- Log JSON ra stdout có `requestId`. Lỗi JavaScript ở trình duyệt cũng vào log này, bắt đầu bằng "Giao diện hỏng ở".
+- Trang `/quan-tri/may-cham` để xem bằng mắt.
+
+**Chưa có** nơi gom log, nơi đọc số đo và nơi gửi cảnh báo: chọn cùng lúc với nơi đặt máy chủ.
+
+| Cảnh báo | Lấy từ | Mốc | Mức |
+|---|---|---|---|
+| Hệ thống không sẵn sàng | `/health/ready` không trả 200 | 3 lần liền, mỗi 30 giây | Gọi ngay |
+| Máy chấm nghỉ | `thayquyt_judge_up` bằng 0 | 5 phút | Gọi ngay nếu đang có kỳ thi |
+| Bài chờ chấm lâu nhất | `thayquyt_submissions_oldest_seconds` | Hơn 300 | Trong giờ |
+| Bài máy chấm báo hỏng | `thayquyt_submissions_broken_last_hour` | Hơn 5 | Trong giờ |
+| Tỉ lệ trả 5xx | `thayquyt_http_requests_total` | Hơn 1% trong 5 phút | Gọi ngay |
+| p95 của API | `thayquyt_http_request_duration_seconds` | Hơn 0,5 giây trong 10 phút | Trong giờ |
+| Thư không gửi được | `thayquyt_mail_failed`, `thayquyt_mail_oldest_seconds` | Có thư hỏng mới, hoặc chờ hơn 900 giây | Trong giờ |
+| Giao diện hỏng | `thayquyt_client_errors_total` | Tăng hơn 20 trong 10 phút | Trong giờ |
+| Ổ đĩa của PostgreSQL | Nơi đặt máy chủ | Đầy hơn 80% | Trong giờ |
+| Sao lưu | Lịch chạy sao lưu | Thất bại, hoặc 26 giờ chưa có tệp mới | Trong ngày |
+| Chứng chỉ TLS | Nơi đặt máy chủ | Còn dưới 14 ngày | Trong ngày |
 
 Các mốc này là điểm khởi đầu, chỉnh lại sau tháng đầu chạy thật.
 

@@ -18,6 +18,7 @@ export interface ClientInfo {
 export interface Meta {
   client: ClientInfo;
   $statusCode?: number;
+  $responseType?: string;
   $responseHeaders?: Record<string, unknown>;
 }
 

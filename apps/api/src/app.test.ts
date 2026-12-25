@@ -38,6 +38,57 @@ test("ready báo 503 khi Redis hỏng và không lộ chi tiết", async () => {
   expect(await res.text()).not.toContain("bi-mat");
 });
 
+test("số đo chỉ mở bằng token theo dõi, và Redis hỏng thì vẫn đọc được phần còn lại", async () => {
+  const read = (token?: string) =>
+    fetch(`${base}/api/v1/metrics`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  expect((await read()).status).toBe(401);
+  expect((await read("sai")).status).toBe(401);
+  await fetch(`${base}/api/v1/khong-co`);
+
+  const res = await read(TEST_ENV.METRICS_TOKEN);
+  expect(res.headers.get("content-type")).toContain("text/plain");
+  const text = await res.text();
+  expect(text).toMatch(/^thayquyt_http_requests_total\{status="4xx"\} [1-9]/m);
+  expect(text).toMatch(/^thayquyt_http_request_duration_seconds_bucket\{le="\+Inf"\} [1-9]/m);
+  expect(text).toContain('thayquyt_dependency_up{name="redis"} 1');
+  expect(text).toContain("thayquyt_judge_up 1");
+  expect(text).toContain("thayquyt_submissions_waiting 0");
+  expect(text).toContain("thayquyt_mail_failed 0");
+
+  api.judge.broken = true;
+  api.ping.mockRejectedValueOnce(new Error("redis://bi-mat"));
+  const partial = await (await read(TEST_ENV.METRICS_TOKEN)).text();
+  api.judge.broken = false;
+  expect(partial).toContain('thayquyt_dependency_up{name="redis"} 0');
+  expect(partial).not.toContain("thayquyt_judge_up");
+  expect(partial).toContain("thayquyt_submissions_waiting 0");
+});
+
+test("chưa đặt token theo dõi thì không ai đọc được số đo", async () => {
+  const closed = await startTestApi({ METRICS_TOKEN: "" }, api.db);
+  const headers = { Authorization: `Bearer ${TEST_ENV.METRICS_TOKEN}` };
+  expect((await fetch(`${closed.base}/api/v1/metrics`, { headers })).status).toBe(401);
+  await closed.stop();
+});
+
+test("lỗi giao diện được ghi lại, bỏ email và dữ liệu trích trong ngoặc kép", async () => {
+  api.errors.length = 0;
+  const body = {
+    name: "TypeError",
+    message: 'Hỏng "bài làm của em" hs@example.test',
+    stack: "at Trang (index.js:1:2)",
+    path: "/luyen-tap/dem-uoc",
+  };
+  expect((await api.call("POST /client-errors", { body })).status).toBe(200);
+  expect(api.errors).toHaveLength(1);
+  const [logged] = api.errors;
+  expect(logged?.message).toContain("/luyen-tap/dem-uoc");
+  expect(JSON.stringify(toLogError(logged?.error))).not.toMatch(/bài làm|hs@example/);
+  // Phần sau dấu # có thể là token đặt lại mật khẩu.
+  const leaky = { ...body, path: "/dat-lai-mat-khau#token=abc" };
+  expect((await api.call("POST /client-errors", { body: leaky })).status).toBe(422);
+});
+
 test("không mở CORS cho origin lạ", async () => {
   const res = await fetch(`${base}/api/v1/health/live`, {
     headers: { Origin: "https://la.example" },

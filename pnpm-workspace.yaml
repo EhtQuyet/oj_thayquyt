@@ -5,5 +5,7 @@ allowBuilds:
   esbuild: true
   msgpackr-extract: false
 overrides:
+  # moleculer dùng glob 13, kéo theo minimatch có lỗ hổng đã công bố. Bỏ dòng này khi moleculer đã nâng.
+  moleculer>glob: ^14.0.6
   # monaco-editor ghim bản DOMPurify cũ, có lỗ hổng đã công bố. Bỏ dòng này khi monaco-editor đã nâng.
   dompurify: ^3.5.0

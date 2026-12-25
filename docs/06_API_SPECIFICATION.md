@@ -24,6 +24,15 @@
 - Không trả stack trace, SQL, secret hoặc test ẩn.
 - OpenAPI là hợp đồng chuẩn; tài liệu này là danh mục endpoint ban đầu.
 
+## 1b. Theo dõi hệ thống
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/health/live` | Tiến trình còn sống |
+| GET | `/health/ready` | Gọi được PostgreSQL và Redis, không thì 503 |
+| GET | `/metrics` | Số đo dạng văn bản Prometheus. Cần `Authorization: Bearer <METRICS_TOKEN>`; chưa đặt token thì luôn 401 |
+| POST | `/client-errors` | Trình duyệt báo lỗi JavaScript: `name`, `message`, `stack`, `path`. Không cần đăng nhập, tối đa 60 lần mỗi phút cho một IP. `path` không được có phần sau `?` và `#` |
+
 ## 2. Authentication
 
 | Method | Endpoint | Mô tả |
