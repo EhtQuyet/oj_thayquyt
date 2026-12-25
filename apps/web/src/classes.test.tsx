@@ -159,7 +159,7 @@ test("lịch hằng tuần và điểm danh: tạo nhiều buổi, chỉ cần b
     [`PUT /teacher/schedules/${uid(76)}/attendance`]: () => room({ marked: 2, attended: 1 }),
     [`DELETE /teacher/schedules/${uid(76)}?scope=following`]: () => room({ cancelled: true }),
   });
-  fireEvent.click(await screen.findByRole("button", { name: "Điểm danh" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Điểm danh: Buổi 1" }));
   const [first, second] = await screen.findAllByRole("group");
   if (!first || !second) throw new Error("Thiếu học sinh trong bảng điểm danh");
   fireEvent.click(within(second).getByLabelText("Vắng"));
@@ -172,7 +172,7 @@ test("lịch hằng tuần và điểm danh: tạo nhiều buổi, chỉ cần b
       { userId: members[1]?.id, status: "absent" },
     ],
   });
-  press("Huỷ từ buổi này");
+  press("Huỷ từ buổi này: Buổi 1");
   press("Huỷ các buổi này");
   expect(await screen.findByText("Đã báo nghỉ")).toBeTruthy();
 

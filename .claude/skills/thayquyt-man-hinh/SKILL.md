@@ -76,6 +76,8 @@ Mật độ cao, không hình vui, có phím tắt, thao tác hàng loạt. Vẫ
 
 **Thông báo.** Chia theo ngày (Hôm nay, Hôm qua, rồi thứ và ngày), mỗi dòng chỉ ghi giờ. Chỉ thông báo chưa đọc mới có nhãn "Mới".
 
+**Lịch học của lớp (giáo viên).** Hai khung: "Buổi học sắp tới" và "Buổi đã qua", cột giờ đứng đầu, việc của từng buổi là nút nhỏ có hình ở cuối dòng. Buổi đã qua luôn hiện sẵn vì còn phải điểm danh; mỗi khung mở sáu buổi, bấm mới hiện hết.
+
 **Giờ thi trong danh sách.** Dùng `When`: giờ ở dòng trên, ngày ở dòng dưới. Trạng thái: đang mở xanh lá, sắp tới cam, đã đóng xám, giống nhau ở kỳ thi và contest.
 
 **Trước giờ contest.** Khung tối đếm ngày, giờ, phút, giây kèm nút ghi tên; dưới là lời dặn và thể lệ; cột phải là bảng thông tin. Tới giờ thì trang tự đổi sang đề.

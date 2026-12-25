@@ -32,6 +32,7 @@ export function RowButton({
   about,
   danger = false,
   disabled,
+  expanded,
   onClick,
   children,
 }: {
@@ -39,6 +40,8 @@ export function RowButton({
   about: string;
   danger?: boolean;
   disabled?: boolean;
+  /** Nút mở một phần ngay dưới dòng thì cho biết phần đó đang mở hay đóng. */
+  expanded?: boolean;
   onClick: () => void;
   children: string;
 }) {
@@ -47,6 +50,7 @@ export function RowButton({
       type="button"
       data-nguy={danger || undefined}
       disabled={disabled}
+      aria-expanded={expanded}
       aria-label={`${children}: ${about}`}
       onClick={onClick}
     >

@@ -62,6 +62,9 @@ test("khách: lọc bảng tin theo loại, bấm thích thì tới trang đăng
   expect(router.state.location.pathname).toBe("/dang-nhap");
 });
 
+/** Cột phải của trang cũng gửi yêu cầu, nên phải tìm theo đường dẫn chứ không lấy cái cuối. */
+const bodyOf = (start: string) => calls.findLast((c) => c.route.startsWith(start))?.body;
+
 test("bài viết: thích, bỏ thích khi máy chủ báo lỗi, gửi bình luận, địa chỉ web thành liên kết", async () => {
   let broken = false;
   await open(`/bang-tin/${uid(50)}`, {
@@ -88,7 +91,7 @@ test("bài viết: thích, bỏ thích khi máy chủ báo lỗi, gửi bình lu
 
   fireEvent.click(screen.getByRole("button", { name: /3\s*lượt thích/ }));
   const liked = await screen.findByRole("button", { name: /4\s*lượt thích/ });
-  await waitFor(() => expect(calls.at(-1)?.body).toEqual({ liked: true }));
+  await waitFor(() => expect(bodyOf("PUT ")).toEqual({ liked: true }));
   await new Promise((done) => setTimeout(done));
   broken = true;
   fireEvent.click(liked);
@@ -101,7 +104,7 @@ test("bài viết: thích, bỏ thích khi máy chủ báo lỗi, gửi bình lu
   type("Viết bình luận", "Em hiểu rồi ạ");
   press("Gửi bình luận");
   expect(await screen.findByText("1 bình luận, mới nhất ở trên.")).toBeDefined();
-  expect(calls.at(-1)?.body).toEqual({ postId: uid(50), body: "Em hiểu rồi ạ" });
+  expect(bodyOf("POST /comments")).toEqual({ postId: uid(50), body: "Em hiểu rồi ạ" });
 });
 
 test("chưa có biệt danh thì được dẫn đi đặt trước khi bình luận", async () => {

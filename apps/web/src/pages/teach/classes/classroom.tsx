@@ -12,14 +12,14 @@ import {
   type TeacherClassroom,
 } from "@thayquyt/contracts";
 import { Button, Icon, TextAreaField, TextField, useConfirm } from "@thayquyt/ui";
-import { type FormEvent, useCallback, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
 import { CreateButton } from "../../../create-button.tsx";
 import { ListFrame } from "../../../list-frame.tsx";
 import { DeskHead } from "../../../page-head.tsx";
 import { Lamp } from "../../../lamp.tsx";
 import { fieldErrors } from "../../../lib/api.ts";
-import { ATTENDANCE } from "../../../lib/class-labels.ts";
+import { ATTENDANCE, MEETINGS } from "../../../lib/class-labels.ts";
 import { classDesk } from "../../../lib/classes.ts";
 import { moment } from "../../../lib/time.ts";
 import { useLoad } from "../../../lib/use-load.ts";
@@ -29,7 +29,7 @@ import { LoadView } from "../../../load-view.tsx";
 import { NotHere } from "../../../not-here.tsx";
 import { TaskFailure, useTask } from "../../../task.tsx";
 import { FormFailure } from "../../account/parts.tsx";
-import { examPhase, MeetingLink, sessionTime } from "../../classes/parts.tsx";
+import { examPhase } from "../../classes/parts.tsx";
 import { initials } from "../../../lib/initials.ts";
 import { RowActions, RowButton, RowLink } from "../../../row-actions.tsx";
 import { Bar, Homework, memberProgress } from "./homework.tsx";
@@ -206,7 +206,6 @@ const SOON = 6;
 function Sessions({ room, onChange }: PaneProps) {
   const [now] = useState(() => Date.now());
   const [open, setOpen] = useState<{ id: string; what: "edit" | "roll" } | null>(null);
-  const [all, setAll] = useState(false);
   const { busy, failure, run } = useTask();
   const [ask, dialog] = useConfirm();
   const ahead = room.schedules.filter((s) => Date.parse(s.endsAt) > now);
@@ -232,55 +231,72 @@ function Sessions({ room, onChange }: PaneProps) {
     const rolling = open?.id === s.id && open.what === "roll";
     return (
       <li key={s.id}>
-        <div className="grid items-center gap-x-6 gap-y-1 xl:grid-cols-[minmax(0,1fr)_17rem_auto]">
+        <div
+          className={`grid items-center gap-x-6 gap-y-1.5 ${over ? PAST_COLUMNS : AHEAD_COLUMNS}`}
+        >
+          <When startsAt={s.startsAt} endsAt={s.endsAt} />
           <div className="min-w-0">
-            <p className="wrap-anywhere">{s.title}</p>
-            {s.marked > 0 && (
-              <p className="text-sm text-muc-nhat">
-                Có mặt {s.attended} trên {s.marked} em
-              </p>
-            )}
+            <p className="font-semibold wrap-anywhere">{s.title}</p>
+            {!over && s.marked > 0 && <p className="text-sm text-muc-nhat">{present(s)}</p>}
           </div>
-          <span className="text-muc-nhat">{sessionTime(s)}</span>
           {s.cancelled ? (
-            <span className="text-but-do">Đã báo nghỉ</span>
+            <Lamp den="do">Đã báo nghỉ</Lamp>
           ) : (
-            <span className="flex flex-wrap items-center gap-2 py-1 xl:justify-end">
-              {!over && <MeetingLink schedule={s} />}
+            over &&
+            (s.marked > 0 ? <span>{present(s)}</span> : <Lamp den="vang">Chưa điểm danh</Lamp>)
+          )}
+          {!s.cancelled && (
+            <RowActions>
+              {!over && s.meetingUrl && (
+                <a href={s.meetingUrl} target="_blank" rel="noreferrer">
+                  <Icon name="play" />
+                  Vào {MEETINGS[s.meetingProvider ?? "other"]}
+                </a>
+              )}
               {ready && (
-                <Button
-                  variant="secondary"
-                  aria-expanded={rolling}
+                <RowButton
+                  icon="check"
+                  about={s.title}
+                  expanded={rolling}
                   disabled={room.members.length === 0}
                   onClick={() => toggle(s.id, "roll")}
                 >
                   {rolling ? "Đóng" : s.marked > 0 ? "Sửa điểm danh" : "Điểm danh"}
-                </Button>
+                </RowButton>
               )}
               {!over && (
                 <>
-                  <Button
-                    variant="secondary"
-                    aria-expanded={editing}
+                  <RowButton
+                    icon="edit"
+                    about={s.title}
+                    expanded={editing}
                     onClick={() => toggle(s.id, "edit")}
                   >
                     {editing ? "Thôi" : "Sửa"}
-                  </Button>
-                  <Button variant="danger" disabled={busy} onClick={() => void cancel(s, "one")}>
+                  </RowButton>
+                  <RowButton
+                    icon="close"
+                    about={s.title}
+                    danger
+                    disabled={busy}
+                    onClick={() => void cancel(s, "one")}
+                  >
                     Báo nghỉ
-                  </Button>
+                  </RowButton>
                   {s.weekly && (
-                    <Button
-                      variant="danger"
+                    <RowButton
+                      icon="trash"
+                      about={s.title}
+                      danger
                       disabled={busy}
                       onClick={() => void cancel(s, "following")}
                     >
                       Huỷ từ buổi này
-                    </Button>
+                    </RowButton>
                   )}
                 </>
               )}
-            </span>
+            </RowActions>
           )}
         </div>
         {editing && (
@@ -333,26 +349,65 @@ function Sessions({ room, onChange }: PaneProps) {
         {ahead.length === 0 ? (
           <p>Chưa có buổi nào sắp tới.</p>
         ) : (
-          <ul className="tq-ds">
-            {(all ? ahead : ahead.slice(0, SOON)).map((s) => row(s, false))}
-          </ul>
-        )}
-        {ahead.length > SOON && (
-          <p>
-            <Button variant="secondary" onClick={() => setAll(!all)}>
-              {all ? "Thu gọn" : `Xem thêm ${ahead.length - SOON} buổi`}
-            </Button>
-          </p>
+          <Few items={ahead} columns={AHEAD_COLUMNS} heads={["Thời gian", "Buổi học", "Thao tác"]}>
+            {(s) => row(s, false)}
+          </Few>
         )}
       </ListFrame>
       {past.length > 0 && (
-        <details className="mt-8">
-          <summary className="min-h-11 cursor-pointer text-xl">
-            {past.length} buổi đã qua
-            {unmarked > 0 && `, ${unmarked} buổi chưa điểm danh`}
-          </summary>
-          <ul className="mt-2 tq-ds">{past.map((s) => row(s, true))}</ul>
-        </details>
+        <ListFrame
+          title="Buổi đã qua"
+          count={past.length}
+          tools={
+            unmarked > 0 && <p className="text-sm text-muc-nhat">{unmarked} buổi chưa điểm danh</p>
+          }
+        >
+          <Few
+            items={past}
+            columns={PAST_COLUMNS}
+            heads={["Thời gian", "Buổi học", "Điểm danh", "Thao tác"]}
+          >
+            {(s) => row(s, true)}
+          </Few>
+        </ListFrame>
+      )}
+    </>
+  );
+}
+
+const AHEAD_COLUMNS = "xl:grid-cols-[11rem_minmax(0,1fr)_auto]";
+const PAST_COLUMNS = "md:grid-cols-[11rem_minmax(0,1fr)_11rem_9.5rem]";
+const present = (s: TeacherSchedule) => `Có mặt ${s.attended} trên ${s.marked} em`;
+
+/** Mấy buổi gần nhất, bấm mới hiện hết. */
+function Few({
+  items,
+  columns,
+  heads,
+  children,
+}: {
+  items: TeacherSchedule[];
+  columns: string;
+  heads: string[];
+  children: (item: TeacherSchedule) => ReactNode;
+}) {
+  const [all, setAll] = useState(false);
+  return (
+    <>
+      <ul className="tq-ds">
+        <li aria-hidden="true" className={`tq-dau-bang grid gap-x-6 max-xl:hidden ${columns}`}>
+          {heads.map((head) => (
+            <span key={head}>{head}</span>
+          ))}
+        </li>
+        {(all ? items : items.slice(0, SOON)).map(children)}
+      </ul>
+      {items.length > SOON && (
+        <p>
+          <Button variant="secondary" aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? "Thu gọn" : `Xem thêm ${items.length - SOON} buổi`}
+          </Button>
+        </p>
       )}
     </>
   );
