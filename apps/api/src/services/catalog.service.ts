@@ -5,13 +5,13 @@ import type { ServiceSchema } from "moleculer";
 import { z } from "zod";
 import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
-import { publicCourse, publicCourses } from "../courses/store.ts";
+import { publicCourse, publicCourses, withCover } from "../courses/store.ts";
 import { containing } from "../courses/text.ts";
 
 const PAGE_SIZE = 12;
 
 export function catalogService(deps: Dependencies): ServiceSchema {
-  const { db } = deps;
+  const { db, storage } = deps;
   const defineAction = actionFactory(deps);
   const { courses, courseVersions, educationLevels } = schema;
   return {
@@ -48,7 +48,7 @@ export function catalogService(deps: Dependencies): ServiceSchema {
             .innerJoin(courseVersions, eq(courseVersions.id, courses.publishedVersionId))
             .innerJoin(educationLevels, eq(educationLevels.id, courseVersions.educationLevelId))
             .where(where);
-          const data = await publicCourses(db)
+          const rows = await publicCourses(db)
             .where(where)
             .orderBy(
               asc(educationLevels.sortOrder),
@@ -57,6 +57,7 @@ export function catalogService(deps: Dependencies): ServiceSchema {
             )
             .limit(PAGE_SIZE)
             .offset((page - 1) * PAGE_SIZE);
+          const data = await Promise.all(rows.map((row) => withCover(storage, row)));
           return { data, meta: { page, pageSize: PAGE_SIZE, total: counted?.total ?? 0 } };
         },
       }),
@@ -64,7 +65,7 @@ export function catalogService(deps: Dependencies): ServiceSchema {
       course: defineAction({
         access: "public",
         input: z.object({ slug: z.string().max(100) }),
-        handler: async ({ input }) => ({ data: await publicCourse(db, input.slug) }),
+        handler: async ({ input }) => ({ data: await publicCourse(db, storage, input.slug) }),
       }),
     },
   };

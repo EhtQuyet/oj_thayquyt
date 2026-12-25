@@ -214,3 +214,98 @@ test("link tải: tên có dấu không phá được header, chưa cấu hình 
   expect(url.searchParams.get("X-Amz-Expires")).toBe("60");
   expect(url.searchParams.get("X-Amz-Signature")).toMatch(/^[0-9a-f]{64}$/);
 });
+
+test("ảnh đại diện: ai đăng nhập cũng thấy, đổi hoặc gỡ thì ảnh cũ mất", async () => {
+  // Tài khoản học sinh dùng chung đã bị xoá ở bài thử trước.
+  const student = await signUp();
+  const pick = async (who: { token: string }, name = "bui-gia-khoi.png") =>
+    (await upload(who.token, "avatar", name, PNG)).body.data.id as string;
+  const patch = (who: { token: string }, body: unknown) => send(who, "PATCH /me", body);
+  const alive = async (id: string) =>
+    (await api.db.select().from(schema.mediaAssets).where(eq(schema.mediaAssets.id, id)))[0]
+      ?.removedAt === null;
+
+  const first = await pick(student);
+  const saved = await patch(student, { avatarId: first });
+  expect(saved.body.data.avatar).toContain("https://kho.test/avatar/");
+  // Tên tệp gốc có thể là tên thật nên không đi theo link.
+  expect(saved.body.data.avatar).not.toContain("bui-gia-khoi");
+  // Ảnh của người khác, và tệp sai chỗ, đều không dùng được.
+  expect((await patch(teacher, { avatarId: first })).status).toBe(422);
+  const wrong = (await upload(teacher.token, "lesson_image", "a.png", PNG)).body.data.id;
+  expect((await patch(teacher, { avatarId: wrong })).status).toBe(422);
+
+  await patch(student, { publicNickname: "Quýt Ngọt", showOnLeaderboard: true });
+  await api.db.insert(schema.xpTransactions).values({
+    userId: student.id,
+    sourceType: "adjustment",
+    idempotencyKey: "thu-anh",
+
+    points: 5,
+    reason: "Thử",
+  });
+  const board = await send(teacher, "GET /leaderboards");
+  expect(board.body.data.rows[0].avatar).toContain("https://kho.test/avatar/");
+
+  // Dọn tệp thừa không đụng tới ảnh đang dùng.
+  await markUnusedFiles(api.db, new Date(Date.now() + 8 * 86_400_000));
+  expect(await alive(first)).toBe(true);
+
+  const second = await pick(student);
+  await patch(student, { avatarId: second });
+  expect([await alive(first), await alive(second)]).toEqual([false, true]);
+
+  const support = await signUp("support");
+  const view = await send(support, `GET /admin/users/${student.id}`);
+  expect(view.body.data.actions).toContain("clear_avatar");
+  expect((await send(teacher, `DELETE /admin/users/${student.id}/avatar`)).status).toBe(403);
+  const cleared = await send(support, `DELETE /admin/users/${student.id}/avatar`);
+  expect(cleared.body.data).toMatchObject({ avatar: null });
+  expect(cleared.body.data.actions).not.toContain("clear_avatar");
+  expect((await send(student, "GET /me")).body.data.avatar).toBeNull();
+  expect(await alive(second)).toBe(false);
+});
+
+test("bìa khoá học: người soạn tải lên, học sinh chỉ thấy sau khi xuất bản", async () => {
+  const student = await signUp();
+  expect((await upload(student.token, "course_cover", "a.png", PNG)).status).toBe(403);
+  const course = await send(teacher, "POST /teacher/courses", {
+    title: "Khoá có bìa",
+    educationLevel: "thcs",
+    language: "cpp",
+    difficulty: "basic",
+  });
+  const { id, slug, cover } = course.body.data;
+  expect(cover).toBeNull();
+  const coverId = (await upload(teacher.token, "course_cover", "bia.png", PNG)).body.data.id;
+  const edit = (who: { token: string }, body: unknown) =>
+    send(who, `PATCH /teacher/courses/${id}`, body);
+  expect((await edit(teacher, { coverId })).body.data.cover).toContain("/course_cover/");
+  // Người duyệt lưu lại khoá thì giữ được bìa, nhưng không gắn được tệp của người khác.
+  const editor = await signUp("content_editor");
+  expect((await edit(editor, { coverId })).status).toBe(200);
+
+  await edit(teacher, { summary: "Tóm tắt", description: "Mô tả", outcomes: ["Làm được"] });
+  const module = await send(teacher, `POST /teacher/courses/${id}/modules`, { title: "Chương 1" });
+  const lesson = await send(
+    teacher,
+    `POST /teacher/modules/${module.body.data.modules[0].id}/lessons`,
+    { title: "Bài 1" },
+  );
+  await send(teacher, `PUT /teacher/lessons/${lesson.body.data.id}`, {
+    title: "Bài 1",
+    type: "theory",
+    durationMinutes: 5,
+    content: { blocks: [{ type: "paragraph", text: "Chào em" }] },
+  });
+  const published = await send(editor, `POST /teacher/courses/${id}/transition`, {
+    action: "publish",
+  });
+  expect(published.status).toBe(200);
+  const seen = async () => (await api.call(`GET /catalog/courses/${slug}`)).body.data.cover;
+  expect(await seen()).toContain("/course_cover/");
+  // Bỏ bìa ở bản nháp thì học sinh vẫn thấy bìa của bản đang xuất bản, và tệp chưa bị dọn.
+  expect((await edit(teacher, { coverId: null })).body.data.cover).toBeNull();
+  await markUnusedFiles(api.db, new Date(Date.now() + 8 * 86_400_000));
+  expect(await seen()).toContain("/course_cover/");
+});

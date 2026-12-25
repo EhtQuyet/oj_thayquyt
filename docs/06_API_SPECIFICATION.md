@@ -346,7 +346,7 @@ Lỗi riêng: `TOO_EARLY` (409, còn hơn 30 phút mới tới giờ), `CODE_NOT
 | GET | `/me/progress` | Mục tiêu, chuỗi ngày, 14 ngày gần nhất, nhiệm vụ, lịch sử rating |
 | PUT | `/me/daily-goal` | Đổi mục tiêu mỗi ngày: `goal` là 1, 2, 3 hoặc 5 |
 
-Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `bugColor`, `level`, `xp`, `rating` (null khi chưa thi), `solved`, `streak`, `bestStreak`, `me`; không trả mã tài khoản. `me` ở ngoài danh sách có `rank`, `score` (XP hoặc rating, tuỳ `by`) và `next` là hạng gần nhất phía trên (null khi đứng đầu). Màu quả quýt đổi bằng `PATCH /me` với `bugColor` (`do`, `vang`, `la`, `troi`, `tim`, `hong`). Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
+Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `bugColor`, `avatar` (link ảnh có hạn, null khi chưa có), `level`, `xp`, `rating` (null khi chưa thi), `solved`, `streak`, `bestStreak`, `me`; không trả mã tài khoản. `me` ở ngoài danh sách có `rank`, `score` (XP hoặc rating, tuỳ `by`) và `next` là hạng gần nhất phía trên (null khi đứng đầu). Màu quả quýt đổi bằng `PATCH /me` với `bugColor` (`do`, `vang`, `la`, `troi`, `tim`, `hong`). Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
 
 Bảng theo mùa (`/leaderboards/:seasonId`) và hồ sơ công khai (`/users/:id/public-profile`) chưa làm.
 
@@ -382,10 +382,12 @@ Không có endpoint cho client tự cộng XP.
 |---|---|---|---|
 | `lesson_image` | png, jpg, webp, gif | 5 MB | Người soạn bài |
 | `lesson_file` | pdf, docx, pptx, xlsx, sb3 | 10 MB | Người soạn bài |
+| `course_cover` | png, jpg, webp | 3 MB | Người soạn bài |
+| `avatar` | png, jpg, webp | 1 MB | Mọi tài khoản |
 | `scratch` | sb3 | 10 MB | Mọi tài khoản |
 | `answer` | pdf, docx, pptx, xlsx, sb3, png, jpg, webp | 10 MB | Mọi tài khoản |
 
-Tải lên xong mới gắn tệp vào bài học hay bài nộp bằng `id`; chỉ gắn được tệp của chính mình. `url` là link ký sẵn, hết hạn sau 6 giờ, và chỉ có trong phản hồi mà người gọi được xem. Tối đa 30 tệp mỗi 10 phút mỗi user. Chưa cấu hình kho tệp thì trả 503 `STORAGE_OFF`.
+Tải lên xong mới gắn tệp vào bài học hay bài nộp bằng `id`; chỉ gắn được tệp của chính mình. Ảnh đại diện gắn bằng `PATCH /me` với `avatarId`, bìa khoá bằng `PATCH /teacher/courses/:id` với `coverId`; gửi null là gỡ. `url` là link ký sẵn, hết hạn sau 6 giờ, và chỉ có trong phản hồi mà người gọi được xem. Tối đa 30 tệp mỗi 10 phút mỗi user. Chưa cấu hình kho tệp thì trả 503 `STORAGE_OFF`.
 
 ## 10. Teacher and admin
 
@@ -479,6 +481,7 @@ Lỗi riêng: `ACTIVITY_NOT_READY` (422, `details` liệt kê chỗ thiếu), `A
 | GET | `/admin/users/:id` | support, admin | Chi tiết; `actions` là các việc người gọi được làm |
 | POST | `/admin/users/:id/reset-mail` | support, admin | Gửi thư đặt lại mật khẩu tới chủ tài khoản, trả 202. Người gọi không thấy liên kết |
 | DELETE | `/admin/users/:id/nickname` | support, admin | Gỡ nickname không phù hợp và ẩn khỏi leaderboard |
+| DELETE | `/admin/users/:id/avatar` | support, admin | Gỡ ảnh đại diện không phù hợp, xoá luôn tệp ảnh |
 | PUT | `/admin/users/:id/status` | admin | `status` (`active`, `suspended`), `reason`. Khoá thì thu hồi mọi phiên |
 | PUT | `/admin/users/:id/roles` | admin | `roles` là danh sách đầy đủ, ít nhất một vai trò |
 | POST | `/admin/users/:id/xp` | admin | Điều chỉnh XP: `points` âm hoặc dương, `reason`, `clientRequestId` |

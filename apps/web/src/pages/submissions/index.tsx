@@ -59,7 +59,6 @@ export function SubmissionsPage() {
       <title>Bài nộp - ThayQuyt</title>
       <PageHead
         title="Bài nộp"
-        art="slip"
         lead={
           Object.keys(only).length > 0 ? (
             <>

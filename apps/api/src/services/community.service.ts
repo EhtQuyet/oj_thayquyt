@@ -53,18 +53,18 @@ export function communityService(deps: Dependencies): ServiceSchema {
       comments: defineAction({
         access: "user",
         input: commentListQuerySchema,
-        handler: ({ input, user }) => listComments(db, user, input),
+        handler: ({ input, user }) => listComments(db, storage, user, input),
       }),
       recent: defineAction({
         access: "user",
-        handler: async ({ user }) => ({ data: await recentComments(db, user) }),
+        handler: async ({ user }) => ({ data: await recentComments(db, storage, user) }),
       }),
       comment: defineAction({
         access: "user",
         input: addCommentInputSchema,
         async handler({ input, user, meta }) {
           await enforceLimit(limiter, `comment:${user.id}`, COMMENTS_PER_MINUTE, 60);
-          const data = await addComment(db, user, input);
+          const data = await addComment(db, storage, user, input);
           meta.$statusCode = 201;
           return { data };
         },

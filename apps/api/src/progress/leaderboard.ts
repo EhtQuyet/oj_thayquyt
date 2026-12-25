@@ -6,9 +6,11 @@ import {
   TIME_ZONE,
 } from "@thayquyt/contracts";
 import { type Database, dayOf, schema } from "@thayquyt/db";
+import type { FileStorage } from "@thayquyt/db/storage";
 import { and, asc, desc, eq, gt, gte, inArray, type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { bugColorOf } from "../auth/me.ts";
+import { imageLink, keyOf } from "../files/store.ts";
 import { countStreaks, tasksByDay } from "./progress.ts";
 import { latestRatings } from "./rating.ts";
 
@@ -56,9 +58,10 @@ async function figuresOf(db: Database, userIds: string[]) {
   });
 }
 
-/** Chỉ xếp những em đã tự bật hiện tên. Mỗi dòng chỉ có biệt danh, màu quýt, cấp học và các con số. */
+/** Chỉ xếp những em đã tự bật hiện tên. Mỗi dòng chỉ có biệt danh, ảnh đại diện, màu quýt, cấp học và các con số. */
 export async function loadLeaderboard(
   db: Database,
+  storage: FileStorage | null,
   userId: string,
   { period, level, by }: z.output<typeof leaderboardQuerySchema>,
 ): Promise<Leaderboard> {
@@ -91,6 +94,7 @@ export async function loadLeaderboard(
       userId: sql<string>`${scores.userId}`.as("ranked_user_id"),
       nickname: studentProfiles.publicNickname,
       bugColor: studentProfiles.bugColor,
+      avatarKey: keyOf(users.avatarId).as("avatar_key"),
       levelCode: sql<string>`${educationLevels.code}`.as("level_code"),
       levelName: sql<string>`${educationLevels.name}`.as("level_name"),
       score: sql<number>`${scores.score}`.as("ranked_score"),
@@ -122,9 +126,10 @@ export async function loadLeaderboard(
     db,
     rows.map((r) => r.userId),
   );
+  const avatars = await Promise.all(rows.map((r) => imageLink(storage, r.avatarKey)));
   return {
     since: since?.toISOString() ?? null,
-    rows: rows.map((r) => {
+    rows: rows.map((r, i) => {
       const { totalXp = 0, ...rest } = figures(r.userId) ?? {
         rating: null,
         solved: 0,
@@ -136,6 +141,7 @@ export async function loadLeaderboard(
         rank: r.rank,
         nickname: r.nickname ?? "",
         bugColor: bugColorOf(r.userId, r.bugColor),
+        avatar: avatars[i] ?? null,
         level: { code: r.levelCode, name: r.levelName },
         xp: by === "xp" ? r.score : totalXp,
         me: r.userId === userId,

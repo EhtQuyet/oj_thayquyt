@@ -24,7 +24,6 @@ export function PublicLayout() {
   return (
     <div
       className="tq-trang flex min-h-dvh flex-col"
-      data-khu={sectionOf(pathname)}
       data-thi={pathname.startsWith("/lam-bai/") || undefined}
     >
       <a
@@ -56,7 +55,7 @@ export function PublicLayout() {
         </main>
       </div>
       {/* Khu quản lý là chỗ làm việc, không cần chân trang giới thiệu. */}
-      {!desk && <SiteFooter width={width} />}
+      {!desk && <SiteFooter width={width === WIDTHS.gon ? WIDTHS.vua : width} />}
     </div>
   );
 }
@@ -80,7 +79,6 @@ function MainLinks() {
   const item = (section: Section, to: string, label: string, className = "") => (
     <Link
       to={to}
-      data-khu={section}
       className={`tq-muc-chinh ${className}`}
       // Trang con như bài nộp hay kỳ thi cũng làm sáng mục của khu mình.
       aria-current={
@@ -116,7 +114,6 @@ function MainLinks() {
       {desk && (
         <Link
           to={desk}
-          data-khu="chung"
           className="tq-muc-chinh"
           aria-current={inDesk(pathname) ? "true" : undefined}
         >
@@ -159,6 +156,7 @@ function AccountLinks() {
       <AccountMenu
         name={displayName}
         quyt={session.user.student?.bugColor}
+        photo={session.user.avatar}
         links={[
           ["/ho-so", "Hồ sơ", "person"],
           ["/contest", "Contest", "target"],

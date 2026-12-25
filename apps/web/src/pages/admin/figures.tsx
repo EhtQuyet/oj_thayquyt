@@ -137,7 +137,7 @@ function View({ report, days }: { report: PlatformReport; days: number }) {
       <div className="mt-8 grid gap-x-6 gap-y-8 xl:grid-cols-2">
         {GROUPS.map(({ name, lines }) => (
           <section key={name}>
-            <h2 className="mb-3 text-2xl">{name}</h2>
+            <h2 className="mb-3 text-xl">{name}</h2>
             <div className="tq-khung px-5 py-1">
               <table aria-label={name} className="w-full tabular-nums">
                 <thead className="text-muc-nhat">

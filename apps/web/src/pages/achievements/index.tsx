@@ -1,21 +1,23 @@
 import {
   type Achievements,
   type Badge,
+  type Progress,
   RATING_TIERS,
   SCRATCH_PASS,
+  tierOf,
   XP,
   type XpEntry,
 } from "@thayquyt/contracts";
 import { Medal } from "@thayquyt/ui";
 import { Link } from "react-router";
-import { Band } from "../../band.tsx";
 import { achievements, BADGE_TEXTS, SOURCES, xpText } from "../../lib/achievements.ts";
 import { progress } from "../../lib/progress.ts";
 import { dateOf, submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { Panel } from "../../panel.tsx";
-import { RatingMark } from "../../rating-mark.tsx";
+import { PageHead } from "../../page-head.tsx";
+import { Figure } from "../home/today.tsx";
 import { AchievementNav } from "./nav.tsx";
 
 export function AchievementsPage() {
@@ -39,137 +41,162 @@ const nearest = (badges: Badge[]) =>
 function View({ total, week, badges, recent }: Achievements) {
   const earned = badges.filter((b) => b.earnedAt !== null);
   const near = nearest(badges);
+  const { state } = useLoad(progress.mine);
+  const mine = state.status === "ready" ? state.data : null;
   const sorted = [...earned, ...badges.filter((b) => b.earnedAt === null)];
   return (
     <>
-      <AchievementNav />
-      <Band className="tq-dem py-8">
-        <div className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_auto]">
-          <div>
-            <h1 className="text-4xl sm:text-5xl">Thành tích</h1>
-            <p className="tq-bang-diem mt-4">
-              <b>{total.toLocaleString("vi-VN")}</b> XP
+      <PageHead
+        title="Thành tích"
+        lead={
+          week > 0
+            ? `Tuần này được ${xpText(week)}.`
+            : total > 0
+              ? "Tuần này chưa có thêm điểm. Điểm cũ vẫn còn nguyên."
+              : "Học xong một bài hoặc giải đúng một bài code là có điểm đầu tiên."
+        }
+        actions={<AchievementNav />}
+      />
+      <Figures total={total} earned={earned.length} mine={mine} />
+      <div className="tq-hai-cot">
+        <div>
+          <Panel title="Huy hiệu">
+            <p className="px-5 pt-4 text-muc-nhat">
+              Đã có {earned.length} trên {badges.length}. Huy hiệu đã được thì không mất.
             </p>
-            <p className="mt-4 text-lg">
-              {week > 0
-                ? `Tuần này được ${xpText(week)}.`
-                : total > 0
-                  ? "Tuần này chưa có thêm điểm. Điểm cũ vẫn còn nguyên."
-                  : "Học xong một bài hoặc giải đúng một bài code là có điểm đầu tiên."}
-            </p>
-          </div>
-          {near && (
-            <div className="flex min-w-0 items-center gap-5">
-              <Medal code={near.code} earned />
-              <div className="min-w-0 flex-1">
-                <p className="text-muc-nhat">Huy hiệu gần em nhất</p>
-                <p className="font-tieu text-xl font-bold">{BADGE_TEXTS[near.code].name}</p>
-                <p className="mt-0.5 mb-2">
-                  Còn {near.need - near.done} {BADGE_TEXTS[near.code].unit} nữa
-                </p>
-                <span aria-hidden="true" className="tq-ti-le block w-full lg:w-56">
-                  <span style={{ width: `${Math.round((near.done / near.need) * 100)}%` }} />
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
-      </Band>
-      <RatingHistory />
-      <section aria-labelledby="huy-hieu" className="mt-8">
-        <h2 id="huy-hieu" className="text-2xl">
-          Huy hiệu
-        </h2>
-        <p className="mt-1 mb-4 text-muc-nhat">
-          Đã có {earned.length} trên {badges.length}. Huy hiệu đã được thì không mất.
-        </p>
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {sorted.map((badge) => (
-            <BadgeCell key={badge.code} badge={badge} />
-          ))}
-        </ul>
-      </section>
-      <div className="mt-10 grid items-start gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        {recent.length > 0 && (
-          <section aria-labelledby="gan-day" className="min-w-0">
-            <h2 id="gan-day" className="mb-3 text-2xl">
-              Điểm gần đây
-            </h2>
-            <ul className="tq-ds">
-              {recent.map((entry) => (
-                <EntryRow key={entry.id} entry={entry} />
+            <ul className="tq-tu">
+              {sorted.map((badge) => (
+                <BadgeCell key={badge.code} badge={badge} />
               ))}
             </ul>
-          </section>
-        )}
-        <Rules />
+          </Panel>
+          {recent.length > 0 && (
+            <Panel title="Điểm gần đây">
+              <ul>
+                {recent.map((entry) => (
+                  <EntryRow key={entry.id} entry={entry} />
+                ))}
+              </ul>
+            </Panel>
+          )}
+        </div>
+        <aside>
+          {near && (
+            <Panel title="Huy hiệu gần em nhất">
+              <div className="flex items-center gap-4 px-5 py-4">
+                <Medal code={near.code} earned />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{BADGE_TEXTS[near.code].name}</p>
+                  <p className="mb-2 text-sm text-muc-nhat">
+                    Còn {near.need - near.done} {BADGE_TEXTS[near.code].unit} nữa
+                  </p>
+                  <Bar {...near} />
+                </div>
+              </div>
+            </Panel>
+          )}
+          {mine && <RatingHistory ratings={mine.ratings} />}
+          <Rules />
+        </aside>
       </div>
     </>
   );
 }
 
-/** Rating hiện tại, còn bao xa tới bậc sau và từng contest đã làm nó đổi. */
-function RatingHistory() {
-  const { state } = useLoad(progress.mine);
-  if (state.status !== "ready") return null;
-  const { ratings, streak, bestStreak } = state.data;
+function Figures({
+  total,
+  earned,
+  mine,
+}: {
+  total: number;
+  earned: number;
+  mine: Progress | null;
+}) {
+  const rating = mine?.ratings[0]?.after ?? null;
+  return (
+    <section aria-label="Tóm tắt" className="tq-chao tq-chao-so">
+      <dl>
+        <Figure label="Tổng XP" value={total.toLocaleString("vi-VN")} note="từ trước tới nay" />
+        <Figure label="Huy hiệu" value={earned} note="đã đạt được" />
+        <Figure
+          label="Chuỗi ngày"
+          value={mine && `${mine.streak} ngày`}
+          note={mine && `Dài nhất ${mine.bestStreak} ngày`}
+        />
+        <Figure
+          label="Rating"
+          value={mine && (rating ?? "Chưa có")}
+          note={mine && (rating === null ? "Thi một contest là có" : tierOf(rating).name)}
+        />
+      </dl>
+    </section>
+  );
+}
+
+function Bar({ done, need }: { done: number; need: number }) {
+  return (
+    <span aria-hidden="true" className="tq-ti-le">
+      <span style={{ width: `${Math.round((done / need) * 100)}%` }} />
+    </span>
+  );
+}
+
+/** Còn bao xa tới bậc sau và từng contest đã làm rating đổi. */
+function RatingHistory({ ratings }: { ratings: Progress["ratings"] }) {
   const now = ratings[0]?.after ?? null;
   const above = now === null ? undefined : RATING_TIERS.find((t) => t.from > now);
   return (
-    <div className="mt-6">
-      <Panel title="Rating và chuỗi ngày" more={{ to: "/contest", label: "Contest" }}>
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-2 px-5 py-4">
-          <RatingMark value={now} named />
-          <p>
-            {now === null
-              ? "Nộp bài trong một contest thì em có rating đầu tiên, tính từ 1200."
-              : above
-                ? `Còn ${above.from - now} điểm nữa là lên bậc ${above.name}.`
-                : "Em đang ở bậc cao nhất."}
-          </p>
-          <p className="text-muc-nhat">
-            Chuỗi {streak} ngày, dài nhất {bestStreak} ngày
-          </p>
-        </div>
-        {ratings.length > 0 && (
-          <ul className="border-t border-ke">
-            {ratings.map(({ contestId, title, endsAt, rank, players, before, after }) => (
-              <li key={contestId} className="flex items-center justify-between gap-x-5">
-                <div className="min-w-0">
-                  <Link
-                    to={`/contest/${contestId}?muc=bang-diem`}
-                    className="tq-phu-dong wrap-anywhere"
-                  >
-                    {title}
-                  </Link>
-                  <p className="text-sm text-muc-nhat">
-                    Hạng {rank} trên {players} bạn nộp bài, {dateOf(endsAt)}
-                  </p>
-                </div>
-                <p className="shrink-0 text-right tabular-nums">
-                  <b className={after >= before ? "text-la" : "text-but-do"}>
-                    {after >= before ? `+${after - before}` : `−${before - after}`}
-                  </b>
-                  <span className="block text-sm text-muc-nhat">thành {after}</span>
+    <Panel title="Rating" more={{ to: "/contest", label: "Contest" }}>
+      <p className="px-5 py-4">
+        {now === null
+          ? "Nộp bài trong một contest thì em có rating đầu tiên, tính từ 1200."
+          : above
+            ? `Còn ${above.from - now} điểm nữa là lên bậc ${above.name}.`
+            : "Em đang ở bậc cao nhất."}
+      </p>
+      {ratings.length > 0 && (
+        <ul className="border-t border-ke">
+          {ratings.map(({ contestId, title, endsAt, rank, players, before, after }) => (
+            <li key={contestId} className="flex items-center justify-between gap-x-5">
+              <div className="min-w-0">
+                <Link
+                  to={`/contest/${contestId}?muc=bang-diem`}
+                  className="tq-phu-dong wrap-anywhere"
+                >
+                  {title}
+                </Link>
+                <p className="text-sm text-muc-nhat">
+                  Hạng {rank} trên {players} bạn nộp bài, {dateOf(endsAt)}
                 </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
-    </div>
+              </div>
+              <p className="shrink-0 text-right tabular-nums">
+                <b className={after >= before ? "text-la" : "text-but-do"}>
+                  {after >= before ? `+${after - before}` : `−${before - after}`}
+                </b>
+                <span className="block text-sm text-muc-nhat">thành {after}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
   );
 }
 
 function BadgeCell({ badge: { code, done, need, earnedAt } }: { badge: Badge }) {
   const { name, how, unit } = BADGE_TEXTS[code];
   return (
-    <li className="tq-khung tq-the-huy-hieu" data-co={earnedAt !== null || undefined}>
+    <li>
       <Medal code={code} earned={earnedAt !== null} />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h3 className="text-xl">{name}</h3>
-        <p>{how}</p>
-        <p className="mt-auto text-sm text-muc-nhat">
+      <div className="min-w-0 flex-1">
+        <h3 className="text-base">{name}</h3>
+        <p className="text-sm">{how}</p>
+        {earnedAt === null && need > 1 && (
+          <div className="mt-2">
+            <Bar done={done} need={need} />
+          </div>
+        )}
+        <p className="mt-1 text-sm text-muc-nhat">
           {earnedAt ? (
             <>
               Được lúc <time dateTime={earnedAt}>{submittedAt(earnedAt)}</time>
@@ -187,16 +214,16 @@ function BadgeCell({ badge: { code, done, need, earnedAt } }: { badge: Badge }) 
 
 function EntryRow({ entry: { source, points, reason, createdAt } }: { entry: XpEntry }) {
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5">
+    <li className="flex items-center justify-between gap-x-5">
       <div className="min-w-0">
         <p className="font-medium wrap-anywhere">{reason}</p>
         <p className="text-sm text-muc-nhat">
           <span>{SOURCES[source]}</span>, <time dateTime={createdAt}>{submittedAt(createdAt)}</time>
         </p>
       </div>
-      <span className="tq-nhan font-semibold tabular-nums" data-mau={points < 0 ? "do" : "la"}>
+      <b className={`shrink-0 tabular-nums ${points < 0 ? "text-but-do" : "text-la"}`}>
         {points > 0 ? `+${points}` : `−${-points}`}
-      </span>
+      </b>
     </li>
   );
 }
@@ -216,23 +243,19 @@ const RULES = [
 
 function Rules() {
   return (
-    <section aria-labelledby="cach-tinh" className="min-w-0">
-      <h2 id="cach-tinh" className="mb-3 text-2xl">
-        Cách tính XP
-      </h2>
-      <dl className="tq-ds">
+    <Panel title="Cách tính XP">
+      <dl className="tq-dac-diem py-1.5">
         {RULES.map(({ what, points }) => (
-          <div key={what} className="flex items-baseline justify-between gap-x-6">
+          <div key={what}>
             <dt>{what}</dt>
-            <dd className="shrink-0 font-semibold tabular-nums">{points}</dd>
+            <dd className="shrink-0 tabular-nums">{points}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-3 max-w-prose">
+      <p className="border-t border-ke px-5 py-4 text-sm text-muc-nhat">
         Tới mỗi mốc nhiệm vụ tuần và tháng cũng được cộng XP. Mỗi việc chỉ tính một lần, làm sai
-        không bị trừ. Bài trong kỳ thi không cộng XP.{" "}
-        <Link to="/luyen-tap">Chọn một bài để làm</Link>
+        không bị trừ. Bài trong kỳ thi không cộng XP.
       </p>
-    </section>
+    </Panel>
   );
 }

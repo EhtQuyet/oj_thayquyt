@@ -1,6 +1,7 @@
 import type { CourseStatus, Difficulty } from "@thayquyt/contracts";
+import { FirstOne } from "./first-one.tsx";
 import { createProblemInputSchema } from "@thayquyt/contracts";
-import { Button, Chips, TextField } from "@thayquyt/ui";
+import { type ArtName, Button, Chips, TextField } from "@thayquyt/ui";
 import type { ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { CreateButton } from "../../create-button.tsx";
@@ -32,6 +33,9 @@ interface Props<T extends ShelfItem> {
   /** Lời mở đầu khi chưa có bài nào và khi đã có. */
   intro: { empty: string; some: string };
   placeholder: string;
+  /** Hình và việc phải làm giữa lúc đặt tên và lúc xuất bản, hiện khi chưa có bài nào. */
+  art: ArtName;
+  step: string;
   /** Đường dẫn của kệ, bài nằm ngay bên dưới. */
   base: string;
   load: () => Promise<T[]>;
@@ -57,9 +61,12 @@ export function Shelf<T extends ShelfItem>(props: Props<T>) {
         }
       />
       {none ? (
-        <div className="tq-khung mt-4 max-w-3xl p-5 sm:p-6">
+        <FirstOne
+          art={props.art}
+          steps={["Đặt tên và chọn độ khó", props.step, "Xuất bản cho học sinh làm"]}
+        >
           <NewItem {...props} />
-        </div>
+        </FirstOne>
       ) : (
         <LoadView state={state} retry={retry} what="danh sách bài">
           {(items) => <List {...props} items={items} />}

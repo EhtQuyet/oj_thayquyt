@@ -1,6 +1,6 @@
 import type { Language } from "@thayquyt/contracts";
 import { Art, type ArtName } from "@thayquyt/ui";
-import type { ReactNode } from "react";
+import { useState } from "react";
 
 const MARKS: Record<Language, string> = {
   scratch: "khi bấm cờ",
@@ -21,40 +21,51 @@ const pick = <T,>(seed: string, list: readonly [T, ...T[]]): T => {
 };
 
 const PLAY_ARTS = ["blocks", "flag", "cup", "basket", "bell"] as const;
-const PLAY_COLORS = ["mo-dau", "chu", "video", "tieu-de", "tai-lieu"] as const;
 
-/** Đầu thẻ của một dự án Scratch: mỗi dự án một màu khối lệnh và một hình cố định. */
+/** Đầu thẻ của một dự án Scratch: mỗi dự án một hình cố định. */
 export function SeedArt({ seed }: { seed: string }) {
   return (
-    <div className="tq-dau-the" style={{ background: `var(--manh-${pick(seed, PLAY_COLORS)})` }}>
+    <div className="tq-dau-the">
       <Art name={pick(`${seed}hinh`, PLAY_ARTS)} size={96} />
     </div>
   );
 }
 
-export const coverArt = (seed: string, language: Language | null) =>
-  pick(seed, ARTS[language ?? "none"]);
+const coverArt = (seed: string, language: Language | null) => pick(seed, ARTS[language ?? "none"]);
 
-/** Cuốn sách của khoá học. Màu bìa theo ngôn ngữ, giống nhau ở mọi trang. */
+/**
+ * Bìa của khoá học, khuôn 16:9: ảnh người soạn tải lên, không có thì hình mặc định theo ngôn ngữ.
+ * Tên khoá luôn viết bên ngoài nên bìa không cần đọc lên.
+ */
 export function CourseCover({
-  title,
+  image,
   seed,
   language,
 }: {
-  title: ReactNode;
+  image: string | null;
   /** Chữ cố định của khoá để chọn hình, thường là đường dẫn. */
   seed: string;
   language: Language | null;
 }) {
+  // Link ảnh có hạn: mở trang quá lâu thì quay về bìa mặc định.
+  const [broken, setBroken] = useState<string | null>(null);
   return (
-    <div className="tq-bia" data-ngon-ngu={language ?? undefined}>
-      <span aria-hidden="true" className="tq-bia-ma">
-        {language ? MARKS[language] : "tư duy"}
-      </span>
-      <div className="font-tieu text-xl leading-snug font-bold text-balance wrap-anywhere">
-        {title}
-      </div>
-      <Art name={coverArt(seed, language)} size={64} />
+    <div aria-hidden="true" className="tq-bia" data-ngon-ngu={language ?? undefined}>
+      {image && image !== broken ? (
+        <img
+          src={image}
+          alt=""
+          width="1200"
+          height="675"
+          className="tq-bia-anh"
+          onError={() => setBroken(image)}
+        />
+      ) : (
+        <>
+          <Art name={coverArt(seed, language)} size={96} />
+          <span className="tq-bia-ma">{language ? MARKS[language] : "tư duy"}</span>
+        </>
+      )}
     </div>
   );
 }

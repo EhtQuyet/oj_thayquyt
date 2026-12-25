@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { imageLinkSchema } from "./files.ts";
 import { roleCodeSchema } from "./auth.ts";
 import { levelRef } from "./courses.ts";
 import { id, text } from "./fields.ts";
@@ -29,6 +30,7 @@ export const adminUserSchema = z.object({
   roles: z.array(roleCodeSchema),
   createdAt: z.string(),
   lastLoginAt: z.string().nullable(),
+  avatar: imageLinkSchema,
 });
 export type AdminUser = z.infer<typeof adminUserSchema>;
 export const userListResponseSchema = z.object({ data: z.array(adminUserSchema), meta: pageMeta });
@@ -41,6 +43,7 @@ export const userActionSchema = z.enum([
   "adjust_xp",
   "send_reset",
   "clear_nickname",
+  "clear_avatar",
   "erase",
 ]);
 export type UserAction = z.infer<typeof userActionSchema>;

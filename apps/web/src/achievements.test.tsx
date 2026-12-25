@@ -12,6 +12,7 @@ const me = (change: object = {}) => ({
   email: "hs@example.test",
   emailVerified: true,
   emailNotices: true,
+  avatar: null,
   displayName: "Lê Mai",
   roles: ["student"],
   student: {
@@ -31,6 +32,7 @@ const row = (rank: number, nickname: string, xp: number, mine = false) => ({
   rank,
   nickname,
   bugColor: "tim",
+  avatar: null,
   level,
   xp,
   rating: null,

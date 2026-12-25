@@ -1,40 +1,63 @@
 import type { EducationLevel } from "@thayquyt/contracts";
-import { Art, Button, Chips, CodeLines, TextField } from "@thayquyt/ui";
+import { Art, Button, Chips, Icon, type IconName, TextField } from "@thayquyt/ui";
 import { type ReactNode, useState } from "react";
 import googleLogo from "../../google.svg";
 import { api } from "../../lib/api.ts";
 import { googleUrl } from "../../lib/google.ts";
 import { useLoad } from "../../lib/use-load.ts";
 
+const PERKS: { icon: IconName; title: string; text: string }[] = [
+  { icon: "code", title: "Nộp code, biết sai ở đâu", text: "Máy chấm chạy từng test rồi báo lại." },
+  { icon: "book", title: "Học tiếp đúng chỗ đang dở", text: "Đổi máy vẫn còn bài và bản nháp." },
+  {
+    icon: "trophy",
+    title: "Thi contest, có rating",
+    text: "Chỉ hiện biệt danh, không hiện tên thật.",
+  },
+];
+
+// Khung hai nửa có tiêu đề nằm trong biểu mẫu, không dùng đầu trang chung. soi-bo-qua: h1
 export function AccountPage({
   title,
   intro,
-  code,
+  welcome = false,
   children,
 }: {
   title: string;
   intro?: ReactNode;
-  /** Đoạn code trang trí bên cạnh form, chỉ hiện ở màn rộng. */
-  code?: { file: string; text: string };
+  /** Thêm nửa bên phải nói tài khoản dùng để làm gì. Chỉ hiện ở màn rộng. */
+  welcome?: boolean;
   children: ReactNode;
 }) {
   return (
     <div
-      className={`tq-mo mx-auto lg:mt-10 ${code ? "max-w-xl lg:grid lg:max-w-5xl lg:grid-cols-2" : "max-w-xl"}`}
+      className={`tq-mo tq-khung mx-auto mt-5 max-w-xl overflow-clip lg:mt-8 ${welcome ? "lg:grid lg:max-w-6xl lg:grid-cols-2" : ""}`}
     >
-      <section className={`tq-khung min-w-0 p-5 sm:p-8 ${code ? "lg:rounded-r-none" : ""}`}>
-        <h1 className="text-3xl sm:text-4xl">{title}</h1>
+      <section className={`min-w-0 p-5 sm:p-8 ${welcome ? "lg:px-14 lg:py-12" : ""}`}>
+        <h1 className="text-3xl">{title}</h1>
         {intro && <p className="mt-2">{intro}</p>}
         <div className="mt-6">{children}</div>
       </section>
-      {code && (
-        <div aria-hidden="true" className="tq-dem tq-canh-form max-lg:hidden">
-          <Art name="laptop" size={128} />
-          <div className="tq-khung min-w-0 self-stretch">
-            <p className="border-b border-ke bg-nen px-5 py-2 text-muc-nhat">{code.file}</p>
-            <CodeLines code={code.text} />
+      {welcome && (
+        <aside className="tq-canh-form max-lg:hidden">
+          <Art name="quyt" size={192} />
+          <div>
+            <h2 className="text-2xl">Có tài khoản thì làm được gì</h2>
+            <ul className="mt-5 grid gap-5">
+              {PERKS.map((perk) => (
+                <li key={perk.title} className="flex gap-4">
+                  <span className="tq-o-hinh">
+                    <Icon name={perk.icon} />
+                  </span>
+                  <div>
+                    <p className="font-semibold">{perk.title}</p>
+                    <p className="text-muc-nhat">{perk.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
+        </aside>
       )}
     </div>
   );

@@ -28,6 +28,7 @@ const nam = {
   roles: ["student"],
   createdAt: "2026-12-01T01:00:00.000Z",
   lastLoginAt: null,
+  avatar: null,
   emailVerified: false,
   student,
   xp: 120,

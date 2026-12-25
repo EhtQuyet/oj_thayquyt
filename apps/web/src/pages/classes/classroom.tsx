@@ -48,7 +48,7 @@ function View({ room }: { room: Classroom }) {
       {next && <Next session={next} on={isOn(next, now)} />}
       <div className="mt-6 grid items-start gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section aria-labelledby="bai-giao" className="min-w-0">
-          <h2 id="bai-giao" className="mb-3 text-2xl">
+          <h2 id="bai-giao" className="mb-3 text-xl">
             Bài cần nộp
           </h2>
           {todo.length > 0 ? (
@@ -66,14 +66,14 @@ function View({ room }: { room: Classroom }) {
         <div className="grid min-w-0 gap-8">
           {exams.length > 0 && (
             <section aria-labelledby="ky-thi" className="min-w-0">
-              <h2 id="ky-thi" className="mb-3 text-2xl">
+              <h2 id="ky-thi" className="mb-3 text-xl">
                 Kỳ thi
               </h2>
               <ExamList items={exams} now={now} />
             </section>
           )}
           <section aria-labelledby="lich-hoc" className="min-w-0">
-            <h2 id="lich-hoc" className="mb-3 text-2xl">
+            <h2 id="lich-hoc" className="mb-3 text-xl">
               Lịch học
             </h2>
             {ahead.length > 0 ? (

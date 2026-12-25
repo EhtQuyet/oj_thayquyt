@@ -21,6 +21,7 @@ const GROUPS: Record<string, string> = {
   assignment_grade: "Điểm bài giao",
   exam: "Kỳ thi",
   contest: "Contest",
+  post: "Bảng tin",
   assistant: "Bot hỏi đáp",
 };
 const VERBS: Record<string, string> = {
@@ -41,6 +42,7 @@ const ACTIONS: Record<string, string> = {
   "user.adjust_xp": "Điều chỉnh XP",
   "user.send_reset": "Gửi thư đặt lại mật khẩu",
   "user.clear_nickname": "Gỡ biệt danh",
+  "user.clear_avatar": "Gỡ ảnh đại diện",
   "user.erase": "Xoá tài khoản",
   "role.granted": "Thêm vai trò",
   "role.revoked": "Bỏ vai trò",
@@ -199,7 +201,7 @@ export function AuditPage() {
             <Paged meta={meta} unit="dòng">
               {byDay(data).map(([day, entries]) => (
                 <section key={day}>
-                  <h2 className="border-t border-ke bg-khu-nhat px-5 py-2 font-chinh text-sm font-semibold">
+                  <h2 className="border-t border-ke bg-chinh-nhat px-5 py-2 font-chinh text-sm font-semibold">
                     {day}
                   </h2>
                   <ul className="tq-ds">

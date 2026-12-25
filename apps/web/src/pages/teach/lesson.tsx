@@ -7,21 +7,25 @@ import {
   type TeacherLesson,
   updateLessonBodySchema,
 } from "@thayquyt/contracts";
-import { Button, Chips, TextField } from "@thayquyt/ui";
-import { type DragEvent, Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Button, Chips, Icon, TextField } from "@thayquyt/ui";
+import { type DragEvent, Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { useParams } from "react-router";
 import { ApiRequestError, fieldErrors } from "../../lib/api.ts";
-import { LESSON_TYPES, options } from "../../lib/course-labels.ts";
+import { duration, LESSON_TYPES, options } from "../../lib/course-labels.ts";
 import { teaching } from "../../lib/teaching.ts";
 import { useLeaveGuard } from "../../lib/use-leave-guard.tsx";
 import { useLoad } from "../../lib/use-load.ts";
 import { withMotion } from "../../lib/with-motion.ts";
 import { LessonBlocks } from "../../lesson-blocks.tsx";
 import { LoadView } from "../../load-view.tsx";
-import { TaskFailure, useTask } from "../../task.tsx";
+import { DeskHead } from "../../page-head.tsx";
+import { useTask } from "../../task.tsx";
 import { AiDraft } from "./ai-draft.tsx";
 import { PieceView } from "./piece-view.tsx";
 import { attach, type Piece, PIECE_TYPES, PIECES, place, toPiece } from "./pieces.ts";
+import { Part, StudentPreview } from "./use-editor.tsx";
+import { usePanes, Workbench } from "./workbench.tsx";
 
 export function TeachLessonPage() {
   const { id = "" } = useParams();
@@ -40,33 +44,32 @@ export function TeachLessonPage() {
   );
 }
 
-function BackLink({ lesson }: { lesson: TeacherLesson }) {
-  return (
-    <Link
-      to={`/soan/khoa/${lesson.course.id}`}
-      className="inline-flex min-h-11 min-w-0 items-center"
-    >
-      <span className="truncate">{lesson.course.title}</span>
-    </Link>
-  );
-}
+const back = ({ course }: TeacherLesson) => ({
+  to: `/soan/khoa/${course.id}`,
+  label: course.title,
+});
+const lead = (type: LessonType, minutes: number) =>
+  `Bài ${LESSON_TYPES[type].toLowerCase()}, học ${duration(minutes)}.`;
 
 function ReadOnly({ lesson }: { lesson: TeacherLesson }) {
+  const { title, type, durationMinutes, content, files } = lesson;
   return (
-    <div className="tq-mo pb-8">
-      <title>{`${lesson.title} - Xem bài`}</title>
-      <h1 className="sr-only">Xem bài học</h1>
-      {/* soi-bo-qua: h1, khu soạn có thanh riêng */}
-      <BackLink lesson={lesson} />
-      <p className="mt-1 mb-6 text-muc-nhat">
-        Khoá đang chờ duyệt hoặc đã cất nên bài này chỉ xem được.
-      </p>
-      <Screen title={lesson.title} blocks={lesson.content.blocks} files={lesson.files} />
-    </div>
+    <>
+      <title>{`${title} - Xem bài`}</title>
+      <DeskHead
+        title={title}
+        icon="book"
+        back={back(lesson)}
+        lead={`${lead(type, durationMinutes)} Khoá đang chờ duyệt hoặc đã cất nên bài này chỉ xem được.`}
+      />
+      <div className="mt-4 max-w-4xl">
+        <Screen title={title} blocks={content.blocks} files={files} />
+      </div>
+    </>
   );
 }
 
-/** Màn hình học sinh: đúng những gì các em sẽ đọc. */
+/** Đúng những gì các em sẽ đọc. */
 function Screen({
   title,
   blocks,
@@ -81,18 +84,17 @@ function Screen({
   waiting?: number;
 }) {
   return (
-    <section aria-label="Màn hình học sinh" className="tq-khung tq-man-hinh">
-      <div className="px-5 py-6 sm:px-8">
-        <h2 className="mb-6 text-3xl wrap-anywhere">{title || "Bài chưa có tên"}</h2>
+    <StudentPreview title={title}>
+      <div className="tq-man-hinh">
         {blocks.length === 0 && waiting === 0 && (
-          <p className="text-muc-nhat">Ghép khối đầu tiên thì nội dung hiện ở đây.</p>
+          <p className="text-muc-nhat">Thêm khối đầu tiên thì nội dung hiện ở đây.</p>
         )}
         <LessonBlocks blocks={blocks} files={files} active={active} />
         {waiting > 0 && (
           <p className="mt-5 text-muc-nhat">{waiting} khối chưa điền xong nên chưa hiện.</p>
         )}
       </div>
-    </section>
+    </StudentPreview>
   );
 }
 
@@ -121,8 +123,12 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
   const [removed, setRemoved] = useState<{ piece: Piece; index: number } | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [slot, setSlot] = useState<number | null>(null);
-  const [viewing, setViewing] = useState(false);
   const focusKey = useRef<number | null>(null);
+  const panes = usePanes(
+    { "noi-dung": ["content"], "thong-tin": ["title", "type", "durationMinutes"] },
+    "noi-dung",
+  );
+  const formId = useId();
   const { busy, failure, run } = useTask();
   const dirty = draft !== saved;
   const leaveDialog = useLeaveGuard(dirty);
@@ -143,6 +149,7 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
   function insert(block: Block, at: number) {
     const piece = toPiece(block);
     focusKey.current = piece.key;
+    setActiveKey(piece.key);
     setRemoved(null);
     arrange([...pieces.slice(0, at), piece, ...pieces.slice(at)]);
   }
@@ -169,7 +176,7 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
     if (focusKey.current === null) return;
     const piece = document.getElementById(`khoi-${focusKey.current}`);
     focusKey.current = null;
-    piece?.querySelector<HTMLElement>(".tq-ruot :is(input:not([type=radio]), textarea)")?.focus();
+    piece?.querySelector<HTMLElement>(":is(input:not([type=radio]), textarea)")?.focus();
   }, [pieces]);
 
   function save() {
@@ -186,9 +193,12 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
         path: i.path.join("."),
         message: i.message,
       }));
-      setErrors(fieldErrors(issues));
-      setViewing(false);
       const first = issues[0]?.path;
+      // Mở đúng phần có ô sai trước, ô đang ẩn thì không đặt con trỏ vào được.
+      flushSync(() => {
+        setErrors(fieldErrors(issues));
+        if (first) panes.reveal(first);
+      });
       if (first) document.getElementById(first)?.focus();
       return;
     }
@@ -198,6 +208,7 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
         await teaching.updateLesson(lesson.id, parsed.data);
         setSaved(draft);
         setRemoved(null);
+        panes.markAi([]);
       } catch (error) {
         if (error instanceof ApiRequestError) setErrors(error.fields);
         throw error;
@@ -228,7 +239,7 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
     event.dataTransfer.effectAllowed = "copyMove";
     // Firefox chỉ bắt đầu kéo khi có dữ liệu.
     event.dataTransfer.setData("text/plain", "khoi");
-    const piece = event.currentTarget.closest(".tq-manh");
+    const piece = event.currentTarget.closest(".tq-khoi-bai");
     if (piece) event.dataTransfer.setDragImage(piece, 16, 16);
     setDrag(what);
   }
@@ -242,125 +253,109 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
     const parsed = blockSchema.safeParse(piece.block);
     return parsed.success ? [{ key: piece.key, block: parsed.data }] : [];
   });
-  const failed = Object.keys(errors).length;
-  const lamp = failed > 0 ? "do" : dirty ? "vang" : "xanh";
-
   return (
-    <div className="pb-8">
+    <>
       <title>{`${draft.title} - Soạn bài`}</title>
-      <h1 className="sr-only">Soạn bài học</h1>
       {leaveDialog}
-      <div className="my-3">
-        <AiDraft
-          fold
-          kind="lesson"
-          title={draft.title}
-          about="AI ghép thêm vào cuối bài. Ảnh và video thì thầy cô tự thêm."
-          makes={["Tiêu đề nhỏ", "Đoạn văn", "Đoạn code"]}
-          ideas={["Biến là gì, khai báo int, lỗi hay gặp là quên gán giá trị."]}
-          placeholder="Giải thích biến là gì bằng hình ảnh chiếc hộp có nhãn, cách khai báo int, một lỗi hay gặp là quên gán giá trị."
-          options={{}}
-          onDraft={({ blocks }) => {
-            const added = blocks.map(toPiece);
-            const keys = new Set(added.map((p) => p.key));
-            arrange([...pieces, ...added]);
-            return {
-              text: `Đã ghép thêm ${added.length} khối vào cuối bài. Đọc lại, chạy thử các đoạn code rồi bấm Lưu bài.`,
-              undo: () =>
-                setDraft((d) => ({ ...d, pieces: d.pieces.filter((p) => !keys.has(p.key)) })),
-            };
-          }}
-        />
-      </div>
-      <form
-        noValidate
-        className="tq-rong"
-        onSubmit={(e) => {
-          e.preventDefault();
-          save();
-        }}
-        onKeyDown={(e) => {
-          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-            e.preventDefault();
-            save();
-          }
-          if (e.altKey && activeIndex !== -1 && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-            e.preventDefault();
-            focusKey.current = activeKey;
-            move(activeIndex, e.key === "ArrowUp" ? -1 : 1);
-          }
-        }}
-      >
-        <div
-          className="sticky top-(--dau) z-10 flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-muc bg-nen py-2"
-          style={{ viewTransitionName: "thanh-may" }}
-        >
-          <div className="flex min-w-0 flex-1 basis-40">
-            <BackLink lesson={lesson} />
-          </div>
-          <p role="status" className="flex items-center gap-2 text-sm">
-            <span className="tq-led" data-den={lamp} />
-            {busy
-              ? "Đang lưu"
-              : failed > 0
-                ? `Còn ${failed} ô cần sửa`
-                : dirty
-                  ? "Chưa lưu"
-                  : "Đã lưu"}
-          </p>
-          <Button variant="secondary" aria-pressed={viewing} onClick={() => setViewing(!viewing)}>
-            {viewing ? "Lắp tiếp" : "Xem thử"}
-          </Button>
-          <Button type="submit" disabled={busy || !dirty} title="Ctrl+S">
-            Lưu bài
-          </Button>
-        </div>
-        <TaskFailure failure={failure} />
-
-        <div
-          className={
-            viewing
-              ? "mx-auto max-w-4xl pt-6"
-              : "grid gap-x-8 gap-y-6 pt-6 lg:grid-cols-[12rem_minmax(0,1fr)_minmax(0,1fr)]"
-          }
-        >
-          {!viewing && (
-            <>
-              <Tray
-                hint={
-                  activeIndex === -1
-                    ? "Bấm để ghép vào cuối bài, hoặc kéo tới chỗ cần."
-                    : `Bấm để ghép ngay sau khối ${activeIndex + 1}.`
-                }
-                onPick={insertAfterActive}
-                onDragStart={(e, type) => startDrag(e, { type })}
-                onDragEnd={endDrag}
-              />
+      <Workbench
+        title={draft.title || "Bài chưa có tên"}
+        icon="book"
+        back={back(lesson)}
+        lead={lead(draft.type, Number(draft.durationMinutes) || 0)}
+        panes={panes}
+        errors={errors}
+        save={{ form: formId, label: "Lưu bài", busy, unsaved: dirty, failure }}
+        preview={
+          <Screen
+            title={draft.title}
+            blocks={shown.map((s) => s.block)}
+            files={files}
+            active={shown.findIndex((s) => s.key === activeKey)}
+            waiting={pieces.length - shown.length}
+          />
+        }
+        ai={
+          <AiDraft
+            kind="lesson"
+            title={draft.title}
+            about="AI thêm vào cuối bài. Ảnh và video thì thầy cô tự thêm."
+            makes={["Tiêu đề nhỏ", "Đoạn văn", "Đoạn code"]}
+            ideas={["Biến là gì, khai báo int, lỗi hay gặp là quên gán giá trị."]}
+            placeholder="Giải thích biến là gì bằng hình ảnh chiếc hộp có nhãn, cách khai báo int, một lỗi hay gặp là quên gán giá trị."
+            options={{}}
+            onDraft={({ blocks }) => {
+              const added = blocks.map(toPiece);
+              const keys = new Set(added.map((p) => p.key));
+              arrange([...pieces, ...added]);
+              panes.markAi(["noi-dung"]);
+              return {
+                text: `Đã thêm ${added.length} khối vào cuối bài. Đọc lại, chạy thử các đoạn code rồi bấm Lưu bài.`,
+                undo: () => {
+                  setDraft((d) => ({ ...d, pieces: d.pieces.filter((p) => !keys.has(p.key)) }));
+                  panes.markAi([]);
+                },
+              };
+            }}
+          />
+        }
+        frame={(body) => (
+          <form
+            id={formId}
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              save();
+            }}
+            onKeyDown={(e) => {
+              if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+                e.preventDefault();
+                save();
+              }
+              if (
+                e.altKey &&
+                activeIndex !== -1 &&
+                (e.key === "ArrowUp" || e.key === "ArrowDown")
+              ) {
+                e.preventDefault();
+                focusKey.current = activeKey;
+                move(activeIndex, e.key === "ArrowUp" ? -1 : 1);
+              }
+            }}
+          >
+            {body}
+          </form>
+        )}
+        parts={{
+          "noi-dung": {
+            label: "Nội dung",
+            count: pieces.length,
+            body: (
               <div
-                className="isolate min-w-0"
                 onDragOver={(e) => {
                   if (drag) e.preventDefault();
                 }}
                 onDrop={drop}
               >
-                <div className="relative" style={{ zIndex: pieces.length + 1 }}>
-                  <Opening draft={draft} errors={errors} onChange={change} />
-                </div>
                 {errors["content.blocks"] && (
-                  <p className="mt-3 text-but-do">{errors["content.blocks"]}</p>
+                  <p className="mb-3 text-but-do">{errors["content.blocks"]}</p>
                 )}
-                <ol aria-label="Các khối của bài">
+                {pieces.length === 0 && (
+                  <div className="tq-khung p-6">
+                    <h2 className="text-xl">Bài chưa có nội dung</h2>
+                    <p className="mt-1 text-muc-nhat">
+                      Bài học ghép từ nhiều khối: đoạn văn, đoạn code, ảnh, video. Bấm một loại ở
+                      thanh dưới để bắt đầu.
+                    </p>
+                  </div>
+                )}
+                <ol aria-label="Các khối của bài" className="grid gap-3">
                   {pieces.map((piece, i) => (
                     <Fragment key={piece.key}>
                       {drag && slot === i && <li aria-hidden="true" className="tq-cho-tha" />}
                       <li
                         id={`khoi-${piece.key}`}
-                        className="relative pt-[3px]"
-                        // Khối trên nằm trước khối dưới để mấu ghép không bị che.
-                        style={{
-                          viewTransitionName: `khoi-${piece.key}`,
-                          zIndex: pieces.length - i,
-                        }}
+                        className="min-w-0"
+                        style={{ viewTransitionName: `khoi-${piece.key}` }}
                         onFocus={() => setActiveKey(piece.key)}
                         onDragOver={(e) => dragOver(e, i)}
                       >
@@ -390,11 +385,8 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
                     <li aria-hidden="true" className="tq-cho-tha" />
                   )}
                 </ol>
-                <div className="tq-manh mt-[3px]" data-loai="ket">
-                  <strong>Học xong, sang bài tiếp</strong>
-                </div>
                 {removed && (
-                  <p role="status" className="mt-4 flex flex-wrap items-center gap-3">
+                  <p role="status" className="mt-3 flex flex-wrap items-center gap-3">
                     Đã bỏ khối {PIECES[removed.piece.block.type].name}.
                     <Button
                       variant="secondary"
@@ -408,32 +400,30 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
                     </Button>
                   </p>
                 )}
+                <Tray
+                  hint={
+                    activeIndex === -1 || pieces.length === 0
+                      ? "Thêm vào cuối bài"
+                      : `Thêm sau khối ${activeIndex + 1}`
+                  }
+                  onPick={insertAfterActive}
+                  onDragStart={(e, type) => startDrag(e, { type })}
+                  onDragEnd={endDrag}
+                />
               </div>
-            </>
-          )}
-          <div
-            className={
-              viewing
-                ? ""
-                : "hidden min-w-0 self-start lg:sticky lg:top-[calc(var(--dau)+5rem)] lg:block lg:max-h-[calc(100dvh-var(--dau)-6rem)] lg:overflow-y-auto"
-            }
-          >
-            <Screen
-              title={draft.title}
-              blocks={shown.map((s) => s.block)}
-              files={files}
-              active={viewing ? undefined : shown.findIndex((s) => s.key === activeKey)}
-              waiting={pieces.length - shown.length}
-            />
-          </div>
-        </div>
-      </form>
-    </div>
+            ),
+          },
+          "thong-tin": {
+            label: "Thông tin bài",
+            body: <Info draft={draft} errors={errors} onChange={change} />,
+          },
+        }}
+      />
+    </>
   );
 }
 
-/** Khối mở đầu hình mũ, giống khối sự kiện của Scratch. */
-function Opening({
+function Info({
   draft,
   errors,
   onChange,
@@ -443,43 +433,41 @@ function Opening({
   onChange: (next: Partial<Draft>) => void;
 }) {
   return (
-    <div className="tq-manh" data-loai="mo-dau">
-      <p className="flex min-h-11 items-center px-4">Khi học sinh mở bài</p>
-      <div className="tq-ruot grid gap-4">
-        <TextField
-          name="title"
-          label="Tên bài"
-          maxLength={120}
-          value={draft.title}
-          onChange={(e) => onChange({ title: e.target.value })}
-          error={errors.title}
+    <Part title="Thông tin bài" note="Hiện ở mục lục của khoá và đầu trang bài học.">
+      <TextField
+        name="title"
+        label="Tên bài"
+        maxLength={120}
+        value={draft.title}
+        onChange={(e) => onChange({ title: e.target.value })}
+        error={errors.title}
+      />
+      <div className="flex flex-wrap gap-x-8 gap-y-4">
+        <Chips
+          name="type"
+          legend="Loại bài"
+          options={options(LESSON_TYPES)}
+          value={draft.type}
+          onChange={(type) => onChange({ type: type as LessonType })}
         />
-        <div className="flex flex-wrap gap-x-8 gap-y-4">
-          <Chips
-            name="type"
-            legend="Loại bài"
-            options={options(LESSON_TYPES)}
-            value={draft.type}
-            onChange={(type) => onChange({ type: type as LessonType })}
+        <div className="w-28">
+          <TextField
+            name="durationMinutes"
+            label="Số phút học"
+            type="number"
+            min={1}
+            max={300}
+            value={draft.durationMinutes}
+            onChange={(e) => onChange({ durationMinutes: e.target.value })}
+            error={errors.durationMinutes}
           />
-          <div className="w-28">
-            <TextField
-              name="durationMinutes"
-              label="Số phút học"
-              type="number"
-              min={1}
-              max={300}
-              value={draft.durationMinutes}
-              onChange={(e) => onChange({ durationMinutes: e.target.value })}
-              error={errors.durationMinutes}
-            />
-          </div>
         </div>
       </div>
-    </div>
+    </Part>
   );
 }
 
+/** Thanh thêm khối, dính ở đáy màn hình để bài dài vẫn với tới. Bấm để thêm, hoặc kéo vào chỗ cần. */
 function Tray({
   hint,
   onPick,
@@ -493,27 +481,25 @@ function Tray({
 }) {
   return (
     <section
-      aria-labelledby="khay-khoi"
-      className="z-10 min-w-0 self-start bg-nen max-lg:order-last max-lg:sticky max-lg:bottom-(--day) max-lg:border-t max-lg:border-muc max-lg:py-2 lg:sticky lg:top-[calc(var(--dau)+5rem)]"
+      aria-label="Thêm khối"
+      className="tq-khung tq-khay"
+      title="Alt+↑ hoặc Alt+↓ để đổi chỗ khối đang gõ"
       style={{ viewTransitionName: "khay-khoi" }}
     >
-      <h2 id="khay-khoi" className="font-chinh text-lg max-lg:sr-only">
-        Khay khối
-      </h2>
-      <ul className="flex gap-2 max-lg:overflow-x-auto max-lg:pb-3 lg:mt-3 lg:flex-col lg:gap-4">
+      <p className="text-sm text-muc-nhat">{hint}</p>
+      <ul>
         {PIECE_TYPES.map((type) => (
-          <li key={type} className="shrink-0">
+          <li key={type}>
             <button
               type="button"
               draggable
-              className="tq-manh flex min-h-11 w-full cursor-grab items-center gap-2 px-3 py-0 text-left"
               data-loai={type}
               onClick={() => onPick(type)}
               onDragStart={(e) => onDragStart(e, type)}
               onDragEnd={onDragEnd}
             >
-              <span aria-hidden="true" className="font-ma w-8 text-[0.9375rem]">
-                {PIECES[type].mark}
+              <span className="tq-loai">
+                <Icon name={PIECES[type].icon} />
               </span>
               <span className="sr-only">Ghép khối </span>
               {PIECES[type].name}
@@ -521,10 +507,6 @@ function Tray({
           </li>
         ))}
       </ul>
-      <p className="mt-5 text-sm text-muc-nhat max-lg:hidden">{hint}</p>
-      <p className="mt-3 text-sm text-muc-nhat max-lg:hidden">
-        Ctrl+S để lưu. Alt+↑ hoặc Alt+↓ để đổi chỗ khối đang gõ.
-      </p>
     </section>
   );
 }

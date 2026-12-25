@@ -54,11 +54,7 @@ function View({ lobby }: { lobby: ExamLobby & { skew: number } }) {
   return (
     <>
       <title>{`${title} - ThayQuyt`}</title>
-      <PageHead
-        title={title}
-        back={{ to: `/lop/${classroom.id}`, label: classroom.name }}
-        art="slip"
-      />
+      <PageHead title={title} back={{ to: `/lop/${classroom.id}`, label: classroom.name }} />
       <div className="tq-khung mt-5 p-5 sm:p-7">
         <dl className="tq-khung tq-o-nho">
           {facts.map(({ name, value }) => (

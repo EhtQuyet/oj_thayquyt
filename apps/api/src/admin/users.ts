@@ -10,12 +10,14 @@ import type {
   userListQuerySchema,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
+import type { FileStorage } from "@thayquyt/db/storage";
 import { and, asc, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { eraseUser } from "../auth/personal-data.ts";
 import type { AuthUser } from "../auth/sessions.ts";
 import { audit, conflict, invalid, iso, notFound } from "../classes/shared.ts";
 import { containing, plainColumn } from "../courses/text.ts";
+import { dropAvatars, imageLink, keyOf } from "../files/store.ts";
 
 const {
   educationLevels,
@@ -40,7 +42,8 @@ const summary = {
   createdAt: users.createdAt,
   lastLoginAt: users.lastLoginAt,
 };
-type Row = Pick<typeof users.$inferSelect, keyof typeof summary>;
+const withAvatar = { ...summary, avatarKey: keyOf(users.avatarId) };
+type Row = Pick<typeof users.$inferSelect, keyof typeof summary> & { avatarKey: string | null };
 
 async function rolesOf(db: Database, userIds: string[]): Promise<Map<string, RoleCode[]>> {
   const found = new Map<string, RoleCode[]>(userIds.map((id) => [id, []]));
@@ -55,8 +58,13 @@ async function rolesOf(db: Database, userIds: string[]): Promise<Map<string, Rol
   return found;
 }
 
-const publicRow = (row: Row, owned: RoleCode[]) => ({
+const publicRow = async (
+  storage: FileStorage | null,
+  { avatarKey, ...row }: Row,
+  owned: RoleCode[],
+) => ({
   ...row,
+  avatar: await imageLink(storage, avatarKey),
   status: row.status as AccountStatus,
   roles: owned,
   createdAt: row.createdAt.toISOString(),
@@ -65,6 +73,7 @@ const publicRow = (row: Row, owned: RoleCode[]) => ({
 
 export async function listUsers(
   db: Database,
+  storage: FileStorage | null,
   { q, role, status, page }: z.output<typeof userListQuerySchema>,
 ) {
   const filters: (SQL | undefined)[] = [
@@ -82,7 +91,7 @@ export async function listUsers(
   const where = and(...filters);
   const [rows, total] = await Promise.all([
     db
-      .select(summary)
+      .select(withAvatar)
       .from(users)
       .where(where)
       .orderBy(desc(users.createdAt), asc(users.id))
@@ -95,7 +104,7 @@ export async function listUsers(
     rows.map((r) => r.id),
   );
   return {
-    data: rows.map((r) => publicRow(r, owned.get(r.id) ?? [])),
+    data: await Promise.all(rows.map((r) => publicRow(storage, r, owned.get(r.id) ?? []))),
     meta: { page, pageSize: USERS_PAGE, total },
   };
 }
@@ -107,7 +116,7 @@ const onlyStudent = (owned: RoleCode[]) => owned.every((r) => r === "student");
 function allowed(
   viewer: AuthUser,
   target: { id: string; status: string; roles: RoleCode[] },
-  nickname: boolean,
+  has: { nickname: boolean; avatar: boolean },
 ) {
   const actions: UserAction[] = [];
   const isAdmin = viewer.roles.includes("admin");
@@ -117,19 +126,21 @@ function allowed(
   }
   if (isAdmin) actions.push("adjust_xp");
   if (target.status === "active") actions.push("send_reset");
-  if (nickname) actions.push("clear_nickname");
+  if (has.nickname) actions.push("clear_nickname");
+  if (has.avatar) actions.push("clear_avatar");
   if (isAdmin && target.id !== viewer.id && onlyStudent(target.roles)) actions.push("erase");
   return actions;
 }
 
 export async function loadUser(
   db: Database,
+  storage: FileStorage | null,
   viewer: AuthUser,
   id: string,
 ): Promise<AdminUserDetail> {
   const [row] = await db
     .select({
-      user: { ...summary, emailVerifiedAt: users.emailVerifiedAt },
+      user: { ...withAvatar, emailVerifiedAt: users.emailVerifiedAt },
       profile: studentProfiles,
       level: { code: educationLevels.code, name: educationLevels.name },
     })
@@ -148,7 +159,7 @@ export async function loadUser(
   const { profile, level } = row;
   const { emailVerifiedAt, ...user } = row.user;
   return {
-    ...publicRow(user, owned.get(id) ?? []),
+    ...(await publicRow(storage, user, owned.get(id) ?? [])),
     emailVerified: emailVerifiedAt !== null,
     student:
       profile && level
@@ -163,7 +174,7 @@ export async function loadUser(
     actions: allowed(
       viewer,
       { ...user, roles: owned.get(id) ?? [] },
-      Boolean(profile?.publicNickname),
+      { nickname: Boolean(profile?.publicNickname), avatar: user.avatarKey !== null },
     ),
   };
 }
@@ -246,6 +257,17 @@ export function clearNickname(db: Database, viewer: AuthUser, id: string) {
     await audit(tx, viewer, "user.clear_nickname", id, {
       before: { publicNickname: profile.publicNickname },
     });
+  });
+}
+
+/** Ảnh không phù hợp: gỡ khỏi mọi nơi. Nhật ký chỉ ghi việc đã gỡ, không giữ ảnh. */
+export function clearAvatar(db: Database, viewer: AuthUser, id: string) {
+  return db.transaction(async (tx) => {
+    const target = await lockFor(tx, viewer, id, "clear_avatar");
+    if (!target.avatarId) return;
+    await tx.update(users).set({ avatarId: null }).where(eq(users.id, id));
+    await dropAvatars(tx, id, null);
+    await audit(tx, viewer, "user.clear_avatar", id);
   });
 }
 

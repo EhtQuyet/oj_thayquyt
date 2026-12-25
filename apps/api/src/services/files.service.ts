@@ -20,9 +20,11 @@ export function filesService(deps: Dependencies): ServiceSchema {
         timeout: 180_000,
         input: uploadQuerySchema,
         async handler({ input, user, meta, stream }) {
-          const forLesson = input.purpose === "lesson_image" || input.purpose === "lesson_file";
+          const forAuthors = ["lesson_image", "lesson_file", "course_cover"].includes(
+            input.purpose,
+          );
           const mayWrite = [...AUTHORS, "admin" as const].some((r) => user.roles.includes(r));
-          if (forLesson && !mayWrite) {
+          if (forAuthors && !mayWrite) {
             throw new AppError(403, "FORBIDDEN", "Bạn không có quyền thực hiện việc này");
           }
           await enforceLimit(limiter, `upload:${user.id}`, UPLOADS_PER_10_MINUTES, 600);

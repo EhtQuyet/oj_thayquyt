@@ -58,6 +58,10 @@ export const users = pgTable(
     googleSubject: text("google_subject").unique(),
     displayName: text("display_name").notNull(),
     avatarUrl: text("avatar_url"),
+    /** Ảnh tự tải lên. Mọi người đã đăng nhập đều thấy. */
+    avatarId: uuid("avatar_id").references((): AnyPgColumn => mediaAssets.id, {
+      onDelete: "set null",
+    }),
     status: text("status").notNull().default("active"),
     emailVerifiedAt: at("email_verified_at"),
     /** Có gửi thông báo của lớp qua email không. Email chưa xác nhận thì không gửi. */
@@ -238,6 +242,9 @@ export const courses = pgTable(
     language: text("language"),
     difficulty: text("difficulty").notNull(),
     status: text("status").notNull().default("draft"),
+    coverId: uuid("cover_id").references((): AnyPgColumn => mediaAssets.id, {
+      onDelete: "set null",
+    }),
     reviewNote: text("review_note"),
     publishedVersionId: uuid("published_version_id").references(
       (): AnyPgColumn => courseVersions.id,
@@ -281,6 +288,9 @@ export const courseVersions = pgTable(
     lessonCount: integer("lesson_count").notNull(),
     durationMinutes: integer("duration_minutes").notNull(),
     contentJson: jsonb("content_json").notNull(),
+    coverId: uuid("cover_id").references((): AnyPgColumn => mediaAssets.id, {
+      onDelete: "set null",
+    }),
     publishedBy: uuid("published_by")
       .notNull()
       .references(() => users.id),
@@ -1053,7 +1063,7 @@ export const mediaAssets = pgTable(
     index().on(t.ownerId),
     check(
       "media_assets_purpose_check",
-      sql`${t.purpose} in ('lesson_image', 'lesson_file', 'scratch', 'answer')`,
+      sql`${t.purpose} in ('lesson_image', 'lesson_file', 'scratch', 'answer', 'avatar', 'course_cover')`,
     ),
   ],
 );

@@ -64,7 +64,7 @@ async function achievements(db: Database, userId: string): Promise<Achievements>
 }
 
 export function achievementService(deps: Dependencies): ServiceSchema {
-  const { db } = deps;
+  const { db, storage } = deps;
   const defineAction = actionFactory(deps);
   return {
     name: "achievement",
@@ -76,7 +76,9 @@ export function achievementService(deps: Dependencies): ServiceSchema {
       leaderboard: defineAction({
         access: "user",
         input: leaderboardQuerySchema,
-        handler: async ({ input, user }) => ({ data: await loadLeaderboard(db, user.id, input) }),
+        handler: async ({ input, user }) => ({
+          data: await loadLeaderboard(db, storage, user.id, input),
+        }),
       }),
       progress: defineAction({
         access: "user",

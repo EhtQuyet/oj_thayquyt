@@ -17,6 +17,7 @@ export const session = (role: string) =>
       email: "gv@example.test",
       emailVerified: true,
       emailNotices: true,
+      avatar: null,
       displayName: "Cô An",
       roles: [role],
       student: null,

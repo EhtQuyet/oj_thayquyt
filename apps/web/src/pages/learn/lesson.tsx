@@ -1,9 +1,9 @@
 import type { LearningCourse, LearningLesson } from "@thayquyt/contracts";
-import { Button, HealthBar, LessonPath } from "@thayquyt/ui";
+import { Button, HealthBar } from "@thayquyt/ui";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { duration, LESSON_TYPES } from "../../lib/course-labels.ts";
-import { learning, lessonUrl, toPath } from "../../lib/learning.ts";
+import { learning, lessonUrl } from "../../lib/learning.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LessonBlocks } from "../../lesson-blocks.tsx";
 import { LoadView } from "../../load-view.tsx";
@@ -46,7 +46,6 @@ function Player({ initial }: { initial: LearningCourse }) {
       <PageHead
         title={lesson?.title ?? course.title}
         back={{ to: `/khoa-hoc/${course.slug}`, label: course.title }}
-        art="board"
         lead={lesson && `${LESSON_TYPES[lesson.type]}, khoảng ${duration(lesson.durationMinutes)}`}
       />
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
@@ -180,22 +179,14 @@ function Lesson({ lesson, course, onProgress }: LessonProps & { lesson: Learning
 
 /** Hết bài cuối: xong cả khoá, hoặc còn bài đã bỏ qua. */
 function EndOfCourse({ course }: { course: LearningCourse }) {
-  const navigate = useNavigate();
   const { courseId, nextLessonId } = course;
   const all = course.modules.flatMap((m) => m.lessons);
   const left = all.filter((l) => l.status !== "completed").length;
   return (
     <div role="status">
-      <h2 className="text-2xl">
+      <h2 className="mb-4 text-2xl">
         {left === 0 ? `Xong cả ${all.length} bài` : `Còn ${left} bài em chưa xong`}
       </h2>
-      <div className="tq-khung my-5">
-        <LessonPath
-          label="Các bài của khoá"
-          groups={toPath(courseId, nextLessonId, all)}
-          onOpen={(href) => void navigate(href)}
-        />
-      </div>
       {nextLessonId ? (
         <PrimaryLink to={lessonUrl(courseId, nextLessonId)}>Quay lại bài chưa xong</PrimaryLink>
       ) : (

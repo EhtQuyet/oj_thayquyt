@@ -74,11 +74,11 @@ Không lưu refresh token plaintext. `previous_token_hash` giữ hash ngay trư�
 `id, learning_path_id, course_id, sort_order, is_required`
 
 ### courses
-`id, slug UNIQUE, title, summary, description, outcomes[], education_level_id, language, difficulty, status, review_note, published_version_id, created_by`
-Đây là bản đang soạn. `language`: scratch, cpp, python hoặc rỗng. `difficulty`: basic, intermediate, advanced. `status`: draft, review, published, archived. `subject_id` và `cover_asset_id` thêm khi làm chương trình học và tải ảnh.
+`id, slug UNIQUE, title, summary, description, outcomes[], education_level_id, language, difficulty, status, review_note, published_version_id, cover_id nullable, created_by`
+Đây là bản đang soạn. `language`: scratch, cpp, python hoặc rỗng. `difficulty`: basic, intermediate, advanced. `status`: draft, review, published, archived. `cover_id` rỗng thì dùng bìa mặc định. `subject_id` thêm khi làm chương trình học.
 
 ### course_versions
-`id, course_id, version, title, summary, search_text, education_level_id, language, difficulty, lesson_count, duration_minutes, content_json, published_by, created_at`
+`id, course_id, version, title, summary, search_text, education_level_id, language, difficulty, cover_id nullable, lesson_count, duration_minutes, content_json, published_by, created_at`
 Unique `(course_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản; `content_json` chứa cả chương và nội dung bài. Học sinh và danh mục công khai chỉ đọc bản mà `courses.published_version_id` trỏ tới, nên giáo viên sửa tiếp không làm đổi bài đang học. `search_text` là tên và tóm tắt đã bỏ dấu.
 
 ### course_modules
@@ -102,7 +102,7 @@ Unique `(user_id, lesson_id)`. `status`: in_progress, completed; chưa có dòng
 
 ### media_assets
 `id, owner_id, purpose, object_key UNIQUE, original_name, mime_type, size_bytes, created_at, removed_at nullable`
-- `purpose`: lesson_image, lesson_file, scratch, answer. `object_key` là chuỗi ngẫu nhiên, không chứa tên tệp hay tên người.
+- `purpose`: lesson_image, lesson_file, scratch, answer, avatar, course_cover. `users.avatar_id`, `courses.cover_id` và `course_versions.cover_id` trỏ vào đây. `object_key` là chuỗi ngẫu nhiên, không chứa tên tệp hay tên người.
 - `removed_at`: tệp đã bỏ, chờ `pnpm db:clean` xoá khỏi kho. Tệp tải lên mà 7 ngày không nơi nào dùng cũng bị xoá. Xoá tài khoản thì xoá luôn tệp của em đó.
 
 ### lesson_media

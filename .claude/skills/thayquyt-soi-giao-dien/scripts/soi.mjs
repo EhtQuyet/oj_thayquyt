@@ -23,7 +23,7 @@ const LUAT = [
   ["NÊN XEM", /\buppercase\b|text-transform\s*:\s*uppercase/, "Viết hoa toàn bộ, dấu tiếng Việt khó đọc"],
   ["NÊN XEM", /\btracking-(?:wide|wider|widest)\b/, "Giãn chữ, dấu tiếng Việt khó đọc"],
   ["NÊN XEM", /\bleading-(?:none|tight)\b|line-height\s*:\s*(?:0?\.\d+|1(?:\.[01]\d*)?)\s*[;}]/, "Dòng quá sát, dấu tiếng Việt chạm nhau"],
-  ["NÊN XEM", /\bborder-(?:[trblxy]-)?[3-9]\b|border(?:-\w+)?\s*:\s*[3-9]px/, "Viền dày viết thẳng, cạnh dưới dày thì dùng var(--canh)"],
+  ["NÊN XEM", /\bborder-(?:[trblxy]-)?[3-9]\b|border(?:-\w+)?\s*:\s*[3-9]px/, "Viền dày, khung và nút chỉ có viền 1px"],
   ["NÊN XEM", /\b(?:Sparkles|Rocket|Wand2?)\b/, "Icon sáo"],
   ["NÊN XEM", /\banimate-(?:pulse|bounce|ping|spin)\b|animation[^;]*\binfinite\b/, "Chuyển động lặp, chỉ dùng cho trạng thái đang tải"],
   ["NÊN XEM", /whileInView|data-aos/, "Hiện dần khi cuộn"],

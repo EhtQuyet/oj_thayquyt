@@ -60,7 +60,7 @@ export function authService(deps: Dependencies): ServiceSchema {
   async function sessionBody(session: { sessionId: string; userId: string }) {
     const [accessToken, user] = await Promise.all([
       tokens.sign(session),
-      loadMe(db, session.userId),
+      loadMe(db, deps.storage, session.userId),
     ]);
     return { data: { accessToken, user } };
   }

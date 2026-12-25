@@ -1,4 +1,5 @@
 import type { TeacherClassroomSummary } from "@thayquyt/contracts";
+import { FirstOne } from "../first-one.tsx";
 import { Art, Icon } from "@thayquyt/ui";
 import { Link } from "react-router";
 import { CreateButton } from "../../../create-button.tsx";
@@ -33,7 +34,14 @@ export function TeachClassesPage() {
         }
         actions={!none && <CreateButton label="Lớp mới">{() => form}</CreateButton>}
       />
-      {none && <div className="tq-khung mt-4 max-w-3xl p-5 sm:p-6">{form}</div>}
+      {none && (
+        <FirstOne
+          art="board"
+          steps={["Đặt tên lớp", "Gửi mã lớp cho học sinh", "Giao bài và theo dõi"]}
+        >
+          {form}
+        </FirstOne>
+      )}
       <LoadView state={state} retry={retry} what="danh sách lớp">
         {(items) => <List items={items} />}
       </LoadView>

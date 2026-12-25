@@ -61,7 +61,7 @@ function Codes({ attempt: { submissions, problems } }: { attempt: TeacherAttempt
   const nameOf = (slug: string) => problems.find((p) => p.slug === slug)?.title ?? slug;
   return (
     <section aria-labelledby="code-da-nop" className="pt-8">
-      <h2 id="code-da-nop" className="mb-3 text-2xl">
+      <h2 id="code-da-nop" className="mb-3 text-xl">
         Code đã nộp
       </h2>
       <ul className="tq-ds">

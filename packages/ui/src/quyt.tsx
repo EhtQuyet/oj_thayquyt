@@ -21,7 +21,13 @@ export const QUYTS: Record<BugColor, { name: string; image: string }> = {
 };
 
 /** Quả quýt đại diện của một học sinh. Luôn đứng cạnh biệt danh nên hình không cần đọc lên. */
-export function Quyt({ color, size = 32 }: { color: BugColor; size?: 32 | 48 | 64 | 80 }) {
+export function Quyt({
+  color,
+  size = 32,
+}: {
+  color: BugColor;
+  size?: 32 | 40 | 48 | 64 | 80 | 128;
+}) {
   return <img src={QUYTS[color].image} alt="" width={size} height={size} className="shrink-0" />;
 }
 
@@ -35,7 +41,7 @@ export function QuytPicker({ name, defaultValue }: { name: string; defaultValue:
   return (
     <fieldset className="min-w-0">
       <legend className="mb-1">Quả quýt của em</legend>
-      <div className="grid max-w-sm grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {Object.entries(QUYTS).map(([value, quyt]) => (
           <label key={value} className="tq-chon-quyt">
             <input

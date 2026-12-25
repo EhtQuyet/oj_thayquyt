@@ -18,10 +18,10 @@ import { useSubmit } from "../../lib/use-submit.ts";
 import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
 import { PageHead } from "../../page-head.tsx";
+import { Ring } from "../../ring.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
 import { FormFailure } from "../account/parts.tsx";
 import { ActionLink } from "../../primary-link.tsx";
-import { dueText } from "./parts.tsx";
 
 export function AssignmentPage() {
   const { id = "" } = useParams();
@@ -70,23 +70,15 @@ function View({ initial }: { initial: Assignment }) {
   const next = items.find(
     (i) => i.work.state === "doing" || (i.work.state === "none" && canSend(i)),
   );
+  const handed = items.filter((i) => i.work.state !== "none" && i.work.state !== "doing").length;
+  // Tổng các mục đã có điểm, để em thấy mình đang ở đâu khi chưa nộp hết.
+  const earned = items.reduce((sum, i) => sum + (i.work.score ?? 0), 0);
   return (
     <>
       <title>{`${title} - ThayQuyt`}</title>
-      <PageHead
-        title={title}
-        back={{ to: `/lop/${classroom.id}`, label: classroom.name }}
-        art="slip"
-        lead={
-          <>
-            {dueText(assignment.dueAt)}.{" "}
-            {score === null ? `Tổng ${points} điểm.` : `Em được ${num(score)} trên ${points} điểm.`}
-          </>
-        }
-      >
-        <p className="mt-1">{rules(assignment).join(" ")}</p>
+      <PageHead title={title} back={{ to: `/lop/${classroom.id}`, label: classroom.name }}>
         {instructions && (
-          <p className="mt-3 max-w-prose whitespace-pre-line wrap-anywhere">{instructions}</p>
+          <p className="mt-1 max-w-prose whitespace-pre-line wrap-anywhere">{instructions}</p>
         )}
       </PageHead>
       {locked ? (
@@ -94,19 +86,46 @@ function View({ initial }: { initial: Assignment }) {
           {opensAt ? `Bài mở lúc ${moment(opensAt)}. Quay lại lúc đó nhé.` : "Bài chưa có mục nào."}
         </p>
       ) : (
-        <ol className="mt-5 grid gap-5">
-          {items.map((item, i) => (
-            <Item
-              key={item.id}
-              number={i + 1}
-              item={item}
-              assignment={assignment}
-              canSend={canSend(item)}
-              main={item === next}
-              onChange={setAssignment}
-            />
-          ))}
-        </ol>
+        <>
+          <section aria-label="Em làm tới đâu" className="tq-khung mt-5 p-5">
+            <dl className="flex flex-wrap gap-x-10 gap-y-3 [&_dd]:text-lg [&_dd]:font-semibold [&_dt]:text-sm [&_dt]:text-muc-nhat">
+              <div>
+                <dt>Đã nộp</dt>
+                <dd>
+                  {handed} trên {items.length} mục
+                </dd>
+              </div>
+              <div>
+                <dt>Điểm</dt>
+                <dd>
+                  {num(score ?? earned)} trên {points}
+                  {score === null && " (chưa đủ)"}
+                </dd>
+              </div>
+              <div>
+                <dt>Hạn nộp</dt>
+                <dd>{assignment.dueAt ? moment(assignment.dueAt) : "Không có hạn"}</dd>
+              </div>
+            </dl>
+            <div aria-hidden="true" className="tq-thanh mt-4">
+              <span style={{ width: `${(handed / items.length) * 100}%` }} />
+            </div>
+            <p className="mt-3 text-sm text-muc-nhat">{rules(assignment).join(" ")}</p>
+          </section>
+          <ol className="tq-ds mt-5">
+            {items.map((item, i) => (
+              <Item
+                key={item.id}
+                number={i + 1}
+                item={item}
+                assignment={assignment}
+                canSend={canSend(item)}
+                main={item === next}
+                onChange={setAssignment}
+              />
+            ))}
+          </ol>
+        </>
       )}
     </>
   );
@@ -121,46 +140,88 @@ interface ItemProps {
   onChange: (assignment: Assignment) => void;
 }
 
+/** Vòng tròn đầu dòng: rỗng khi chưa nộp, đầy theo số điểm, có dấu tích khi đủ điểm. */
+function partOf({ work: { state, score }, points }: AssignmentItem): number | undefined {
+  if (state === "none") return undefined;
+  if (state === "done") return score === null || points === 0 ? 1 : score / points;
+  return state === "doing" ? 0 : 0.5;
+}
+
+const ANSWER = { text: "Trả lời", url: "Dán link", file: "Chọn tệp" };
+
+/** Một dòng cho mỗi mục. Mục viết và nộp tệp thì mở ngay dưới dòng, các mục khác sang trang riêng. */
 function Item(props: ItemProps) {
-  const { number, item, assignment, canSend } = props;
-  const { type, title, prompt, points, work, feedback, grader } = item;
+  const { number, item, assignment, canSend, main } = props;
+  const { id, type, title, prompt, points, work, feedback, grader } = item;
   const { den, text } = workLabel(work, points);
   const written = type === "text" || type === "url" || type === "file";
+  const [open, setOpen] = useState(main);
+  const spent = !canSend && assignment.open && work.state !== "doing";
+  const facts = [
+    written ? "" : ITEM_TYPES[type],
+    `${points} điểm`,
+    assignment.maxAttempts !== null && work.attempts > 0
+      ? `đã nộp ${work.attempts} trên ${assignment.maxAttempts} lần`
+      : "",
+    spent ? "hết lượt nộp" : "",
+  ].filter(Boolean);
   return (
-    <li className="tq-khung p-5 sm:p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
-        <h2 className="min-w-0 text-2xl wrap-anywhere">
-          {number}. {written ? ITEM_TYPES[type] : title}
-        </h2>
-        <Lamp den={den}>
-          {text}
-          {work.late && <span className="text-but-do"> (nộp trễ)</span>}
-        </Lamp>
+    <li>
+      <div className="grid items-center gap-x-5 gap-y-2.5 sm:grid-cols-[minmax(0,1fr)_10.5rem_9.5rem]">
+        <div className="flex min-w-0 gap-3">
+          <span className="mt-1 shrink-0">
+            <Ring part={partOf(item)} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-lg wrap-anywhere">
+              {number}. {written ? ITEM_TYPES[type] : title}
+            </h2>
+            <p className="text-sm text-muc-nhat">{facts.join(", ")}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:pl-8 sm:contents">
+          <Lamp den={den}>
+            {text}
+            {work.late && <span className="text-but-do"> (nộp trễ)</span>}
+          </Lamp>
+          <div className="max-sm:order-first sm:justify-self-end">
+            {written ? (
+              <Button
+                variant={main && !open ? "primary" : "secondary"}
+                aria-expanded={open}
+                aria-controls={`muc-${id}`}
+                onClick={() => setOpen(!open)}
+              >
+                {open
+                  ? "Thu gọn"
+                  : work.attempts > 0
+                    ? "Xem bài nộp"
+                    : canSend
+                      ? ANSWER[type]
+                      : "Xem đề"}
+              </Button>
+            ) : (
+              <Doors {...props} />
+            )}
+          </div>
+        </div>
       </div>
-      <p className="text-muc-nhat">
-        {!written && `${ITEM_TYPES[type]}, `}
-        {points} điểm
-        {assignment.maxAttempts !== null &&
-          work.attempts > 0 &&
-          `. Đã nộp ${work.attempts} trên ${assignment.maxAttempts} lần`}
-      </p>
       {prompt && (
-        <p className="tq-doc mt-3 max-w-prose whitespace-pre-line wrap-anywhere">{prompt}</p>
+        <p
+          className={`mt-2 ml-8 max-w-prose wrap-anywhere ${written && !open ? "line-clamp-1 text-muc-nhat" : "whitespace-pre-line"}`}
+        >
+          {prompt}
+        </p>
       )}
-      {type === "file" ? (
-        <HandInFile {...props} />
-      ) : written ? (
-        <Written {...props} />
-      ) : (
-        <Doors {...props} />
-      )}
-      {!canSend && assignment.open && work.state !== "doing" && (
-        <p className="mt-3 text-muc-nhat">Em đã dùng hết số lần nộp.</p>
+      {written && (
+        <div id={`muc-${id}`} hidden={!open} className="sm:ml-8">
+          {type === "file" ? <HandInFile {...props} /> : <Written {...props} />}
+        </div>
       )}
       {feedback && (
-        <div className="mt-4 max-w-prose">
-          <p className="text-muc-nhat">{grader ?? "Thầy cô"} nhắn</p>
-          <p className="tq-doc whitespace-pre-line wrap-anywhere">{feedback}</p>
+        <div className="mt-3 max-w-prose rounded-md bg-nen px-4 py-3 sm:ml-8">
+          <p className="text-sm text-muc-nhat">{grader ?? "Thầy cô"} nhắn</p>
+          <p className="whitespace-pre-line wrap-anywhere">{feedback}</p>
         </div>
       )}
     </li>
@@ -181,7 +242,7 @@ function Doors({ item, assignment, canSend, main }: ItemProps) {
         await navigate(`/lam-bai/${id}`);
       });
     return (
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:justify-end">
         {(doing || canSend) && (
           <Button variant={kind} disabled={busy} onClick={() => void begin()}>
             {doing ? "Làm tiếp" : work.attempts > 0 ? "Làm lại" : "Bắt đầu làm"}
@@ -197,16 +258,14 @@ function Doors({ item, assignment, canSend, main }: ItemProps) {
     );
   }
   if (!slug) {
-    return <p className="mt-3">Bài này đã được cất khỏi kho. Báo thầy cô giúp nhé.</p>;
+    return <p className="text-sm">Bài đã cất khỏi kho, báo thầy cô giúp nhé.</p>;
   }
   const page = type === "problem" ? "luyen-tap" : "scratch";
   const query = new URLSearchParams({ giao: assignment.id, muc: item.id });
   return (
-    <p className="mt-4">
-      <Link to={`/${page}/${slug}?${query}`} className="tq-nut" data-kieu={kind}>
-        {!canSend ? "Mở lại đề" : work.attempts > 0 ? "Làm lại" : "Làm bài"}
-      </Link>
-    </p>
+    <Link to={`/${page}/${slug}?${query}`} className="tq-nut" data-kieu={kind}>
+      {!canSend ? "Mở lại đề" : work.attempts > 0 ? "Làm lại" : "Làm bài"}
+    </Link>
   );
 }
 

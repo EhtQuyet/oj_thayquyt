@@ -74,6 +74,9 @@ export const practice = {
     (await request("/catalog/problem-topics", topicCountsResponseSchema, { signal })).data,
   list: (query: URLSearchParams, signal?: AbortSignal) =>
     request(`/problems?${query}`, problemListResponseSchema, { signal }),
+  /** Cả kho đang mở bao nhiêu bài. */
+  total: async (signal?: AbortSignal) =>
+    (await practice.list(new URLSearchParams(), signal)).meta.total,
   /** null khi bài không tồn tại hoặc chưa xuất bản. */
   problem: async (slug: string, signal?: AbortSignal) => {
     const path = `/problems/${encodeURIComponent(slug)}`;

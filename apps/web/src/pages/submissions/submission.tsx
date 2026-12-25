@@ -59,11 +59,14 @@ function View({ initial }: { initial: Submission }) {
       <PageHead
         title={problem.title}
         back={{ to: "/bai-nop", label: "Bài nộp" }}
-        art="slip"
         lead={`${LANGUAGE_CODES[languageCode]}, nộp lúc ${submittedAt(at)}`}
       />
-      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <section aria-label="Kết quả" aria-live="polite" className="tq-khung min-w-0 p-5">
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <section
+          aria-label="Kết quả"
+          aria-live="polite"
+          className="tq-khung min-w-0 self-start p-5"
+        >
           <SubmissionResult submission={submission} online={online} />
           <p className="mt-5">
             <Link

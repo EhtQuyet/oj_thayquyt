@@ -17,24 +17,24 @@ Trả lời bốn câu, viết ngắn trong phần trả lời cho người dùn
 
 ## Học sinh
 
-**Trang chủ khi đăng nhập.** Khung `.tq-hom-nay`: trái là bài tiếp theo và nút "Học tiếp", phải là mục tiêu hôm nay với cành quýt 14 ngày. Dưới đó `.tq-hai-cot`: cột chính là việc phải làm (bài cần nộp, nhiệm vụ) rồi bảng tin; cột phụ là bài code hôm nay, contest, xếp hạng, bình luận. *Nghịch: cành quýt.*
+**Trang chủ khi đăng nhập.** Từ trên xuống: một hàng gọn `Welcome` (tên em, chuỗi ngày, bài đã giải, XP tuần, rating); hai khung ngang nhau "Học tiếp trong khoá" (nút chính) và "Luyện code tiếp"; rồi `.tq-hai-cot`. Cột chính: bài cần nộp, bài nên thử, việc em vừa làm, nhiệm vụ, bảng tin rút gọn. Cột phụ: mục tiêu hôm nay với hai tuần gần đây, contest, xếp hạng, bình luận. Không có banner lớn.
 
-**Đang học.** Trên cùng là bài đang học dở với bản đồ và nút "Học tiếp", chiếm khoảng hai phần ba chiều rộng. Bên cạnh là việc cần nộp, xếp theo hạn. Lịch học và kỳ thi bên dưới dạng danh sách. Thành tích nằm cuối. Không mở đầu bằng hàng ô số liệu: các em đến để học tiếp, không phải để xem báo cáo. *Nghịch: bản đồ.*
+**Đang học.** Trên cùng là khoá đang học: tên, tiến độ, nút "Học tiếp" bên trái, bìa bên phải; dưới là các bài sắp tới. Bên cạnh là việc cần nộp, xếp theo hạn. Lịch học và kỳ thi bên dưới dạng danh sách. Thành tích nằm cuối. Không mở đầu bằng hàng ô số liệu: các em đến để học tiếp, không phải để xem báo cáo. *Nghịch: bản đồ.*
 
 **Bài học.** Cột đọc 65-72 ký tự, mục lục bên trái thu gọn được, thành ngăn kéo ở màn hẹp. Video, quiz, bài code nằm trong mạch đọc. Cuối bài một nút duy nhất dẫn sang việc kế tiếp. Video không tự phát; video bị gỡ thì vẫn đọc được phần chữ. *Nghịch: gần như không, trừ minh hoạ trong nội dung.*
 
 **Khu viết code.** Đây là màn quan trọng nhất.
 - Từ 1024px: đề trái, code phải, kéo được vách ngăn, kết quả ở dưới phần code. Tại 1366×768 phải thấy ít nhất 18 dòng code. Header thu còn một hàng. Đã dựng ở `apps/web/src/pages/practice/problem.tsx`, dùng lại `StatementView`, `CodeArea`, `DifficultyMark`, `Bench`, `SubmissionResult`, `VerdictLamp`.
-- Dưới 1024px: ba tab Đề bài / Code / Kết quả. Nộp xong tự chuyển sang Kết quả.
+- Dưới 1024px: một hàng tab Đề bài / Code / Kết quả / Bình luận (đang thi thì không có Bình luận). Nộp xong tự chuyển sang Kết quả.
 - "Chạy thử" là nút phụ, "Nộp bài" là nút chính, đặt xa nhau vừa đủ để không bấm nhầm.
 - Ví dụ vào/ra có nút sao chép. Giới hạn thời gian và bộ nhớ luôn thấy.
 - Code tự lưu nháp trên máy; tải lại trang không mất bài.
 - Máy tính dùng Monaco, màn cảm ứng dưới 1024px dùng CodeMirror 6 (ADR-011) vì Monaco không hỗ trợ trình duyệt di động. Chuyển máy hay xoay màn hình không được mất bản nháp.
 - *Nghịch: nét mặt quả quýt ở kết quả chấm. Đề và code phải yên tĩnh.*
 
-**Danh sách bài luyện.** Bảng kẻ dòng: trạng thái, tên bài, chủ đề, độ khó, tỉ lệ đúng. Lọc theo chủ đề và độ khó nằm trên URL để giáo viên gửi link được. Màn hẹp: tên bài ở tầng một, thông tin phụ ở tầng hai.
+**Danh sách bài luyện.** Trang mẫu cho mọi danh sách. Lộ trình bên trái, mỗi chủ đề một dòng có `Ring` và "2/5", thu gọn được. Bên phải: bài tiếp theo, một hàng lọc (độ khó bấm là lọc ngay, ô tìm, ngôn ngữ), rồi `.tq-ds-bai` với trạng thái, tên bài, chủ đề, độ khó, tỉ lệ giải được. Bộ lọc nằm trên URL để giáo viên gửi link được. Màn hẹp: tên bài ở tầng một, độ khó và tỉ lệ ở tầng hai.
 
-**Scratch (tiểu học).** `data-khoi="tieu-hoc"`. Mỗi bước một màn: hình lớn, một câu, một nút. Thanh bước là bản đồ. Màn nộp cho chọn hai ô lớn "Dán link dự án" và "Chọn tệp .sb3", có hình chỉ cách lấy link. Tiêu chí chấm viết thành câu các em hiểu: "Nhân vật di chuyển được bằng phím mũi tên". *Nghịch: nhiều nhất.*
+**Scratch (tiểu học).** `data-khoi="tieu-hoc"`. Mỗi bước một màn: hình lớn, một câu, một nút. Thanh bước là dãy số nối nhau (`.tq-cac-buoc`). Màn nộp cho chọn hai ô lớn "Dán link dự án" và "Chọn tệp .sb3", có hình chỉ cách lấy link. Tiêu chí chấm viết thành câu các em hiểu: "Nhân vật di chuyển được bằng phím mũi tên". *Nghịch: nhiều nhất.*
 
 **Quiz.** Một câu mỗi màn với tiểu học, danh sách câu với cấp trên. Cả dòng đáp án đều bấm được. Giải thích hiện ngay dưới câu, không phải hộp thoại.
 
@@ -42,7 +42,7 @@ Trả lời bốn câu, viết ngắn trong phần trả lời cho người dùn
 
 **Thành tích.** Tiến bộ của chính em đứng trước, xếp hạng đứng sau và chỉ khi em đã bật. Dùng nickname. Huy hiệu ghi rõ điều kiện, huy hiệu chưa đạt cũng xem được. *Nghịch: hình huy hiệu.*
 
-**Bảng xếp hạng.** Nền tối, bục ba hạng đầu đứng sát mép dưới, từ hạng 4 là danh sách có thanh XP. Cạnh đó là vị trí của em và cần bao nhiêu XP để lên một hạng. Không báo tụt hạng. *Nghịch: quả quýt màu riêng của từng em.*
+**Bảng xếp hạng.** Nền sáng, bục ba hạng đầu đứng sát mép dưới, từ hạng 4 là danh sách có thanh XP. Cạnh đó là vị trí của em và cần bao nhiêu XP để lên một hạng. Không báo tụt hạng. *Nghịch: quả quýt màu riêng của từng em.*
 
 ## Công khai
 
@@ -64,7 +64,21 @@ Mật độ cao, không hình vui, có phím tắt, thao tác hàng loạt. Vẫ
 
 **Trang khoá.** Dùng `Workbench` như mọi màn soạn khác (bài code, Scratch, trắc nghiệm): đầu trang gọn, thanh các phần kèm nút lưu, cột phải là màn học sinh hoặc khung AI. Hai phần: mục lục kéo thả và giới thiệu.
 
-**Soạn bài.** Ba cột: khay khối, chồng khối ghép, màn hình học sinh. Xem trước đổi ngay khi gõ; khối đang sửa được đánh dấu ở màn hình. Bỏ khối thì lấy lại được. Dưới 1024px khay nằm ở đáy, xem trước là một nút.
+**Soạn bài.** Dùng `Workbench` như mọi trang soạn khác: phần Nội dung là các khối xếp dọc (khung trắng, ô màu nhỏ theo loại), phần Thông tin bài giữ tên, loại và thời lượng; bên phải là "Học sinh thấy" và "Soạn với AI". Thanh thêm khối dính ở đáy màn rộng, màn hẹp nằm cuối bài. Khối mới chen sau khối đang gõ và nhận con trỏ ngay. Bỏ khối thì lấy lại được.
+
+**Bài giao của học sinh.** Trên cùng là một khung: đã nộp mấy mục, điểm đang có, hạn nộp, thanh tiến độ. Dưới là một danh sách, mỗi mục một dòng có trạng thái và nút; mục viết hay nộp tệp mở ngay dưới dòng. Chỉ mục cần làm tiếp có nút xanh.
+
+**Danh sách contest.** Contest đang diễn ra, không có thì buổi gần nhất, nằm trong khung tối có đếm giờ và một nút xanh. Các contest khác xếp theo Đang diễn ra, Sắp tới, Đã kết thúc; đã kết thúc thì chỉ ghi "Em có tham gia", không dùng nhãn màu.
+
+**Bảng tin.** Bài đầu có ảnh thì trải hết bề ngang, ảnh trái chữ phải; các bài sau là thẻ hai cột. Trang bài viết: ảnh, chữ cùng một bề rộng đọc, cột phải có "Bài khác".
+
+**Báo cáo lớp.** Một hàng số chung, em cần giúp, rồi bảng từng em có thanh điểm (dưới 50% đỏ, từ 80% xanh lá, luôn kèm số). Số 0 để chữ xám, từ 1 trở lên mới đỏ. Cột không có dữ liệu thì ẩn.
+
+**Thông báo.** Chia theo ngày (Hôm nay, Hôm qua, rồi thứ và ngày), mỗi dòng chỉ ghi giờ. Chỉ thông báo chưa đọc mới có nhãn "Mới".
+
+**Giờ thi trong danh sách.** Dùng `When`: giờ ở dòng trên, ngày ở dòng dưới. Trạng thái: đang mở xanh lá, sắp tới cam, đã đóng xám, giống nhau ở kỳ thi và contest.
+
+**Trước giờ contest.** Khung tối đếm ngày, giờ, phút, giây kèm nút ghi tên; dưới là lời dặn và thể lệ; cột phải là bảng thông tin. Tới giờ thì trang tự đổi sang đề.
 
 **Trang lớp.** Mở đầu bằng "Cần chú ý": em nào trễ hạn, bài nào nhiều người sai. Sau đó là ma trận học sinh × bài tập, cột tên và hàng tiêu đề cố định, ô ghi điểm hoặc mã kết quả. Bấm ô mở bài nộp ở ngăn bên phải để không mất chỗ đang xem.
 

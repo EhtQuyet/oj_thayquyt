@@ -5,21 +5,6 @@ import { login, useSession } from "../../lib/session.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
 import { AccountPage, FormFailure, GoogleEntry, PasswordField, returnPath } from "./parts.tsx";
 
-const CODE = {
-  file: "mot_buoi_hoc.cpp",
-  text: `while (conBo) {
-  docDe();
-  vietCode();
-  nopBai();
-
-  if (ketQua == "AC") {
-    nghiTay();
-    break;
-  }
-  timBo();
-}`,
-};
-
 export function LoginPage() {
   const session = useSession();
   const { state } = useLocation();
@@ -33,7 +18,7 @@ export function LoginPage() {
   return (
     <AccountPage
       title="Đăng nhập"
-      code={CODE}
+      welcome
       intro={
         <>
           Chưa có tài khoản?{" "}

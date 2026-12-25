@@ -16,6 +16,7 @@ import { listAudit } from "../admin/audit-list.ts";
 import { platformReport } from "../admin/report.ts";
 import {
   adjustXp,
+  clearAvatar,
   clearNickname,
   eraseAccount,
   listUsers,
@@ -34,19 +35,24 @@ const SUPPORT = ["support"] satisfies RoleCode[];
 export function adminService(deps: Dependencies): ServiceSchema {
   const { db, limiter, storage, onError } = deps;
   const defineAction = actionFactory(deps);
+  /** Việc chính đã xong lúc gọi tới đây. Kho tệp lỗi thì db:clean xoá nốt các tệp. */
+  const purge = async () => {
+    if (!storage) return;
+    await purgeFiles(db, storage).catch((e: unknown) => onError("Chưa xoá được tệp", e));
+  };
   return {
     name: "admin",
     actions: {
       users: defineAction({
         access: SUPPORT,
         input: userListQuerySchema,
-        handler: ({ input }) => listUsers(db, input),
+        handler: ({ input }) => listUsers(db, storage, input),
       }),
 
       user: defineAction({
         access: SUPPORT,
         input: idInputSchema,
-        handler: async ({ input, user }) => ({ data: await loadUser(db, user, input.id) }),
+        handler: async ({ input, user }) => ({ data: await loadUser(db, storage, user, input.id) }),
       }),
 
       setStatus: defineAction({
@@ -54,7 +60,7 @@ export function adminService(deps: Dependencies): ServiceSchema {
         input: setStatusInputSchema,
         async handler({ input, user }) {
           await setStatus(db, user, input);
-          return { data: await loadUser(db, user, input.id) };
+          return { data: await loadUser(db, storage, user, input.id) };
         },
       }),
 
@@ -63,7 +69,7 @@ export function adminService(deps: Dependencies): ServiceSchema {
         input: setRolesInputSchema,
         async handler({ input, user }) {
           await setRoles(db, user, input);
-          return { data: await loadUser(db, user, input.id) };
+          return { data: await loadUser(db, storage, user, input.id) };
         },
       }),
 
@@ -72,7 +78,7 @@ export function adminService(deps: Dependencies): ServiceSchema {
         input: adjustXpInputSchema,
         async handler({ input, user }) {
           await adjustXp(db, user, input);
-          return { data: await loadUser(db, user, input.id) };
+          return { data: await loadUser(db, storage, user, input.id) };
         },
       }),
 
@@ -81,7 +87,7 @@ export function adminService(deps: Dependencies): ServiceSchema {
         access: SUPPORT,
         input: idInputSchema,
         async handler({ input: { id }, user, meta }) {
-          const target = await loadUser(db, user, id);
+          const target = await loadUser(db, storage, user, id);
           if (target.status !== "active") {
             throw conflict("ACCOUNT_SUSPENDED", "Tài khoản đang bị khoá nên chưa gửi thư được");
           }
@@ -100,7 +106,17 @@ export function adminService(deps: Dependencies): ServiceSchema {
         input: idInputSchema,
         async handler({ input: { id }, user }) {
           await clearNickname(db, user, id);
-          return { data: await loadUser(db, user, id) };
+          return { data: await loadUser(db, storage, user, id) };
+        },
+      }),
+
+      clearAvatar: defineAction({
+        access: SUPPORT,
+        input: idInputSchema,
+        async handler({ input: { id }, user }) {
+          await clearAvatar(db, user, id);
+          await purge();
+          return { data: await loadUser(db, storage, user, id) };
         },
       }),
 
@@ -110,11 +126,8 @@ export function adminService(deps: Dependencies): ServiceSchema {
         input: eraseUserInputSchema,
         async handler({ input, user }) {
           await eraseAccount(db, user, input);
-          if (storage) {
-            // Tài khoản đã xoá xong. Kho tệp lỗi thì db:clean xoá nốt các tệp.
-            await purgeFiles(db, storage).catch((e: unknown) => onError("Chưa xoá được tệp", e));
-          }
-          return { data: await loadUser(db, user, input.id) };
+          await purge();
+          return { data: await loadUser(db, storage, user, input.id) };
         },
       }),
 

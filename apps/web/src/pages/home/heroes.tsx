@@ -11,9 +11,9 @@ import { JudgeMachine } from "./judge-machine.tsx";
 
 export function GuestHero() {
   return (
-    <div className="-mb-6 grid gap-x-14 gap-y-8 pt-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:pt-12">
+    <div className="-mb-10 grid gap-x-14 gap-y-8 pt-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:pt-12">
       <div className="lg:pt-8">
-        <h1 className="text-4xl leading-[1.18] tracking-tight sm:text-5xl xl:text-6xl">
+        <h1 className="text-4xl leading-[1.18] tracking-tight sm:text-5xl">
           Viết code, nộp thử, sửa cho chín
         </h1>
         <p className="mt-5 max-w-prose text-lg text-muc-nhat">

@@ -3,20 +3,26 @@
 :root,
 .tq-giay {
   --giay: #ffffff; /* mặt khung, ô nhập */
-  --nen: #f3f5fa; /* nền trang */
-  --ke: #dde3ee; /* dòng kẻ, lưới, viền khung: chỉ trang trí */
-  --vien: #76819a; /* viền ô nhập, thứ đang tắt: >= 3:1 */
-  --muc: #1a2138;
-  --muc-nhat: #525d77;
-  --quyt: #ff6a00; /* CHỈ cho hành động chính, mỗi màn một nút */
-  --tren-quyt: #1a2138; /* chữ trên nền cam, nền khối và nền khu, giữ nguyên cả ở vùng tối */
-  --quyt-toi: #c24e00; /* cạnh dưới của nút cam */
-  --nang: #ffe2cc; /* tô dòng đang chạy, bài đang học */
+  --nen: #f8fafc; /* nền trang */
+  --xam: #eef2f7; /* nhãn và ô không mang màu, đứng trên khung trắng */
+  --ke: #e2e8f0; /* dòng kẻ, lưới, viền khung: chỉ trang trí */
+  --vien: #7d8ba1; /* viền ô nhập, thứ đang tắt: >= 3:1 */
+  --vien-nut: #cbd5e1; /* viền nút, chip: bên trong luôn có chữ */
+  --muc: #17243a; /* xanh đậm: chữ, chân trang, màn thiết bị */
+  --muc-nhat: #526079;
+  --chinh: #2563eb; /* thứ bấm được và đang chọn: nút chính, liên kết, tiến độ học, viền focus */
+  --chinh-dam: #1d4ed8; /* rê chuột, và chữ trên nền --chinh-nhat */
+  --chinh-nhat: #eff5ff;
+  --tren-chinh: #ffffff;
+  --quyt: #f97316; /* thương hiệu và sự cố gắng của em: chuỗi ngày, nhiệm vụ, bài đang dở. Không dùng cho nút */
+  --tren-quyt: #17243a; /* chữ trên nền cam, nền khối và nền khu, giữ nguyên cả ở vùng tối */
+  --quyt-toi: #b45309; /* chữ cam trên nền trắng */
+  --nang: #ffedd5; /* tô dòng đang chạy, bài đang học */
   --ai: #ffe29a; /* mọi thứ do AI làm: bot, nút, dấu "AI" */
   --ai-canh: #c98a00;
   --la: #1c7343;
   --but-do: #b4232c;
-  --troi: var(--muc); /* liên kết và viền focus: mực, không thêm màu nhấn thứ hai */
+  --troi: var(--chinh); /* liên kết và viền focus */
 
   /* Màu dữ liệu: phân loại nội dung, không báo "bấm được". Chữ bên trên dùng --tren-quyt. */
   --manh-mo-dau: #ffe29a;
@@ -27,9 +33,6 @@
   --manh-tai-lieu: #d8cbf0;
   --manh-anh: #b9e4e8;
   --manh-tep: #dbe2ac;
-
-  /* Chỉ thứ bấm được mới có cạnh dưới dày như phím bấm. Khung đứng yên thì viền mảnh. */
-  --canh: 3px;
 
   /* Kết quả chấm: luôn đi cùng tên và hình */
   --kq-accepted: var(--la);
@@ -61,67 +64,6 @@
   --dau: 0px; /* phần thanh đầu trang còn đứng yên khi cuộn, đặt ở .tq-trang */
   --day: 0px; /* thanh mục ở đáy màn hẹp, đặt ở .tq-trang */
   --nhip: 200ms ease-out;
-}
-
-/*
- * Mỗi khu một màu, dùng lại ở menu, đầu trang và hình trong trang để nhận ra mình đang ở đâu.
- * --khu: nền bảng đầu trang và ô hình, chữ --tren-quyt ở trên. --khu-canh: cạnh dưới, nét icon.
- * --khu-nhat: nền rất nhạt của mục đang chọn. --khu-chu: chữ trên nền trắng và nền nhạt.
- */
-:root,
-[data-khu="chung"] {
-  --khu: #c9d4ea;
-  --khu-canh: #64708c;
-  --khu-nhat: #e6ebf5;
-  --khu-chu: #3a4560;
-}
-[data-khu="khoa-hoc"] {
-  --khu: #ffd057;
-  --khu-canh: #c98a00;
-  --khu-nhat: #fff2cf;
-  --khu-chu: #7a5200;
-}
-[data-khu="luyen-tap"] {
-  --khu: #9ac7ff;
-  --khu-canh: #2a70cf;
-  --khu-nhat: #e2efff;
-  --khu-chu: #1a55a8;
-}
-[data-khu="bai-nop"] {
-  --khu: #ffc19c;
-  --khu-canh: #c2571a;
-  --khu-nhat: #ffecdf;
-  --khu-chu: #8f3b0c;
-}
-[data-khu="scratch"] {
-  --khu: #cfbaff;
-  --khu-canh: #7849cf;
-  --khu-nhat: #f0e9ff;
-  --khu-chu: #5d35ab;
-}
-[data-khu="dang-hoc"] {
-  --khu: #97e3b2;
-  --khu-canh: #21894c;
-  --khu-nhat: #ddf6e6;
-  --khu-chu: #17653a;
-}
-[data-khu="lop"] {
-  --khu: #8de0ea;
-  --khu-canh: #0c8593;
-  --khu-nhat: #d9f5f8;
-  --khu-chu: #0b5f69;
-}
-[data-khu="contest"] {
-  --khu: #ff9f8c;
-  --khu-canh: #c93a26;
-  --khu-nhat: #ffe8e3;
-  --khu-chu: #97260f;
-}
-[data-khu="xep-hang"] {
-  --khu: #ffb5cc;
-  --khu-canh: #cb3b6c;
-  --khu-nhat: #ffe6ee;
-  --khu-chu: #a0245a;
 }
 
 :root,
@@ -179,10 +121,12 @@
 
 /* Màn hình thiết bị: máy chấm, bảng code. Đổi token nên component bên trong tự hợp nền tối. */
 .tq-dem {
-  --giay: #1a2138;
-  --nen: #262f4c;
-  --ke: #3b4668;
-  --vien: #8a96b3;
+  --giay: #17243a;
+  --nen: #22324d;
+  --xam: #2b3c5a;
+  --ke: #374865;
+  --vien: #8a9ab5;
+  --vien-nut: #5d6f8f;
   --muc: #f3f6fc;
   --muc-nhat: #b0bad0;
   --la: #66d08d;

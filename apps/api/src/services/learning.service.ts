@@ -23,7 +23,7 @@ export function learningService(deps: Dependencies): ServiceSchema {
     actions: {
       enrollments: defineAction({
         access: "user",
-        handler: async ({ user }) => ({ data: await listEnrollments(db, user.id) }),
+        handler: async ({ user }) => ({ data: await listEnrollments(db, storage, user.id) }),
       }),
 
       enroll: defineAction({
@@ -31,7 +31,7 @@ export function learningService(deps: Dependencies): ServiceSchema {
         input: courseIdInputSchema,
         async handler({ input: { courseId }, user, meta }) {
           if (await enroll(db, user.id, courseId)) meta.$statusCode = 201;
-          return { data: await loadLearningCourse(db, user.id, courseId) };
+          return { data: await loadLearningCourse(db, storage, user.id, courseId) };
         },
       }),
 
@@ -39,7 +39,7 @@ export function learningService(deps: Dependencies): ServiceSchema {
         access: "user",
         input: courseIdInputSchema,
         handler: async ({ input, user }) => ({
-          data: await loadLearningCourse(db, user.id, input.courseId),
+          data: await loadLearningCourse(db, storage, user.id, input.courseId),
         }),
       }),
 
@@ -55,7 +55,7 @@ export function learningService(deps: Dependencies): ServiceSchema {
         access: "user",
         input: saveProgressInputSchema,
         handler: async ({ input, user }) => ({
-          data: await saveProgress(db, user.id, input.lessonId, input.status),
+          data: await saveProgress(db, storage, user.id, input.lessonId, input.status),
         }),
       }),
     },

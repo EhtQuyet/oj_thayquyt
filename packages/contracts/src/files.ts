@@ -21,13 +21,23 @@ export const FILE_TYPES = {
 } as const;
 export type FileExtension = keyof typeof FILE_TYPES;
 
-export const filePurposeSchema = z.enum(["lesson_image", "lesson_file", "scratch", "answer"]);
+export const filePurposeSchema = z.enum([
+  "lesson_image",
+  "lesson_file",
+  "scratch",
+  "answer",
+  "avatar",
+  "course_cover",
+]);
 export type FilePurpose = z.infer<typeof filePurposeSchema>;
 /** Mỗi chỗ nhận những đuôi nào và nặng tối đa bao nhiêu. */
 export const FILE_RULES: Record<FilePurpose, { extensions: FileExtension[]; maxBytes: number }> = {
   lesson_image: { extensions: ["png", "jpg", "jpeg", "webp", "gif"], maxBytes: 5 * MB },
   lesson_file: { extensions: ["pdf", "docx", "pptx", "xlsx", "sb3"], maxBytes: 10 * MB },
   scratch: { extensions: ["sb3"], maxBytes: 10 * MB },
+  // Web cắt và thu nhỏ trước khi gửi, nên hai loại này luôn nhẹ.
+  avatar: { extensions: ["png", "jpg", "jpeg", "webp"], maxBytes: MB },
+  course_cover: { extensions: ["png", "jpg", "jpeg", "webp"], maxBytes: 3 * MB },
   answer: {
     extensions: ["pdf", "docx", "pptx", "xlsx", "sb3", "png", "jpg", "jpeg", "webp"],
     maxBytes: 10 * MB,
@@ -60,6 +70,9 @@ export const uploadQuerySchema = z.object({
     // Tên đi vào header tải xuống và vào trang chấm nên không nhận ký tự điều khiển.
     .regex(/^[^\p{Cc}\p{Cf}/\\]+$/u, "Tên tệp có ký tự lạ"),
 });
+
+/** Link ký sẵn của một ảnh trang trí, null khi chưa có ảnh. Hết hạn như mọi link tệp khác. */
+export const imageLinkSchema = z.string().nullable();
 
 export const fileRefSchema = z.object({
   id,

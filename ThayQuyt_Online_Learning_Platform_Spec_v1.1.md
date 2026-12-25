@@ -756,11 +756,11 @@ Không lưu refresh token plaintext. `previous_token_hash` giữ hash ngay trư�
 `id, learning_path_id, course_id, sort_order, is_required`
 
 ### courses
-`id, slug UNIQUE, title, summary, description, outcomes[], education_level_id, language, difficulty, status, review_note, published_version_id, created_by`
-Đây là bản đang soạn. `language`: scratch, cpp, python hoặc rỗng. `difficulty`: basic, intermediate, advanced. `status`: draft, review, published, archived. `subject_id` và `cover_asset_id` thêm khi làm chương trình học và tải ảnh.
+`id, slug UNIQUE, title, summary, description, outcomes[], education_level_id, language, difficulty, status, review_note, published_version_id, cover_id nullable, created_by`
+Đây là bản đang soạn. `language`: scratch, cpp, python hoặc rỗng. `difficulty`: basic, intermediate, advanced. `status`: draft, review, published, archived. `cover_id` rỗng thì dùng bìa mặc định. `subject_id` thêm khi làm chương trình học.
 
 ### course_versions
-`id, course_id, version, title, summary, search_text, education_level_id, language, difficulty, lesson_count, duration_minutes, content_json, published_by, created_at`
+`id, course_id, version, title, summary, search_text, education_level_id, language, difficulty, cover_id nullable, lesson_count, duration_minutes, content_json, published_by, created_at`
 Unique `(course_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản; `content_json` chứa cả chương và nội dung bài. Học sinh và danh mục công khai chỉ đọc bản mà `courses.published_version_id` trỏ tới, nên giáo viên sửa tiếp không làm đổi bài đang học. `search_text` là tên và tóm tắt đã bỏ dấu.
 
 ### course_modules
@@ -784,7 +784,7 @@ Unique `(user_id, lesson_id)`. `status`: in_progress, completed; chưa có dòng
 
 ### media_assets
 `id, owner_id, purpose, object_key UNIQUE, original_name, mime_type, size_bytes, created_at, removed_at nullable`
-- `purpose`: lesson_image, lesson_file, scratch, answer. `object_key` là chuỗi ngẫu nhiên, không chứa tên tệp hay tên người.
+- `purpose`: lesson_image, lesson_file, scratch, answer, avatar, course_cover. `users.avatar_id`, `courses.cover_id` và `course_versions.cover_id` trỏ vào đây. `object_key` là chuỗi ngẫu nhiên, không chứa tên tệp hay tên người.
 - `removed_at`: tệp đã bỏ, chờ `pnpm db:clean` xoá khỏi kho. Tệp tải lên mà 7 ngày không nơi nào dùng cũng bị xoá. Xoá tài khoản thì xoá luôn tệp của em đó.
 
 ### lesson_media
@@ -1590,7 +1590,7 @@ Lỗi riêng: `TOO_EARLY` (409, còn hơn 30 phút mới tới giờ), `CODE_NOT
 | GET | `/me/progress` | Mục tiêu, chuỗi ngày, 14 ngày gần nhất, nhiệm vụ, lịch sử rating |
 | PUT | `/me/daily-goal` | Đổi mục tiêu mỗi ngày: `goal` là 1, 2, 3 hoặc 5 |
 
-Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `bugColor`, `level`, `xp`, `rating` (null khi chưa thi), `solved`, `streak`, `bestStreak`, `me`; không trả mã tài khoản. `me` ở ngoài danh sách có `rank`, `score` (XP hoặc rating, tuỳ `by`) và `next` là hạng gần nhất phía trên (null khi đứng đầu). Màu quả quýt đổi bằng `PATCH /me` với `bugColor` (`do`, `vang`, `la`, `troi`, `tim`, `hong`). Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
+Phải đăng nhập mới xem được. Tuần tính từ thứ Hai, tháng từ ngày 1, theo giờ Việt Nam. Mỗi dòng chỉ có `rank`, `nickname`, `bugColor`, `avatar` (link ảnh có hạn, null khi chưa có), `level`, `xp`, `rating` (null khi chưa thi), `solved`, `streak`, `bestStreak`, `me`; không trả mã tài khoản. `me` ở ngoài danh sách có `rank`, `score` (XP hoặc rating, tuỳ `by`) và `next` là hạng gần nhất phía trên (null khi đứng đầu). Màu quả quýt đổi bằng `PATCH /me` với `bugColor` (`do`, `vang`, `la`, `troi`, `tim`, `hong`). Bật hiện tên bằng `PATCH /me` với `showOnLeaderboard`; thiếu nickname hoặc nickname trùng tên thật thì trả 422 tại `publicNickname`.
 
 Bảng theo mùa (`/leaderboards/:seasonId`) và hồ sơ công khai (`/users/:id/public-profile`) chưa làm.
 
@@ -1626,10 +1626,12 @@ Không có endpoint cho client tự cộng XP.
 |---|---|---|---|
 | `lesson_image` | png, jpg, webp, gif | 5 MB | Người soạn bài |
 | `lesson_file` | pdf, docx, pptx, xlsx, sb3 | 10 MB | Người soạn bài |
+| `course_cover` | png, jpg, webp | 3 MB | Người soạn bài |
+| `avatar` | png, jpg, webp | 1 MB | Mọi tài khoản |
 | `scratch` | sb3 | 10 MB | Mọi tài khoản |
 | `answer` | pdf, docx, pptx, xlsx, sb3, png, jpg, webp | 10 MB | Mọi tài khoản |
 
-Tải lên xong mới gắn tệp vào bài học hay bài nộp bằng `id`; chỉ gắn được tệp của chính mình. `url` là link ký sẵn, hết hạn sau 6 giờ, và chỉ có trong phản hồi mà người gọi được xem. Tối đa 30 tệp mỗi 10 phút mỗi user. Chưa cấu hình kho tệp thì trả 503 `STORAGE_OFF`.
+Tải lên xong mới gắn tệp vào bài học hay bài nộp bằng `id`; chỉ gắn được tệp của chính mình. Ảnh đại diện gắn bằng `PATCH /me` với `avatarId`, bìa khoá bằng `PATCH /teacher/courses/:id` với `coverId`; gửi null là gỡ. `url` là link ký sẵn, hết hạn sau 6 giờ, và chỉ có trong phản hồi mà người gọi được xem. Tối đa 30 tệp mỗi 10 phút mỗi user. Chưa cấu hình kho tệp thì trả 503 `STORAGE_OFF`.
 
 ## 10. Teacher and admin
 
@@ -1723,6 +1725,7 @@ Lỗi riêng: `ACTIVITY_NOT_READY` (422, `details` liệt kê chỗ thiếu), `A
 | GET | `/admin/users/:id` | support, admin | Chi tiết; `actions` là các việc người gọi được làm |
 | POST | `/admin/users/:id/reset-mail` | support, admin | Gửi thư đặt lại mật khẩu tới chủ tài khoản, trả 202. Người gọi không thấy liên kết |
 | DELETE | `/admin/users/:id/nickname` | support, admin | Gỡ nickname không phù hợp và ẩn khỏi leaderboard |
+| DELETE | `/admin/users/:id/avatar` | support, admin | Gỡ ảnh đại diện không phù hợp, xoá luôn tệp ảnh |
 | PUT | `/admin/users/:id/status` | admin | `status` (`active`, `suspended`), `reason`. Khoá thì thu hồi mọi phiên |
 | PUT | `/admin/users/:id/roles` | admin | `roles` là danh sách đầy đủ, ít nhất một vai trò |
 | POST | `/admin/users/:id/xp` | admin | Điều chỉnh XP: `points` âm hoặc dương, `reason`, `clientRequestId` |
@@ -1799,11 +1802,11 @@ Thiết kế thân thiện, hiện đại, dễ học; phù hợp học sinh ti�
 - Giáo viên: hiệu quả, bảng dữ liệu, bộ lọc và thao tác hàng loạt.
 - Admin: ưu tiên quản trị, audit và kiểm soát nội dung.
 
-### 1.1 Định hướng hình ảnh: "Robotics Lab"
+### 1.1 Định hướng hình ảnh: EdTech gọn, sáng
 
-Nguồn là `design.md` ở gốc dự án: bàn thí nghiệm robot, chữ rõ, mỗi khu một màu, một màu cam cho hành động chính.
+Nền sáng, chữ xanh đậm, xanh dương cho thứ bấm được, cam cho thương hiệu. Gọn, chuyên nghiệp, hợp học sinh mà không trẻ con. Bản gốc `design.md` chỉ còn để tham khảo.
 
-- **Mặt bàn**: khung trắng viền mảnh trên nền xám nhạt trơn. Chỉ thứ bấm được mới có cạnh dưới đậm như phím. Mỗi khu (khoá học, luyện tập, Scratch, lớp, xếp hạng) có màu, biểu tượng và hình riêng. Dễ đọc là ưu tiên đầu tiên.
+- **Mặt bàn**: khung trắng viền mảnh trên nền gần trắng, nút và thẻ phẳng. Cả sản phẩm một bảng màu; các khu phân biệt bằng tên và biểu tượng. Ít nhãn, ít viền. Dễ đọc là ưu tiên đầu tiên.
 - **Quả quýt**: nhận diện của ThayQuyt, giống logo kênh YouTube: quả cam tròn, lá xanh, trong ruột là `{ _ }`. Mỗi verdict là một nét mặt của nó; quả quýt nhăn mặt chứ giao diện không chê học sinh.
 - **Lộ trình**: bài học là dãy ô nối dây trên giấy kẻ ô, tiến độ là thanh chia vạch.
 - **Màn thiết bị**: vùng tối cho code và máy chấm, có đèn trạng thái và ô nhớ chạy bằng dữ liệu thật.
@@ -1822,7 +1825,7 @@ Thanh đầu trang dùng hết bề ngang màn hình, chỉ có các mục chín
 - Người dạy và quản trị: Khoá học, Luyện tập, Scratch, Xếp hạng, Quản lý.
 - Bên phải: chuông thông báo kèm số chưa đọc, và tên người dùng. Bấm vào tên mở Hồ sơ, Thành tích, Bảng xếp hạng, Bài đã nộp, Đăng xuất.
 
-Khu quản lý có thanh bên chia ba nhóm Dạy học, Kho nội dung, Hệ thống. Mỗi người chỉ thấy mục mình có quyền; mục có việc đang chờ thì hiện số. Dưới 1280px và ở trang soạn bài, thanh bên thu lại thành một nút.
+Khu quản lý có thanh bên chia ba nhóm Dạy học, Kho nội dung, Hệ thống. Mỗi người chỉ thấy mục mình có quyền; mục có việc đang chờ thì hiện số. Dưới 1280px, thanh bên thu lại thành một nút.
 
 Danh sách để làm việc có cột "Thao tác" ở cuối dòng, tối đa ba nút, có chữ đi kèm hình. Nút nào người xem không có quyền thì không hiện.
 
@@ -1880,8 +1883,8 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 ### Home
 - Khách: máy chấm mô phỏng tự chạy một lần khi hiện ra trên màn hình, người xem đụng vào thì thôi tự chạy. Máy bật giảm chuyển động thì không tự chạy.
 - Năm nét mặt: năm kiểu lỗi khi chấm, mỗi kiểu có đoạn code thật, dòng sai và cách sửa.
-- Học sinh: khung "Hôm nay" gồm bài tiếp theo, rating, mục tiêu trong ngày và cành quýt 14 ngày. Dưới đó cột chính là bài cần nộp, nhiệm vụ, bảng tin; cột phụ là bài code hôm nay, contest, xếp hạng, bình luận gần đây.
-- Cành quýt: quả chín là đủ mục tiêu, quả xanh là có làm, nụ là ngày nghỉ. Ngày nghỉ không tô đỏ, không có lời trách.
+- Học sinh: một hàng gọn gồm chuỗi ngày, bài code đã giải, XP tuần, rating; hai khung "Học tiếp trong khoá" và "Luyện code tiếp"; rồi cột chính là bài cần nộp, bài nên thử, việc em vừa làm, nhiệm vụ, bảng tin rút gọn; cột phụ là mục tiêu hôm nay, contest, xếp hạng, bình luận gần đây.
+- Hai tuần gần đây: mỗi ô một ngày, số trong ô là số việc. Cam đậm là đủ mục tiêu, cam nhạt là có làm, xám là ngày nghỉ. Ngày nghỉ không tô đỏ, không có lời trách.
 - Người dạy, quản trị: số việc đang chờ và nút vào khu quản lý, rồi bảng tin và cột phụ.
 - Khách thấy bảng tin và contest mở cho mọi người. Xếp hạng và bình luận cần đăng nhập.
 - Khách không thấy biệt danh hay điểm của học sinh.
@@ -1893,7 +1896,7 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 ### Màn danh sách
 Mọi danh sách dùng chung một khuôn, từ trên xuống:
 
-1. Đầu trang gọn: trang học sinh là bảng màu có hình 80px (`PageHead`), khu quản lý là một khung trắng (`DeskHead`). Tên trang, một câu dẫn và nút chính nằm chung một hàng. Trang nhiều phần thì dãy phần nằm ở mép dưới của chính khung đó, không lặp lại tên phần bằng một tiêu đề lớn.
+1. Đầu trang gọn: trang học sinh là tên trang trên nền (`PageHead`), khu quản lý là một khung trắng (`DeskHead`). Tên trang, một câu dẫn và nút chính nằm chung một hàng. Trang nhiều phần thì dãy phần nằm ở mép dưới của chính khung đó, không lặp lại tên phần bằng một tiêu đề lớn.
 2. Khung danh sách (`ListFrame`): lọc nhanh bên trái, ô tìm và bộ lọc bên phải, bảng dính liền bên dưới, phân trang ở đáy. Không để thanh lọc và bảng thành hai khối rời.
 3. Cột chia theo tỉ lệ để không có khoảng trống lớn giữa bảng; cột thao tác dồn về mép phải.
 
@@ -1905,7 +1908,7 @@ Danh sách tải hết một lần thì có ô tìm theo tên, gõ không dấu 
 
 ### Luyện tập
 
-Từ 1024px, lộ trình chủ đề là cột bên trái, mỗi chủ đề ghi "Đã giải 2 trên 5 bài". Màn hẹp thì lộ trình gập lại thành một dòng trên danh sách. Ô gợi ý "Bài tiếp theo" chỉ có một bài và nói lý do. Trang làm bài không ghi chủ đề vì đó là gợi ý cách giải.
+Từ 1024px, lộ trình chủ đề là cột bên trái, mỗi chủ đề một dòng có vòng tiến độ và "2/5". Thu gọn được, máy nhớ lựa chọn. Màn hẹp thì lộ trình gập lại thành một dòng trên danh sách. Danh sách có hàng tên cột: tên bài nổi nhất, rồi chủ đề, độ khó, tỉ lệ giải được. Độ khó lọc ngay khi bấm. Ô gợi ý "Bài tiếp theo" chỉ có một bài và nói lý do. Trang làm bài không ghi chủ đề vì đó là gợi ý cách giải.
 
 ### Trang lớp của giáo viên
 - "Cần chú ý" đứng đầu, mỗi dòng có nút đi thẳng tới việc. Sau đó là bảng bài đang giao, rồi bảng từng em; lọc được các em thiếu bài quá hạn. Bấm một ô là mở bài của em đó.
@@ -1914,7 +1917,7 @@ Từ 1024px, lộ trình chủ đề là cột bên trái, mỗi chủ đề ghi
 Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một khung.
 - Đầu trang gọn một hàng: tên, trạng thái, liên kết và nút xuất bản. Còn thiếu gì thì ghi thành một dòng, bấm vào là tới đúng phần.
 - Dưới đó là thanh các phần, luôn ở trong tầm mắt cùng nút lưu. Mỗi lúc mở một phần. Mỗi thẻ có đèn: xanh là đủ, trống là còn thiếu, đỏ là có ô cần sửa. Lưu hỏng thì tự mở phần có ô sai.
-- Chỉ một nút cam mỗi lúc: chưa lưu thì là nút lưu, lưu rồi thì là nút xuất bản.
+- Chỉ một nút chính mỗi lúc: chưa lưu thì là nút lưu, lưu rồi thì là nút xuất bản.
 - Cột phải có hai thẻ: "Học sinh thấy" và "Soạn với AI". Màn hẹp thì cột này xuống dưới, mở AI thì khung AI lên trên.
 
 ### Soạn với AI
@@ -1922,7 +1925,7 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Lúc chờ hiện số giây thật và những phần AI sẽ viết, không vẽ tiến độ giả.
 - Nói rõ AI sẽ nối thêm hay thay nội dung đang có. Xong thì ghi đã điền gì, chỗ nào phải xem lại, và có nút bỏ.
 - Phần nào AI vừa điền thì mang dấu "AI" cho tới khi người soạn lưu. Nút lưu vẫn là của người soạn.
-- Trang soạn bài học có ba cột sẵn nên khung AI nằm trên đầu trang và thu gọn được.
+- Trang soạn bài học cũng dùng bàn soạn chung, khung AI ở cột phải và thêm khối vào cuối bài.
 
 ### Student dashboard
 - Tiếp tục học.
@@ -2008,7 +2011,7 @@ Mục "So code" chỉ có khi bài giao, kỳ thi hoặc contest có bài code. 
 ## 4. Design system
 
 - Dùng design tokens cho màu, spacing, radius, typography.
-- Bảng màu theo `packages/ui/src/tokens.css`: chữ `#1a2138`, nền `#f3f5fa`, mặt khung `#ffffff`, cam `#ff6a00` chỉ cho hành động chính, chữ trên nền cam là chữ đen để đủ tương phản. Luôn gọi qua token.
+- Bảng màu theo `packages/ui/src/tokens.css`: chữ `#17243a`, nền `#f8fafc`, mặt khung `#ffffff`, xanh dương `#2563eb` cho hành động chính và mục đang chọn, cam `#f97316` cho thương hiệu, chữ trên nền cam là chữ đậm để đủ tương phản. Luôn gọi qua token.
 - Font: Be Vietnam Pro (tiêu đề, chữ giao diện, đoạn đọc), IBM Plex Mono (code, mã, đồng hồ). Cả hai đủ dấu tiếng Việt. Tự lưu font, không tải từ bên thứ ba.
 - Không dùng màu sắc làm tín hiệu duy nhất cho verdict; luôn có text/icon.
 - Component cơ bản: Button, Input, Select, Dialog, Tabs, Table, Card, Badge, Toast, Empty State, Skeleton.
@@ -2106,6 +2109,7 @@ Yêu cầu thiết kế:
 - Không yêu cầu địa chỉ nhà, số điện thoại học sinh nếu không cần thiết.
 - Không hiển thị email, ngày sinh đầy đủ, trường/lớp chi tiết trên profile công khai.
 - Dùng nickname và avatar; cho phép tắt profile/ranking công khai.
+- Ảnh đại diện hiện ngay sau khi tải lên cho mọi người đã đăng nhập, không duyệt trước. Trang hồ sơ nhắc không dùng ảnh có tên trường, lớp hay địa chỉ. Trình duyệt vẽ lại ảnh về 320 × 320 nên thông tin máy ảnh và vị trí chụp bị bỏ. Hỗ trợ và admin gỡ được, việc gỡ được ghi nhật ký; đổi ảnh, gỡ ảnh hoặc xoá tài khoản thì tệp cũ bị xoá.
 - Bảng xếp hạng mặc định ẩn, học sinh tự bật và tắt lúc nào cũng được. Nickname trùng tên thật thì không cho hiện. API không trả mã tài khoản hay tên thật. Phải đăng nhập mới xem được, kể cả phần ba hạng đầu trên trang chủ.
 - Bình luận chỉ hiện biệt danh của học sinh, không nhận địa chỉ web, email, số điện thoại, giới hạn 5 lần mỗi phút. Bộ lọc này không chặn được mọi cách ghi lách, nên vẫn cần người xem lại và quy định cộng đồng trước khi mở rộng rãi.
 - Danh sách bài nộp cho mọi người đã đăng nhập thấy đề nào vừa được nộp và kết quả, chỉ với bài luyện tập. Tên thật và code chỉ hiện với chính em và người có quyền chấm; em nào bật hiện công khai thì các bạn thấy biệt danh. Tìm bằng tên thật không ra bài của người mình không có quyền xem.

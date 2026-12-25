@@ -1,21 +1,17 @@
 import type { Leaderboard, OpenContest } from "@thayquyt/contracts";
-import { Quyt } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link } from "react-router";
-import { Face } from "../../comments.tsx";
+import { AuthorFace } from "../../comments.tsx";
+import { Face } from "../../face.tsx";
 import { achievements, xpText } from "../../lib/achievements.ts";
 import { community } from "../../lib/community.ts";
 import { contests } from "../../lib/contests.ts";
-import { judging } from "../../lib/judging.ts";
 import { useSession } from "../../lib/session.ts";
 import { ago, period } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { Panel } from "../../panel.tsx";
-import { ActionLink } from "../../primary-link.tsx";
 import { RatingMark } from "../../rating-mark.tsx";
 import { examPhase } from "../classes/parts.tsx";
-import { DifficultyMark } from "../practice/difficulty.tsx";
-import { nextReason } from "../practice/next-up.tsx";
 
 const SHOWN = 3;
 
@@ -121,7 +117,7 @@ export function TopPanel() {
                 <span className="sr-only">Hạng </span>
                 {row.rank}
               </b>
-              <Quyt color={row.bugColor} />
+              <Face photo={row.avatar} color={row.bugColor} name={row.nickname} />
               <span className="min-w-0 flex-1 truncate" title={row.nickname}>
                 {row.me ? <b>{row.nickname} (em)</b> : row.nickname}
               </span>
@@ -151,7 +147,7 @@ export function RecentPanel() {
       <ul>
         {state.data.map(({ id, author, body, createdAt, place }) => (
           <li key={id} className="flex items-start gap-3">
-            <Face author={author} />
+            <AuthorFace author={author} />
             <div className="min-w-0 flex-1 text-sm">
               <p className="flex justify-between gap-3">
                 <b className="truncate font-semibold">{author.name}</b>
@@ -165,29 +161,6 @@ export function RecentPanel() {
           </li>
         ))}
       </ul>
-    </Panel>
-  );
-}
-
-const nextProblem = () => judging.next();
-
-/** Một bài code hợp sức để làm hôm nay. */
-export function ChallengePanel() {
-  const { state } = useLoad(nextProblem);
-  if (state.status !== "ready" || !state.data) return null;
-  const next = state.data;
-  return (
-    <Panel title="Bài code hôm nay">
-      <div className="p-5">
-        <p className="text-lg leading-snug font-semibold wrap-anywhere">{next.title}</p>
-        <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muc-nhat">
-          {nextReason(next)}
-          <DifficultyMark difficulty={next.difficulty} />
-        </p>
-        <ActionLink icon="code" className="mt-4 w-full" to={`/luyen-tap/${next.slug}`}>
-          {next.why === "unfinished" ? "Làm tiếp" : "Làm bài này"}
-        </ActionLink>
-      </div>
     </Panel>
   );
 }

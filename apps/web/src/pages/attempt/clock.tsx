@@ -17,9 +17,25 @@ export function useServerNow(skew: number): number {
 const two = (n: number) => String(n).padStart(2, "0");
 export function countdown(ms: number): string {
   const seconds = Math.ceil(Math.max(0, ms) / 1000);
-  const hours = Math.floor(seconds / 3600);
+  const days = Math.floor(seconds / 86_400);
+  const hours = Math.floor(seconds / 3600) % 24;
   const rest = `${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
+  if (days > 0) return `${days} ngày ${hours}:${rest}`;
   return hours > 0 ? `${hours}:${rest}` : rest;
+}
+
+/** Số mili giây còn lại tới một mốc; tới nơi thì gọi `onEnd` một lần. */
+export function useLeft(deadlineAt: string, skew: number, onEnd: () => void): number {
+  const left = Date.parse(deadlineAt) - useServerNow(skew);
+  const over = left <= 0;
+  const end = useRef(onEnd);
+  useEffect(() => {
+    end.current = onEnd;
+  });
+  useEffect(() => {
+    if (over) end.current();
+  }, [over]);
+  return left;
 }
 
 /** Đồng hồ đếm lùi. Còn 5 phút thì đảo màu và báo một lần, không nhấp nháy. */
@@ -35,16 +51,9 @@ export function Clock({
   label?: string;
   onEnd?: () => void;
 }) {
-  const left = Date.parse(deadlineAt) - useServerNow(skew);
+  const left = useLeft(deadlineAt, skew, onEnd);
   const over = left <= 0;
   const near = left <= NEAR_END_MS;
-  const end = useRef(onEnd);
-  useEffect(() => {
-    end.current = onEnd;
-  });
-  useEffect(() => {
-    if (over) end.current();
-  }, [over]);
   return (
     <div className="flex items-center gap-2.5">
       <Icon name="clock" />

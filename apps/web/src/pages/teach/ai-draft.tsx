@@ -8,7 +8,7 @@ import {
 } from "@thayquyt/contracts";
 import { BotQuyt, Button, Chips, Icon, TextAreaField } from "@thayquyt/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { fieldErrors } from "../../lib/api.ts";
 import { requestDraft, useAssistantStatus } from "../../lib/assistant.ts";
 import { useSession } from "../../lib/session.ts";
@@ -53,7 +53,6 @@ export function AiDraft<K extends DraftKind>({
   options,
   children,
   result,
-  fold = false,
   onDraft,
 }: {
   kind: K;
@@ -70,14 +69,10 @@ export function AiDraft<K extends DraftKind>({
   children?: ReactNode;
   /** Kết quả cần xem trước, nằm ngay trong khung. */
   result?: ReactNode;
-  /** Thu gọn được, dùng khi khung đứng trên đầu trang chứ không ở cột bên. */
-  fold?: boolean;
   onDraft: (draft: Drafts[K]) => Done;
 }) {
   const status = useAssistantStatus();
   const session = useSession();
-  const wanted = useSearchParams()[0].has("ai");
-  const [open, setOpen] = useState(!fold || wanted);
   const [brief, setBrief] = useState("");
   const [level, setLevel] = useState(lastLevel);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -145,13 +140,8 @@ export function AiDraft<K extends DraftKind>({
                 : `Sẵn sàng, còn ${status.remaining} lượt hôm nay`}
           </p>
         </div>
-        {fold && (
-          <Button variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
-            {open ? "Thu gọn" : "Soạn với AI"}
-          </Button>
-        )}
       </header>
-      {open && !status.ready && (
+      {!status.ready && (
         <p className="px-5 pb-5">
           {boss ? (
             <Link to="/quan-tri/bot">Bật AI ở trang Bot hỏi đáp</Link>
@@ -160,7 +150,7 @@ export function AiDraft<K extends DraftKind>({
           )}
         </p>
       )}
-      {open && status.ready && (
+      {status.ready && (
         <div className="grid min-w-0 grid-cols-1 gap-5 px-5 pb-5">
           <form
             noValidate

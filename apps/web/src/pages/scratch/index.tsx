@@ -34,7 +34,7 @@ export function ScratchPage() {
       <title>Làm dự án Scratch - ThayQuyt</title>
       <PageHead
         title="Làm dự án Scratch"
-        lead="Trò chơi, truyện kể, phim hoạt hình của chính em."
+        lead="Chọn một dự án, làm từng bước trong Scratch, rồi dán link để nộp."
         actions={
           signedIn && (
             <ActionLink icon="block" to="/du-an">
@@ -60,13 +60,6 @@ export function ScratchPage() {
             ))}
           </nav>
         }
-        tools={
-          <ol className="tq-khoi tq-khoi-ngang" aria-label="Cách làm">
-            <li className="bg-(--manh-mo-dau)">chọn một dự án</li>
-            <li className="bg-(--manh-chu)">làm từng bước trong Scratch</li>
-            <li className="bg-(--manh-video)">dán link để nộp</li>
-          </ol>
-        }
       >
         <LoadView state={state} retry={retry} what="các dự án">
           {({ data, meta }) => (
@@ -87,7 +80,7 @@ function List({ items }: { items: ActivitySummary[] }) {
         <li key={slug} className="tq-the">
           <SeedArt seed={slug} />
           <div className="flex flex-1 flex-col items-start gap-2 p-5">
-            <h2 className="text-2xl">
+            <h2 className="text-xl">
               <Link to={`/scratch/${slug}`} className="tq-phu-dong wrap-anywhere">
                 {title}
               </Link>

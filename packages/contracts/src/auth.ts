@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { bugColorSchema } from "./bugs.ts";
+import { imageLinkSchema } from "./files.ts";
 
 export const roleCodeSchema = z.enum([
   "student",
@@ -67,6 +68,8 @@ const optionalText = (max: number, message: string) =>
 export const updateMeInputSchema = z
   .object({
     displayName,
+    /** Tệp vừa tải lên với mục đích `avatar`; null là bỏ ảnh. */
+    avatarId: z.uuid().nullable(),
     emailNotices: z.boolean(),
     publicNickname: optionalText(30, "Biệt danh dài tối đa 30 ký tự"),
     /** Có tên trên bảng xếp hạng hay không. Mặc định là không. */
@@ -86,6 +89,7 @@ export const meSchema = z.object({
   /** Có gửi thông báo của lớp qua email không. Chỉ gửi khi email đã xác nhận. */
   emailNotices: z.boolean(),
   displayName: z.string(),
+  avatar: imageLinkSchema,
   roles: z.array(roleCodeSchema),
   student: z
     .object({

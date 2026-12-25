@@ -9,6 +9,7 @@ import {
   type RoleCode,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
+import type { FileStorage } from "@thayquyt/db/storage";
 import { and, desc, eq, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { assertNotInTest, inTest } from "../assistant/store.ts";
@@ -16,6 +17,7 @@ import { bugColorOf } from "../auth/me.ts";
 import type { AuthUser } from "../auth/sessions.ts";
 import { audit, conflict, invalid, notFound } from "../classes/shared.ts";
 import { plain } from "../courses/text.ts";
+import { imageLink, keyOf } from "../files/store.ts";
 import { assertOpenPost } from "./posts.ts";
 
 const { comments, posts, problems, problemVersions, roles, studentProfiles, userRoles, users } =
@@ -34,6 +36,7 @@ const columns = {
   displayName: users.displayName,
   nickname: studentProfiles.publicNickname,
   bugColor: studentProfiles.bugColor,
+  avatarKey: keyOf(users.avatarId),
 };
 interface Row {
   id: string;
@@ -44,10 +47,14 @@ interface Row {
   displayName: string;
   nickname: string | null;
   bugColor: string | null;
+  avatarKey: string | null;
 }
 
 /** Tên thật của học sinh không bao giờ ra tới đây, kể cả khi biệt danh vừa bị gỡ. */
-const toPublic = ({ id, userId, body, createdAt, ...who }: Row) => ({
+const toPublic = async (
+  storage: FileStorage | null,
+  { id, userId, body, createdAt, ...who }: Row,
+) => ({
   id,
   body,
   createdAt: createdAt.toISOString(),
@@ -55,10 +62,15 @@ const toPublic = ({ id, userId, body, createdAt, ...who }: Row) => ({
     name: who.staff ? who.displayName : (who.nickname ?? "Bạn chưa đặt biệt danh"),
     staff: who.staff,
     bugColor: bugColorOf(userId, who.bugColor),
+    avatar: await imageLink(storage, who.avatarKey),
   },
 });
-const toComment = (viewer: AuthUser, row: Row): Comment => ({
-  ...toPublic(row),
+const toComment = async (
+  storage: FileStorage | null,
+  viewer: AuthUser,
+  row: Row,
+): Promise<Comment> => ({
+  ...(await toPublic(storage, row)),
   mine: row.userId === viewer.id,
   canRemove: row.userId === viewer.id || isModerator(viewer),
 });
@@ -93,6 +105,7 @@ const people = (db: Database) =>
 
 export async function listComments(
   db: Database,
+  storage: FileStorage | null,
   viewer: AuthUser,
   { page, ...target }: z.output<typeof commentListQuerySchema>,
 ) {
@@ -106,12 +119,16 @@ export async function listComments(
     db.$count(comments, where),
   ]);
   return {
-    data: rows.map((row) => toComment(viewer, row)),
+    data: await Promise.all(rows.map((row) => toComment(storage, viewer, row))),
     meta: { page, pageSize: COMMENTS_PAGE, total },
   };
 }
 
-export async function recentComments(db: Database, viewer: AuthUser): Promise<RecentComment[]> {
+export async function recentComments(
+  db: Database,
+  storage: FileStorage | null,
+  viewer: AuthUser,
+): Promise<RecentComment[]> {
   const testing = await inTest(db, viewer.id);
   const rows = await db
     .select({
@@ -134,14 +151,17 @@ export async function recentComments(db: Database, viewer: AuthUser): Promise<Re
     )
     .orderBy(desc(comments.createdAt), desc(comments.id))
     .limit(RECENT_COMMENTS);
-  return rows.map(({ postId, slug, title, ...row }) => ({
-    ...toPublic(row),
-    place: { title, link: postId ? `/bang-tin/${postId}` : `/luyen-tap/${slug}?muc=binh-luan` },
-  }));
+  return Promise.all(
+    rows.map(async ({ postId, slug, title, ...row }) => ({
+      ...(await toPublic(storage, row)),
+      place: { title, link: postId ? `/bang-tin/${postId}` : `/luyen-tap/${slug}?muc=binh-luan` },
+    })),
+  );
 }
 
 export async function addComment(
   db: Database,
+  storage: FileStorage | null,
   viewer: AuthUser,
   { body, ...target }: z.output<typeof addCommentInputSchema>,
 ): Promise<Comment> {
@@ -169,7 +189,7 @@ export async function addComment(
     .returning({ id: comments.id });
   const [row] = await people(db).where(eq(comments.id, created?.id ?? ""));
   if (!row) throw new Error("Không ghi được bình luận");
-  return toComment(viewer, row);
+  return toComment(storage, viewer, row);
 }
 
 export function removeComment(db: Database, viewer: AuthUser, id: string) {

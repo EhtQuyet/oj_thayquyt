@@ -35,7 +35,7 @@ function List({ projects }: { projects: ProjectSubmission[] }) {
     <ul className="grid gap-5">
       {projects.map((project) => (
         <li key={project.id} className="tq-khung p-5 sm:p-6">
-          <h2 className="mb-3 text-2xl">
+          <h2 className="mb-3 text-xl">
             <Link to={`/scratch/${project.activity.slug}`} className="wrap-anywhere">
               {project.activity.title}
             </Link>

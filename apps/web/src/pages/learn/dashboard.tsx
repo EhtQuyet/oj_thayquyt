@@ -1,11 +1,13 @@
 import type { Enrollment } from "@thayquyt/contracts";
-import { HealthBar, Icon, LessonPath } from "@thayquyt/ui";
+import { HealthBar, Icon } from "@thayquyt/ui";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { achievements, xpText } from "../../lib/achievements.ts";
 import { classes } from "../../lib/classes.ts";
-import { doneCount, learning, lessonUrl, toPath } from "../../lib/learning.ts";
+import { doneCount, learning, lessonUrl } from "../../lib/learning.ts";
 import { useLoad } from "../../lib/use-load.ts";
+import { CourseCover } from "../../course-cover.tsx";
+import { LessonMark } from "../../lesson-mark.tsx";
 import { LoadView } from "../../load-view.tsx";
 import { PageHead } from "../../page-head.tsx";
 import { Panel } from "../../panel.tsx";
@@ -20,9 +22,9 @@ export function DashboardPage() {
       <LoadView page state={state} retry={retry} what="các khoá đang học">
         {(list) => (list.length === 0 ? <Nothing /> : <Top list={list} />)}
       </LoadView>
-      <div className="mt-6 grid items-start gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Homework />
-        <div className="grid min-w-0 gap-8">
+        <div className="grid min-w-0 gap-5">
           {state.status === "ready" && <Others list={state.data} />}
           <Points />
         </div>
@@ -58,7 +60,6 @@ function Points() {
     <section
       aria-labelledby="thanh-tich"
       className="tq-khung flex flex-wrap items-center gap-x-4 gap-y-2 p-5"
-      data-khu="xep-hang"
     >
       <span className="tq-o-hinh">
         <Icon name="trophy" />
@@ -110,11 +111,8 @@ function Others({ list }: { list: Enrollment[] }) {
   const others = list.filter((e) => e !== current);
   if (others.length === 0) return null;
   return (
-    <section aria-labelledby="khoa-khac" className="min-w-0">
-      <h2 id="khoa-khac" className="mb-3 text-2xl">
-        {current ? "Khoá khác của em" : "Các khoá đã học"}
-      </h2>
-      <ul className="tq-ds">
+    <Panel title={current ? "Khoá khác của em" : "Các khoá đã học"}>
+      <ul>
         {others.map((course) => (
           <li key={course.courseId} className="grid gap-2">
             <Link to={`/khoa-hoc/${course.slug}`} className="tq-phu-dong wrap-anywhere">
@@ -129,44 +127,71 @@ function Others({ list }: { list: Enrollment[] }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }
 
+const AROUND = 5;
+
 function Current({ course }: { course: Enrollment }) {
-  const navigate = useNavigate();
-  const { courseId, nextLessonId, lessons } = course;
-  const next = lessons.find((l) => l.id === nextLessonId);
+  const { courseId, nextLessonId, lessons, slug } = course;
+  const at = lessons.findIndex((l) => l.id === nextLessonId);
+  const next = lessons[at];
   if (!next) return null;
   const done = doneCount(course);
+  // Bài vừa xong, bài đang tới và vài bài sau đó; đủ để biết mình đứng ở đâu.
+  const from = Math.max(0, Math.min(at - 1, lessons.length - AROUND));
   return (
-    <section data-khoi={course.educationLevel.code} className="text-(length:--co-chu)">
-      <PageHead
-        title={course.title}
-        lead={
-          <>
-            {done === 0 ? "Chưa xong bài nào." : `Xong ${done} trên ${lessons.length} bài.`} Bài
-            tiếp theo: <strong className="wrap-anywhere">{next.title}</strong>
-          </>
-        }
-        actions={
-          <>
+    <div data-khoi={course.educationLevel.code} className="text-(length:--co-chu)">
+      <section className="tq-khung tq-dau-khoa mt-5">
+        <div>
+          <PageHead
+            title={course.title}
+            lead={
+              <>
+                Bài tiếp theo: <strong className="wrap-anywhere">{next.title}</strong>
+              </>
+            }
+          />
+          <div className="grid max-w-md gap-2">
+            <HealthBar done={done} total={lessons.length} />
+            <p className="text-sm text-muc-nhat">
+              {done === 0 ? "Chưa xong bài nào" : `Xong ${done} trên ${lessons.length} bài`}
+            </p>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-3">
             <PrimaryLink to={lessonUrl(courseId, next.id)}>
               {done === 0 && next.status === "not_started" ? "Bắt đầu học" : "Học tiếp"}
             </PrimaryLink>
-            <ActionLink icon="book" to={`/khoa-hoc/${course.slug}`}>
+            <ActionLink icon="book" to={`/khoa-hoc/${slug}`}>
               Xem mục lục
             </ActionLink>
-          </>
-        }
-      />
-      <div className="tq-khung mt-5">
-        <LessonPath
-          label={`Các bài của khoá ${course.title}`}
-          groups={toPath(courseId, nextLessonId, lessons)}
-          onOpen={(href) => void navigate(href)}
-        />
+          </div>
+        </div>
+        <CourseCover image={course.cover} seed={slug} language={course.language} />
+      </section>
+      <div className="mt-5">
+        <Panel title="Các bài sắp tới" more={{ to: `/khoa-hoc/${slug}`, label: "Cả khoá" }}>
+          <ol>
+            {lessons.slice(from, from + AROUND).map((lesson, i) => (
+              <li key={lesson.id} className="flex items-center gap-4">
+                <LessonMark
+                  order={from + i + 1}
+                  done={lesson.status === "completed"}
+                  here={lesson === next}
+                />
+                <Link
+                  to={lessonUrl(courseId, lesson.id)}
+                  className="tq-phu-dong min-w-0 flex-1 wrap-anywhere"
+                >
+                  {lesson.title}
+                </Link>
+                {lesson === next && <span className="text-sm text-muc-nhat">đang tới</span>}
+              </li>
+            ))}
+          </ol>
+        </Panel>
       </div>
-    </section>
+    </div>
   );
 }

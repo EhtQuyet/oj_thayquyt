@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fileRefSchema } from "./files.ts";
+import { fileRefSchema, imageLinkSchema } from "./files.ts";
 
 export const languageSchema = z.enum(["scratch", "cpp", "python"]);
 export type Language = z.infer<typeof languageSchema>;
@@ -109,6 +109,8 @@ export const courseSummarySchema = z.object({
   difficulty: difficultySchema,
   lessonCount: z.number().int(),
   durationMinutes: z.number().int(),
+  /** Ảnh bìa người soạn tải lên. Không có thì web vẽ bìa mặc định. */
+  cover: imageLinkSchema,
 });
 export type CourseSummary = z.infer<typeof courseSummarySchema>;
 
@@ -167,6 +169,8 @@ const courseFields = createCourseInputSchema.extend({
   outcomes: z
     .array(z.string().trim().min(1).max(200, "Mỗi dòng dài tối đa 200 ký tự"))
     .max(10, "Tối đa 10 dòng"),
+  /** Tệp vừa tải lên với mục đích `course_cover`; null là dùng bìa mặc định. */
+  coverId: z.uuid().nullable(),
 });
 /** Phần client gửi trong body; id lấy từ đường dẫn. */
 export const updateCourseBodySchema = courseFields.partial();
@@ -224,6 +228,7 @@ const teacherCourseBase = z.object({
   /** Số người đã vào học. */
   learnerCount: z.number().int(),
   updatedAt: z.string(),
+  cover: imageLinkSchema,
 });
 export type TeacherCourseSummary = z.infer<typeof teacherCourseBase>;
 export const teacherCoursesResponseSchema = z.object({ data: z.array(teacherCourseBase) });

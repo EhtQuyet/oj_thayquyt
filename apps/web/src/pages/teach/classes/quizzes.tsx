@@ -1,4 +1,5 @@
 import type { QuizSummary } from "@thayquyt/contracts";
+import { FirstOne } from "../first-one.tsx";
 import { useConfirm } from "@thayquyt/ui";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -34,7 +35,12 @@ export function TeachQuizzesPage() {
         actions={!none && <CreateButton label="Bộ mới">{() => form}</CreateButton>}
       />
       {none ? (
-        <div className="tq-khung mt-4 max-w-3xl p-5 sm:p-6">{form}</div>
+        <FirstOne
+          art="slip"
+          steps={["Đặt tên bộ câu hỏi", "Soạn câu hỏi và đáp án", "Giao cho một lớp"]}
+        >
+          {form}
+        </FirstOne>
       ) : (
         <LoadView state={state} retry={retry} what="các bộ câu hỏi">
           {(items) => <List initial={items} />}

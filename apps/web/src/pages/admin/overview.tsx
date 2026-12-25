@@ -58,7 +58,7 @@ function Block({
   return (
     <section className="min-w-0">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
-        <h2 className="text-2xl">{title}</h2>
+        <h2 className="text-xl">{title}</h2>
         <ActionLink icon="next" small to={more.to}>
           {more.label}
         </ActionLink>

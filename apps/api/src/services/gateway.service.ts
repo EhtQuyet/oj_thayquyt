@@ -168,6 +168,7 @@ export const ALIASES = {
   "POST admin/users/:id/xp": "admin.adjustXp",
   "POST admin/users/:id/reset-mail": "admin.sendReset",
   "DELETE admin/users/:id/nickname": "admin.clearNickname",
+  "DELETE admin/users/:id/avatar": "admin.clearAvatar",
   "POST admin/users/:id/erase": "admin.erase",
   "GET admin/audit-logs": "admin.auditLogs",
   "GET admin/report": "admin.report",

@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { lessonContentSchema, lessonFilesSchema, levelRef, publicLesson } from "./courses.ts";
+import {
+  languageSchema,
+  lessonContentSchema,
+  lessonFilesSchema,
+  levelRef,
+  publicLesson,
+} from "./courses.ts";
+import { imageLinkSchema } from "./files.ts";
 
 export const progressStatusSchema = z.enum(["not_started", "in_progress", "completed"]);
 export type ProgressStatus = z.infer<typeof progressStatusSchema>;
@@ -16,6 +23,8 @@ const learningBase = z.object({
   courseId: z.uuid(),
   slug: z.string(),
   title: z.string(),
+  language: languageSchema.nullable(),
+  cover: imageLinkSchema,
   educationLevel: levelRef,
   /** Bài nên mở tiếp: bài đang học dở gần nhất, không có thì bài đầu tiên chưa xong. */
   nextLessonId: z.uuid().nullable(),

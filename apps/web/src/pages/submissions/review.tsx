@@ -37,7 +37,6 @@ export function ReviewView({
     <>
       <title>{`${student.displayName}: ${problem.title} - ThayQuyt`}</title>
       <PageHead
-        art="slip"
         title={problem.title}
         back={{ to: "/bai-nop", label: "Bài nộp" }}
         lead={`${student.displayName}, nộp lúc ${submittedAt(submission.submittedAt)}`}
@@ -55,8 +54,8 @@ export function ReviewView({
           {numbers(executionTimeMs, memoryKb).join(", ") || "Chưa có"}
         </Figure>
       </dl>
-      <div className="mt-5 grid items-start gap-5 xl:grid-cols-2">
-        <section aria-labelledby="tung-test" className="tq-khung grid min-w-0 gap-4 p-5">
+      <div className="mt-5 grid gap-5 xl:grid-cols-2">
+        <section aria-labelledby="tung-test" className="tq-khung grid min-w-0 gap-4 self-start p-5">
           <h2 id="tung-test" className="text-2xl">
             Từng test
           </h2>

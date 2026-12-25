@@ -57,7 +57,7 @@ export function Materials({
   ];
   return (
     <section>
-      <h2 className="text-2xl">Đồ dùng</h2>
+      <h2 className="text-xl">Đồ dùng</h2>
       <ul className="mt-1">
         {links.map(({ title, url }, i) => (
           <li key={i}>

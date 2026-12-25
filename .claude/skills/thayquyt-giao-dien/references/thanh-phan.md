@@ -6,7 +6,7 @@ Token ở `packages/ui/src/tokens.css` (bản sao trong [../assets/tokens.css](.
 
 ## Nút
 
-- **Chính** (`Button`, `PrimaryLink`): nền cam, chữ đen. Một nút mỗi màn.
+- **Chính** (`Button`, `PrimaryLink`): nền xanh dương, chữ trắng. Một nút mỗi màn.
 - **Phụ** (`variant="secondary"`): nền trắng, viền xám.
 - **Xoá** (`variant="danger"`): khung và chữ đỏ.
 - **Chỉ có hình** (`IconButton`): luôn có `label`.
@@ -34,7 +34,11 @@ Quả quýt với nét mặt riêng, tên tiếng Việt, mã viết tắt, mộ
 
 ## Sách (khoá học)
 
-`CourseCover`: gáy đậm bên trái, bìa phẳng, màu cố định theo ngôn ngữ để nhớ bằng mắt. Tên dài thì xuống dòng, không cắt.
+`CourseCover`: khuôn 16:9, ảnh người soạn tải lên; không có thì hình mặc định trên nền màu theo ngôn ngữ. Tên khoá viết bên ngoài bìa.
+
+`Face`: ảnh đại diện, không có thì quả quýt của em, người lớn thì chữ đầu của tên. Chỗ nào hiện người đều dùng nó.
+
+`ImagePick`: nút tải ảnh trang trí, tự cắt đúng khuôn trước khi gửi. `FirstOne`: khu soạn còn trống, form bên trái, các bước bên phải.
 
 ## Lộ trình
 
@@ -46,7 +50,10 @@ Quả quýt với nét mặt riêng, tên tiếng Việt, mã viết tắt, mộ
 
 | Tên | Dùng cho |
 |---|---|
-| `PageHead` | Đầu trang của học sinh: bảng màu của khu, tên trang, câu dẫn, nút bên phải, hình 80px. |
+| `PageHead` | Đầu trang của học sinh: tên trang, câu dẫn, việc của trang ở bên phải. Không hình. |
+| `Ring` | Vòng nhỏ trước tên bài, tên chủ đề: rỗng, đang dở tới đâu, đã xong. |
+| `DifficultyMark` | Độ khó: ba vạch cao dần và chữ. |
+| `.tq-ds-bai` | Danh sách bài code: trạng thái, tên, chủ đề, độ khó, tỉ lệ giải được, có hàng tên cột. |
 | `DeskHead` | Đầu trang khu quản lý, một khung trắng: ô biểu tượng, tên trang, nút bên phải. Trạng thái và việc của cả trang đặt trong `children`, dãy phần từ `useSection` đặt ở `tabs`. |
 | `ListFrame`, `useQuickFind` | Khung của mọi danh sách: `title`, `tabs`, `tools` trên thanh công cụ, bảng dính liền bên dưới. Lưới thẻ thì thêm `cards`. `useQuickFind` là ô tìm theo tên cho danh sách đã tải hết. |
 | `Total` | Tổng số mục, đứng trong mục lọc đang mở. Không để dòng "5 khoá học" trôi ở cuối trang; danh sách một trang thì `Paged` cũng không hiện gì. |
@@ -64,7 +71,12 @@ Quả quýt với nét mặt riêng, tên tiếng Việt, mã viết tắt, mộ
 | `AccountMenu`, `.tq-chuong` | Menu dưới tên người dùng; chuông thông báo kèm số chưa đọc. |
 | `Quyt`, `QuytPicker`, `BotQuyt` | Quả quýt màu đại diện cho một học sinh, luôn đứng cạnh biệt danh. Trên nền tối thì đặt vào ô sáng. |
 | `Podium`, `Ranks` | Bục ba hạng đầu trên nền tối; các hạng sau kèm thanh XP. |
-| `.tq-manh` | Khối ghép có mấu. Màu theo loại nội dung (`--manh-*`), chữ `--tren-quyt`, ruột `.tq-ruot`. |
+| `.tq-manh` | Khối ghép có mấu, dùng cho các bước Scratch. Chữ `--tren-quyt`, ruột `.tq-ruot`. |
+| `.tq-khoi-bai`, `.tq-loai` | Một khối của bài học: khung trắng, ô màu nhỏ theo loại (`--manh-*`). |
+| `.tq-khay` | Thanh thêm khối, dính ở đáy từ 1024px. |
+| `.tq-the-tin` | `dl` một cột: tên bên trái, giá trị bên phải. Đặt trong `Panel`. |
+| `.tq-cho-thi`, `CountTiles` | Khung contest đếm giờ bốn ô, đi cùng `.tq-khung .tq-dem`. |
+| `.tq-thanh[data-muc-diem]` | Thanh điểm: `thap` đỏ, `cao` xanh lá. Luôn có số đứng cạnh. |
 | `.tq-den` | Dãy đèn kiểm tra: test của bài nộp. |
 | `.tq-led` | Một đèn trạng thái, luôn kèm chữ: xanh là xong, cam là đang dở, đỏ là cần sửa. |
 | `.tq-khung .tq-o-nho` | Bảng chỉ số ngắn: tên ở trên, giá trị ở dưới. Ô cuối tự giãn hết hàng. |
@@ -83,7 +95,7 @@ Quả quýt với nét mặt riêng, tên tiếng Việt, mã viết tắt, mộ
 | `.tq-dong-chon` | Dòng danh sách bấm được; dòng đang mở đảo màu. |
 | `Lamp` | Đèn `.tq-led` kèm chữ, dùng trong danh sách và bảng. |
 | `Clock` | Đồng hồ đếm lùi theo giờ máy chủ. Còn 5 phút thì đảo màu, không nhấp nháy. |
-| `Medal`, `.tq-tu` | Tủ huy hiệu. Cái chưa đạt chỉ thấy bóng, nhưng tên và điều kiện vẫn viết đủ. |
+| `Medal`, `.tq-tu` | Tủ huy hiệu. Cái chưa đạt thì hình xám nhạt, tên và điều kiện vẫn viết đủ. |
 | `.tq-bang-diem` | Số lớn trên nền tối, chỉ cho tổng XP. |
 | `Panel` (`.tq-muc`) | Khung có tên và một lối đi tiếp ở góc phải. Dùng cho mọi phần của trang chủ và cột phụ. |
 | `.tq-hai-cot` | Cột chính và cột phụ 21rem; dưới 1024px thì xếp chồng. |

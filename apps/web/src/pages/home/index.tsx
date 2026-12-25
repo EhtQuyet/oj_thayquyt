@@ -1,21 +1,24 @@
 import type { Me } from "@thayquyt/contracts";
 import { Link } from "react-router";
 import { deskHome } from "../../desk-nav.tsx";
+import { achievements } from "../../lib/achievements.ts";
 import { api } from "../../lib/api.ts";
 import { community } from "../../lib/community.ts";
-import type { Section } from "../../lib/khu.ts";
+import { judging } from "../../lib/judging.ts";
 import { progress } from "../../lib/progress.ts";
 import { useSession } from "../../lib/session.ts";
-import { useLoad } from "../../lib/use-load.ts";
+import { type LoadState, useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
+import { ActionLink } from "../../primary-link.tsx";
+import { Book } from "../catalog/index.tsx";
 import { Panel } from "../../panel.tsx";
 import { Homework } from "../learn/dashboard.tsx";
 import { PostList } from "../posts/parts.tsx";
 import { ErrorCabinet } from "./error-cabinet.tsx";
 import { GuestHero, StaffHero } from "./heroes.tsx";
 import { LEVEL_CONTENT } from "./samples.tsx";
-import { ChallengePanel, ContestPanel, RecentPanel, TopPanel } from "./side.tsx";
-import { Missions, Today } from "./today.tsx";
+import { ContestPanel, RecentPanel, TopPanel } from "./side.tsx";
+import { Activity, Continue, Goal, Missions, Suggested, Welcome } from "./today.tsx";
 
 export function HomePage() {
   const session = useSession();
@@ -38,21 +41,35 @@ export function HomePage() {
   );
 }
 
-/** Việc của em ở trên và bên trái; thi cử, xếp hạng và lời các bạn ở cột phụ. */
+const nextProblem = () => judging.next();
+const ready = <T,>(state: LoadState<T>) => (state.status === "ready" ? state.data : null);
+
+/** Từ trên xuống: em đang tới đâu, làm gì tiếp, bài phải nộp, rồi mới tới tin tức. */
 function StudentHome({ user }: { user: Me }) {
-  const { state } = useLoad(progress.mine);
-  const mine = state.status === "ready" ? state.data : null;
+  const mine = ready(useLoad(progress.mine).state);
+  const points = ready(useLoad(achievements.mine).state);
+  const tried = ready(useLoad(judging.tried).state);
+  const { state: next } = useLoad(nextProblem);
+  const problem = ready(next);
   return (
     <>
-      <Today user={user} mine={mine} />
+      <Welcome
+        user={user}
+        mine={mine}
+        points={points}
+        solved={tried && tried.filter((p) => p.solved).length}
+      />
+      <Continue next={next} />
       <div className="tq-hai-cot">
         <div>
           <Homework />
+          {problem && tried && <Suggested next={problem} tried={tried} />}
+          {points && <Activity entries={points.recent} />}
           {mine && <Missions list={mine.missions} />}
-          <Feed />
+          <Feed compact />
         </div>
         <aside>
-          <ChallengePanel />
+          {mine && <Goal initial={mine} />}
           <ContestPanel />
           <TopPanel />
           <RecentPanel />
@@ -62,39 +79,70 @@ function StudentHome({ user }: { user: Me }) {
   );
 }
 
+const SHELF = 3;
+const openCourses = () => api.courses(new URLSearchParams());
+
+/** Vài khoá thật đang mở. Chưa có khoá nào thì không chiếm chỗ. */
+function OpenCourses() {
+  const { state } = useLoad(openCourses);
+  if (state.status !== "ready" || state.data.data.length === 0) return null;
+  return (
+    <section aria-labelledby="khoa-mo" className="pt-12">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="khoa-mo" className="text-2xl sm:text-3xl">
+          Khoá học đang mở
+        </h2>
+        <ActionLink icon="book" to="/khoa-hoc">
+          Tất cả khoá học
+        </ActionLink>
+      </div>
+      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {state.data.data.slice(0, SHELF).map((course) => (
+          <Book key={course.slug} course={course} mine={undefined} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function GuestHome() {
   return (
     <>
       <GuestHero />
-      <div className="tq-hai-cot">
-        <Feed />
-        <aside>
-          <ContestPanel />
-          <Panel title="Có tài khoản thì được gì">
-            <ul>
-              <li>Nộp bài và xem kết quả từng test</li>
-              <li>Thi contest, có rating và bảng xếp hạng</li>
-              <li>Mục tiêu mỗi ngày, nhiệm vụ tuần và tháng</li>
-              <li>Hỏi bài, bình luận bằng biệt danh</li>
-            </ul>
-          </Panel>
-        </aside>
-      </div>
-      <section aria-labelledby="cap-hoc" className="pt-14">
-        <h2 id="cap-hoc" className="text-3xl">
+      <OpenCourses />
+      <section aria-labelledby="cap-hoc" className="pt-12">
+        <h2 id="cap-hoc" className="text-2xl sm:text-3xl">
           Em đang học cấp nào?
         </h2>
         <EducationLevels />
       </section>
+      <div className="pt-7">
+        <div className="tq-hai-cot">
+          <Feed />
+          <aside>
+            <ContestPanel />
+            <Panel title="Có tài khoản thì được gì">
+              <ul>
+                <li>Nộp bài và xem kết quả từng test</li>
+                <li>Thi contest, có rating và bảng xếp hạng</li>
+                <li>Mục tiêu mỗi ngày, nhiệm vụ tuần và tháng</li>
+                <li>Hỏi bài, bình luận bằng biệt danh</li>
+              </ul>
+            </Panel>
+          </aside>
+        </div>
+      </div>
       <ErrorCabinet />
     </>
   );
 }
 
 const POSTS_SHOWN = 5;
+const COMPACT_SHOWN = 3;
 const newest = () => community.posts(new URLSearchParams());
 
-function Feed() {
+/** `compact`: vài tin gọn, không ảnh bìa lớn. */
+function Feed({ compact = false }: { compact?: boolean }) {
   const { state, retry } = useLoad(newest);
   return (
     <Panel title="Bảng tin" more={{ to: "/bang-tin", label: "Tất cả bài" }}>
@@ -103,19 +151,16 @@ function Feed() {
           data.length === 0 ? (
             <p className="px-5 py-4 text-muc-nhat">Chưa có bài viết nào.</p>
           ) : (
-            <PostList items={data.slice(0, POSTS_SHOWN)} />
+            <PostList
+              compact={compact}
+              items={data.slice(0, compact ? COMPACT_SHOWN : POSTS_SHOWN)}
+            />
           )
         }
       </LoadView>
     </Panel>
   );
 }
-
-const LEVEL_SECTIONS: Record<string, Section> = {
-  "tieu-hoc": "scratch",
-  thcs: "luyen-tap",
-  thpt: "dang-hoc",
-};
 
 function EducationLevels() {
   const { state, retry } = useLoad(api.educationLevels);
@@ -132,11 +177,7 @@ function EducationLevels() {
   return (
     <ul className="mt-5 grid gap-5 lg:grid-cols-3">
       {state.data.map(({ id, code, name }) => (
-        <li
-          key={id}
-          data-khu={LEVEL_SECTIONS[code] ?? "chung"}
-          className="tq-khung flex min-w-0 flex-col overflow-clip"
-        >
+        <li key={id} className="tq-khung flex min-w-0 flex-col overflow-clip">
           <div className="border-b border-ke p-5">
             <h3 className="text-xl">
               <Link to={`/khoa-hoc?level=${code}`} className="no-underline hover:underline">

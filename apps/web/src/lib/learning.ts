@@ -6,7 +6,6 @@ import {
   learningLessonResponseSchema,
   type SaveProgressBody,
 } from "@thayquyt/contracts";
-import type { LessonStatus } from "@thayquyt/ui";
 import { ApiRequestError } from "./api.ts";
 import { authorized } from "./session.ts";
 
@@ -43,16 +42,3 @@ export type LearningLessonRow = LearningCourse["modules"][number]["lessons"][num
 export const doneCount = (e: Enrollment) =>
   e.lessons.filter((l) => l.status === "completed").length;
 export const lessonUrl = (courseId: string, lessonId: string) => `/hoc/${courseId}/${lessonId}`;
-
-/** Các ô bản đồ của một khoá: con trỏ đứng ở bài nên học tiếp. */
-export function toPath(
-  courseId: string,
-  nextLessonId: string | null,
-  lessons: Pick<LearningLessonRow, "id" | "title" | "status">[],
-) {
-  return lessons.map(({ id, title, status }) => {
-    const mark: LessonStatus =
-      status === "completed" ? "done" : id === nextLessonId ? "current" : "todo";
-    return [{ title, status: mark, href: lessonUrl(courseId, id) }];
-  });
-}

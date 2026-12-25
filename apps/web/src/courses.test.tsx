@@ -11,6 +11,7 @@ const summary = {
   slug: "nhap-mon-cpp",
   title: "Nhập môn C++",
   summary: "Viết chương trình đầu tiên",
+  cover: null,
   educationLevel: level,
   language: "cpp",
   difficulty: "basic",
@@ -28,6 +29,7 @@ const course = {
   learnerCount: 0,
   updatedAt: "2026-12-23T00:00:00.000Z",
   summary: "Tóm tắt",
+  cover: null,
   description: "",
   outcomes: [],
   language: "cpp",
@@ -158,6 +160,8 @@ const learningCourse = (a: string, b: string, next: string | null) => ({
   title: course.title,
   educationLevel: level,
   nextLessonId: next,
+  cover: null,
+  language: "cpp",
   completedAt: next ? null : "2026-12-23T00:00:00.000Z",
   modules: [
     {
@@ -246,6 +250,8 @@ test("trang đang học đưa khoá còn dở lên đầu; chưa có khoá nào 
     title,
     educationLevel: level,
     nextLessonId: next,
+    cover: null,
+    language: "cpp",
     completedAt: null,
     lastActivityAt: "2026-12-23T00:00:00.000Z",
     lessons: [

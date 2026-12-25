@@ -6,6 +6,7 @@ import {
   setStatusBodySchema,
   type UserAction,
 } from "@thayquyt/contracts";
+import { Face } from "../../face.tsx";
 import { Button, TextField, useConfirm } from "@thayquyt/ui";
 import { type ReactNode, useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -72,7 +73,7 @@ function View({ initial }: { initial: AdminUserDetail }) {
     <>
       <title>{`${user.displayName} - ThayQuyt`}</title>
       <DeskHead
-        icon="person"
+        mark={<Face photo={user.avatar} name={user.displayName} size={48} />}
         title={user.displayName}
         back={{ to: "/quan-tri/nguoi-dung", label: "Tài khoản" }}
         lead={<span className="wrap-anywhere">{user.email}</span>}
@@ -153,12 +154,12 @@ function RolesPart({ user, onChange }: PartProps) {
 
   return (
     <section aria-labelledby="vai-tro">
-      <h2 id="vai-tro" className="mb-3 text-2xl">
+      <h2 id="vai-tro" className="mb-3 text-xl">
         Vai trò
       </h2>
       {editable ? (
         <>
-          <ul className="grid gap-2">
+          <ul className="tq-vai-tro">
             {CODES.map((code) => (
               <li key={code}>
                 <label className="tq-dap-an">
@@ -177,7 +178,7 @@ function RolesPart({ user, onChange }: PartProps) {
                   <span className="tq-dau" data-nhieu />
                   <span className="min-w-0">
                     {ROLES[code].name}
-                    <span id={`quyen-${code}`} className="block text-sm">
+                    <span id={`quyen-${code}`} className="block text-sm text-muc-nhat">
                       {ROLES[code].can}
                     </span>
                   </span>
@@ -230,10 +231,20 @@ function Actions({ user, onChange }: PartProps) {
     await run(async () => finish(await accounts.clearNickname(user.id), "Đã gỡ biệt danh."));
   }
 
+  async function clearAvatar() {
+    const agreed = await ask({
+      title: `Gỡ ảnh đại diện của ${user.displayName}?`,
+      text: "Ảnh bị xoá hẳn khỏi trang. Người này tải ảnh khác lên được.",
+      action: "Gỡ ảnh",
+    });
+    if (!agreed) return;
+    await run(async () => finish(await accounts.clearAvatar(user.id), "Đã gỡ ảnh đại diện."));
+  }
+
   const locked = user.status === "suspended";
   return (
     <section aria-labelledby="thao-tac">
-      <h2 id="thao-tac" className="mb-3 text-2xl">
+      <h2 id="thao-tac" className="mb-3 text-xl">
         Thao tác
       </h2>
       <TaskFailure failure={failure} />
@@ -249,6 +260,13 @@ function Actions({ user, onChange }: PartProps) {
           <Action text="Biệt danh không phù hợp.">
             <Button variant="secondary" disabled={busy} onClick={() => void clearNickname()}>
               Gỡ biệt danh
+            </Button>
+          </Action>
+        )}
+        {can("clear_avatar") && (
+          <Action text="Ảnh đại diện không phù hợp.">
+            <Button variant="secondary" disabled={busy} onClick={() => void clearAvatar()}>
+              Gỡ ảnh
             </Button>
           </Action>
         )}

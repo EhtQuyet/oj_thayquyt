@@ -21,9 +21,10 @@ import { Lamp } from "../../../lamp.tsx";
 import { fieldErrors } from "../../../lib/api.ts";
 import { ATTENDANCE } from "../../../lib/class-labels.ts";
 import { classDesk } from "../../../lib/classes.ts";
-import { moment, period } from "../../../lib/time.ts";
+import { moment } from "../../../lib/time.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { useSubmit } from "../../../lib/use-submit.ts";
+import { When } from "./when.tsx";
 import { LoadView } from "../../../load-view.tsx";
 import { NotHere } from "../../../not-here.tsx";
 import { TaskFailure, useTask } from "../../../task.tsx";
@@ -124,7 +125,7 @@ const inviteLink = (joinCode: string) => `${location.origin}/lop?ma=${joinCode}`
 
 // ---- Kỳ thi ----
 
-const LAMPS = { unset: undefined, soon: undefined, open: "vang", over: "xanh" } as const;
+const LAMPS = { unset: undefined, soon: "vang", open: "xanh", over: undefined } as const;
 const PHASES = { unset: "Chưa đặt giờ", soon: "Chờ tới giờ", open: "Đang mở", over: "Đã đóng" };
 
 const EXAM_COLUMNS =
@@ -175,9 +176,7 @@ function Exams({ room }: PaneProps) {
                 >
                   {exam.title}
                 </Link>
-                <span className="text-muc-nhat">
-                  {exam.startsAt && exam.endsAt ? period(exam.startsAt, exam.endsAt) : PHASES.unset}
-                </span>
+                <When startsAt={exam.startsAt} endsAt={exam.endsAt} />
                 <Lamp den={!live ? undefined : LAMPS[phase]}>
                   {live ? PHASES[phase] : "Đang soạn"}
                 </Lamp>
@@ -652,7 +651,7 @@ function Members({ room, onChange }: PaneProps) {
           <h2 id="ma-lop" className="text-xl">
             Mời học sinh
           </h2>
-          <p className="my-3 rounded-md bg-khu-nhat py-3 text-center font-ma text-2xl tracking-wider">
+          <p className="my-3 rounded-md bg-chinh-nhat py-3 text-center font-ma text-2xl tracking-wider">
             {room.joinCode}
           </p>
           <p>Học sinh mở mục Lớp rồi gõ mã này, hoặc bấm thẳng vào link:</p>

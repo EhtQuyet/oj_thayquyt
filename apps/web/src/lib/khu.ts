@@ -1,17 +1,17 @@
-import type { ArtName, IconName } from "@thayquyt/ui";
+import type { IconName } from "@thayquyt/ui";
 
-/** Các khu của trang. Màu của mỗi khu nằm ở `[data-khu]` trong tokens.css. */
+/** Các khu của trang và hình của từng khu. */
 export const SECTIONS = {
-  "khoa-hoc": { icon: "book", art: "books" },
-  "luyen-tap": { icon: "code", art: "laptop" },
-  "bai-nop": { icon: "bolt", art: "slip" },
-  scratch: { icon: "block", art: "blocks" },
-  "dang-hoc": { icon: "flag", art: "flag" },
-  lop: { icon: "people", art: "board" },
-  contest: { icon: "target", art: "cup" },
-  "xep-hang": { icon: "trophy", art: "cup" },
-  chung: { icon: "tools", art: "toolbox" },
-} satisfies Record<string, { icon: IconName; art: ArtName }>;
+  "khoa-hoc": { icon: "book" },
+  "luyen-tap": { icon: "code" },
+  "bai-nop": { icon: "bolt" },
+  scratch: { icon: "block" },
+  "dang-hoc": { icon: "flag" },
+  lop: { icon: "people" },
+  contest: { icon: "target" },
+  "xep-hang": { icon: "trophy" },
+  chung: { icon: "tools" },
+} satisfies Record<string, { icon: IconName }>;
 export type Section = keyof typeof SECTIONS;
 
 const PATHS: [prefix: string, section: Section][] = [
@@ -40,6 +40,6 @@ const PATHS: [prefix: string, section: Section][] = [
   ["/soan", "khoa-hoc"],
 ];
 
-/** Khu của một đường dẫn; trang không thuộc khu nào dùng màu chung. */
+/** Khu của một đường dẫn; trang không thuộc khu nào dùng hình chung. */
 export const sectionOf = (path: string): Section =>
   PATHS.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`))?.[1] ?? "chung";

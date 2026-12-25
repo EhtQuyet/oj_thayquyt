@@ -1,5 +1,4 @@
-import type { BugColor } from "@thayquyt/contracts";
-import { Quyt, Icon, type IconName } from "@thayquyt/ui";
+import { Icon, type IconName } from "@thayquyt/ui";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { CONTACT } from "./lib/contact.ts";
@@ -28,8 +27,6 @@ const MEMBER = [
   { to: "/contest", label: "Các contest" },
   { to: "/thong-bao", label: "Xem thông báo" },
 ];
-const MARCH: BugColor[] = ["do", "vang", "la", "troi"];
-
 export function SiteFooter({ width }: { width: string }) {
   const signedIn = useSession().status === "user";
   const { emails, phones, address, pages } = CONTACT;
@@ -105,11 +102,6 @@ export function SiteFooter({ width }: { width: string }) {
             Lên đầu trang
           </button>
         </div>
-      </div>
-      <div className="tq-dan-quyt" aria-hidden="true">
-        {MARCH.map((color) => (
-          <Quyt key={color} color={color} />
-        ))}
       </div>
     </footer>
   );

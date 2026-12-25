@@ -11,7 +11,7 @@ import { NotHere } from "../../not-here.tsx";
 import { BackLink } from "../../page-head.tsx";
 import { Panel } from "../../panel.tsx";
 import { ContestPanel, RecentPanel } from "../home/side.tsx";
-import { Byline, LikeButton } from "./parts.tsx";
+import { Byline, LikeButton, OtherPosts } from "./parts.tsx";
 
 export function PostPage() {
   const session = useSession();
@@ -46,23 +46,25 @@ function View({ post, signedIn }: { post: Post; signedIn: boolean }) {
       <div className="tq-hai-cot">
         <div>
           <article className="tq-khung p-5 sm:p-8">
-            <BackLink to="/bang-tin" label="Bảng tin" />
-            <h1 className="mt-1 mb-2 text-3xl wrap-anywhere">{post.title}</h1>
-            <Byline post={post} />
-            {post.image && (
-              <img
-                src={post.image.url}
-                alt=""
-                width="1200"
-                height="525"
-                className="tq-anh-bia mt-5"
-              />
-            )}
-            <div className="mt-5 max-w-[68ch]">
-              <LinkedText>{post.body}</LinkedText>
-            </div>
-            <div className="mt-4 -ml-2.5">
-              <LikeButton post={post} />
+            <div className="mx-auto max-w-184">
+              <BackLink to="/bang-tin" label="Bảng tin" />
+              <h1 className="mt-1 mb-2 text-3xl wrap-anywhere">{post.title}</h1>
+              <Byline post={post} />
+              {post.image && (
+                <img
+                  src={post.image.url}
+                  alt=""
+                  width="1200"
+                  height="525"
+                  className="tq-anh-bia mt-5"
+                />
+              )}
+              <div className="tq-doc mt-5">
+                <LinkedText>{post.body}</LinkedText>
+              </div>
+              <div className="mt-4 -ml-2.5">
+                <LikeButton post={post} />
+              </div>
             </div>
           </article>
           <div id="binh-luan">
@@ -74,6 +76,7 @@ function View({ post, signedIn }: { post: Post; signedIn: boolean }) {
           </div>
         </div>
         <aside>
+          <OtherPosts except={post.id} />
           <ContestPanel />
           {signedIn && <RecentPanel />}
         </aside>

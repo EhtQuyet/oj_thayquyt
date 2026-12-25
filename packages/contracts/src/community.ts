@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { bugColorSchema } from "./bugs.ts";
-import { fileRefSchema } from "./files.ts";
+import { imageLinkSchema, fileRefSchema } from "./files.ts";
 import { id, text } from "./fields.ts";
 
 export const POSTS_PAGE = 10;
@@ -100,6 +100,7 @@ const authorSchema = z.object({
   /** Người của ThayQuyt: giáo viên, người soạn, quản trị viên. */
   staff: z.boolean(),
   bugColor: bugColorSchema,
+  avatar: imageLinkSchema,
 });
 export const commentSchema = z.object({
   id,

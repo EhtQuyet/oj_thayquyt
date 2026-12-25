@@ -1,4 +1,4 @@
-import { Art, type ArtName, Icon, type IconName } from "@thayquyt/ui";
+import { Icon, type IconName } from "@thayquyt/ui";
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { SECTIONS, sectionOf } from "./lib/khu.ts";
@@ -22,16 +22,14 @@ export function BackLink({ to, label }: { to: string; label: ReactNode }) {
   );
 }
 
-/** Bảng đầu trang của học sinh: màu và hình theo khu đang đứng. Hình khác thì truyền `art`. */
+/** Đầu trang của học sinh: tên trang, một câu và việc của trang. */
 export function PageHead({
   title,
   back,
   lead,
   actions,
-  art,
   children,
-}: Props & { art?: ArtName; children?: ReactNode }) {
-  const section = sectionOf(useLocation().pathname);
+}: Props & { children?: ReactNode }) {
   return (
     <div className="tq-mo tq-bang-dau">
       <div className="min-w-0">
@@ -40,8 +38,7 @@ export function PageHead({
         {lead && <div className="mt-0.5 max-w-prose">{lead}</div>}
         {children}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-x-5 gap-y-3">{actions}</div>}
-      <Art name={art ?? SECTIONS[section].art} size={80} />
+      {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
     </div>
   );
 }
@@ -53,10 +50,13 @@ export function DeskHead({
   lead,
   actions,
   icon,
+  mark,
   tabs,
   children,
 }: Props & {
   icon?: IconName;
+  /** Hình thay cho biểu tượng, ví dụ ảnh của một người. */
+  mark?: ReactNode;
   /** Dãy phần của trang, từ `useSection`. */
   tabs?: ReactNode;
   /** Trạng thái và việc của cả trang, đứng giữa tên trang và dãy phần. */
@@ -67,9 +67,11 @@ export function DeskHead({
     <div className="tq-dau-ban">
       {back && <BackLink {...back} />}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <span className="tq-o-hinh max-sm:hidden">
-          <Icon name={icon ?? SECTIONS[section].icon} />
-        </span>
+        {mark ?? (
+          <span className="tq-o-hinh max-sm:hidden">
+            <Icon name={icon ?? SECTIONS[section].icon} />
+          </span>
+        )}
         <div className="min-w-0 flex-1 basis-60">
           <h1 className="text-2xl wrap-anywhere">{title}</h1>
           {lead && <div className="text-muc-nhat">{lead}</div>}

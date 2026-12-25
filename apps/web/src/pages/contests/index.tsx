@@ -1,5 +1,6 @@
 import type { ContestSummary } from "@thayquyt/contracts";
-import { Art } from "@thayquyt/ui";
+import { Art, Icon } from "@thayquyt/ui";
+import { useState } from "react";
 import { Link } from "react-router";
 import { Lamp } from "../../lamp.tsx";
 import { contests, SCORINGS } from "../../lib/contests.ts";
@@ -9,7 +10,12 @@ import { ListFrame } from "../../list-frame.tsx";
 import { LoadView } from "../../load-view.tsx";
 import { PageHead } from "../../page-head.tsx";
 import { RowActions, RowLink } from "../../row-actions.tsx";
+import { useLeft } from "../attempt/clock.tsx";
 import { examPhase } from "../classes/parts.tsx";
+import { CountTiles } from "./countdown.tsx";
+
+/** Đợi thêm một nhịp để máy chủ chắc chắn đã qua mốc giờ. */
+const SETTLE_MS = 1500;
 
 export function ContestsPage() {
   const { state, retry } = useLoad(contests.list);
@@ -21,13 +27,24 @@ export function ContestsPage() {
         lead="Thi code cùng giờ với các bạn, nộp xong biết kết quả ngay và có bảng điểm."
       />
       <LoadView state={state} retry={retry} what="danh sách contest">
-        {({ items, serverNow }) => <Lists items={items} now={Date.parse(serverNow)} />}
+        {({ items, serverNow }) => <Lists items={items} serverNow={serverNow} onTurn={retry} />}
       </LoadView>
     </>
   );
 }
 
-function Lists({ items, now }: { items: ContestSummary[]; now: number }) {
+function Lists({
+  items,
+  serverNow,
+  onTurn,
+}: {
+  items: ContestSummary[];
+  serverNow: string;
+  /** Contest đang nổi vừa bắt đầu hoặc vừa hết giờ. */
+  onTurn: () => void;
+}) {
+  const now = Date.parse(serverNow);
+  const [skew] = useState(() => now - Date.now());
   if (items.length === 0) {
     return (
       <div className="tq-khung mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 p-6">
@@ -40,27 +57,89 @@ function Lists({ items, now }: { items: ContestSummary[]; now: number }) {
     );
   }
   const by = (phase: string) => items.filter((c) => examPhase(c, now) === phase);
+  const running = by("open");
   // Máy chủ trả mới nhất trước; phần sắp tới thì cái gần nhất phải đứng đầu.
+  const coming = by("soon").toReversed();
+  const first = running[0] ?? coming[0];
   const groups = [
-    { title: "Đang diễn ra", list: by("open") },
-    { title: "Sắp tới", list: by("soon").toReversed() },
+    { title: "Đang diễn ra", list: running },
+    { title: "Sắp tới", list: coming },
     { title: "Đã kết thúc", list: by("over") },
-  ];
-  return groups
-    .filter(({ list }) => list.length > 0)
-    .map(({ title, list }) => (
-      <ListFrame key={title} title={title}>
-        <ul className="tq-ds">
-          {list.map((contest) => (
-            <Item key={contest.id} contest={contest} phase={examPhase(contest, now)} />
-          ))}
-        </ul>
-      </ListFrame>
-    ));
+  ].map(({ title, list }) => ({ title, list: list.filter((c) => c !== first) }));
+  return (
+    <>
+      {first && (
+        <Nearest
+          contest={first}
+          open={first === running[0]}
+          skew={skew}
+          onEnd={() => void setTimeout(onTurn, SETTLE_MS)}
+        />
+      )}
+      {groups
+        .filter(({ list }) => list.length > 0)
+        .map(({ title, list }) => (
+          <ListFrame key={title} title={title}>
+            <ul className="tq-ds">
+              {list.map((contest) => (
+                <Item key={contest.id} contest={contest} phase={examPhase(contest, now)} />
+              ))}
+            </ul>
+          </ListFrame>
+        ))}
+    </>
+  );
+}
+
+const crowd = ({ participantCount, audience }: ContestSummary) =>
+  `${participantCount} thí sinh, ${audience === "public" ? "mở cho mọi người" : "của lớp"}`;
+
+/** Contest cần để ý nhất: đang diễn ra, không có thì buổi gần nhất. */
+function Nearest({
+  contest,
+  open,
+  skew,
+  onEnd,
+}: {
+  contest: ContestSummary;
+  open: boolean;
+  skew: number;
+  onEnd: () => void;
+}) {
+  const { id, title, startsAt, endsAt, problemCount, scoring, joined } = contest;
+  const left = useLeft(open ? endsAt : startsAt, skew, onEnd);
+  return (
+    <section
+      aria-label={open ? "Contest đang diễn ra" : "Contest gần nhất"}
+      className="tq-khung tq-dem tq-cho-thi mt-5 items-center lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]"
+    >
+      <div className="min-w-0">
+        <h2 className="text-2xl wrap-anywhere">{title}</h2>
+        <p className="mt-1">{period(startsAt, endsAt)}</p>
+        <p className="text-muc-nhat">
+          {problemCount} bài, {SCORINGS[scoring].name.toLowerCase()}. {crowd(contest)}.
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <Link to={`/contest/${id}`} className="tq-nut" data-kieu="primary">
+            {!joined ? "Ghi tên tham gia" : open ? "Vào thi" : "Xem thể lệ"}
+          </Link>
+          {joined && (
+            <p className="flex items-center gap-2">
+              <span className="text-la">
+                <Icon name="check" />
+              </span>
+              Em đã ghi tên
+            </p>
+          )}
+        </div>
+      </div>
+      <CountTiles left={left}>{open ? "Đang diễn ra, còn" : "Bắt đầu sau"}</CountTiles>
+    </section>
+  );
 }
 
 function Item({ contest, phase }: { contest: ContestSummary; phase: string }) {
-  const { id, title, startsAt, endsAt, scoring, audience, joined } = contest;
+  const { id, title, startsAt, endsAt, scoring, joined } = contest;
   const action =
     phase === "over"
       ? ({ icon: "trophy", text: "Xem bảng điểm", to: `/contest/${id}?muc=bang-diem` } as const)
@@ -79,12 +158,13 @@ function Item({ contest, phase }: { contest: ContestSummary; phase: string }) {
       </div>
       <p className="text-sm">
         {contest.problemCount} bài, {SCORINGS[scoring].name.toLowerCase()}
-        <span className="block text-muc-nhat">
-          {contest.participantCount} thí sinh,{" "}
-          {audience === "public" ? "mở cho mọi người" : "của lớp"}
-        </span>
+        <span className="block text-muc-nhat">{crowd(contest)}</span>
       </p>
-      <Lamp den={joined ? "xanh" : undefined}>{joined ? "Đã ghi tên" : "Chưa ghi tên"}</Lamp>
+      {phase === "over" ? (
+        <p className="text-sm text-muc-nhat">{joined && "Em có tham gia"}</p>
+      ) : (
+        <Lamp den={joined ? "xanh" : undefined}>{joined ? "Đã ghi tên" : "Chưa ghi tên"}</Lamp>
+      )}
       <RowActions>
         <RowLink to={action.to} icon={action.icon} about={title}>
           {action.text}

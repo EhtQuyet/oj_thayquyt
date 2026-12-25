@@ -1,10 +1,10 @@
 import type { TeacherContestSummary } from "@thayquyt/contracts";
+import { FirstOne } from "../first-one.tsx";
 import { useState } from "react";
 import { Link } from "react-router";
 import { CreateButton } from "../../../create-button.tsx";
 import { Lamp } from "../../../lamp.tsx";
 import { contestDesk } from "../../../lib/contests.ts";
-import { period } from "../../../lib/time.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { ListFrame, useQuickFind } from "../../../list-frame.tsx";
 import { LoadView } from "../../../load-view.tsx";
@@ -12,6 +12,7 @@ import { DeskHead } from "../../../page-head.tsx";
 import { RowActions, RowLink } from "../../../row-actions.tsx";
 import { examPhase } from "../../classes/parts.tsx";
 import { NewForm } from "../classes/parts.tsx";
+import { When } from "../classes/when.tsx";
 
 export function TeachContestsPage() {
   const { state, retry } = useLoad(contestDesk.list);
@@ -33,7 +34,12 @@ export function TeachContestsPage() {
         actions={!none && <CreateButton label="Contest mới">{() => form}</CreateButton>}
       />
       {none ? (
-        <div className="tq-khung mt-4 max-w-3xl p-5 sm:p-6">{form}</div>
+        <FirstOne
+          art="cup"
+          steps={["Đặt tên contest", "Chọn bài và giờ thi", "Mở cho các lớp ghi tên"]}
+        >
+          {form}
+        </FirstOne>
       ) : (
         <LoadView state={state} retry={retry} what="danh sách contest">
           {(items) => <List items={items} />}
@@ -81,9 +87,9 @@ function List({ items }: { items: TeacherContestSummary[] }) {
                   {c.problemCount} bài{live && `, ${c.participantCount} thí sinh`}
                 </p>
               </div>
-              <span className="max-xl:order-last max-xl:col-span-full max-xl:text-sm">
-                {c.startsAt && c.endsAt ? period(c.startsAt, c.endsAt) : "Chưa đặt giờ"}
-              </span>
+              <div className="max-xl:order-last max-xl:col-span-full">
+                <When startsAt={c.startsAt} endsAt={c.endsAt} />
+              </div>
               <span className="max-xl:hidden">
                 {c.audience === "public" ? "Mọi người" : `${c.classroomCount} lớp`}
               </span>

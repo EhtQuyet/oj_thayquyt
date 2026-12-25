@@ -2,6 +2,7 @@ import { and, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { Database } from "./client.ts";
 import {
   assignmentAnswers,
+  courses,
   courseVersions,
   lessons,
   mediaAssets,
@@ -10,6 +11,7 @@ import {
   refreshSessions,
   scratchSubmissions,
   userActionTokens,
+  users,
 } from "./schema.ts";
 import type { FileStorage } from "./storage.ts";
 
@@ -59,6 +61,9 @@ export async function markUnusedFiles(db: Database, now = new Date()) {
         sql`not exists (select 1 from ${scratchSubmissions} where ${scratchSubmissions.assetId} = ${mediaAssets.id})`,
         sql`not exists (select 1 from ${assignmentAnswers} where ${assignmentAnswers.assetId} = ${mediaAssets.id})`,
         sql`not exists (select 1 from ${posts} where ${posts.imageId} = ${mediaAssets.id})`,
+        sql`not exists (select 1 from ${users} where ${users.avatarId} = ${mediaAssets.id})`,
+        sql`not exists (select 1 from ${courses} where ${courses.coverId} = ${mediaAssets.id})`,
+        sql`not exists (select 1 from ${courseVersions} where ${courseVersions.coverId} = ${mediaAssets.id})`,
         sql`not ${inJson(lessons)}`,
         sql`not ${inJson(courseVersions)}`,
       ),

@@ -7,7 +7,6 @@ import { isTeacher } from "./lib/classes.ts";
 import { canPost } from "./lib/community.ts";
 import { canHost } from "./lib/contests.ts";
 import { useDesk } from "./lib/desk.ts";
-import { sectionOf } from "./lib/khu.ts";
 import { useSession } from "./lib/session.ts";
 import { isAuthor } from "./lib/teaching.ts";
 
@@ -110,7 +109,7 @@ const isHere = (path: string, { to, also = [] }: Item) =>
   (to === "/soan" || to === "/quan-tri" ? path === to : under(path, to)) ||
   also.some((base) => under(path, base));
 
-/** Thanh bên của khu quản lý. Màn dưới 1280px và trang soạn bài thu lại thành một nút. */
+/** Thanh bên của khu quản lý. Màn dưới 1280px thu lại thành một nút. */
 export function DeskNav() {
   const session = useSession();
   const { pathname } = useLocation();
@@ -123,11 +122,9 @@ export function DeskNav() {
   if (items.length < 2) return null;
 
   const here = items.find((i) => isHere(pathname, i));
-  // Trang soạn bài có ba cột, cần hết bề ngang.
-  const narrow = under(pathname, "/soan/bai");
   const open = openAt === pathname;
   return (
-    <nav aria-label="Quản lý" className="tq-ben" data-gon={narrow || undefined}>
+    <nav aria-label="Quản lý" className="tq-ben">
       <button
         type="button"
         className="tq-ben-nut"
@@ -146,7 +143,7 @@ export function DeskNav() {
               {own.map((item) => {
                 const count = item.count ? (desk?.[item.count] ?? 0) : 0;
                 return (
-                  <li key={item.to} data-khu={sectionOf(item.to)}>
+                  <li key={item.to}>
                     <Link
                       to={item.to}
                       aria-current={item === here ? "page" : undefined}

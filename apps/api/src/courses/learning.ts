@@ -2,6 +2,7 @@ import {
   courseSnapshotSchema,
   type Enrollment,
   type LearningCourse,
+  type Language,
   type LearningLesson,
   learningLessonSchema,
   type ProgressStatus,
@@ -12,7 +13,8 @@ import { awardXp, type Database, schema } from "@thayquyt/db";
 import type { FileStorage } from "@thayquyt/db/storage";
 import { and, eq, sql } from "drizzle-orm";
 import { AppError } from "../errors.ts";
-import { lessonFiles } from "../files/store.ts";
+import { keyOf, lessonFiles } from "../files/store.ts";
+import { withCover } from "./store.ts";
 
 const {
   courseModules,
@@ -50,6 +52,8 @@ const liveCourses = (db: Database) =>
       courseId: courses.id,
       slug: courses.slug,
       title: courseVersions.title,
+      language: sql<Language | null>`${courseVersions.language}`,
+      coverKey: keyOf(courseVersions.coverId),
       educationLevel: { code: educationLevels.code, name: educationLevels.name },
       content: courseVersions.contentJson,
     })
@@ -83,13 +87,14 @@ export async function enroll(db: Database, userId: string, courseId: string): Pr
 
 export async function loadLearningCourse(
   db: Database,
+  storage: FileStorage | null,
   userId: string,
   courseId: string,
 ): Promise<LearningCourse> {
   const [course] = await liveCourses(db).where(eq(courses.id, courseId));
   if (!course) throw notFound();
   const { completedAt } = await requireEnrollment(db, userId, courseId);
-  const { content, ...rest } = course;
+  const { content, ...rest } = await withCover(storage, course);
   const { modules } = courseSnapshotSchema.parse(content);
   const progress = await db
     .select()
@@ -116,13 +121,19 @@ export async function loadLearningCourse(
   };
 }
 
-export async function listEnrollments(db: Database, userId: string): Promise<Enrollment[]> {
+export async function listEnrollments(
+  db: Database,
+  storage: FileStorage | null,
+  userId: string,
+): Promise<Enrollment[]> {
   // Chỉ lấy mã và tên bài, không kéo cả nội dung của mọi khoá.
   const rows = await db
     .select({
       courseId: courses.id,
       slug: courses.slug,
       title: courseVersions.title,
+      language: sql<Language | null>`${courseVersions.language}`,
+      coverKey: keyOf(courseVersions.coverId),
       educationLevel: { code: educationLevels.code, name: educationLevels.name },
       ids: sql<
         string[]
@@ -140,7 +151,8 @@ export async function listEnrollments(db: Database, userId: string): Promise<Enr
     .where(eq(enrollments.userId, userId));
   const progress = await db.select().from(lessonProgress).where(eq(lessonProgress.userId, userId));
 
-  return rows
+  const withCovers = await Promise.all(rows.map((row) => withCover(storage, row)));
+  return withCovers
     .map(({ ids, titles, enrolledAt, completedAt, ...course }) => {
       const mine = progress.filter((p) => p.courseId === course.courseId);
       const last = Math.max(enrolledAt.getTime(), ...mine.map((p) => p.updatedAt.getTime()));
@@ -189,6 +201,7 @@ export async function loadLearningLesson(
 /** Gọi lặp không đổi kết quả, và bài đã xong không bao giờ quay về đang học. */
 export async function saveProgress(
   db: Database,
+  storage: FileStorage | null,
   userId: string,
   lessonId: string,
   status: SaveProgressBody["status"],
@@ -224,7 +237,7 @@ export async function saveProgress(
         reason: lesson.title,
       });
     }
-    const course = await loadLearningCourse(tx, userId, courseId);
+    const course = await loadLearningCourse(tx, storage, userId, courseId);
     if (course.nextLessonId !== null || course.completedAt !== null) return course;
     await tx.update(enrollments).set({ completedAt: now }).where(enrollment);
     await awardXp(tx, {

@@ -69,7 +69,7 @@ export async function personalData(db: Database, userId: string) {
     written,
     liked,
   ] = await Promise.all([
-    loadMe(db, userId),
+    loadMe(db, null, userId),
     db
       .select({
         createdAt: users.createdAt,
@@ -332,6 +332,7 @@ export async function eraseUser(tx: Database, userId: string) {
       email: `da-xoa-${userId}@thayquyt.invalid`,
       displayName: "Tài khoản đã xoá",
       avatarUrl: null,
+      avatarId: null,
       passwordHash: null,
       googleSubject: null,
       emailVerifiedAt: null,

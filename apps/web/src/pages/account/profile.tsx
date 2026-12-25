@@ -8,7 +8,11 @@ import { api } from "../../lib/api.ts";
 import { myData, sendVerification, updateMe, useSession } from "../../lib/session.ts";
 import { saveFile } from "../../lib/sheet.ts";
 import { TaskFailure, useTask } from "../../task.tsx";
-import { AccountPage, FormFailure, LevelField } from "./parts.tsx";
+import { Face } from "../../face.tsx";
+import { ImagePick } from "../../image-pick.tsx";
+import { LoadView } from "../../load-view.tsx";
+import { PageHead } from "../../page-head.tsx";
+import { FormFailure, LevelField } from "./parts.tsx";
 
 const GRADES: Record<string, number[]> = {
   "tieu-hoc": [1, 2, 3, 4, 5],
@@ -25,32 +29,57 @@ export function ProfilePage() {
 
   return (
     <div data-khoi={user.student?.educationLevel.code ?? "nghe"}>
-      <AccountPage
+      <PageHead
         title="Hồ sơ"
-        intro={
+        lead={
           <>
             Đăng nhập bằng <span className="wrap-anywhere">{user.email}</span>
           </>
         }
-      >
-        {justCreated && (
-          <p role="status" className="mb-6 rounded-md bg-khu-nhat p-4">
-            Tài khoản đã mở xong. Xem lại tên và chọn đúng cấp học rồi lưu nhé.
-          </p>
-        )}
-        {state.status === "loading" && <p role="status">Đang tải</p>}
-        {state.status === "error" && (
-          <div role="alert">
-            <p className="mb-4">Chưa tải được hồ sơ. Kiểm tra mạng rồi thử lại.</p>
-            <Button variant="secondary" onClick={retry}>
-              Tải lại
-            </Button>
-          </div>
-        )}
-        {state.status === "ready" && <ProfileForm user={user} levels={state.data} />}
-        {state.status === "ready" && <OwnData />}
-      </AccountPage>
+      />
+      {justCreated && (
+        <p role="status" className="mt-5 rounded-md bg-chinh-nhat p-4">
+          Tài khoản đã mở xong. Xem lại tên và chọn đúng cấp học rồi lưu nhé.
+        </p>
+      )}
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[21rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+        <Portrait user={user} />
+        <div className="grid min-w-0 gap-5 lg:row-span-2">
+          <LoadView state={state} retry={retry} what="hồ sơ">
+            {(levels) => <ProfileForm user={user} levels={levels} />}
+          </LoadView>
+        </div>
+        <OwnData />
+      </div>
     </div>
+  );
+}
+
+/** Ảnh đại diện: chọn là lưu ngay, không chờ nút Lưu của biểu mẫu. */
+function Portrait({ user }: { user: Me }) {
+  const { avatar, displayName, student } = user;
+  return (
+    <section
+      aria-label="Ảnh đại diện"
+      className="tq-khung grid min-w-0 justify-items-center gap-4 p-6 text-center"
+    >
+      <Face photo={avatar} color={student?.bugColor} name={displayName} size={128} />
+      <div className="min-w-0">
+        <p className="text-xl font-semibold wrap-anywhere">{displayName}</p>
+        {student?.publicNickname && (
+          <p className="text-muc-nhat wrap-anywhere">{student.publicNickname}</p>
+        )}
+      </div>
+      <ImagePick
+        purpose="avatar"
+        label={avatar ? "Đổi ảnh" : "Tải ảnh lên"}
+        onPicked={(file) => updateMe({ avatarId: file.id })}
+        onRemove={avatar ? () => updateMe({ avatarId: null }) : undefined}
+      />
+      <p className="text-sm text-muc-nhat">
+        Ai đăng nhập cũng thấy ảnh này. Đừng dùng ảnh có tên trường, tên lớp hay địa chỉ nhà.
+      </p>
+    </section>
   );
 }
 
@@ -63,11 +92,11 @@ function OwnData() {
       saveFile("thayquyt-du-lieu-cua-toi.json", new Blob([text], { type: "application/json" }));
     });
   return (
-    <section aria-labelledby="du-lieu" className="mt-8 border-t border-ke pt-6">
-      <h2 id="du-lieu" className="text-xl">
+    <section aria-labelledby="du-lieu" className="tq-khung min-w-0 p-6">
+      <h2 id="du-lieu" className="text-lg">
         Dữ liệu của bạn
       </h2>
-      <p className="mt-2 mb-4">
+      <p className="mt-2 mb-4 text-sm text-muc-nhat">
         Tải về mọi thứ ThayQuyt đang giữ về bạn: hồ sơ, bài đã học, bài đã nộp, điểm và lời phê.
         Muốn xoá tài khoản thì nhờ thầy cô hoặc người quản trị.
       </p>
@@ -162,26 +191,30 @@ function ProfileForm({ user, levels }: { user: Me; levels: EducationLevel[] }) {
         const picked = new FormData(e.currentTarget).get("educationLevel");
         if (picked) setLevel(String(picked));
       }}
-      className="grid gap-5"
+      className="tq-khung grid min-w-0 gap-x-6 gap-y-5 p-5 sm:grid-cols-2 sm:p-7 sm:[&>:not([data-nua])]:col-span-2"
     >
-      <TextField
-        name="displayName"
-        label="Tên hiển thị"
-        autoComplete="name"
-        maxLength={50}
-        defaultValue={user.displayName}
-        error={errors.displayName}
-      />
+      <div data-nua={student ? "" : undefined}>
+        <TextField
+          name="displayName"
+          label="Tên hiển thị"
+          autoComplete="name"
+          maxLength={50}
+          defaultValue={user.displayName}
+          error={errors.displayName}
+        />
+      </div>
       {student && (
         <>
-          <TextField
-            name="publicNickname"
-            label="Biệt danh"
-            maxLength={30}
-            defaultValue={student.publicNickname ?? ""}
-            hint="Hiện thay cho tên thật ở nơi công khai. Có thể để trống."
-            error={errors.publicNickname}
-          />
+          <div data-nua={student ? "" : undefined}>
+            <TextField
+              name="publicNickname"
+              label="Biệt danh"
+              maxLength={30}
+              defaultValue={student.publicNickname ?? ""}
+              hint="Hiện thay cho tên thật ở nơi công khai. Có thể để trống."
+              error={errors.publicNickname}
+            />
+          </div>
           <QuytPicker name="bugColor" defaultValue={student.bugColor} />
           <div>
             <label className="inline-flex min-h-11 items-center gap-2">
@@ -195,9 +228,9 @@ function ProfileForm({ user, levels }: { user: Me; levels: EducationLevel[] }) {
               Hiện biệt danh cho mọi người
             </label>
             <p id="goi-y-xep-hang" className="text-sm text-muc-nhat">
-              Người đã đăng nhập sẽ thấy biệt danh của em ở bảng xếp hạng, kèm quả quýt, cấp học và
-              XP, và ở danh sách bài nộp, kèm kết quả chấm. Không bạn nào thấy tên thật, email, lớp
-              hay code của em. Tắt lúc nào cũng được.
+              Người đã đăng nhập sẽ thấy biệt danh của em ở bảng xếp hạng, kèm ảnh đại diện, cấp học
+              và XP, và ở danh sách bài nộp, kèm kết quả chấm. Không bạn nào thấy tên thật, email,
+              lớp hay code của em. Tắt lúc nào cũng được.
             </p>
           </div>
           <LevelField

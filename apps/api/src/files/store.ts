@@ -12,7 +12,8 @@ import {
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import type { FileStorage } from "@thayquyt/db/storage";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { AppError } from "../errors.ts";
 import { matchesType } from "./inspect.ts";
 
@@ -75,6 +76,20 @@ export async function toRef(storage: FileStorage | null, asset: Asset): Promise<
 export const refOrNull = (storage: FileStorage | null, asset: Asset | null) =>
   asset ? toRef(storage, asset) : null;
 
+/** Chỗ của một ảnh trong kho, lấy kèm ngay trong câu truy vấn đang có. */
+export const keyOf = (column: AnyPgColumn) =>
+  sql<
+    string | null
+  >`(select m.object_key from ${mediaAssets} m where m.id = ${column} and m.removed_at is null)`;
+
+/** Link của ảnh đại diện hoặc ảnh bìa. Không kèm tên tệp gốc, vì tên đó có thể là tên thật. */
+export async function imageLink(storage: FileStorage | null, key: string | null) {
+  const extension = key && fileExtension(key);
+  if (!storage || !extension) return null;
+  const type = FILE_TYPES[extension];
+  return storage.link(key, { name: `anh.${extension}`, type, seconds: FILE_LINK_SECONDS });
+}
+
 /** Chỉ nộp được tệp do chính mình tải lên, đúng chỗ. */
 export async function ownFile(db: Database, id: string, ownerId: string, purpose: FilePurpose) {
   const [asset] = await db
@@ -91,6 +106,20 @@ export async function ownFile(db: Database, id: string, ownerId: string, purpose
   if (!asset) throw invalidFile("Không tìm thấy tệp vừa tải lên. Chọn lại tệp giúp.");
   return asset;
 }
+
+/** Đánh dấu bỏ mọi ảnh đại diện của một người, trừ ảnh đang dùng. */
+export const dropAvatars = (tx: Database, ownerId: string, keepId: string | null) =>
+  tx
+    .update(mediaAssets)
+    .set({ removedAt: new Date(), originalName: "" })
+    .where(
+      and(
+        eq(mediaAssets.ownerId, ownerId),
+        eq(mediaAssets.purpose, "avatar"),
+        isNull(mediaAssets.removedAt),
+        keepId ? ne(mediaAssets.id, keepId) : undefined,
+      ),
+    );
 
 const filesIn = (blocks: Block[]) =>
   blocks.flatMap((b) =>

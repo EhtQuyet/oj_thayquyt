@@ -33,6 +33,7 @@ const student = (publicNickname: string | null) => () =>
       email: "hs@example.test",
       emailVerified: true,
       emailNotices: true,
+      avatar: null,
       displayName: "Lê Mai",
       roles: ["student"],
       student: {
@@ -72,7 +73,7 @@ test("bài viết: thích, bỏ thích khi máy chủ báo lỗi, gửi bình lu
     "POST /comments": () =>
       ok({
         id: uid(60),
-        author: { name: "Mèo", staff: false, bugColor: "do" },
+        author: { name: "Mèo", staff: false, bugColor: "do", avatar: null },
         body: "Em hiểu rồi ạ",
         createdAt: "2026-12-25T01:00:00.000Z",
         mine: true,

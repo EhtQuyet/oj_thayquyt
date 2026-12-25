@@ -1,5 +1,5 @@
 import type { Leaderboard } from "@thayquyt/contracts";
-import { Quyt } from "@thayquyt/ui";
+import { Face } from "../../face.tsx";
 import { xpText } from "../../lib/achievements.ts";
 import { RatingMark } from "../../rating-mark.tsx";
 
@@ -14,7 +14,12 @@ export function Podium({ rows, by }: { rows: Row[]; by: "xp" | "rating" }) {
       {rows.slice(0, 3).map((row, i) => (
         <li key={i}>
           <span className="tq-buc-hinh">
-            <Quyt color={row.bugColor} size={row.rank === 1 ? 80 : 64} />
+            <Face
+              photo={row.avatar}
+              color={row.bugColor}
+              name={row.nickname}
+              size={row.rank === 1 ? 80 : 64}
+            />
           </span>
           <p className="mt-3 text-lg leading-snug max-sm:min-h-[2lh] font-semibold wrap-anywhere">
             {nameOf(row)}

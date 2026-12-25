@@ -5,6 +5,8 @@ import { Shelf } from "./shelf.tsx";
 export function TeachProblemsPage() {
   return (
     <Shelf
+      art="laptop"
+      step="Viết đề và thêm bộ test"
       title="Xưởng bài tập"
       intro={{
         empty: "Đặt tên cho bài đầu tiên. Đề và bộ test soạn ở bước sau.",

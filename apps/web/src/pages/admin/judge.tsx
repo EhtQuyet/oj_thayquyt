@@ -140,12 +140,12 @@ function Room({ initial }: { initial: JudgeMonitor }) {
       </p>
       <div className="mt-8 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <section>
-          <h2 className="mb-3 text-2xl">Hàng đợi</h2>
+          <h2 className="mb-3 text-xl">Hàng đợi</h2>
           {queues ? <Queues queues={queues} /> : <p>Chưa đọc được vì không kết nối được Redis.</p>}
         </section>
         {broken.length > 0 && (
           <section className="xl:order-last xl:col-span-2">
-            <h2 className="mb-3 text-2xl">Máy báo hỏng</h2>
+            <h2 className="mb-3 text-xl">Máy báo hỏng</h2>
             {brokenTotal > broken.length && (
               <p className="mb-3 text-muc-nhat">
                 Hiện {broken.length} bài mới nhất trên {brokenTotal} bài.
@@ -167,7 +167,7 @@ function Room({ initial }: { initial: JudgeMonitor }) {
           </section>
         )}
         <section>
-          <h2 className="mb-3 text-2xl">Bài đang chờ</h2>
+          <h2 className="mb-3 text-xl">Bài đang chờ</h2>
           {pending.length === 0 ? (
             <p>Không có bài nào đang chờ.</p>
           ) : (

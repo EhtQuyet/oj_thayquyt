@@ -10,6 +10,11 @@ import { ApiRequestError } from "./api.ts";
 import { authorized } from "./session.ts";
 
 const MAX_SIDE = 1600;
+/** Ảnh có khuôn cố định thì cắt phần giữa cho vừa khuôn. */
+const FRAMES: Partial<Record<FilePurpose, [width: number, height: number]>> = {
+  avatar: [320, 320],
+  course_cover: [1200, 675],
+};
 
 const unusable = (message: string) => new ApiRequestError("BAD_FILE", message);
 
@@ -17,14 +22,30 @@ const unusable = (message: string) => new ApiRequestError("BAD_FILE", message);
  * Vẽ lại ảnh cho nhẹ. Việc này cũng bỏ luôn thông tin máy ảnh ghi kèm, trong đó có thể có
  * toạ độ nơi chụp. GIF giữ nguyên vì vẽ lại sẽ mất chuyển động.
  */
-async function redraw(file: File): Promise<File> {
+async function redraw(file: File, frame?: [width: number, height: number]): Promise<File> {
   const picture = await createImageBitmap(file).catch(() => null);
   if (!picture) throw unusable("Ảnh này không mở được. Chọn ảnh khác giúp.");
-  const scale = Math.min(1, MAX_SIDE / Math.max(picture.width, picture.height));
+  const { width, height } = picture;
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(picture.width * scale));
-  canvas.height = Math.max(1, Math.round(picture.height * scale));
-  canvas.getContext("2d")?.drawImage(picture, 0, 0, canvas.width, canvas.height);
+  // Phần của ảnh gốc được giữ lại. Không có khuôn thì giữ cả ảnh.
+  const w = frame ? Math.min(width, (height * frame[0]) / frame[1]) : width;
+  const keptHeight = frame ? (w * frame[1]) / frame[0] : height;
+  const scale = Math.min(1, frame ? frame[0] / w : MAX_SIDE / Math.max(width, height));
+  canvas.width = Math.max(1, Math.round(w * scale));
+  canvas.height = Math.max(1, Math.round(keptHeight * scale));
+  canvas
+    .getContext("2d")
+    ?.drawImage(
+      picture,
+      (width - w) / 2,
+      (height - keptHeight) / 2,
+      w,
+      keptHeight,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
   picture.close();
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/webp", 0.88));
   if (!blob) throw unusable("Ảnh này không mở được. Chọn ảnh khác giúp.");
@@ -40,7 +61,7 @@ export async function uploadFile(purpose: FilePurpose, picked: File): Promise<Fi
   const wrongKind = fileProblem(purpose, picked.name, 1);
   if (wrongKind || !extension) throw unusable(wrongKind ?? "Không nhận loại tệp này");
   const isPhoto = FILE_TYPES[extension].startsWith("image/") && extension !== "gif";
-  const file = isPhoto && picked.size > 0 ? await redraw(picked) : picked;
+  const file = isPhoto && picked.size > 0 ? await redraw(picked, FRAMES[purpose]) : picked;
   const wrong = fileProblem(purpose, file.name, file.size);
   if (wrong) throw unusable(wrong);
   const query = new URLSearchParams({ purpose, name: file.name.slice(-200) });

@@ -13,6 +13,7 @@ const user = {
   email: "an@example.test",
   emailVerified: false,
   emailNotices: true,
+  avatar: null,
   displayName: "An",
   roles: ["student"],
   student: {

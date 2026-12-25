@@ -71,6 +71,7 @@ export const accounts = {
   adjustXp: (id: string, body: AdjustXpBody) => change(`/admin/users/${id}/xp`, "POST", body),
   sendReset: (id: string) => change(`/admin/users/${id}/reset-mail`, "POST"),
   clearNickname: (id: string) => change(`/admin/users/${id}/nickname`, "DELETE"),
+  clearAvatar: (id: string) => change(`/admin/users/${id}/avatar`, "DELETE"),
   erase: (id: string, body: EraseUserBody) => change(`/admin/users/${id}/erase`, "POST", body),
   audit: (query: URLSearchParams) =>
     authorized(`/admin/audit-logs?${query}`, auditListResponseSchema, { method: "GET" }),

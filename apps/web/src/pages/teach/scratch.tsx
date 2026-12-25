@@ -35,6 +35,8 @@ import { usePanes, Workbench } from "./workbench.tsx";
 export function TeachScratchListPage() {
   return (
     <Shelf
+      art="blocks"
+      step="Viết các bước và cách cho điểm"
       title="Xưởng Scratch"
       intro={{
         empty: "Đặt tên cho dự án đầu tiên. Các bước và cách cho điểm soạn ở bước sau.",

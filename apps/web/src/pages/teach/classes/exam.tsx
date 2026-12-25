@@ -18,6 +18,7 @@ import { moment, period, submittedAt } from "../../../lib/time.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { LoadView } from "../../../load-view.tsx";
 import { NotHere } from "../../../not-here.tsx";
+import { RowActions, RowLink } from "../../../row-actions.tsx";
 import { TaskFailure, useTask } from "../../../task.tsx";
 import { Part, useEditor } from "../use-editor.tsx";
 import { MomentField, useSection } from "./parts.tsx";
@@ -89,7 +90,7 @@ function View({ initial }: { initial: TeacherExam }) {
           <p className="mb-6">Kỳ thi đã mở cho lớp nên đề không sửa được nữa.</p>
           {exam.problems.length > 0 && (
             <>
-              <h2 className="mb-3 text-2xl">Bài code</h2>
+              <h2 className="mb-3 text-xl">Bài code</h2>
               <ul className="mb-8 tq-ds">
                 {exam.problems.map((p) => (
                   <li key={p.id} className="flex justify-between gap-6 wrap-anywhere">
@@ -101,7 +102,7 @@ function View({ initial }: { initial: TeacherExam }) {
           )}
           {exam.questions.length > 0 && (
             <>
-              <h2 className="mb-3 text-2xl">Câu hỏi</h2>
+              <h2 className="mb-3 text-xl">Câu hỏi</h2>
               <div className="tq-khung px-5 pb-2">
                 <QuestionsPreview questions={exam.questions} />
               </div>
@@ -175,6 +176,8 @@ const ROW: Record<ExamRow["status"], { den?: "vang" | "xanh"; text: string }> = 
   SUBMITTED: { den: "xanh", text: "Đã nộp" },
 };
 
+const ROW_COLUMNS = "md:grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1.2fr)_minmax(0,0.7fr)_8rem]";
+
 function Rows({ exam, onChange }: { exam: TeacherExam; onChange: (exam: TeacherExam) => void }) {
   const { busy, failure, run } = useTask();
   if (exam.rows.length === 0) return <p className="pt-8">Lớp chưa có học sinh nào.</p>;
@@ -199,31 +202,37 @@ function Rows({ exam, onChange }: { exam: TeacherExam; onChange: (exam: TeacherE
       </p>
       <TaskFailure failure={failure} />
       <ul className="tq-ds">
+        <li aria-hidden="true" className={`tq-dau-bang grid gap-x-6 max-md:hidden ${ROW_COLUMNS}`}>
+          <span>Học sinh</span>
+          <span>Trạng thái</span>
+          <span>Thời gian</span>
+          <span>Điểm</span>
+          <span>Thao tác</span>
+        </li>
         {exam.rows.map((r) => (
-          <li
-            key={r.userId}
-            className="grid items-center gap-x-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_9rem]"
-          >
-            {r.attemptId ? (
-              <Link
-                to={`/soan/luot/${r.attemptId}`}
-                className="inline-flex min-h-11 items-center justify-self-start wrap-anywhere"
-              >
-                {r.student}
-              </Link>
-            ) : (
-              <span className="py-2 wrap-anywhere">{r.student}</span>
-            )}
+          <li key={r.userId} className={`grid items-center gap-x-6 gap-y-1.5 ${ROW_COLUMNS}`}>
+            <span className="font-semibold wrap-anywhere">{r.student}</span>
             <Lamp den={ROW[r.status].den}>{ROW[r.status].text}</Lamp>
-            <span className="text-muc-nhat">
+            <span className="text-muc-nhat tabular-nums max-md:empty:hidden">
               {r.submittedAt
-                ? submittedAt(r.submittedAt)
+                ? `Nộp ${submittedAt(r.submittedAt)}`
                 : r.startedAt && `Vào ${submittedAt(r.startedAt)}`}
             </span>
-            <span>
-              {r.score !== null && `${num(r.score)}/${exam.points}`}
-              {r.judging && " (đang chấm)"}
+            <span className="tabular-nums max-md:empty:hidden">
+              {r.score !== null && (
+                <>
+                  <b className="font-semibold">{num(r.score)}</b> trên {exam.points}
+                </>
+              )}
+              {r.judging && <span className="block text-sm text-muc-nhat">Đang chấm</span>}
             </span>
+            {r.attemptId && (
+              <RowActions>
+                <RowLink to={`/soan/luot/${r.attemptId}`} icon="grade" about={r.student}>
+                  Xem bài
+                </RowLink>
+              </RowActions>
+            )}
           </li>
         ))}
       </ul>

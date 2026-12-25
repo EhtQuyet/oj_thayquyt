@@ -147,7 +147,7 @@ function View({ activity }: { activity: ActivityDetail }) {
         <aside className="tq-khung grid min-w-0 gap-6 p-5 sm:p-6">
           <Materials {...activity} />
           <section>
-            <h2 className="mb-2 text-2xl">Thầy cô sẽ xem</h2>
+            <h2 className="mb-2 text-xl">Thầy cô sẽ xem</h2>
             <Criteria criteria={criteria} />
           </section>
         </aside>
@@ -169,8 +169,8 @@ function StepMap({
   const statusOf = (i: number) => (i < at ? "done" : i === at ? "current" : "todo");
   const NAMES = { done: "đã qua", current: "đang làm", todo: "chưa tới" };
   return (
-    <nav aria-label="Các bước" className="tq-khung mt-5">
-      <ol className="tq-lo-co o-ly">
+    <nav aria-label="Các bước" className="tq-khung mt-5 px-5 py-4">
+      <ol className="tq-cac-buoc">
         {Array.from({ length: count + 1 }, (_, i) => {
           const last = i === count;
           const status = statusOf(i);
@@ -179,13 +179,12 @@ function StepMap({
               <Link
                 preventScrollReset
                 to={stepUrl(last ? HAND_IN : i + 1)}
-                className={`tq-o ${last ? "w-auto px-4 font-chinh" : ""}`}
+                className="tq-buoc"
                 data-trang-thai={status}
                 aria-label={`${last ? "Nộp dự án" : `Bước ${i + 1}`}, ${NAMES[status]}`}
                 aria-current={status === "current" ? "step" : undefined}
               >
                 {last ? "Nộp" : i + 1}
-                {status === "current" && <span className="tq-soi" />}
               </Link>
             </li>
           );

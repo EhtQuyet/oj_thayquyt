@@ -125,7 +125,7 @@ function Grade({ initial }: { initial: GradingDetail }) {
             className="tq-khung grid gap-5 p-5"
             onSubmit={(e) => void save(e)}
           >
-            <h2 className="text-2xl">Cho điểm</h2>
+            <h2 className="text-xl">Cho điểm</h2>
             <ul className="border-t border-ke">
               {criteria.map((c, i) => (
                 <li

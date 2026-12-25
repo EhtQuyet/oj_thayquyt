@@ -3,6 +3,7 @@ import { TextAreaField, TextField } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { useParams } from "react-router";
 import { CourseCover } from "../../course-cover.tsx";
+import { ImagePick } from "../../image-pick.tsx";
 import { api } from "../../lib/api.ts";
 import { teaching } from "../../lib/teaching.ts";
 import { useLeaveGuard } from "../../lib/use-leave-guard.tsx";
@@ -136,7 +137,7 @@ function Editor({ initial }: { initial: TeacherCourse }) {
             />
           ) : null
         }
-        preview={<CoursePreview seed={course.id} cover={typed ?? course} course={course} />}
+        preview={<CoursePreview seed={course.slug} cover={typed ?? course} course={course} />}
         parts={{
           "muc-luc": {
             label: "Mục lục",
@@ -145,7 +146,12 @@ function Editor({ initial }: { initial: TeacherCourse }) {
           },
           "gioi-thieu": {
             label: "Giới thiệu",
-            body: <Label key={filled} course={course} form={form} onType={setTyped} />,
+            body: (
+              <>
+                <CoverPart course={course} onChange={setCourse} />
+                <Label key={filled} course={course} form={form} onType={setTyped} />
+              </>
+            ),
           },
         }}
       />
@@ -167,7 +173,7 @@ function CoursePreview({
     <StudentPreview title={cover.title || "Chưa có tên"}>
       <div className="grid items-start gap-5 sm:grid-cols-[11rem_minmax(0,1fr)]">
         <div aria-hidden="true" className="max-sm:hidden">
-          <CourseCover seed={seed} title={cover.title || "Chưa có tên"} language={cover.language} />
+          <CourseCover image={course.cover} seed={seed} language={cover.language} />
         </div>
         <div className="grid gap-3">
           <p className="font-semibold wrap-anywhere">{cover.summary || "Chưa có tóm tắt"}</p>
@@ -208,7 +214,39 @@ function CoursePreview({
   );
 }
 
-/** Thông tin in trên bìa và trang giới thiệu của khoá. */
+/** Ảnh bìa, lưu ngay khi chọn. Nằm ngoài biểu mẫu để không tính là đang sửa dở. */
+function CoverPart({
+  course,
+  onChange,
+}: {
+  course: TeacherCourse;
+  onChange: (course: TeacherCourse) => void;
+}) {
+  const save = async (coverId: string | null) =>
+    onChange(await teaching.updateCourse(course.id, { coverId }));
+  return (
+    <Part
+      title="Ảnh bìa"
+      note="Ảnh ngang, đẹp nhất là 1200 × 675. Không có thì dùng bìa mặc định theo ngôn ngữ."
+    >
+      <div className="grid items-center gap-5 sm:grid-cols-[16rem_minmax(0,1fr)]">
+        <div className="tq-bia-xem">
+          <CourseCover image={course.cover} seed={course.slug} language={course.language} />
+        </div>
+        {course.editable && (
+          <ImagePick
+            purpose="course_cover"
+            label={course.cover ? "Đổi ảnh bìa" : "Tải ảnh bìa"}
+            onPicked={(file) => save(file.id)}
+            onRemove={course.cover ? () => save(null) : undefined}
+          />
+        )}
+      </div>
+    </Part>
+  );
+}
+
+/** Thông tin in trên trang giới thiệu của khoá. */
 function Label({
   course,
   form: { errors, pending, onSubmit },
@@ -246,7 +284,7 @@ function Label({
       }}
     >
       <fieldset disabled={!course.editable || pending} className="min-w-0">
-        <Part title="Giới thiệu" note="In trên bìa và trang giới thiệu của khoá.">
+        <Part title="Giới thiệu" note="Hiện ở kệ khoá học và trang giới thiệu của khoá.">
           <TextField
             name="title"
             label="Tên khoá"
@@ -260,7 +298,7 @@ function Label({
             rows={2}
             maxLength={200}
             className="tq-tu-gian"
-            hint="Một câu, hiện dưới bìa vở."
+            hint="Một câu, hiện dưới ảnh bìa."
             defaultValue={course.summary}
             error={errors.summary}
           />

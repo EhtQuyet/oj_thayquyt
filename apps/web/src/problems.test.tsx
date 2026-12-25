@@ -86,9 +86,9 @@ test("danh sách luyện tập lọc được và nói rõ khi không có bài k
   });
   const link = await screen.findByRole("link", { name: "Tổng hai số" });
   expect(link.getAttribute("href")).toBe("/luyen-tap/tong");
-  expect(screen.getByText("3/4 bạn giải được")).toBeDefined();
-  type("Độ khó", "advanced");
-  press("Tìm");
+  expect(screen.getByText("75%")).toBeDefined();
+  expect(screen.getByText("3/4 bạn")).toBeDefined();
+  fireEvent.click(screen.getByRole("link", { name: "Nâng cao" }));
   expect(await screen.findByRole("link", { name: "Bỏ hết bộ lọc" })).toBeDefined();
   expect(router.state.location.search).toBe("?difficulty=advanced");
 });
@@ -116,6 +116,20 @@ test("lộ trình: thấy đã giải bao nhiêu, bấm chủ đề thì lọc, 
   type("Tên bài", "tong");
   press("Tìm");
   await waitFor(() => expect(router.state.location.search).toBe("?topic=loop&q=tong"));
+});
+
+test("lộ trình thu gọn được và lần sau vẫn thu", async () => {
+  const replies = { ...topicCounts, "GET /problems?": () => ok([item], { meta }) };
+  await open("/luyen-tap", replies);
+  const fold = await screen.findByRole("button", { name: /^Lộ trình/ });
+  expect(fold.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.click(fold);
+  expect(fold.getAttribute("aria-expanded")).toBe("false");
+  cleanup();
+  await open("/luyen-tap", replies);
+  const again = await screen.findByRole("button", { name: /^Lộ trình/ });
+  expect(again.getAttribute("aria-expanded")).toBe("false");
+  localStorage.removeItem("tq-lo-trinh");
 });
 
 test("code được giữ riêng cho từng ngôn ngữ và từng người trên cùng một máy", async () => {

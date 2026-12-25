@@ -1,6 +1,5 @@
 import { type EducationLevel, registerInputSchema } from "@thayquyt/contracts";
 import { Button, TextField } from "@thayquyt/ui";
-import { type FormEvent, useState } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import { api } from "../../lib/api.ts";
 import { register, useSession } from "../../lib/session.ts";
@@ -44,35 +43,17 @@ export function RegisterPage() {
   return <RegisterForm levels={state.data} />;
 }
 
-/** Khai báo C++ tự điền theo điều học sinh đang gõ. */
-const studentCode = (name: string, level: string) => `struct HocSinh {
-  string ten = "${name.replaceAll('"', "'")}";
-  string capHoc = "${level}";
-  int baiDaNop = 0;
-  int boDaBat = 0;
-};`;
-
 function RegisterForm({ levels }: { levels: EducationLevel[] }) {
   const { state } = useLocation();
-  const [typed, setTyped] = useState({ name: "", level: "" });
   const { errors, failure, pending, onSubmit } = useSubmit({
     schema: registerInputSchema,
     send: register,
   });
 
-  function mirror(event: FormEvent<HTMLFormElement>) {
-    const data = new FormData(event.currentTarget);
-    const code = data.get("educationLevel");
-    setTyped({
-      name: String(data.get("displayName") ?? ""),
-      level: levels.find((l) => l.code === code)?.name ?? "",
-    });
-  }
-
   return (
     <AccountPage
       title="Tạo tài khoản"
-      code={{ file: "hoc_sinh.cpp", text: studentCode(typed.name, typed.level) }}
+      welcome
       intro={
         <>
           Đã có tài khoản?{" "}
@@ -83,7 +64,7 @@ function RegisterForm({ levels }: { levels: EducationLevel[] }) {
       }
     >
       <GoogleEntry from={returnPath(state)} />
-      <form noValidate onSubmit={(e) => void onSubmit(e)} onChange={mirror} className="grid gap-5">
+      <form noValidate onSubmit={(e) => void onSubmit(e)} className="grid gap-5">
         <TextField
           name="displayName"
           label="Tên hiển thị"

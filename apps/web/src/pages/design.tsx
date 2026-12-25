@@ -1,5 +1,4 @@
 import {
-  Art,
   Button,
   Icon,
   LessonPath,
@@ -60,12 +59,11 @@ export function DesignPage() {
       <h2 className="mt-8 mb-4 text-xl">Các khu</h2>
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {(Object.keys(SECTIONS) as Section[]).map((name) => (
-          <li key={name} data-khu={name} className="tq-khung flex items-center gap-4 p-4">
+          <li key={name} className="tq-khung flex items-center gap-4 p-4">
             <span className="tq-o-hinh">
               <Icon name={SECTIONS[name].icon} />
             </span>
             <span className="flex-1">{name}</span>
-            <Art name={SECTIONS[name].art} size={64} />
           </li>
         ))}
       </ul>

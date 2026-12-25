@@ -9,7 +9,7 @@ import { LoadView } from "../../load-view.tsx";
 import { PageHead } from "../../page-head.tsx";
 import { Paged } from "../../paged.tsx";
 import { ContestPanel, RecentPanel } from "../home/side.tsx";
-import { PostList } from "./parts.tsx";
+import { PostCards } from "./parts.tsx";
 
 export function PostsPage() {
   const session = useSession();
@@ -83,9 +83,11 @@ function Feed() {
         <LoadView state={state} retry={retry} what="bảng tin">
           {({ data, meta }) => (
             <Paged meta={meta} unit="bài viết">
-              <div className="tq-muc">
-                {data.length === 0 ? <p>Chưa có bài nào ở mục này.</p> : <PostList items={data} />}
-              </div>
+              {data.length === 0 ? (
+                <p className="tq-khung p-5">Chưa có bài nào ở mục này.</p>
+              ) : (
+                <PostCards items={data} />
+              )}
             </Paged>
           )}
         </LoadView>

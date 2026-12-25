@@ -56,7 +56,7 @@ function Missing() {
 const PANES = { de: "Đề bài", code: "Code", ketQua: "Kết quả" };
 type Pane = keyof typeof PANES;
 
-/** Màn rộng: đề bên trái, code và kết quả bên phải, kéo được vách. Màn hẹp: ba tab, không gỡ ô code. */
+/** Màn rộng: đề bên trái, code và kết quả bên phải, kéo được vách. Màn hẹp: một hàng tab, có cả Bình luận, không gỡ ô code. */
 function Workspace({ problem }: { problem: ProblemDetail }) {
   const [pane, setPane] = useState<Pane>("de");
   const [left, setLeft] = useState(42);
@@ -71,7 +71,14 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
   });
   const [stdin, setStdin] = useState(problem.statement.samples[0]?.input ?? "");
   const code = useRef<CodeHandle>(null);
-  const talking = useSearchParams()[0].get("muc") === TALK && !isTesting(origin);
+  const [params, setParams] = useSearchParams();
+  const talking = params.get("muc") === TALK && !isTesting(origin);
+  const talk = (on: boolean) => {
+    const next = new URLSearchParams(params);
+    if (on) next.set("muc", TALK);
+    else next.delete("muc");
+    setParams(next, { replace: true });
+  };
   const userId = session.status === "user" ? session.user.id : null;
 
   function start(kind: Outcome["kind"]) {
@@ -119,18 +126,34 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
           </ul>
         </div>
       </div>
-      <nav aria-label="Phần đang xem" className="mt-3 flex gap-1.5 lg:hidden">
+      <nav aria-label="Phần đang xem" className="tq-tab-lam mt-3 lg:hidden">
         {panes.map((name) => (
           <button
             key={name}
             type="button"
             className="tq-muc-loc cursor-pointer"
-            aria-current={pane === name ? "true" : undefined}
-            onClick={() => setPane(name)}
+            aria-current={pane === name && !(name === "de" && talking) ? "true" : undefined}
+            onClick={() => {
+              setPane(name);
+              if (name === "de" && talking) talk(false);
+            }}
           >
             {PANES[name]}
           </button>
         ))}
+        {!isTesting(origin) && (
+          <button
+            type="button"
+            className="tq-muc-loc cursor-pointer"
+            aria-current={pane === "de" && talking ? "true" : undefined}
+            onClick={() => {
+              setPane("de");
+              if (!talking) talk(true);
+            }}
+          >
+            Bình luận
+          </button>
+        )}
       </nav>
       <div className="tq-rong tq-ban-lam mt-4" style={{ "--trai": `${left}%` } as CSSProperties}>
         <section
@@ -215,7 +238,7 @@ function StatementTabs({ talking }: { talking: boolean }) {
     );
   };
   return (
-    <nav aria-label="Phần của bài" className="mb-5 flex gap-1.5">
+    <nav aria-label="Phần của bài" className="mb-5 flex gap-1.5 max-lg:hidden">
       {item("Đề và lời giải", null)}
       {item("Bình luận", TALK)}
     </nav>

@@ -1,7 +1,8 @@
 import { type Leaderboard, type Period, XP } from "@thayquyt/contracts";
-import { Icon, Quyt } from "@thayquyt/ui";
+import { Icon } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { Face } from "../../face.tsx";
 import { achievements, daysLeft, PERIODS, xpText } from "../../lib/achievements.ts";
 import { api } from "../../lib/api.ts";
 import { matches } from "../../lib/find.ts";
@@ -58,9 +59,9 @@ export function LeaderboardPage() {
   return (
     <>
       <title>Bảng xếp hạng - ThayQuyt</title>
-      <AchievementNav />
       <PageHead
         title="Bảng xếp hạng"
+        actions={<AchievementNav />}
         lead={
           by === "rating"
             ? "Rating đổi sau mỗi contest: thắng bạn mạnh hơn thì tăng nhiều. Ở đây chỉ có những bạn tự bật, và chỉ hiện biệt danh."
@@ -186,7 +187,7 @@ function Members({ rows, by }: { rows: Row[]; by: By }) {
               <td className="font-semibold tabular-nums">{row.rank}</td>
               <th scope="row">
                 <span className="flex min-w-44 items-center gap-3">
-                  <Quyt color={row.bugColor} />
+                  <Face photo={row.avatar} color={row.bugColor} name={row.nickname} />
                   <span className="min-w-0 font-semibold wrap-anywhere">
                     {nameOf(row)}
                     <span className="block text-sm font-normal text-muc-nhat">
@@ -214,13 +215,14 @@ function Members({ rows, by }: { rows: Row[]; by: By }) {
 function Me({ me, listed, by }: { me: Leaderboard["me"]; listed: boolean; by: By }) {
   const session = useSession();
   if (session.status !== "user" || !session.user.student) return null;
+  const { avatar, displayName } = session.user;
   const { showOnLeaderboard, publicNickname, bugColor } = session.user.student;
   const gap = me?.next ? me.next.score - me.score : 0;
   const scoreText = (score: number) => (by === "xp" ? xpText(score) : `rating ${score}`);
   const tasks = Math.ceil(gap / XP.problem.intermediate);
   return (
     <section aria-label="Vị trí của em" className="tq-khung flex gap-4 p-5">
-      <Quyt color={bugColor} size={64} />
+      <Face photo={avatar} color={bugColor} name={displayName} size={64} />
       <div className="min-w-0">
         {!showOnLeaderboard ? (
           <>

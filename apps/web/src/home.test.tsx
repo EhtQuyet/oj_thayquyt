@@ -11,6 +11,7 @@ const row = (rank: number, nickname: string, xp: number) => ({
   rank,
   nickname,
   bugColor: "tim",
+  avatar: null,
   level,
   xp,
   rating: null,
@@ -18,6 +19,15 @@ const row = (rank: number, nickname: string, xp: number) => ({
   streak: 0,
   bestStreak: 0,
   me: false,
+});
+const problem = (slug: string, title: string) => ({
+  slug,
+  title,
+  difficulty: "basic",
+  languages: ["cpp17", "python3"],
+  topics: ["loop"],
+  triers: 0,
+  solvers: 0,
 });
 const board = (rows: unknown[]) => () => ok({ since: null, rows, me: null });
 
@@ -44,6 +54,32 @@ test("học sinh thấy bài tiếp theo, mục tiêu hôm nay và năm bạn d�
       row(6, "Na", 5),
     ]),
     "GET /leaderboards?by=rating": board([{ ...row(1, "Na", 300), rating: 1534 }]),
+    "GET /me/problems": () => ok([{ slug: "tong", solved: true, best: 100, topics: ["branch"] }]),
+    "GET /me/problems/next": () =>
+      ok({ ...problem("lap", "Đếm tới n"), topic: "loop", why: "next" }),
+    "GET /problems?topic=loop": () =>
+      ok([problem("lap", "Đếm tới n"), problem("sao", "In hình sao")], {
+        meta: { page: 1, pageSize: 20, total: 2 },
+      }),
+    "GET /problems?": () =>
+      ok([problem("tong", "Tổng hai số"), problem("max", "Số lớn nhất")], {
+        meta: { page: 1, pageSize: 20, total: 2 },
+      }),
+    "GET /me/achievements": () =>
+      ok({
+        total: 170,
+        week: 20,
+        badges: [],
+        recent: [
+          {
+            id: uid(30),
+            source: "problem",
+            points: 20,
+            reason: "Năm nhuận",
+            createdAt: "2026-12-20T00:00:00Z",
+          },
+        ],
+      }),
     "PUT /me/daily-goal": () => ok({ ...progress, goal: 1 }),
     "GET /me/enrollments": () =>
       ok([
@@ -53,6 +89,8 @@ test("học sinh thấy bài tiếp theo, mục tiêu hôm nay và năm bạn d�
           title: "C++ cơ bản",
           educationLevel: level,
           nextLessonId: uid(22),
+          cover: null,
+          language: "cpp",
           lastActivityAt: "2026-12-20T00:00:00Z",
           completedAt: null,
           lessons: [
@@ -71,8 +109,22 @@ test("học sinh thấy bài tiếp theo, mục tiêu hôm nay và năm bạn d�
   expect(await screen.findByText("1534")).toBeDefined();
 
   expect(screen.getByRole("heading", { name: "Hôm nay: 1 trên 2 việc" })).toBeDefined();
-  expect(screen.getAllByRole("listitem").at(0)?.closest("ol")?.children).toHaveLength(14);
-  fireEvent.change(screen.getByLabelText("Mỗi ngày"), { target: { value: "1" } });
+  expect(screen.getByRole("list", { name: "14 ngày gần đây" }).children).toHaveLength(14);
+
+  expect(screen.getByRole("link", { name: "Làm bài này" }).getAttribute("href")).toBe(
+    "/luyen-tap/lap",
+  );
+  // Gợi ý thêm: bỏ bài đang được mời làm và bài đã giải.
+  const more = within(await screen.findByRole("region", { name: "Bài nên thử" }));
+  expect(more.getAllByRole("listitem").map((li) => li.querySelector("a")?.textContent)).toEqual([
+    "In hình sao",
+    "Số lớn nhất",
+  ]);
+  expect(
+    within(screen.getByRole("region", { name: "Em vừa làm" })).getByText("+20 XP"),
+  ).toBeDefined();
+
+  fireEvent.change(screen.getByLabelText("Mục tiêu mỗi ngày"), { target: { value: "1" } });
   expect(await screen.findByRole("heading", { name: "Xong mục tiêu hôm nay" })).toBeDefined();
   expect(calls.at(-1)?.body).toEqual({ goal: 1 });
   expect(screen.queryByRole("link", { name: "Quản lý" })).toBeNull();

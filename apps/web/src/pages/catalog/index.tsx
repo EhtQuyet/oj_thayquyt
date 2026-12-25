@@ -105,25 +105,22 @@ export function CatalogPage() {
   );
 }
 
-function Book({ course, mine }: { course: CourseSummary; mine: Enrollment | undefined }) {
+export function Book({ course, mine }: { course: CourseSummary; mine: Enrollment | undefined }) {
   const { language, slug } = course;
   return (
     <li className="tq-the">
-      <CourseCover
-        seed={slug}
-        language={language}
-        title={
-          <h2>
-            <Link to={`/khoa-hoc/${slug}`} className="tq-phu-dong">
-              {course.title}
-            </Link>
-          </h2>
-        }
-      />
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <p className="flex flex-wrap gap-2">
-          <span className="tq-nhan">{course.educationLevel.name}</span>
-          {language && <span className="tq-nhan">{LANGUAGES[language]}</span>}
+      <CourseCover image={course.cover} seed={slug} language={language} />
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <h2 className="text-lg">
+          <Link to={`/khoa-hoc/${slug}`} className="tq-phu-dong wrap-anywhere">
+            {course.title}
+          </Link>
+        </h2>
+        <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm text-muc-nhat">
+          <span>
+            {course.educationLevel.name}
+            {language && `, ${LANGUAGES[language]}`}
+          </span>
           <DifficultyMark difficulty={course.difficulty} />
         </p>
         <p className="line-clamp-3 wrap-anywhere">{course.summary}</p>

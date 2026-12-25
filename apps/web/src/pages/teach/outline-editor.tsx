@@ -78,7 +78,7 @@ export function OutlineEditor({
   return (
     <section aria-labelledby="muc-luc" className="min-w-0">
       {dialog}
-      <h2 id="muc-luc" className="text-2xl">
+      <h2 id="muc-luc" className="text-xl">
         Mục lục
       </h2>
       {editable && modules.some((m) => m.lessons.length > 0) && (

@@ -16,7 +16,7 @@ import type { FileStorage } from "@thayquyt/db/storage";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import type { AuthUser } from "../auth/sessions.ts";
 import { AppError } from "../errors.ts";
-import { lessonFiles } from "../files/store.ts";
+import { imageLink, keyOf, lessonFiles } from "../files/store.ts";
 import { plain } from "./text.ts";
 import { allowedActions, isEditable, isPublisher } from "./workflow.ts";
 
@@ -162,6 +162,7 @@ const teacherRows = (db: Database) =>
       author: users.displayName,
       liveVersion: courseVersions.version,
       learnerCount: db.$count(enrollments, eq(enrollments.courseId, courses.id)),
+      coverKey: keyOf(courses.coverId),
     })
     .from(courses)
     .innerJoin(educationLevels, eq(educationLevels.id, courses.educationLevelId))
@@ -169,7 +170,10 @@ const teacherRows = (db: Database) =>
     .leftJoin(courseVersions, eq(courseVersions.id, courses.publishedVersionId));
 
 type TeacherRow = Awaited<ReturnType<typeof teacherRows>>[number];
-const toSummary = ({ course, level, author, liveVersion, learnerCount }: TeacherRow) => ({
+const toSummary = async (
+  storage: FileStorage | null,
+  { course, level, author, liveVersion, learnerCount, coverKey }: TeacherRow,
+) => ({
   id: course.id,
   slug: course.slug,
   title: course.title,
@@ -180,21 +184,31 @@ const toSummary = ({ course, level, author, liveVersion, learnerCount }: Teacher
   liveVersion,
   learnerCount,
   updatedAt: course.updatedAt.toISOString(),
+  cover: await imageLink(storage, coverKey),
 });
 
-export async function listTeacherCourses(db: Database, user: AuthUser) {
+export async function listTeacherCourses(
+  db: Database,
+  storage: FileStorage | null,
+  user: AuthUser,
+) {
   const rows = await teacherRows(db)
     .where(isPublisher(user) ? undefined : eq(courses.createdBy, user.id))
     // Khoá chờ duyệt lên đầu vì có người đang đợi.
     .orderBy(desc(sql`${courses.status} = 'review'`), desc(courses.updatedAt));
-  return rows.map(toSummary);
+  return Promise.all(rows.map((row) => toSummary(storage, row)));
 }
 
-export async function loadCourse(db: Database, id: string, user: AuthUser): Promise<TeacherCourse> {
+export async function loadCourse(
+  db: Database,
+  storage: FileStorage | null,
+  id: string,
+  user: AuthUser,
+): Promise<TeacherCourse> {
   const [row] = await teacherRows(db).where(eq(courses.id, id));
   const course = assertVisible(row?.course, user);
   const modules = await loadModules(db, id);
-  const summary = toSummary(row as TeacherRow);
+  const summary = await toSummary(storage, row as TeacherRow);
   return {
     ...summary,
     summary: course.summary,
@@ -271,6 +285,7 @@ export async function createVersion(
       difficulty,
       lessonCount: all.length,
       durationMinutes: all.reduce((sum, l) => sum + l.durationMinutes, 0),
+      coverId: course.coverId,
       contentJson: { description, outcomes, modules } satisfies CourseSnapshot,
       publishedBy,
     })
@@ -288,7 +303,16 @@ const summaryColumns = {
   difficulty: courseVersions.difficulty,
   lessonCount: courseVersions.lessonCount,
   durationMinutes: courseVersions.durationMinutes,
+  coverKey: keyOf(courseVersions.coverId),
 };
+
+/** Đổi chỗ của ảnh bìa trong kho thành link xem được. */
+export async function withCover<T extends { coverKey: string | null }>(
+  storage: FileStorage | null,
+  { coverKey, ...rest }: T,
+) {
+  return { ...rest, cover: await imageLink(storage, coverKey) };
+}
 
 /** Danh mục chỉ đọc từ bản đã xuất bản, không bao giờ từ bản đang soạn. */
 export const publicCourses = (db: Database) =>
@@ -298,7 +322,7 @@ export const publicCourses = (db: Database) =>
     .innerJoin(courseVersions, eq(courseVersions.id, courses.publishedVersionId))
     .innerJoin(educationLevels, eq(educationLevels.id, courseVersions.educationLevelId));
 
-export async function publicCourse(db: Database, slug: string) {
+export async function publicCourse(db: Database, storage: FileStorage | null, slug: string) {
   const [row] = await db
     .select({
       ...summaryColumns,
@@ -312,7 +336,7 @@ export async function publicCourse(db: Database, slug: string) {
     .innerJoin(users, eq(users.id, courses.createdBy))
     .where(eq(courses.slug, slug));
   if (!row) throw notFound();
-  const { content, ...rest } = row;
+  const { content, ...rest } = await withCover(storage, row);
   // Schema công khai bỏ nội dung bài: khách chỉ thấy tên bài, phải vào học mới đọc được.
   return courseDetailSchema.parse({ ...rest, ...courseSnapshotSchema.parse(content) });
 }

@@ -205,6 +205,7 @@ test("bài giao: mở bài code kèm đúng mục, trả lời tại chỗ, th�
   });
   const door = await screen.findByRole("link", { name: "Làm bài" });
   expect(door.getAttribute("href")).toBe(`/luyen-tap/tong-hai-so?giao=${uid(72)}&muc=${uid(21)}`);
+  press("Trả lời");
   type("Câu trả lời của em", "Là làm đi làm lại");
   press("Nộp");
   expect(await screen.findByText("Chờ thầy cô chấm")).toBeTruthy();
@@ -425,9 +426,13 @@ test("thông báo: số chưa đọc trên đầu trang, đánh dấu đọc h�
     "POST /me/notifications/read": () => ok([{ ...notice, read: true }], { meta: { unread: 0 } }),
   });
   expect(await screen.findByRole("link", { name: "Thông báo, 1 chưa đọc" })).toBeTruthy();
+  expect(screen.getByText("Mới")).toBeTruthy();
   press("Đánh dấu đã đọc hết");
   expect(await screen.findByRole("link", { name: "Thông báo" })).toBeTruthy();
-  expect(screen.getByText("Đã đọc")).toBeTruthy();
+  expect(screen.queryByText("Mới")).toBeNull();
+  expect(
+    within(screen.getByRole("region", { name: "Hôm nay" })).getByText("Lớp Tin 8A."),
+  ).toBeTruthy();
 });
 
 // ---- Giáo viên ----
@@ -796,10 +801,11 @@ test("báo cáo lớp: nêu em cần giúp kèm lý do, chưa có điểm thì n
   expect(
     await screen.findByText("Thiếu 2 bài đã quá hạn. Chưa nộp bài nào trong lớp."),
   ).toBeTruthy();
-  const row = within(screen.getByRole("region", { name: "Từng em" })).getByRole("row", {
+  const row = within(screen.getByRole("region", { name: "Bảng từng em" })).getByRole("row", {
     name: /^Lan/,
   });
-  expect(within(row).getAllByText("Chưa có")).toHaveLength(3);
+  expect(within(row).getAllByText("Chưa có")).toHaveLength(2);
+  expect(screen.queryByRole("columnheader", { name: "Đi học" })).toBeNull();
   expect(screen.getByText("1 trên 2 em")).toBeTruthy();
 });
 

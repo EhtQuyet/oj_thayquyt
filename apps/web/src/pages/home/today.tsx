@@ -1,122 +1,249 @@
 import {
+  type Achievements,
   DAILY_GOALS,
-  type Enrollment,
-  type Mission,
-  type Progress,
   type Me,
+  type Mission,
+  type NextProblem,
+  type Progress,
+  tierOf,
+  type TriedProblem,
+  type XpEntry,
 } from "@thayquyt/contracts";
-import { HealthBar, Icon, Quyt } from "@thayquyt/ui";
-import { useState } from "react";
+import { HealthBar, Icon } from "@thayquyt/ui";
+import { type ReactNode, useCallback, useState } from "react";
 import { Link } from "react-router";
+import { Face } from "../../face.tsx";
+import { SOURCES, xpText } from "../../lib/achievements.ts";
 import { doneCount, learning, lessonUrl } from "../../lib/learning.ts";
+import { practice, TOPICS } from "../../lib/problems.ts";
 import { progress } from "../../lib/progress.ts";
-import { useLoad } from "../../lib/use-load.ts";
+import { ago } from "../../lib/time.ts";
+import { type LoadState, useLoad } from "../../lib/use-load.ts";
 import { Panel } from "../../panel.tsx";
 import { ActionLink, PrimaryLink } from "../../primary-link.tsx";
-import { RatingMark } from "../../rating-mark.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
+import { DifficultyMark } from "../practice/difficulty.tsx";
+import { nextReason } from "../practice/next-up.tsx";
 
 // Trang chủ có phần mở đầu riêng, không dùng đầu trang chung. soi-bo-qua: h1
 
-/** Đầu trang chủ của học sinh: bài kế tiếp, mục tiêu hôm nay và cành quýt 14 ngày. */
-export function Today({ user, mine }: { user: Me; mine: Progress | null }) {
+/** Một hàng gọn ở đầu trang: em là ai và đang tới đâu. */
+export function Welcome({
+  user,
+  mine,
+  points,
+  solved,
+}: {
+  user: Me;
+  mine: Progress | null;
+  points: Achievements | null;
+  /** Số bài code đã giải; null khi chưa tải xong. */
+  solved: number | null;
+}) {
   const { student, displayName } = user;
+  const rating = mine?.ratings[0]?.after ?? null;
   return (
-    <section aria-label="Hôm nay" className="tq-hom-nay">
-      <div className="flex flex-col">
-        <div className="flex items-center gap-4">
-          {student && <Quyt color={student.bugColor} size={64} />}
-          <div className="min-w-0">
-            <h1 className="text-2xl wrap-anywhere sm:text-3xl">
-              Chào {displayName.trim().split(/\s+/).at(-1)}
-            </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-              {student?.publicNickname && (
-                <span className="text-muc-nhat wrap-anywhere">{student.publicNickname}</span>
-              )}
-              {mine && <RatingMark value={mine.ratings[0]?.after ?? null} named />}
-            </p>
-          </div>
+    <section aria-label="Em đang tới đâu" className="tq-chao">
+      <div className="flex min-w-0 items-center gap-3.5">
+        {student && (
+          <Face photo={user.avatar} color={student.bugColor} name={displayName} size={48} />
+        )}
+        <div className="min-w-0">
+          <h1 className="text-2xl wrap-anywhere">Chào {displayName.trim().split(/\s+/).at(-1)}</h1>
+          {student?.publicNickname && (
+            <p className="text-sm text-muc-nhat wrap-anywhere">{student.publicNickname}</p>
+          )}
         </div>
-        <Study />
       </div>
-      <div>{mine ? <Garden initial={mine} /> : <div className="min-h-60" />}</div>
+      <dl>
+        <Figure
+          label="Chuỗi ngày"
+          value={mine && `${mine.streak} ngày`}
+          note={mine && `Dài nhất ${mine.bestStreak} ngày`}
+        />
+        <Figure label="Bài code đã giải" value={solved} note="trong kho luyện tập" />
+        <Figure
+          label="XP tuần này"
+          value={points?.week}
+          note={points && `Tất cả ${xpText(points.total)}`}
+        />
+        <Figure
+          label="Rating"
+          value={mine && (rating ?? "Chưa có")}
+          note={mine && (rating === null ? "Thi một contest là có" : tierOf(rating).name)}
+        />
+      </dl>
     </section>
   );
 }
 
+/** Một con số của `.tq-chao`. */
+export function Figure({
+  label,
+  value,
+  note,
+}: {
+  label: string;
+  value: ReactNode;
+  note: ReactNode;
+}) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value ?? "…"}</dd>
+      <dd>{note ?? "\u00a0"}</dd>
+    </div>
+  );
+}
+
+/** Hai việc để làm tiếp: bài học bên trái, bài code bên phải. */
+export function Continue({ next }: { next: LoadState<NextProblem | null> }) {
+  return (
+    <div className="mt-5 grid gap-5 md:grid-cols-2">
+      <Study />
+      <Solve next={next} />
+    </div>
+  );
+}
+
+function Door({
+  label,
+  title,
+  children,
+  action,
+}: {
+  label: string;
+  title?: string;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <section aria-label={label} className="tq-khung flex min-h-44 min-w-0 flex-col p-5">
+      <p className="text-sm text-muc-nhat">{label}</p>
+      {title && <h2 className="mt-0.5 text-xl wrap-anywhere">{title}</h2>}
+      {children}
+      {action && <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">{action}</div>}
+    </section>
+  );
+}
+
+const STUDY = "Học tiếp trong khoá";
+
 function Study() {
   const { state } = useLoad(learning.enrollments);
-  if (state.status === "loading") return <div className="min-h-40" />;
+  if (state.status === "loading") return <Door label={STUDY} />;
   if (state.status === "error") {
     return (
-      <p className="mt-5">
-        Chưa tải được bài đang học. <Link to="/hoc">Mở trang Đang học</Link>
-      </p>
+      <Door label={STUDY}>
+        <p className="mt-2">
+          Chưa tải được bài đang học. <Link to="/hoc">Mở trang Đang học</Link>
+        </p>
+      </Door>
     );
   }
   const list = state.data;
-  const current = list.find((e) => e.nextLessonId !== null);
-  if (current) return <NextLesson course={current} />;
-  return (
-    <div className="mt-auto pt-6">
-      <p className="mb-4 text-lg">
-        {list.length === 0
-          ? "Em chưa vào khoá nào. Chọn một khoá là bắt đầu được ngay."
-          : "Em đã học hết bài trong các khoá của mình."}
-      </p>
-      <PrimaryLink to="/khoa-hoc">{list.length === 0 ? "Chọn khoá" : "Chọn khoá mới"}</PrimaryLink>
-    </div>
-  );
-}
-
-function NextLesson({ course }: { course: Enrollment }) {
-  const { courseId, title, lessons, nextLessonId } = course;
-  const next = lessons.find((l) => l.id === nextLessonId);
-  if (!next) return null;
+  const course = list.find((e) => e.nextLessonId !== null);
+  const lesson = course?.lessons.find((l) => l.id === course.nextLessonId);
+  if (!course || !lesson) {
+    const none = list.length === 0;
+    return (
+      <Door
+        label={STUDY}
+        title={none ? "Em chưa vào khoá nào" : "Em đã học hết bài"}
+        action={<PrimaryLink to="/khoa-hoc">{none ? "Chọn khoá" : "Chọn khoá mới"}</PrimaryLink>}
+      >
+        <p className="mt-1 text-muc-nhat">
+          {none ? "Chọn một khoá là bắt đầu được ngay." : "Các khoá của em không còn bài nào dở."}
+        </p>
+      </Door>
+    );
+  }
   const done = doneCount(course);
+  const total = course.lessons.length;
   return (
-    <div className="mt-auto pt-6">
-      <p className="text-sm text-muc-nhat">Bài tiếp theo của em</p>
-      <p className="mt-0.5 text-xl font-semibold wrap-anywhere">{next.title}</p>
-      <p className="mt-1 mb-3 text-sm text-muc-nhat wrap-anywhere">
-        {title}, xong {done} trên {lessons.length} bài
+    <Door
+      label={STUDY}
+      title={lesson.title}
+      action={
+        <>
+          <PrimaryLink to={lessonUrl(course.courseId, lesson.id)}>
+            {done === 0 && lesson.status === "not_started" ? "Bắt đầu học" : "Học tiếp"}
+          </PrimaryLink>
+          <ActionLink icon="book" to={`/khoa-hoc/${course.slug}`}>
+            Xem mục lục
+          </ActionLink>
+        </>
+      }
+    >
+      <p className="mt-1 mb-2.5 flex justify-between gap-4 text-sm text-muc-nhat">
+        <span className="min-w-0 wrap-anywhere">{course.title}</span>
+        <span className="shrink-0 tabular-nums">
+          Xong {done} trên {total} bài
+        </span>
       </p>
-      <HealthBar done={done} total={lessons.length} />
-      <p className="mt-5 flex flex-wrap items-center gap-3">
-        <PrimaryLink to={lessonUrl(courseId, next.id)}>
-          {done === 0 && next.status === "not_started" ? "Bắt đầu học" : "Học tiếp"}
-        </PrimaryLink>
-        <ActionLink icon="book" to={`/khoa-hoc/${course.slug}`}>
-          Xem mục lục
-        </ActionLink>
-      </p>
-    </div>
+      <HealthBar done={done} total={total} />
+    </Door>
   );
 }
 
-/** Mục tiêu trong ngày, chuỗi ngày và cành quýt. Nghỉ một hôm thì chỉ đếm lại, kỷ lục vẫn giữ. */
-function Garden({ initial }: { initial: Progress }) {
+const SOLVE = "Luyện code tiếp";
+
+/** Một bài code hợp sức: bài đang dở trước, rồi tới bài kế trong lộ trình. */
+function Solve({ next }: { next: LoadState<NextProblem | null> }) {
+  if (next.status === "loading") return <Door label={SOLVE} />;
+  const problem = next.status === "ready" ? next.data : null;
+  if (!problem) {
+    return (
+      <Door
+        label={SOLVE}
+        title={next.status === "ready" ? "Em đã giải hết các bài đang mở" : "Kho bài luyện tập"}
+        action={
+          <ActionLink icon="code" to="/luyen-tap">
+            Mở kho bài
+          </ActionLink>
+        }
+      />
+    );
+  }
+  return (
+    <Door
+      label={SOLVE}
+      title={problem.title}
+      action={
+        <>
+          <ActionLink icon="code" to={`/luyen-tap/${problem.slug}`}>
+            {problem.why === "unfinished" ? "Làm tiếp" : "Làm bài này"}
+          </ActionLink>
+        </>
+      }
+    >
+      <p className="mt-1 text-sm text-muc-nhat">{nextReason(problem)}</p>
+      <p className="mt-2">
+        <DifficultyMark difficulty={problem.difficulty} />
+      </p>
+    </Door>
+  );
+}
+
+/** Mục tiêu trong ngày và hai tuần gần đây. Nghỉ một hôm thì chỉ đếm lại, kỷ lục vẫn giữ. */
+export function Goal({ initial }: { initial: Progress }) {
   const [mine, setMine] = useState(initial);
   const { busy, failure, run } = useTask();
-  const { goal, streak, bestStreak, days } = mine;
+  const { goal, days } = mine;
   const today = days.at(-1)?.count ?? 0;
   const reached = today >= goal;
   return (
-    <>
-      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
-        <div className="min-w-0">
-          <h2 className="text-lg">
-            {reached ? "Xong mục tiêu hôm nay" : `Hôm nay: ${today} trên ${goal} việc`}
-          </h2>
-          <p className="text-sm text-muc-nhat">
-            {reached
-              ? `Em đã làm ${today} việc. Muốn làm thêm thì cứ làm.`
-              : "Học xong một bài hay giải đúng một bài code là một việc."}
-          </p>
-        </div>
-        <label className="flex items-center gap-2 text-sm">
-          Mỗi ngày
+    <Panel title={reached ? "Xong mục tiêu hôm nay" : `Hôm nay: ${today} trên ${goal} việc`}>
+      <div className="p-5">
+        <p className="text-sm text-muc-nhat">
+          {reached
+            ? `Em đã làm ${today} việc. Muốn làm thêm thì cứ làm.`
+            : "Học xong một bài hay giải đúng một bài code là một việc."}
+        </p>
+        <Fortnight days={days} goal={goal} />
+        <TaskFailure failure={failure} />
+        <label className="mt-4 flex items-center justify-between gap-3 text-sm">
+          Mục tiêu mỗi ngày
           <select
             className="tq-o-nhap w-auto"
             value={goal}
@@ -133,29 +260,7 @@ function Garden({ initial }: { initial: Progress }) {
           </select>
         </label>
       </div>
-      <TaskFailure failure={failure} />
-      <Branch days={days} goal={goal} />
-      <dl className="mt-4 flex flex-wrap gap-x-10 gap-y-2">
-        <Figure label="Chuỗi ngày" value={streak} />
-        <Figure label="Dài nhất từng có" value={bestStreak} />
-        <Figure
-          label="Trong 14 ngày"
-          value={days.reduce((sum, d) => sum + d.count, 0)}
-          unit="việc"
-        />
-      </dl>
-    </>
-  );
-}
-
-function Figure({ label, value, unit = "ngày" }: { label: string; value: number; unit?: string }) {
-  return (
-    <div>
-      <dt className="text-sm text-muc-nhat">{label}</dt>
-      <dd className="font-semibold">
-        <span className="text-3xl tabular-nums">{value}</span> {unit}
-      </dd>
-    </div>
+    </Panel>
   );
 }
 
@@ -163,50 +268,106 @@ const WEEKDAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 const weekday = (day: string) => WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()];
 const shortDay = (day: string) => `${Number(day.slice(8))}/${Number(day.slice(5, 7))}`;
 
-function Branch({ days, goal }: Pick<Progress, "days" | "goal">) {
+/** Hai hàng, mỗi hàng một tuần, nên cùng cột là cùng thứ. Ô có viền là hôm nay. Ô đậm: đủ mục tiêu; ô nhạt: có làm. */
+function Fortnight({ days, goal }: Pick<Progress, "days" | "goal">) {
   return (
-    <ol aria-label="14 ngày gần đây" className="tq-canh-quyt mt-5">
-      {days.map(({ day, count }, i) => {
-        const last = i === days.length - 1;
-        return (
-          <li key={day} title={`${weekday(day)} ${shortDay(day)}: ${count} việc`}>
-            <Fruit state={count >= goal ? "ripe" : count > 0 ? "green" : "bud"} />
-            <span aria-hidden="true">{last ? "Nay" : weekday(day)}</span>
-            <span className="sr-only">
-              {last ? "Hôm nay" : `${weekday(day)} ${shortDay(day)}`}: {count} việc
-            </span>
-          </li>
-        );
-      })}
-    </ol>
+    <div className="tq-hai-tuan">
+      <div aria-hidden="true">
+        {days.slice(-7).map(({ day }) => (
+          <span key={day}>{weekday(day)}</span>
+        ))}
+      </div>
+      <ol aria-label="14 ngày gần đây">
+        {days.map(({ day, count }, i) => {
+          const today = i === days.length - 1;
+          const name = `${today ? "Hôm nay, " : ""}${weekday(day)} ${shortDay(day)}`;
+          return (
+            <li
+              key={day}
+              title={`${name}: ${count} việc`}
+              data-nay={today || undefined}
+              data-muc={count >= goal ? "du" : count > 0 ? "co" : undefined}
+            >
+              <span className="sr-only">{name}: </span>
+              {count}
+              <span className="sr-only"> việc</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 
-const SKINS = { ripe: ["#ff8a1f", "#c24e00"], green: ["#a8cf5a", "#5f8522"] } as const;
+const SUGGESTED = 4;
+const LEVELS = ["basic", "intermediate", "advanced"];
 
-/** Quả chín: đủ mục tiêu. Quả xanh: có làm. Nụ: ngày nghỉ. */
-function Fruit({ state }: { state: "ripe" | "green" | "bud" }) {
-  if (state === "bud") {
-    return (
-      <svg viewBox="0 0 40 46" width="40" height="46" aria-hidden="true">
-        <path d="M20 0v9" stroke="#8a6a45" strokeWidth="2.5" />
-        <circle cx="20" cy="13" r="4.5" fill="#dfe8cf" stroke="#9aae7c" strokeWidth="1.5" />
-      </svg>
-    );
-  }
-  const [skin, edge] = SKINS[state];
-  const r = state === "ripe" ? 14 : 10;
+/** Bài em chưa đụng tới: cùng chủ đề với bài kế tiếp trước, thiếu thì lấy bài dễ trong kho. */
+async function suggest(next: NextProblem, tried: TriedProblem[]) {
+  const known = new Set([next.slug, ...tried.map((p) => p.slug)]);
+  const fresh = async (query: Record<string, string>) => {
+    const { data } = await practice.list(new URLSearchParams(query));
+    return data
+      .filter((p) => !known.has(p.slug))
+      .sort((a, b) => LEVELS.indexOf(a.difficulty) - LEVELS.indexOf(b.difficulty));
+  };
+  const found = next.topic ? await fresh({ topic: next.topic }) : [];
+  for (const { slug } of found) known.add(slug);
+  if (found.length < SUGGESTED) found.push(...(await fresh({})));
+  return found.slice(0, SUGGESTED);
+}
+
+export function Suggested({ next, tried }: { next: NextProblem; tried: TriedProblem[] }) {
+  const load = useCallback(() => suggest(next, tried), [next, tried]);
+  const { state } = useLoad(load);
+  if (state.status !== "ready" || state.data.length === 0) return null;
   return (
-    <svg viewBox="0 0 40 46" width="40" height="46" aria-hidden="true">
-      <path d="M20 0v14" stroke="#8a6a45" strokeWidth="2.5" />
-      <ellipse cx="20" cy={13 + r} rx={r * 1.08} ry={r} fill={skin} stroke={edge} strokeWidth="2" />
-      <path
-        d="M20 13c3-6 9-7 13-5-2 5-8 7-13 5z"
-        fill="#4e9a3a"
-        stroke="#2f6b22"
-        strokeWidth="1.5"
-      />
-    </svg>
+    <Panel title="Bài nên thử" more={{ to: "/luyen-tap", label: "Cả kho bài" }}>
+      <ul>
+        {state.data.map(({ slug, title, topics, difficulty }) => (
+          <li key={slug} className="flex flex-wrap items-center justify-between gap-x-5">
+            <div className="min-w-0">
+              <Link to={`/luyen-tap/${slug}`} className="tq-phu-dong wrap-anywhere">
+                {title}
+              </Link>
+              <p className="text-sm text-muc-nhat">{topics.map((t) => TOPICS[t]).join(", ")}</p>
+            </div>
+            <span className="sm:w-28">
+              <DifficultyMark difficulty={difficulty} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+const ENTRIES = 5;
+
+/** Những việc vừa được tính điểm, lấy từ sổ XP. */
+export function Activity({ entries }: { entries: XpEntry[] }) {
+  const [now] = useState(() => Date.now());
+  if (entries.length === 0) return null;
+  return (
+    <Panel title="Em vừa làm" more={{ to: "/thanh-tich", label: "Điểm và huy hiệu" }}>
+      <ul>
+        {entries.slice(0, ENTRIES).map(({ id, source, points, reason, createdAt }) => (
+          <li key={id} className="flex items-center justify-between gap-5">
+            <div className="min-w-0">
+              <p className="font-medium wrap-anywhere">{reason}</p>
+              <p className="text-sm text-muc-nhat">
+                {SOURCES[source]}, {ago(createdAt, now)}
+              </p>
+            </div>
+            <span
+              className={`shrink-0 text-sm font-semibold tabular-nums ${points < 0 ? "text-but-do" : "text-la"}`}
+            >
+              {points > 0 ? `+${points}` : `−${-points}`} XP
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }
 

@@ -1,9 +1,9 @@
+import { Face } from "./face.tsx";
 import { type Comment, commentText } from "@thayquyt/contracts";
-import { Button, Quyt, TextAreaField, useConfirm } from "@thayquyt/ui";
+import { Button, TextAreaField, useConfirm } from "@thayquyt/ui";
 import { type SubmitEvent, useCallback, useState } from "react";
 import { useLocation } from "react-router";
 import { community, type CommentTarget } from "./lib/community.ts";
-import { initials } from "./lib/initials.ts";
 import { useSession } from "./lib/session.ts";
 import { ago, submittedAt } from "./lib/time.ts";
 import { useLoad } from "./lib/use-load.ts";
@@ -110,7 +110,7 @@ function List({
       <ul className="mt-1">
         {items.map((comment) => (
           <li key={comment.id} className="flex items-start gap-3 border-t border-ke py-3.5">
-            <Face author={comment.author} />
+            <AuthorFace author={comment.author} />
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-x-2.5">
                 <b className="font-semibold wrap-anywhere">{comment.author.name}</b>
@@ -148,17 +148,10 @@ function List({
   );
 }
 
-/** Học sinh có quả quýt của mình; người của ThayQuyt thì dùng chữ cái đầu của tên. */
-export function Face({ author }: { author: Comment["author"] }) {
-  if (!author.staff) return <Quyt color={author.bugColor} />;
-  return (
-    <span
-      aria-hidden="true"
-      className="grid size-8 shrink-0 place-items-center rounded-md bg-muc text-sm font-semibold text-giay"
-    >
-      {initials(author.name)}
-    </span>
-  );
+/** Hình của người bình luận. */
+export function AuthorFace({ author }: { author: Comment["author"] }) {
+  const { avatar, staff, bugColor, name } = author;
+  return <Face photo={avatar} color={staff ? undefined : bugColor} name={name} />;
 }
 
 function Write({ target, onSent }: { target: CommentTarget; onSent: (comment: Comment) => void }) {

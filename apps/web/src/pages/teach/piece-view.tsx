@@ -25,26 +25,29 @@ interface Props {
 export function PieceView(props: Props) {
   const { piece, index, count, active, dragging } = props;
   const { block } = piece;
-  const { name } = PIECES[block.type];
+  const { name, icon } = PIECES[block.type];
   const nth = `khối ${index + 1}`;
   return (
     <div
-      className="tq-manh"
+      className="tq-khoi-bai"
       data-loai={block.type}
       data-dang-sua={active || undefined}
       data-dang-keo={dragging || undefined}
     >
-      <div className="flex min-h-11 items-center gap-1 pl-1 max-sm:pl-3 pointer-coarse:pl-3">
+      <div className="flex min-h-11 items-center gap-1 pr-1 pl-1.5 max-sm:pl-3 pointer-coarse:pl-3">
         <span
           draggable
           title="Kéo để đổi chỗ"
-          className="cursor-grab py-2 active:cursor-grabbing max-sm:hidden pointer-coarse:hidden"
+          className="cursor-grab py-2 text-muc-nhat active:cursor-grabbing max-sm:hidden pointer-coarse:hidden"
           onDragStart={props.onDragStart}
           onDragEnd={props.onDragEnd}
         >
           <Icon name="grip" />
         </span>
-        <h3 className="font-chinh mr-auto min-w-0 truncate text-lg">
+        <span className="tq-loai">
+          <Icon name={icon} />
+        </span>
+        <h3 className="mr-auto min-w-0 truncate pl-1.5 text-base">
           <span className="sr-only">Khối {index + 1}: </span>
           {name}
         </h3>
@@ -68,7 +71,7 @@ export function PieceView(props: Props) {
         />
         <IconButton icon="trash" label={`Bỏ ${nth}`} onClick={props.onRemove} />
       </div>
-      <div className={block.type === "code" ? "tq-dem tq-ruot p-0" : "tq-ruot"}>
+      <div className={block.type === "code" ? "tq-dem" : "px-3 pb-3 sm:px-4 sm:pb-4"}>
         <Fields
           block={block}
           path={`content.blocks.${index}`}

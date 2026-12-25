@@ -1,6 +1,5 @@
 import type { DailyFigures } from "@thayquyt/contracts";
 import { useState } from "react";
-import type { Section } from "../../lib/khu.ts";
 
 const short = (day: string) => `${day.slice(8)}/${day.slice(5, 7)}`;
 const whole = (value: number) => value.toLocaleString("vi-VN");
@@ -15,12 +14,10 @@ function ceiling(max: number): number {
 function DayBars({
   title,
   unit,
-  section,
   values,
 }: {
   title: string;
   unit: string;
-  section: Section;
   values: { day: string; value: number }[];
 }) {
   const [over, setOver] = useState<number | null>(null);
@@ -28,7 +25,7 @@ function DayBars({
   const shown = over === null ? null : values[over];
   const total = values.reduce((sum, v) => sum + v.value, 0);
   return (
-    <figure data-khu={section} className="tq-khung min-w-0 p-4">
+    <figure className="tq-khung min-w-0 p-4">
       <figcaption className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
         <strong>{title}</strong>
         <span className="text-sm text-muc-nhat tabular-nums">
@@ -61,11 +58,10 @@ const CHARTS: {
   key: Exclude<keyof DailyFigures, "day">;
   title: string;
   unit: string;
-  section: Section;
 }[] = [
-  { key: "submissions", title: "Bài code nộp mỗi ngày", unit: "bài", section: "luyen-tap" },
-  { key: "activeStudents", title: "Học sinh có học mỗi ngày", unit: "em", section: "dang-hoc" },
-  { key: "newStudents", title: "Học sinh mới mỗi ngày", unit: "em", section: "scratch" },
+  { key: "submissions", title: "Bài code nộp mỗi ngày", unit: "bài" },
+  { key: "activeStudents", title: "Học sinh có học mỗi ngày", unit: "em" },
+  { key: "newStudents", title: "Học sinh mới mỗi ngày", unit: "em" },
 ];
 
 export function DailyCharts({ daily }: { daily: DailyFigures[] }) {

@@ -72,7 +72,8 @@ test("danh sách contest: chia theo lúc diễn ra, việc cần làm đúng t�
         ],
       }),
   });
-  await screen.findByRole("heading", { name: "Đang diễn ra" });
+  await screen.findByRole("region", { name: "Contest đang diễn ra" });
+  expect(screen.getByRole("heading", { name: "Sắp tới" })).toBeDefined();
   const href = (name: RegExp) => screen.getByRole("link", { name }).getAttribute("href");
   expect(href(/^Vào thi/)).toBe(`/contest/${uid(20)}`);
   expect(href(/^Ghi tên/)).toBe(`/contest/${uid(31)}`);

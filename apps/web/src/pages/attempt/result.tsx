@@ -37,12 +37,7 @@ export function AttemptResult({
   return (
     <>
       <title>{`Bài đã nộp: ${title} - ThayQuyt`}</title>
-      <PageHead
-        title={title}
-        back={back}
-        art="slip"
-        lead={at && `Đã nhận bài lúc ${submittedAt(at)}.`}
-      >
+      <PageHead title={title} back={back} lead={at && `Đã nhận bài lúc ${submittedAt(at)}.`}>
         {!result && (
           <p className="mt-2 max-w-prose">
             {reveal === "never"

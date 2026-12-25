@@ -1,4 +1,5 @@
 import type { Block, BlockType, FileRef } from "@thayquyt/contracts";
+import type { IconName } from "@thayquyt/ui";
 
 export interface Piece {
   /** Khoá riêng của khối trong phiên soạn, không lưu lên máy chủ. */
@@ -9,32 +10,32 @@ export interface Piece {
 let nextKey = 0;
 export const toPiece = (block: Block): Piece => ({ key: nextKey++, block });
 
-export const PIECES: Record<BlockType, { name: string; mark: string; empty: () => Block }> = {
-  paragraph: { name: "Đoạn văn", mark: "abc", empty: () => ({ type: "paragraph", text: "" }) },
-  heading: { name: "Tiêu đề nhỏ", mark: "T", empty: () => ({ type: "heading", text: "" }) },
+export const PIECES: Record<BlockType, { name: string; icon: IconName; empty: () => Block }> = {
+  paragraph: { name: "Đoạn văn", icon: "text", empty: () => ({ type: "paragraph", text: "" }) },
+  heading: { name: "Tiêu đề nhỏ", icon: "heading", empty: () => ({ type: "heading", text: "" }) },
   code: {
     name: "Đoạn code",
-    mark: "{ }",
+    icon: "code",
     empty: () => ({ type: "code", language: "cpp", code: "" }),
   },
   image: {
     name: "Ảnh",
-    mark: "[^]",
+    icon: "image",
     empty: () => ({ type: "image", fileId: "", alt: "" }),
   },
   video: {
     name: "Video",
-    mark: "▷",
+    icon: "play",
     empty: () => ({ type: "video", title: "", videoId: "" }),
   },
   link: {
     name: "Liên kết",
-    mark: "://",
+    icon: "link",
     empty: () => ({ type: "link", title: "", url: "https://" }),
   },
   file: {
     name: "Tệp tải về",
-    mark: "pdf",
+    icon: "file",
     empty: () => ({ type: "file", fileId: "", title: "" }),
   },
 };

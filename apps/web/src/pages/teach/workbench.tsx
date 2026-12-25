@@ -57,7 +57,7 @@ function moveTab(event: KeyboardEvent<HTMLElement>) {
 }
 
 /**
- * Bàn soạn dùng chung cho bài code, dự án Scratch, trắc nghiệm và khoá học.
+ * Bàn soạn dùng chung cho bài học, bài code, dự án Scratch, trắc nghiệm và khoá học.
  * Đầu trang có trạng thái và nút xuất bản, dưới là thanh phần kèm nút lưu, bên phải là
  * màn hình học sinh hoặc khung AI. Mỗi lúc chỉ mở một phần nên không phải cuộn dài.
  */

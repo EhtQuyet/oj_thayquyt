@@ -1,7 +1,9 @@
 import { type BugColor, bugColorSchema, type Me, type RoleCode } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
+import type { FileStorage } from "@thayquyt/db/storage";
 import { eq } from "drizzle-orm";
 import { AppError } from "../errors.ts";
+import { imageLink, keyOf } from "../files/store.ts";
 
 const { educationLevels, roles, studentProfiles, userRoles, users } = schema;
 
@@ -13,12 +15,17 @@ export function bugColorOf(userId: string, chosen: string | null): BugColor {
   return known ?? colors[pick] ?? "do";
 }
 
-export async function loadMe(db: Database, userId: string): Promise<Me> {
+export async function loadMe(
+  db: Database,
+  storage: FileStorage | null,
+  userId: string,
+): Promise<Me> {
   const [row] = await db
     .select({
       id: users.id,
       email: users.email,
       displayName: users.displayName,
+      avatarKey: keyOf(users.avatarId),
       emailVerifiedAt: users.emailVerifiedAt,
       emailNotices: users.emailNotices,
       profile: studentProfiles,
@@ -40,6 +47,7 @@ export async function loadMe(db: Database, userId: string): Promise<Me> {
     id,
     email,
     displayName,
+    avatar: await imageLink(storage, row.avatarKey),
     emailVerified: emailVerifiedAt !== null,
     emailNotices,
     roles: owned.map((r) => r.code as RoleCode),

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { bugColorSchema } from "./bugs.ts";
+import { imageLinkSchema } from "./files.ts";
 import type { Difficulty } from "./courses.ts";
 import { levelRef } from "./courses.ts";
 import { id, text } from "./fields.ts";
@@ -85,7 +86,7 @@ export const leaderboardQuerySchema = z.object({
 });
 
 export const LEADERBOARD_SIZE = 50;
-/** Chỉ có biệt danh, màu quýt và các con số. Không trả mã tài khoản, tên thật, trường hay lớp. */
+/** Chỉ có biệt danh, ảnh đại diện, màu quýt và các con số. Không trả mã tài khoản, tên thật, trường hay lớp. */
 export const leaderboardSchema = z.object({
   /** Lúc bắt đầu tính, null là từ trước tới nay. */
   since: z.string().nullable(),
@@ -94,6 +95,7 @@ export const leaderboardSchema = z.object({
       rank: z.number().int(),
       nickname: z.string(),
       bugColor: bugColorSchema,
+      avatar: imageLinkSchema,
       level: levelRef,
       /** XP trong khoảng thời gian đang xem; xếp theo rating thì là tổng XP. */
       xp: z.number().int(),

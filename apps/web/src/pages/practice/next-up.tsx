@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import { judging } from "../../lib/judging.ts";
 import { TOPICS } from "../../lib/problems.ts";
 import { useLoad } from "../../lib/use-load.ts";
-import { ActionLink } from "../../primary-link.tsx";
+import { PrimaryLink } from "../../primary-link.tsx";
 import { DifficultyMark } from "./difficulty.tsx";
 
 export function nextReason({ why, topic }: NextProblem): string {
@@ -27,20 +27,21 @@ export function NextUp({ after }: { after?: string }) {
   return (
     <section
       aria-label="Bài tiếp theo"
-      className={`tq-khung flex flex-wrap items-center gap-x-5 gap-y-3 bg-(--khu-nhat) px-5 py-4 ${after === undefined ? "mb-5" : ""}`}
+      className="tq-khung flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3.5"
     >
       <div className="min-w-0 flex-1 basis-60">
-        <h2 className="text-lg wrap-anywhere">
-          {unfinished ? "Làm nốt" : "Bài tiếp theo"}: {next.title}
-        </h2>
-        <p className="flex flex-wrap items-center gap-x-3 text-sm">
-          {nextReason(next)}
-          <DifficultyMark difficulty={next.difficulty} />
+        <p className="text-sm text-muc-nhat">
+          {unfinished ? "Làm nốt bài đang dở" : "Bài tiếp theo của em"}
         </p>
+        <h2 className="text-lg wrap-anywhere">{next.title}</h2>
       </div>
-      <ActionLink icon="next" to={`/luyen-tap/${next.slug}`}>
+      <div className="flex flex-wrap items-center gap-x-5 text-sm text-muc-nhat">
+        {!unfinished && <span>{nextReason(next)}</span>}
+        <DifficultyMark difficulty={next.difficulty} />
+      </div>
+      <PrimaryLink to={`/luyen-tap/${next.slug}`}>
         {unfinished ? "Làm tiếp" : "Làm bài này"}
-      </ActionLink>
+      </PrimaryLink>
     </section>
   );
 }

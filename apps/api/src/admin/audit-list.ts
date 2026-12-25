@@ -11,6 +11,7 @@ const {
   contests,
   courses,
   exams,
+  posts,
   problems,
   scratchActivities,
   users,
@@ -28,6 +29,7 @@ const NAMED: Record<string, ReturnType<typeof named>> = {
   assignment: named(assignments, assignments.id, assignments.title),
   exam: named(exams, exams.id, exams.title),
   contest: named(contests, contests.id, contests.title),
+  post: named(posts, posts.id, posts.title),
 };
 
 type Row = { resourceType: string; resourceId: string | null };

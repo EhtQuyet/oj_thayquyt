@@ -10,7 +10,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { CreateButton } from "../../create-button.tsx";
 import { ListFrame, useQuickFind } from "../../list-frame.tsx";
 import { DeskHead } from "../../page-head.tsx";
-import { CourseCover, SeedArt } from "../../course-cover.tsx";
+import { CourseCover } from "../../course-cover.tsx";
 import { api } from "../../lib/api.ts";
 import { DIFFICULTIES, LANGUAGES, options } from "../../lib/course-labels.ts";
 import { teaching } from "../../lib/teaching.ts";
@@ -31,7 +31,7 @@ export function TeachCoursesPage() {
         title="Xưởng khoá học"
         lead={
           none
-            ? "Đặt tên cho khoá đầu tiên. Bìa sách bên cạnh đổi theo lúc bạn gõ."
+            ? "Đặt tên cho khoá đầu tiên. Bìa bên cạnh đổi theo lúc bạn chọn."
             : "Chọn một cuốn để soạn tiếp, hoặc đóng một cuốn mới."
         }
         actions={
@@ -66,7 +66,7 @@ function Shelf({ courses }: { courses: TeacherCourseSummary[] }) {
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {shown.map((course) => (
           <li key={course.id} className="tq-the">
-            <SeedArt seed={course.id} />
+            <CourseCover image={course.cover} seed={course.slug} language={course.language} />
             <div className="flex flex-1 flex-col items-start gap-1.5 p-5">
               <StatusLamp status={course.status} />
               <h2 className="mt-1 text-lg wrap-anywhere">
@@ -149,11 +149,10 @@ function NewCourse() {
         </div>
       </div>
       <div aria-hidden="true" className="max-lg:hidden">
-        <CourseCover
-          seed="moi"
-          title={cover.title || "Tên khoá hiện ở đây"}
-          language={cover.language}
-        />
+        <div className="tq-khung overflow-clip">
+          <CourseCover image={null} seed="moi" language={cover.language} />
+          <p className="p-4 font-semibold wrap-anywhere">{cover.title || "Tên khoá hiện ở đây"}</p>
+        </div>
       </div>
     </form>
   );
