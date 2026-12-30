@@ -119,6 +119,11 @@ export const studentProfiles = pgTable("student_profiles", {
   // Mặc định hiện trên bảng xếp hạng, em tắt lúc nào cũng được (docs/08 mục 4).
   profileVisibility: text("profile_visibility").notNull().default("public"),
   learningGoal: text("learning_goal"),
+  cppPlacement: jsonb("cpp_placement").$type<{
+    score: number;
+    reviewTopic: string | null;
+    assessedAt: string;
+  }>(),
   /** Mỗi ngày em tự hẹn làm chừng này việc. */
   dailyGoal: integer("daily_goal").notNull().default(1),
   createdAt: createdAt(),
@@ -559,6 +564,26 @@ export const submissions = pgTable(
       "submissions_final_check",
       sql`(${t.status} = 'FINAL') = (${t.verdict} is not null and ${t.score} is not null)`,
     ),
+  ],
+);
+
+/** Gợi ý sửa lỗi đã mở cho một bài nộp, để xem lại không tốn thêm lượt hỏi. */
+export const submissionHints = pgTable(
+  "submission_hints",
+  {
+    submissionId: uuid("submission_id")
+      .notNull()
+      .references(() => submissions.id, { onDelete: "cascade" }),
+    step: integer("step").notNull(),
+    /** `ai` hoặc `guide` (hướng dẫn soạn sẵn). */
+    source: text("source").notNull(),
+    text: text("text").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.submissionId, t.step] }),
+    check("submission_hints_step_check", sql`${t.step} between 1 and 3`),
+    check("submission_hints_source_check", sql`${t.source} in ('ai', 'guide')`),
   ],
 );
 
@@ -1313,6 +1338,7 @@ export const posts = pgTable(
   "posts",
   {
     id: id(),
+    contestId: uuid("contest_id").references(() => contests.id, { onDelete: "set null" }),
     title: text("title").notNull(),
     kind: text("kind").notNull().default("news"),
     body: text("body").notNull().default(""),

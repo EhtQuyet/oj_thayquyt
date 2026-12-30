@@ -1,5 +1,6 @@
 import {
   groupResultSchema,
+  practiceErrorSchema,
   type LanguageCode,
   scratchAskOf,
   type Submission,
@@ -12,6 +13,7 @@ import { type Database, schema } from "@thayquyt/db";
 import { and, eq, isNull, max, sql } from "drizzle-orm";
 import { isRevealed } from "../classes/attempts.ts";
 import { AppError } from "../errors.ts";
+import { savedHints } from "./error-notebook.ts";
 
 const { attempts, exams, problems, problemVersions, submissions, submissionTestResults } = schema;
 export const notFound = () => new AppError(404, "NOT_FOUND", "Không tìm thấy bài nộp này");
@@ -82,6 +84,7 @@ export async function loadSubmission(
       testGroups: problemVersions.testGroupsJson,
       exam: { reveal: exams.reveal, endsAt: exams.endsAt },
       attemptStatus: attempts.status,
+      freePractice: sql<boolean>`num_nonnulls(${submissions.assignmentItemId}, ${submissions.examAttemptId}, ${submissions.contestId}, ${submissions.trialId}) = 0`,
     })
     .from(submissions)
     .innerJoin(problems, eq(problems.id, submissions.problemId))
@@ -90,7 +93,7 @@ export async function loadSubmission(
     .leftJoin(exams, eq(exams.id, attempts.examId))
     .where(and(eq(submissions.id, id), eq(submissions.userId, userId)));
   if (!row) throw notFound();
-  const { groupResults, testGroups, exam, attemptStatus, ...rest } = row;
+  const { groupResults, testGroups, exam, attemptStatus, freePractice, ...rest } = row;
   if (exam && !(attemptStatus === "SUBMITTED" && isRevealed(exam.reveal, exam.endsAt))) {
     // Đã nhận là xong phần của học sinh; không để lộ cả việc đã chấm hay chưa.
     return submissionSchema.parse({
@@ -107,9 +110,16 @@ export async function loadSubmission(
       hidden: true,
     });
   }
+  const canGetHints =
+    freePractice &&
+    row.status === "FINAL" &&
+    row.languageCode !== "scratch3" &&
+    practiceErrorSchema.safeParse(row.verdict).success;
   return submissionSchema.parse({
     ...rest,
     hidden: false,
+    canGetHints,
+    ...(canGetHints && { hints: await savedHints(db, id) }),
     submittedAt: row.submittedAt.toISOString(),
     ...(await resultsOf(db, id, testGroupSchema.array().parse(testGroups), groupResults)),
   });

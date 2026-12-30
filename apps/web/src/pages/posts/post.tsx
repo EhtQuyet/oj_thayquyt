@@ -11,7 +11,7 @@ import { NotHere } from "../../not-here.tsx";
 import { BackLink } from "../../page-head.tsx";
 import { Panel } from "../../panel.tsx";
 import { ContestPanel, RecentPanel } from "../home/side.tsx";
-import { Byline, LikeButton, OtherPosts } from "./parts.tsx";
+import { Byline, LikeButton, OtherPosts, PostContestInfo } from "./parts.tsx";
 
 export function PostPage() {
   const session = useSession();
@@ -50,6 +50,7 @@ function View({ post, signedIn }: { post: Post; signedIn: boolean }) {
               <BackLink to="/tin-hoc/bang-tin" label="Bảng tin" />
               <h1 className="mt-1 mb-2 text-3xl wrap-anywhere">{post.title}</h1>
               <Byline post={post} />
+              <PostContestInfo contest={post.contest} />
               {post.image && (
                 <img
                   src={post.image.url}

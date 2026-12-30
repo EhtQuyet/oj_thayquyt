@@ -159,7 +159,7 @@ test("menu tài khoản: mở bằng tên, Escape thì đóng", async () => {
     "GET /leaderboards": () => fail(503, "SERVICE_UNAVAILABLE"),
     "GET /me/notifications": () => ok([], { meta: { unread: 2 } }),
   });
-  expect(await screen.findByRole("link", { name: "Thông báo, 2 chưa đọc" })).toBeDefined();
+  expect(await screen.findByRole("button", { name: "Thông báo, 2 chưa đọc" })).toBeDefined();
   expect(screen.queryByRole("link", { name: "Hồ sơ" })).toBeNull();
   press("Cô An");
   expect(screen.getByRole("link", { name: "Hồ sơ" })).toBeDefined();

@@ -1,14 +1,17 @@
-import { Button, Icon } from "@thayquyt/ui";
+import { Button } from "@thayquyt/ui";
 import { Link, Navigate, Outlet, ScrollRestoration, useLocation, useMatches } from "react-router";
 import { type AccountLink, AccountMenu } from "./account-menu.tsx";
 import { Assistant } from "./assistant.tsx";
+import { Backdrop } from "./backdrop.tsx";
 import { DeskNav, deskHome, inDesk } from "./desk-nav.tsx";
+import { IntroTicker } from "./intro-ticker.tsx";
 import { useCurrentSubject } from "./lib/here.ts";
 import { useSession } from "./lib/session.ts";
 import { loadSubjects, useSubjects } from "./lib/subjects.ts";
-import { useUnread } from "./lib/unread.ts";
+import { Loading } from "./loading.tsx";
 import { Logo } from "./logo.tsx";
 import { MainMenu } from "./main-menu.tsx";
+import { NoticeBell } from "./notice-bell.tsx";
 import { SiteFooter } from "./site-footer.tsx";
 
 /** Bề rộng nội dung, khai trong `handle` của route. Trang ít cột thì co, bảng và khu làm việc thì giãn. */
@@ -45,6 +48,7 @@ export function PublicLayout() {
       >
         Tới nội dung chính
       </a>
+      {!desk && !pathname.startsWith("/lam-bai/") && <Backdrop />}
       <header className="tq-dau-trang">
         <nav aria-label="Chính" className="mx-auto w-full max-w-480">
           <Link
@@ -68,6 +72,7 @@ export function PublicLayout() {
               />
             )
           )}
+          {pathname === "/" && subjects.status === "ready" && <IntroTicker />}
           <AccountLinks
             other={
               desk
@@ -89,7 +94,7 @@ export function PublicLayout() {
             ) : subjects.status === "ready" ? (
               <Outlet />
             ) : subjects.status === "loading" ? (
-              <div className="min-h-dvh" />
+              <Loading page>Đang tải</Loading>
             ) : (
               <div role="alert" className="tq-khung mt-8 p-6">
                 <p className="mb-4">Chưa mở được trang. Kiểm tra mạng rồi thử lại.</p>
@@ -113,9 +118,6 @@ const LINK =
 /** `other`: lối sang nửa bên kia của trang, chỉ người dạy và quản trị có. */
 function AccountLinks({ other }: { other: AccountLink | null }) {
   const session = useSession();
-  const unread = useUnread(
-    session.status === "user" && !session.user.mustChangePassword ? session.user.id : null,
-  );
 
   if (session.status === "loading") return null;
   if (session.status !== "user") {
@@ -134,16 +136,11 @@ function AccountLinks({ other }: { other: AccountLink | null }) {
   return (
     <div className="ml-auto flex min-w-0 items-center justify-end gap-x-1 sm:gap-x-2">
       {!session.user.mustChangePassword && (
-        <Assistant key={session.user.id} userId={session.user.id} />
+        <>
+          <Assistant key={session.user.id} userId={session.user.id} />
+          <NoticeBell userId={session.user.id} />
+        </>
       )}
-      <Link
-        to="/thong-bao"
-        aria-label={unread > 0 ? `Thông báo, ${unread} chưa đọc` : "Thông báo"}
-        className="tq-chuong"
-      >
-        <Icon name="bell" />
-        {unread > 0 && <span aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
-      </Link>
       <AccountMenu
         name={displayName}
         quyt={session.user.student?.bugColor}

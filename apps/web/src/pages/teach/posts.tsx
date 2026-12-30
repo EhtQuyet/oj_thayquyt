@@ -4,13 +4,14 @@ import {
   type SavePostBody,
   savePostBodySchema,
 } from "@thayquyt/contracts";
-import { Button, Chips, TextAreaField, TextField, useConfirm } from "@thayquyt/ui";
+import { Button, Chips, SelectField, TextAreaField, TextField, useConfirm } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { CreateButton } from "../../create-button.tsx";
 import { FilePick } from "../../file-pick.tsx";
 import { Lamp } from "../../lamp.tsx";
 import { POST_KINDS, postDesk } from "../../lib/community.ts";
+import { contests } from "../../lib/contests.ts";
 import { dateOf, submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LinkedText } from "../../linked-text.tsx";
@@ -152,6 +153,11 @@ function Editor({ initial }: { initial: OwnPost }) {
   const [gone, setGone] = useState(false);
   const navigate = useNavigate();
   const live = item.published;
+  const { state: contestList, retry: retryContests } = useLoad(contests.list);
+  const publicContests =
+    contestList.status === "ready"
+      ? contestList.data.items.filter(({ audience }) => audience === "public")
+      : [];
 
   const move = (published: boolean) =>
     run(async () =>
@@ -239,6 +245,29 @@ function Editor({ initial }: { initial: OwnPost }) {
               value={content.kind}
               onChange={(kind) => edit({ kind: kind as PostKind })}
             />
+            <SelectField
+              name="contestId"
+              label="Cuộc thi liên kết"
+              hint="Lịch, trạng thái và số bài tự cập nhật. Tránh ghi lịch trong nội dung hoặc ảnh bìa."
+              value={content.contestId ?? ""}
+              error={errors.contestId}
+              onChange={(e) => edit({ contestId: e.target.value || null })}
+            >
+              <option value="">Không liên kết</option>
+              {content.contestId && !publicContests.some(({ id }) => id === content.contestId) && (
+                <option value={content.contestId}>Cuộc thi đã liên kết</option>
+              )}
+              {publicContests.map(({ id, title }) => (
+                <option key={id} value={id}>
+                  {title}
+                </option>
+              ))}
+            </SelectField>
+            {contestList.status === "error" && (
+              <Button variant="secondary" onClick={retryContests}>
+                Tải lại danh sách cuộc thi
+              </Button>
+            )}
             <TextAreaField
               name="body"
               label="Bài viết"

@@ -2,6 +2,7 @@ import type { FileRef } from "@thayquyt/contracts";
 import { fileExtension } from "@thayquyt/contracts";
 import { Button, IconButton } from "@thayquyt/ui";
 import { useEffect, useRef, useState } from "react";
+import { Loading } from "../loading.tsx";
 
 interface Position {
   /** Tệp Word không chia trang sẵn nên không có. */
@@ -109,7 +110,11 @@ function Frame({
         <div ref={host} key={attempt} tabIndex={0} role="group" aria-label="Nội dung tệp">
           <div className="pdfViewer" />
         </div>
-        {status === "loading" && <p className="tq-xem-tep-bao">Đang mở tệp</p>}
+        {status === "loading" && (
+          <div className="tq-xem-tep-bao">
+            <Loading>Đang mở tệp</Loading>
+          </div>
+        )}
         {status === "error" && (
           <div role="alert" className="tq-xem-tep-bao">
             <p>Chưa mở được tệp ở đây. Thử lại, hoặc tải về để xem.</p>

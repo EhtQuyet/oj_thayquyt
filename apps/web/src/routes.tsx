@@ -8,6 +8,7 @@ import { ProfilePage } from "./pages/account/profile.tsx";
 import { RegisterPage } from "./pages/account/register.tsx";
 import { VerifyEmailPage } from "./pages/account/verify-email.tsx";
 import { CrashPage } from "./pages/crash.tsx";
+import { CppPathPage } from "./pages/catalog/cpp-path.tsx";
 import { CoursePage } from "./pages/catalog/detail.tsx";
 import { CatalogPage } from "./pages/catalog/index.tsx";
 import { DesignPage } from "./pages/design.tsx";
@@ -29,7 +30,6 @@ import { ClassroomPage } from "./pages/classes/classroom.tsx";
 import { ClassesPage } from "./pages/classes/index.tsx";
 import { ContestPage } from "./pages/contests/contest.tsx";
 import { ContestsPage } from "./pages/contests/index.tsx";
-import { NoticesPage } from "./pages/classes/notices.tsx";
 import { NotFoundPage } from "./pages/not-found.tsx";
 import { PostPage } from "./pages/posts/post.tsx";
 import { PostsPage } from "./pages/posts/index.tsx";
@@ -39,6 +39,7 @@ import { TrialPage } from "./pages/papers/trial.tsx";
 import { PracticePage } from "./pages/practice/index.tsx";
 import { ProblemPage } from "./pages/practice/problem.tsx";
 import { SubmissionsPage } from "./pages/submissions/index.tsx";
+import { ErrorNotebookPage } from "./pages/submissions/error-notebook.tsx";
 import { SubmissionPage } from "./pages/submissions/submission.tsx";
 import { MyProjectsPage } from "./pages/scratch/history.tsx";
 import { ScratchActivityPage } from "./pages/scratch/activity.tsx";
@@ -88,6 +89,7 @@ const coding: RouteObject = {
   path: "tin-hoc",
   children: [
     { index: true, element: <HomePage /> },
+    { path: "lo-trinh-cpp", element: <CppPathPage /> },
     { path: "khoa-hoc", element: <CatalogPage subject={CODING_SUBJECT} /> },
     { path: "tai-lieu", element: <DocumentsPage subject={CODING_SUBJECT} /> },
     { path: "tai-lieu/:id", element: <DocumentPage subject={CODING_SUBJECT} /> },
@@ -105,6 +107,7 @@ const coding: RouteObject = {
       children: [
         { path: "bai-nop", element: <SubmissionsPage /> },
         { path: "bai-nop/:id", element: <SubmissionPage /> },
+        { path: "so-tay-loi-sai", element: <ErrorNotebookPage /> },
         { path: "du-an", handle: GON, element: <MyProjectsPage /> },
         { path: "contest", element: <ContestsPage /> },
         { path: "contest/:id", element: <ContestPage /> },
@@ -173,7 +176,7 @@ export const routes: RouteObject[] = [
               { path: "bai-giao/:id", handle: GON, element: <AssignmentPage /> },
               { path: "thi/:id", handle: GON, element: <ExamLobbyPage /> },
               { path: "lam-bai/:attemptId", element: <AttemptPage /> },
-              { path: "thong-bao", handle: GON, element: <NoticesPage /> },
+              { path: "thong-bao", element: <Navigate to="/" replace /> },
               { path: "hoc", element: <Navigate to="/" replace /> },
               { path: "hoc/:courseId/:lessonId", element: <LearnPage /> },
               {

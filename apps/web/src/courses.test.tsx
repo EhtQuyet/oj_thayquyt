@@ -278,11 +278,11 @@ test("chọn môn rồi vào khu của môn: khoá còn dở đứng đầu", as
     "GET /catalog/documents?subject=math": () => ok([]),
   };
   const resume = `/hoc/${course.id}/${second}`;
-  // Trang chọn môn: mỗi môn một thẻ, dưới là các khoá còn dở.
+  // Trang chọn môn: mỗi môn một thẻ, khoá còn dở nằm trong khu của môn.
   const router = await open("/", handlers);
-  const go = within(await screen.findByRole("region", { name: "Học tiếp" }));
-  expect(go.getByRole("link", { name: "Khoá còn dở" }).getAttribute("href")).toBe(resume);
-  expect(go.queryByText("Khoá đã xong")).toBeNull();
+  await screen.findByRole("heading", { level: 1, name: "Hôm nay học môn nào?" });
+  expect(screen.queryByText("Khoá còn dở")).toBeNull();
+  expect(screen.getAllByText("4 môn đang mở:")).toHaveLength(2);
   const main = within(screen.getByRole("main"));
   // Thẻ chỉ có tên môn, dòng giới thiệu nằm ở trang của môn.
   expect(main.queryByText("Đại số, hình học")).toBeNull();
@@ -291,6 +291,7 @@ test("chọn môn rồi vào khu của môn: khoá còn dở đứng đầu", as
 
   expect(await screen.findByRole("heading", { level: 1, name: "Toán" })).toBeDefined();
   expect(router.state.location.pathname).toBe("/toan");
+  expect(screen.queryByText("4 môn đang mở:")).toBeNull();
   expect(await screen.findByRole("heading", { name: "Khoá còn dở" })).toBeDefined();
   expect(screen.getByRole("link", { name: "Học tiếp" }).getAttribute("href")).toBe(resume);
   expect(screen.getByText("Đã xong cả 2 bài")).toBeDefined();

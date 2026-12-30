@@ -6,6 +6,8 @@ import {
   type CodeLanguage,
   QUESTIONS_PER_MINUTE,
   saveAssistantBodySchema,
+  type SubmissionHint,
+  submissionHintInputSchema,
 } from "@thayquyt/contracts";
 import { randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
@@ -35,8 +37,17 @@ import {
   settle,
   usedToday,
 } from "../assistant/store.ts";
+import { invalid } from "../classes/shared.ts";
 import { AUTHORS } from "../courses/workflow.ts";
 import { AppError } from "../errors.ts";
+import {
+  guideHint,
+  hintEntry,
+  hintMessage,
+  isWordsOnly,
+  savedHints,
+  saveHint,
+} from "../judge/error-notebook.ts";
 import { enforceLimit } from "../rate-limit.ts";
 
 const ASK_TIMEOUT = 58_000;
@@ -147,6 +158,53 @@ export function assistantService(deps: Dependencies): ServiceSchema {
             // Quản trị viên sửa được nên cần biết lý do thật.
             throw user.roles.includes("admin") ? explain(error) : off();
           }
+        },
+      }),
+
+      submissionHint: defineAction({
+        access: "user",
+        timeout: ASK_TIMEOUT,
+        input: submissionHintInputSchema,
+        async handler({ input: { id, step }, user }) {
+          await assertNotInTest(db, user.id);
+          const entry = await hintEntry(db, user.id, id);
+          const before = await savedHints(db, id);
+          const opened = before[step - 1];
+          if (opened) return { data: { ...opened, remaining: null } };
+          if (step > before.length + 1) throw invalid("step", "Mở gợi ý bước trước đã.");
+          await enforceLimit(limiter, `ask:${user.id}`, QUESTIONS_PER_MINUTE, 60);
+          const give = async (hint: SubmissionHint, remaining: number | null) => ({
+            data: { ...(await saveHint(db, id, step, hint)), remaining },
+          });
+          const fallback = (remaining: number | null = null) =>
+            give({ text: guideHint(entry.verdict, step), source: "guide" }, remaining);
+          const settings = await activeSettings(db, secret);
+          if (!settings.ready || !settings.apiKey) return fallback();
+          let remaining: number;
+          try {
+            remaining = await reserve(db, user.id, settings);
+          } catch (error) {
+            if (error instanceof AppError && error.type === "ASSISTANT_LIMIT") return fallback(0);
+            throw error;
+          }
+          const answer = await assistant
+            .ask({
+              apiKey: settings.apiKey,
+              model: settings.model,
+              system: systemPrompt(settings.instructions, entry),
+              messages: [{ role: "user", content: hintMessage(entry, step, before) }],
+              withinMs: 25_000,
+            })
+            .catch(async (error: unknown) => {
+              await settle(db, user.id, null);
+              if (!(error instanceof AssistantFailure)) throw error;
+              onError("Không lấy được gợi ý sửa lỗi", error);
+              return null;
+            });
+          if (!answer) return fallback(remaining + 1);
+          await settle(db, user.id, answer);
+          const text = answer.text.trim();
+          return isWordsOnly(text) ? give({ text, source: "ai" }, remaining) : fallback(remaining);
         },
       }),
 

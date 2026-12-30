@@ -11,6 +11,16 @@ export const LIKES_PER_MINUTE = 30;
 /** Phần đầu bài viết hiện ở bảng tin. */
 export const EXCERPT_LENGTH = 240;
 
+export const postContestSchema = z.object({
+  id,
+  title: z.string(),
+  startsAt: z.string(),
+  endsAt: z.string(),
+  problemCount: z.number().int(),
+  serverNow: z.string(),
+});
+export type PostContest = z.infer<typeof postContestSchema>;
+
 export const postKindSchema = z.enum(["news", "tip", "event"]);
 export type PostKind = z.infer<typeof postKindSchema>;
 
@@ -20,6 +30,7 @@ export const savePostBodySchema = z
     kind: postKindSchema,
     body: text(20_000),
     imageId: id.nullable(),
+    contestId: id.nullable().optional(),
     pinned: z.boolean(),
     published: z.boolean(),
   })
@@ -46,6 +57,7 @@ export const postSummarySchema = z.object({
   title: z.string(),
   kind: postKindSchema,
   excerpt: z.string(),
+  contest: postContestSchema.nullable().optional(),
   image: fileRefSchema.nullable(),
   pinned: z.boolean(),
   author: z.string(),
@@ -66,6 +78,7 @@ export const likeResponseSchema = z.object({
 });
 
 export const ownPostSchema = z.object({
+  contestId: id.nullable().optional(),
   id,
   title: z.string(),
   kind: postKindSchema,

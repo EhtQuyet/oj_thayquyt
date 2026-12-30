@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { submissionHintSchema } from "./error-notebook.ts";
 import { languageCodeSchema, MAX_STREAM_BYTES, runResultSchema, verdictSchema } from "./judge.ts";
 
 export const MAX_SOURCE_BYTES = 64 * 1024;
@@ -95,6 +96,10 @@ export const submissionSchema = submissionSummarySchema.extend({
   tests: z.array(z.array(testOutcomeSchema)),
   /** Bài thi chưa tới lúc công bố: đã nhận, còn kết quả thì để trống. */
   hidden: z.boolean(),
+  /** Được xem gợi ý sửa lỗi cho bài luyện tự do của chính mình. */
+  canGetHints: z.boolean().optional(),
+  /** Các gợi ý đã mở, theo thứ tự bước. */
+  hints: z.array(submissionHintSchema).optional(),
 });
 export type Submission = z.infer<typeof submissionSchema>;
 export const submissionResponseSchema = z.object({ data: submissionSchema });

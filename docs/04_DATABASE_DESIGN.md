@@ -38,6 +38,7 @@
 - birth_year nullable (chỉ thu thập nếu chính sách bắt buộc)
 - profile_visibility
 - learning_goal nullable
+- cpp_placement JSONB nullable (lần đánh giá đầu vào C++ gần nhất: `score`, `reviewTopic`, `assessedAt`)
 
 ### teacher_profiles
 - user_id UUID PK/FK users
@@ -166,6 +167,9 @@ Chưa có bảng `judge_events`: trạng thái gốc đã nằm ở `submission_
 ### scratch_activity_versions
 `id, activity_id, version, title, difficulty, content_json, search_text, published_by, created_at`
 Unique `(activity_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản.
+
+### submission_hints
+PK `(submission_id, step)`, `source` (`ai`, `guide`), `text`, `created_at`. Gợi ý sửa lỗi đã mở cho một bài nộp; xoá bài nộp thì xoá theo.
 
 ### scratch_submissions
 `id, activity_id, activity_version_id, user_id, project_url nullable, asset_id nullable, note, status, submitted_at, points nullable, score nullable, feedback nullable, reviewer_id nullable, reviewed_at nullable`
@@ -305,7 +309,7 @@ Mục tiêu mỗi ngày nằm ở `student_profiles.daily_goal`. Chuỗi ngày, 
 `id, season_id, user_id, xp_total, rank, calculated_at`
 
 ### posts, post_likes, comments
-Bảng tin: `posts` có loại (news, tip, event), nội dung chữ thường, ảnh bìa, ghim, `published_at` (trống là bản nháp). `post_likes` có PK `(post_id, user_id)`. `comments` thuộc đúng một bài viết hoặc một bài code (CHECK).
+Bảng tin: `posts` có loại (news, tip, event), nội dung chữ thường, ảnh bìa, ghim, `published_at` (trống là bản nháp), `contest_id` nullable (contest được nhắc tới; xoá contest thì để trống). `post_likes` có PK `(post_id, user_id)`. `comments` thuộc đúng một bài viết hoặc một bài code (CHECK).
 
 ## 10. Notification and audit
 

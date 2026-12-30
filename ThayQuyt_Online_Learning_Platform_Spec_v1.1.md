@@ -337,7 +337,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-02.4 Nội dung Draft/Archived không hiển thị công khai.
 
 ### FR-03 Student learning
-- FR-03.1 Trang chủ (`/`) là trang chọn môn, đăng nhập xong cũng tới đây: mỗi môn đang mở một thẻ, bên dưới là các khoá đang học dở và bài cần nộp.
+- FR-03.1 Trang chủ (`/`) là trang chọn môn, đăng nhập xong cũng tới đây: mỗi môn đang mở một thẻ, ngoài ra không có gì khác. Khoá đang học dở và bài cần nộp nằm ở trang chủ của từng môn.
 - FR-03.2 Học sinh đăng ký khóa học miễn phí.
 - FR-03.3 Học sinh xem nội dung bài học và tài liệu.
 - FR-03.4 Hệ thống ghi nhận trạng thái Not Started, In Progress, Completed.
@@ -383,6 +383,9 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
   - Liên kết có mốc giờ thì video chạy từ mốc đó. Chỉ khi học sinh bấm xem ở phần ôn lại thì trang mới gọi tới YouTube.
 - FR-05.18 Mỗi bài gắn tối đa ba chủ đề, lấy từ một danh sách cố định xếp theo thứ tự nên học. Trang Luyện tập có lộ trình theo chủ đề và số bài em đã giải ở từng chủ đề. Không khoá chủ đề nào.
 - FR-05.19 Gợi ý một bài làm tiếp ở trang Luyện tập và ngay sau khi giải đúng lúc luyện tập tự do. Bài đang dở thì gợi ý làm nốt; xong rồi thì bài cùng chủ đề và không dễ hơn, rồi tới chủ đề sau. Không dùng AI. Bài chưa gắn chủ đề chỉ được gợi ý khi các bài khác đã hết.
+- FR-05.20 Sổ tay lỗi sai: gom các lần sai khi luyện tập tự do bằng C++ và Python theo bài, loại lỗi và ngôn ngữ, cho biết sau đó em đã giải đúng chưa. Chỉ em thấy sổ của mình.
+- FR-05.21 Bài luyện tự do bị sai có gợi ý sửa lỗi ba bước, mở lần lượt. Bot AI viết khi còn lượt hỏi; bot tắt, lỗi, hết lượt hoặc trả lời kèm đoạn code thì dùng hướng dẫn soạn sẵn. Bước sau biết các bước trước. Gợi ý đã mở được lưu, xem lại không tốn lượt. Đang thi thì khoá.
+- FR-05.22 Trang Lộ trình C++ (`/tin-hoc/lo-trinh-cpp`): ba chặng nền tảng, thuật toán, luyện đề và năm câu đánh giá đầu vào chỉ ra chủ đề nên ôn trước. Khách làm được; học sinh đăng nhập thì kết quả gần nhất được lưu vào hồ sơ. Kết quả không khoá nội dung nào.
 
 ### FR-06 Scratch activities
 - FR-06.1 Bài Scratch có hướng dẫn, mục tiêu, tài nguyên và tiêu chí đánh giá.
@@ -742,6 +745,7 @@ Mọi môi trường phải có cấu hình và secret riêng. Không sao chép 
 - birth_year nullable (chỉ thu thập nếu chính sách bắt buộc)
 - profile_visibility
 - learning_goal nullable
+- cpp_placement JSONB nullable (lần đánh giá đầu vào C++ gần nhất: `score`, `reviewTopic`, `assessedAt`)
 
 ### teacher_profiles
 - user_id UUID PK/FK users
@@ -870,6 +874,9 @@ Chưa có bảng `judge_events`: trạng thái gốc đã nằm ở `submission_
 ### scratch_activity_versions
 `id, activity_id, version, title, difficulty, content_json, search_text, published_by, created_at`
 Unique `(activity_id, version)`. Bản chụp bất biến, tạo mỗi lần xuất bản.
+
+### submission_hints
+PK `(submission_id, step)`, `source` (`ai`, `guide`), `text`, `created_at`. Gợi ý sửa lỗi đã mở cho một bài nộp; xoá bài nộp thì xoá theo.
 
 ### scratch_submissions
 `id, activity_id, activity_version_id, user_id, project_url nullable, asset_id nullable, note, status, submitted_at, points nullable, score nullable, feedback nullable, reviewer_id nullable, reviewed_at nullable`
@@ -1009,7 +1016,7 @@ Mục tiêu mỗi ngày nằm ở `student_profiles.daily_goal`. Chuỗi ngày, 
 `id, season_id, user_id, xp_total, rank, calculated_at`
 
 ### posts, post_likes, comments
-Bảng tin: `posts` có loại (news, tip, event), nội dung chữ thường, ảnh bìa, ghim, `published_at` (trống là bản nháp). `post_likes` có PK `(post_id, user_id)`. `comments` thuộc đúng một bài viết hoặc một bài code (CHECK).
+Bảng tin: `posts` có loại (news, tip, event), nội dung chữ thường, ảnh bìa, ghim, `published_at` (trống là bản nháp), `contest_id` nullable (contest được nhắc tới; xoá contest thì để trống). `post_likes` có PK `(post_id, user_id)`. `comments` thuộc đúng một bài viết hoặc một bài code (CHECK).
 
 ## 10. Notification and audit
 
@@ -1402,6 +1409,8 @@ Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TB
 | POST | `/practice/:id/attempts` | Bắt đầu hoặc làm tiếp một bộ trắc nghiệm tự luyện, trả `id` lượt làm |
 | POST | `/courses/:courseId/enroll` | Vào học; gọi lặp không tạo thêm lượt. 201 lần đầu, 200 các lần sau |
 | GET | `/me/enrollments` | Khóa đã vào học kèm tiến độ từng bài, mới học gần đây đứng đầu |
+| GET | `/me/cpp-path` | Học sinh: `placement` (điểm đánh giá đầu vào, `reviewTopic`), `solved` (bài sắp xếp và tìm kiếm giải đúng bằng C++), `finishedTrials` |
+| PUT | `/me/cpp-path/placement` | Học sinh gửi `answers` (năm số từ 0 tới 3); máy chủ chấm và lưu lần gần nhất |
 | GET | `/courses/:courseId/content` | Mục lục kèm tiến độ và `nextLessonId` |
 | GET | `/lessons/:lessonId` | Nội dung bài học |
 | PUT | `/lessons/:lessonId/progress` | `status`: `in_progress` hoặc `completed`; trả về mục lục mới |
@@ -1420,9 +1429,10 @@ Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nh�
 | POST | `/problems/:problemId/runs` | Chạy thử với input tự nhập, nếu bài cho phép |
 | GET | `/runs/:runId` | Trạng thái/kết quả chạy thử của chính mình |
 | POST | `/problems/:problemId/submissions` | Nộp bài |
-| GET | `/submissions/:submissionId` | Trạng thái/kết quả bài nộp của chính mình |
+| GET | `/submissions/:submissionId` | Trạng thái/kết quả bài nộp của chính mình. Bài luyện bị sai có `canGetHints` và `hints` (gợi ý đã mở) |
 | GET | `/submissions` | Danh sách bài nộp, mới nhất đứng trước. Lọc: `scope` (all, mine, review), `q`, `verdict`, `source` (practice, assignment, exam), `student` (id), `problem` (slug), `page` |
 | GET | `/me/problems` | Các bài em đã nộp: `slug`, `solved`, `best` (điểm cao nhất), `topics`, để đánh dấu trong danh sách luyện tập |
+| GET | `/me/error-notebook` | Sổ tay lỗi sai của mình: tối đa 60 nhóm lỗi luyện tập gần nhất, kèm `occurrences`, `solvedAfter` |
 | GET | `/judge/status` | Máy chấm có đang hoạt động không: `{ "online": true }` |
 | GET | `/me/problems/next` | Bài nên làm tiếp, kèm `topic` và `why` (unfinished, same, next, start). `after` là mã bài vừa làm; bỏ trống thì tính từ bài nộp gần nhất. `data` là null khi đã giải hết |
 | GET | `/problems/:problemId/statistics` | Thống kê được phép công khai |
@@ -1699,7 +1709,7 @@ Không có endpoint cho client tự cộng XP.
 | GET | `/comments/recent` | Các bình luận mới nhất ở mọi nơi |
 | POST | `/comments` | Viết bình luận. Thiếu biệt danh trả `NEED_NICKNAME`, đang thi trả `IN_EXAM` |
 | DELETE | `/comments/:id` | Người viết, `teacher`, `content_editor`, `support` và admin |
-| GET, POST | `/teacher/posts` | Danh sách kể cả bản nháp, tạo bài. `content_editor` và admin |
+| GET, POST | `/teacher/posts` | Danh sách kể cả bản nháp, tạo bài. `content_editor` và admin. `contestId` gắn bài với một contest mở cho mọi người; bài đọc ra có `contest` với giờ và số bài hiện tại |
 | GET, PUT, DELETE | `/teacher/posts/:id` | Đọc, lưu, đăng hay rút về, xoá. Đang đăng thì không xoá được (`POST_OPEN`) |
 | GET | `/catalog/contests` | Contest mở cho mọi người, khách xem được: chỉ tên, giờ, số người ghi tên |
 
@@ -1852,6 +1862,7 @@ Chỉ `admin`.
 |---|---|---|---|
 | GET | `/assistant` | đã đăng nhập | `ready`, `dailyLimit`, `remaining` (số câu còn lại hôm nay) |
 | POST | `/assistant/messages` | đã đăng nhập | `messages` (tối đa 12 tin, tin cuối là câu hỏi), `problem` (slug, không bắt buộc). Trả `reply`, `remaining` |
+| POST | `/assistant/submissions/:id/hint` | đã đăng nhập | Mở gợi ý `step` (1 tới 3) cho bài luyện tự do bị sai của chính mình. Trả `text`, `source` (`ai`, `guide`), `remaining` (null khi không đụng tới lượt hỏi). Bước đã mở trả lại bản lưu; bỏ qua bước trước trả 422 |
 | POST | `/teacher/drafts` | người soạn nội dung | AI soạn nháp. `kind` (`quiz`, `problem`, `scratch`, `course`, `lesson`), `brief`, `title`, `level`, và tuỳ loại: `count`, `modules`, `difficulty`, `language`. Trả `draft`, `remaining`; không lưu gì |
 | GET, PUT | `/admin/assistant` | `admin` | Cấu hình và số đã dùng. PUT bỏ trống `apiKey` thì giữ khoá cũ |
 | DELETE | `/admin/assistant/key` | `admin` | Xoá khoá và tắt bot |
@@ -1920,7 +1931,7 @@ Thanh đầu trang dùng hết bề ngang màn hình, chỉ có các mục chín
 - Khách: Khoá học, Luyện tập, Scratch.
 - Học sinh: thêm Đang học, Lớp, Xếp hạng.
 - Người dạy và quản trị: Khoá học, Luyện tập, Scratch, Xếp hạng, Quản lý.
-- Bên phải: chuông thông báo kèm số chưa đọc, và tên người dùng. Bấm vào tên mở Hồ sơ, Thành tích, Bảng xếp hạng, Bài đã nộp, Đăng xuất.
+- Bên phải: chuông thông báo kèm số chưa đọc, và tên người dùng. Bấm chuông thì danh sách thả xuống tại chỗ, không có trang riêng. Bấm vào tên mở Hồ sơ, Thành tích, Bảng xếp hạng, Bài đã nộp, Đăng xuất.
 
 Khu quản lý có thanh bên chia ba nhóm Dạy học, Kho nội dung, Hệ thống. Mỗi người chỉ thấy mục mình có quyền; mục có việc đang chờ thì hiện số. Dưới 1280px, thanh bên thu lại thành một nút.
 
@@ -1946,8 +1957,9 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Kỳ thi
 - Lớp học
 - Thành tích
-- Bài nộp (trên thanh menu; màn hẹp thì trong menu tên người dùng)
-- Bảng xếp hạng (trên thanh menu, trang chủ; màn hẹp thì trong menu tên người dùng)
+- Bài nộp (trên thanh menu; màn hẹp thì trong mục Thêm)
+- Bảng xếp hạng (trên thanh menu, trang chủ; màn hẹp thì trong mục Thêm)
+- Lộ trình C++ và Sổ tay lỗi sai (trong mục Thêm; màn hẹp thì Lộ trình C++ ở mục Học tập)
 - Hỏi bot (quả quýt đeo tai nghe nổi ở góc dưới phải; kéo được đi chỗ khác; ẩn khi bot tắt và trong phòng thi). Thanh nút nằm sát góc này phải có lớp `tq-tranh-quyt` để nó không che nút chính
 - Hồ sơ
 
@@ -2025,11 +2037,13 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Trang soạn bài học cũng dùng bàn soạn chung, khung AI ở cột phải và thêm khối vào cuối bài.
 
 ### Chọn môn và khu của từng môn
-- `/`: câu hỏi hôm nay học môn nào, lưới thẻ môn, rồi khoá đang dở và bài cần nộp. Thẻ bo góc `--bo-the` 24px, ảnh 16:9 sát mép, dưới là dải màu của môn với tranh, tên môn trên một dòng và nút mũi tên tròn; rê chuột thì viền và nút đậm lên. Ở đây và trang mọi khoá học, đầu trang không có menu. Môn chưa có bài ghi "Sắp có bài".
+- `/`: khung chào nền xanh nhạt (`.tq-khung-chon`) có lời chào theo buổi, câu hỏi hôm nay học môn nào và quýt bot cùng sách, máy tính ở bên phải; rồi lưới thẻ môn, không đặt thêm gì khác. Thẻ bo góc `--bo-the` 24px, ảnh 16:9 sát mép, dưới là dải màu của môn với tranh, tên môn trên một dòng và nút mũi tên tròn; rê chuột thì viền và nút đậm lên. Ở đây và trang mọi khoá học, đầu trang không có menu. Môn chưa có bài ghi "Sắp có bài".
 - Menu và đầu trang quản lý dùng `MenuIcon` hai lớp màu (Phosphor, giấy phép MIT), mỗi mục một màu cố định. Nút bấm trong trang dùng `Icon` nét mảnh.
 - Mỗi môn một màu nền và một tranh nhỏ (`SubjectIcon`, tệp ở `apps/web/public/mon`), dùng ở thẻ, đầu trang của môn và bìa mặc định. Hình chưa có tranh thì là nét trắng trên ô màu của môn. Đổi môn bằng logo hoặc mục Chọn môn học trong menu tài khoản.
 - Khu của môn nằm ở đường dẫn quản trị đặt (`/toan`, `/ngu-van`). `/tin-hoc` là trang chủ Tin học. Trang đầu của môn: khoá đang học dở, bài cần nộp, khoá học, luyện tập, tài liệu. Mục nào trống thì không chiếm chỗ.
-- Menu đổi theo môn đang học. Trên điện thoại thanh đáy có năm mục; phần còn lại của Tin học vào từ trang đầu của môn.
+- Màn chọn môn không có menu. Chỗ đó chạy một dải giới thiệu nền xanh nhạt, mỗi ý một hình của menu, từ phải sang trái (`IntroTicker`), rê chuột vào thì dừng; máy đặt giảm chuyển động thì đứng yên, dưới 768px thì ẩn. Dòng chữ chỉ nói điều phần mềm đang có thật.
+- Menu đổi theo môn đang học. Tin học trên máy tính bày hết các mục hay dùng, chỉ gom mục phụ (Lộ trình C++, Đề thi, Tài liệu, Sổ tay lỗi sai, Bảng tin) vào "Thêm"; Trắc nghiệm, Bài nộp và Xếp hạng luôn thấy ngay. Dưới 1024px thanh đáy có năm ô: Trang chủ, Học tập, Luyện tập, Thi, Thêm; bốn ô sau bật danh sách lên.
+- Trang chủ Tin học của học sinh: hàng chào có chuỗi ngày, bài đã giải, XP, rating; rồi học tiếp, bài cần nộp, luyện code; sau đó mới tới gợi ý, nhiệm vụ, bảng tin.
 - Menu tài khoản chỉ có Hồ sơ, Chọn môn học, Đăng xuất; người dạy và quản trị có thêm lối qua lại giữa trang quản trị và trang học tập.
 - Trang quản lý (`/soan`, `/quan-tri`) có đầu trang riêng, không có menu của học sinh. Ô "Đang soạn môn" ở đầu cột trái lọc mọi danh sách; môn khác Tin học thì ẩn các mục về lập trình.
 
@@ -2222,6 +2236,7 @@ Yêu cầu thiết kế:
 - Bình luận chỉ hiện biệt danh của học sinh, không nhận địa chỉ web, email, số điện thoại, giới hạn 5 lần mỗi phút. Bộ lọc này không chặn được mọi cách ghi lách, nên vẫn cần người xem lại và quy định cộng đồng trước khi mở rộng rãi.
 - Danh sách bài nộp cho mọi người đã đăng nhập thấy đề nào vừa được nộp và kết quả, chỉ với bài luyện tập. Tên thật và code chỉ hiện với chính em và người có quyền chấm; em nào có biệt danh và không ẩn mình thì các bạn thấy biệt danh. Tìm bằng tên thật không ra bài của người mình không có quyền xem.
 - Bot hỏi đáp gửi câu hỏi, vài tin gần nhất và đề bài đang mở tới OpenRouter rồi tới nơi chạy model, thường ở nước ngoài. Không gửi tên, email, mã tài khoản, lớp hay test ẩn, nhưng học sinh vẫn có thể tự gõ thông tin riêng vào. Yêu cầu nào cũng đặt `data_collection: deny`, để OpenRouter không chọn nơi chạy có giữ lại dữ liệu. Máy chủ của mình không lưu nội dung. Phần này phải nằm trong đợt rà soát pháp lý trước khi bật cho học sinh thật.
+- Gợi ý sửa lỗi gửi đề, loại lỗi, ngôn ngữ và code em đã nộp theo cùng đường đó. Không gửi tên, dữ liệu test hay kết quả từng test. Khác với trò chuyện, câu gợi ý được lưu cùng bài nộp.
 - AI soạn nháp chỉ gửi đi tên bài và phần người soạn mô tả, không kèm tên người soạn hay dữ liệu học sinh. Màn soạn nhắc đừng ghi thông tin riêng của học sinh. Code mẫu AI viết chỉ chạy trong máy chấm.
 - Vai trò `support` xem được tên, email, cấp học của mọi tài khoản để hỗ trợ, nên chỉ gán cho người đã cam kết bảo mật. Vai trò này không khoá, không đổi quyền, không đọc nhật ký.
 - Có quy trình xác minh và lấy sự đồng ý của cha mẹ/người giám hộ khi pháp luật yêu cầu.

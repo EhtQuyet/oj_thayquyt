@@ -1,4 +1,8 @@
-import type { ListedSubmission, SubmissionScope } from "@thayquyt/contracts";
+import {
+  errorNotebookPath,
+  type ListedSubmission,
+  type SubmissionScope,
+} from "@thayquyt/contracts";
 import { VERDICTS } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { Link } from "react-router";
@@ -14,6 +18,7 @@ import { LoadView } from "../../load-view.tsx";
 import { ListFrame, Total } from "../../list-frame.tsx";
 import { PageHead } from "../../page-head.tsx";
 import { RowActions, RowLink } from "../../row-actions.tsx";
+import { ActionLink } from "../../primary-link.tsx";
 import { Paged } from "../../paged.tsx";
 import { Choice } from "../../search-parts.tsx";
 import { LanguageTag } from "../practice/language-tag.tsx";
@@ -59,6 +64,11 @@ export function SubmissionsPage() {
       <title>Bài nộp - ThayQuyt</title>
       <PageHead
         title="Bài nộp"
+        actions={
+          <ActionLink icon="book" to={errorNotebookPath}>
+            Sổ tay lỗi sai
+          </ActionLink>
+        }
         lead={
           Object.keys(only).length > 0 ? (
             <>

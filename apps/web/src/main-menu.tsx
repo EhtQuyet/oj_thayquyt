@@ -1,7 +1,9 @@
-import type { Subject } from "@thayquyt/contracts";
-import { MenuIcon, type MenuIconName } from "@thayquyt/ui";
+import { CODING_SUBJECT, cppPath, errorNotebookPath, type Subject } from "@thayquyt/contracts";
+import { Icon, MenuIcon, type MenuIconName } from "@thayquyt/ui";
+import { useId } from "react";
 import { Link, useLocation } from "react-router";
 import { quizPath, subjectHome } from "./lib/subjects.ts";
+import { usePopover } from "./lib/use-popover.ts";
 
 interface Item {
   to: string;
@@ -9,55 +11,120 @@ interface Item {
   icon: MenuIconName;
   /** Đường dẫn khác cũng thuộc mục này. */
   also?: string[];
-  /** Thanh đáy trên điện thoại chỉ đủ năm mục; mục còn lại vào từ trang chủ của môn. */
-  phone?: false;
 }
-const COURSE = ["/khoa-hoc", "/hoc"];
-const CLASS: Item = {
-  to: "/lop",
-  label: "Lớp",
-  icon: "people",
-  also: ["/bai-giao", "/thi"],
-};
+interface Group {
+  label: string;
+  icon: MenuIconName;
+  items: Item[];
+}
 
-function ofSubject(subject: Subject, signedIn: boolean): Item[] {
-  const base = subjectHome(subject);
-  const home: Item = { to: base, label: "Trang chủ", icon: "home" };
-  const courses: Item = { to: `${base}/khoa-hoc`, label: "Khoá học", icon: "book", also: COURSE };
-  const documents: Item = { to: `${base}/tai-lieu`, label: "Tài liệu", icon: "file" };
-  if (subject !== "informatics") {
-    return [home, courses, { to: quizPath(subject), label: "Luyện tập", icon: "quiz" }, documents];
-  }
-  return [
-    home,
-    courses,
-    { to: "/tin-hoc/luyen-tap", label: "Luyện tập", icon: "code" },
-    { to: "/tin-hoc/scratch", label: "Scratch", icon: "block", also: ["/tin-hoc/du-an"] },
-    {
-      to: "/tin-hoc/de-thi",
-      label: "Đề thi",
-      icon: "paper",
-      also: ["/tin-hoc/thi-thu"],
-      phone: false,
-    },
-    ...(signedIn
-      ? ([
-          { to: "/tin-hoc/contest", label: "Contest", icon: "target", phone: false },
-          { to: "/tin-hoc/bai-nop", label: "Bài nộp", icon: "bolt", phone: false },
-          {
-            to: "/tin-hoc/thanh-tich/bang-xep-hang",
-            label: "Xếp hạng",
-            icon: "trophy",
-            also: ["/tin-hoc/thanh-tich"],
-            phone: false,
-          },
-        ] satisfies Item[])
-      : []),
-    { ...documents, phone: false },
-  ];
-}
+const CLASS: Item = { to: "/lop", label: "Lớp", icon: "people", also: ["/bai-giao", "/thi"] };
+const CPP: Item = { to: cppPath, label: "Lộ trình C++", icon: "code" };
+const NOTEBOOK: Item = { to: errorNotebookPath, label: "Sổ tay lỗi sai", icon: "book" };
+const NEWS: Item = { to: "/tin-hoc/bang-tin", label: "Bảng tin", icon: "news" };
+const CODE: Item = { to: "/tin-hoc/luyen-tap", label: "Luyện tập", icon: "code" };
+const SCRATCH: Item = {
+  to: "/tin-hoc/scratch",
+  label: "Scratch",
+  icon: "block",
+  also: ["/tin-hoc/du-an"],
+};
+const PAPERS: Item = {
+  to: "/tin-hoc/de-thi",
+  label: "Đề thi",
+  icon: "paper",
+  also: ["/tin-hoc/thi-thu"],
+};
+const CONTESTS: Item = { to: "/tin-hoc/contest", label: "Contest", icon: "target" };
+const SENT: Item = { to: "/tin-hoc/bai-nop", label: "Bài nộp", icon: "bolt" };
+const RANKS: Item = {
+  to: "/tin-hoc/thanh-tich/bang-xep-hang",
+  label: "Xếp hạng",
+  icon: "trophy",
+};
+const BADGES: Item = { to: "/tin-hoc/thanh-tich", label: "Thành tích", icon: "trophy" };
 
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
+
+/** Mục đang mở: đường dẫn khớp dài nhất thắng, để trang con không làm sáng hai mục. */
+function currentOf(items: Item[], pathname: string): Item | undefined {
+  let best: Item | undefined;
+  let length = 0;
+  for (const item of items) {
+    for (const path of [item.to, ...(item.also ?? [])]) {
+      if (path.length > length && under(pathname, path)) {
+        best = item;
+        length = path.length;
+      }
+    }
+  }
+  return best;
+}
+
+function MainLink({
+  item: { to, label, icon },
+  current,
+  className = "",
+}: {
+  item: Item;
+  current: boolean;
+  className?: string;
+}) {
+  const { pathname } = useLocation();
+  return (
+    <Link
+      to={to}
+      className={`tq-muc-chinh ${className}`}
+      aria-current={pathname === to ? "page" : current ? "true" : undefined}
+    >
+      <span>
+        <MenuIcon name={icon} />
+      </span>
+      {label}
+    </Link>
+  );
+}
+
+/** Nút mở ra vài mục: thả xuống trên máy tính, bật lên từ thanh đáy trên điện thoại. */
+function MenuGroup({ label, icon, items, className }: Group & { className: string }) {
+  const { pathname } = useLocation();
+  const { open, setOpen, box, button } = usePopover();
+  const id = useId();
+  const current = currentOf(items, pathname);
+  return (
+    <div ref={box} className={`tq-nhom-menu ${className}`}>
+      <button
+        ref={button}
+        type="button"
+        className="tq-muc-chinh"
+        aria-expanded={open}
+        aria-controls={id}
+        aria-current={current ? "true" : undefined}
+        onClick={() => setOpen(!open)}
+      >
+        <span>
+          <MenuIcon name={icon} />
+        </span>
+        {label}
+        <Icon name="open" />
+      </button>
+      <ul id={id} hidden={!open} className="tq-khung">
+        {items.map((item) => (
+          <li key={item.to}>
+            <Link
+              to={item.to}
+              aria-current={pathname === item.to ? "page" : item === current ? "true" : undefined}
+              onClick={() => setOpen(false)}
+            >
+              <MenuIcon name={item.icon} />
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 /** Mỗi môn một menu riêng; đứng ngoài các môn thì không có menu. Dưới 1024px nằm ở đáy màn hình. */
 export function MainMenu({
@@ -70,29 +137,75 @@ export function MainMenu({
   /** Người dạy không học trong lớp nào nên không cần mục Lớp. */
   inClass: boolean;
 }) {
-  const { pathname } = useLocation();
-  const items = ofSubject(subject, signedIn);
-  if (inClass) items.push(CLASS);
-  const home = subjectHome(subject);
-  const isHere = ({ to, also = [] }: Item) =>
-    // Trang chủ chỉ sáng ở đúng trang đó.
-    pathname === to ||
-    (to !== home && under(pathname, to)) ||
-    also.some((base) => under(pathname, base));
+  const { pathname, key } = useLocation();
+  const base = subjectHome(subject);
+  const home: Item = { to: base, label: "Trang chủ", icon: "home" };
+  const courses: Item = {
+    to: `${base}/khoa-hoc`,
+    label: "Khoá học",
+    icon: "book",
+    also: ["/khoa-hoc", "/hoc"],
+  };
+  const documents: Item = { to: `${base}/tai-lieu`, label: "Tài liệu", icon: "file" };
+  const quizzes: Item = { to: quizPath(subject), label: "Luyện tập", icon: "quiz" };
+  const classes = inClass ? [CLASS] : [];
+
+  if (subject !== CODING_SUBJECT) {
+    const items = [courses, quizzes, documents, ...classes];
+    const current = currentOf(items, pathname);
+    return (
+      <div className="tq-menu">
+        <MainLink item={home} current={false} />
+        {items.map((item) => (
+          <MainLink key={item.to} item={item} current={item === current} />
+        ))}
+      </div>
+    );
+  }
+
+  const theory: Item = { ...quizzes, label: "Trắc nghiệm" };
+  const mine = <T,>(...items: T[]) => (signedIn ? items : []);
+  // Máy tính đủ chỗ nên bày hết các mục hay dùng, chỉ gom vài mục phụ.
+  const wide = [
+    courses,
+    CODE,
+    theory,
+    SCRATCH,
+    ...mine(CONTESTS, SENT, { ...RANKS, also: [BADGES.to] }),
+    ...classes,
+  ];
+  const more = [CPP, PAPERS, documents, ...mine(NOTEBOOK), NEWS];
+  // Thanh đáy điện thoại chỉ đủ năm ô.
+  const groups: Group[] = [
+    { label: "Học tập", icon: "book", items: [courses, CPP, documents] },
+    {
+      label: "Luyện tập",
+      icon: "code",
+      items: [{ ...CODE, label: "Bài tập code" }, SCRATCH, theory],
+    },
+    { label: "Thi", icon: "target", items: [PAPERS, ...mine(CONTESTS)] },
+    {
+      label: "Thêm",
+      icon: "cards",
+      items: [
+        ...classes,
+        ...mine(SENT, NOTEBOOK, RANKS, BADGES),
+        NEWS,
+        { to: "/", label: "Chọn môn học", icon: "home" },
+      ],
+    },
+  ];
+  const current = currentOf(wide, pathname);
   return (
-    <div className="tq-menu">
-      {items.map((item) => (
-        <Link
-          key={item.to}
-          to={item.to}
-          className={`tq-muc-chinh ${item.phone === false ? "max-lg:hidden" : ""}`}
-          aria-current={pathname === item.to ? "page" : isHere(item) ? "true" : undefined}
-        >
-          <span>
-            <MenuIcon name={item.icon} />
-          </span>
-          {item.label}
-        </Link>
+    // Chuyển trang thì nhóm đang mở tự đóng.
+    <div className="tq-menu" key={key}>
+      <MainLink item={home} current={false} />
+      {wide.map((item) => (
+        <MainLink key={item.to} item={item} current={item === current} className="max-lg:hidden" />
+      ))}
+      <MenuGroup label="Thêm" icon="cards" items={more} className="max-lg:hidden" />
+      {groups.map((group) => (
+        <MenuGroup key={group.label} {...group} className="lg:hidden" />
       ))}
     </div>
   );

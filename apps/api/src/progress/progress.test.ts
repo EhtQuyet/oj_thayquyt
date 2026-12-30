@@ -1,4 +1,5 @@
 import {
+  cppPathResponseSchema,
   leaderboardResponseSchema,
   progressResponseSchema,
   RATING_START,
@@ -217,4 +218,65 @@ test("contest xong thì tính rating một lần, chờ chấm hết, người k
     [2, "Hai", 1120],
   ]);
   expect(board.me).toEqual({ rank: 2, score: 1120, next: { rank: 1, score: 1280 } });
+});
+
+test("lộ trình C++: lưu bài đánh giá, chỉ đếm bài sắp xếp giải đúng bằng C++", async () => {
+  const an = await signUp("Lộ trình");
+  const path = async () =>
+    cppPathResponseSchema.parse((await api.call("GET /me/cpp-path", { token: an.token })).body)
+      .data;
+  expect(await path()).toEqual({ placement: null, solved: 0, finishedTrials: 0 });
+  const save = (answers: number[]) =>
+    api.call("PUT /me/cpp-path/placement", { token: an.token, body: { answers } });
+  expect((await save([0, 1])).status).toBe(422);
+  // Sai câu vòng lặp nên được khuyên ôn vòng lặp trước.
+  expect((await save([0, 1, 3, 1, 0])).body.data).toMatchObject({ score: 4, reviewTopic: "loop" });
+
+  for (const [topic, languageCode] of [
+    ["sort", "cpp17"],
+    ["sort", "python3"],
+    ["loop", "cpp17"],
+  ] as const) {
+    const content = {
+      title: "Bài " + topic,
+      difficulty: "basic",
+      languages: ["cpp17", "python3"],
+      timeLimitMs: 1000,
+      memoryLimitMb: 256,
+      statementJson: {},
+      testGroupsJson: [],
+      allowCustomRun: true,
+      topics: [topic],
+    };
+    const [problem] = await api.db
+      .insert(problems)
+      .values({ ...content, slug: `cpp-${topic}-${languageCode}`, createdBy: an.id })
+      .returning();
+    const [version] = await api.db
+      .insert(problemVersions)
+      .values({
+        ...content,
+        problemId: problem?.id ?? "",
+        version: 1,
+        searchText: "",
+        publishedBy: an.id,
+      })
+      .returning();
+    await api.db
+      .update(problems)
+      .set({ publishedVersionId: version?.id })
+      .where(eq(problems.id, problem?.id ?? ""));
+    await api.db.insert(submissions).values({
+      problemId: problem?.id ?? "",
+      problemVersionId: version?.id ?? "",
+      userId: an.id,
+      clientRequestId: crypto.randomUUID(),
+      languageCode,
+      sourceCode: "x",
+      status: "FINAL",
+      verdict: "ACCEPTED",
+      score: 100,
+    });
+  }
+  expect(await path()).toMatchObject({ placement: { score: 4 }, solved: 1 });
 });

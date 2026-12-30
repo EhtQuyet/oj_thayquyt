@@ -83,6 +83,7 @@ export async function personalData(db: Database, userId: string) {
         googleLinked: sql<boolean>`${users.googleSubject} is not null`,
         ageGroup: studentProfiles.ageGroup,
         birthYear: studentProfiles.birthYear,
+        cppPlacement: studentProfiles.cppPlacement,
       })
       .from(users)
       .leftJoin(studentProfiles, eq(studentProfiles.userId, users.id))

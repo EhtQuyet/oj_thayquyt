@@ -12,19 +12,19 @@ import { LoadView } from "../../load-view.tsx";
 import { ActionLink } from "../../primary-link.tsx";
 import { Book } from "../catalog/index.tsx";
 import { Panel } from "../../panel.tsx";
+import { Loading } from "../../loading.tsx";
 import { Homework } from "../learn/homework.tsx";
 import { PostList } from "../posts/parts.tsx";
-import { Doors } from "./doors.tsx";
 import { ErrorCabinet } from "./error-cabinet.tsx";
 import { GuestHero, StaffHero } from "./heroes.tsx";
 import { LEVEL_CONTENT } from "./samples.tsx";
 import { ContestPanel, RecentPanel, TopPanel } from "./side.tsx";
-import { Activity, Continue, Goal, Missions, Suggested, Welcome } from "./today.tsx";
+import { Activity, Goal, Missions, Solve, Study, Suggested, Welcome } from "./today.tsx";
 
 /** Trang chủ của môn Tin học. */
 export function HomePage() {
   const session = useSession();
-  if (session.status === "loading") return <div className="min-h-dvh" />;
+  if (session.status === "loading") return <Loading page>Đang tải</Loading>;
   if (session.status !== "user") return <GuestHome />;
   const { user } = session;
   if (deskHome(user.roles) === null) return <StudentHome user={user} />;
@@ -32,7 +32,6 @@ export function HomePage() {
     <>
       <title>Tin học - ThayQuyt</title>
       <StaffHero name={user.displayName} roles={user.roles} />
-      <Doors signedIn />
       <div className="tq-hai-cot">
         <Feed />
         <aside>
@@ -48,7 +47,7 @@ export function HomePage() {
 const nextProblem = () => judging.next();
 const ready = <T,>(state: LoadState<T>) => (state.status === "ready" ? state.data : null);
 
-/** Từ trên xuống: em đang tới đâu, làm gì tiếp, bài phải nộp, rồi mới tới tin tức. */
+/** Từ trên xuống: em đang tới đâu, học tiếp và bài phải nộp, rồi mới tới gợi ý và tin tức. */
 function StudentHome({ user }: { user: Me }) {
   const mine = ready(useLoad(progress.mine).state);
   const points = ready(useLoad(achievements.mine).state);
@@ -64,11 +63,14 @@ function StudentHome({ user }: { user: Me }) {
         points={points}
         solved={tried && tried.filter((p) => p.solved).length}
       />
-      <Continue next={next} />
-      <Doors signedIn />
+      {/* Có bài cần nộp thì nó đứng cột phải, cao bằng hai ô bên trái; không có thì hai ô đứng ngang hàng. */}
+      <div className="mt-5 grid gap-5 md:grid-cols-2">
+        <Study />
+        <Homework subject={CODING_SUBJECT} className="md:row-span-2" />
+        <Solve next={next} />
+      </div>
       <div className="tq-hai-cot">
         <div>
-          <Homework subject={CODING_SUBJECT} />
           {problem && tried && <Suggested next={problem} tried={tried} />}
           {points && <Activity entries={points.recent} />}
           {mine && <Missions list={mine.missions} />}
@@ -116,7 +118,6 @@ function GuestHome() {
     <>
       <title>Tin học - ThayQuyt</title>
       <GuestHero />
-      <Doors signedIn={false} />
       <OpenCourses />
       <section aria-labelledby="cap-hoc" className="pt-12">
         <h2 id="cap-hoc" className="text-2xl sm:text-3xl">

@@ -32,3 +32,5 @@ export * from "./submissions.ts";
 export * from "./topics.ts";
 export * from "./client-errors.ts";
 export * from "./subjects.ts";
+export * from "./cpp-path.ts";
+export * from "./error-notebook.ts";

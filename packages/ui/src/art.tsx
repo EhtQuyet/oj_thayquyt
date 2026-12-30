@@ -8,6 +8,7 @@ import blocks from "./hinh/khoi-ghep.webp";
 import basket from "./hinh/gio-qua.webp";
 import slip from "./hinh/phieu-cham.webp";
 import toolbox from "./hinh/hop-do.webp";
+import bot from "./hinh/quyt-bot.webp";
 import quyt from "./hinh/quyt-vui.svg";
 
 /** Hình của từng khu. Luôn đứng cạnh tên khu nên không cần đọc lên. */
@@ -22,6 +23,7 @@ export const ART = {
   basket,
   slip,
   toolbox,
+  bot,
   quyt,
 };
 export type ArtName = keyof typeof ART;

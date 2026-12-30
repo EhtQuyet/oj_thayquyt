@@ -11,6 +11,7 @@ import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
 import { PageHead } from "../../page-head.tsx";
 import { SubmissionResult } from "../practice/results.tsx";
+import { ErrorCoach } from "./error-coach.tsx";
 import { ReviewView } from "./review.tsx";
 import { submittedAt } from "../../lib/time.ts";
 
@@ -68,6 +69,7 @@ function View({ initial }: { initial: Submission }) {
           className="tq-khung min-w-0 self-start p-5"
         >
           <SubmissionResult submission={submission} online={online} />
+          <ErrorCoach submission={submission} />
           <p className="mt-5">
             <Link
               to={`/tin-hoc/luyen-tap/${encodeURIComponent(problem.slug)}`}
@@ -78,7 +80,10 @@ function View({ initial }: { initial: Submission }) {
             </Link>
           </p>
         </section>
-        <section aria-label="Code đã nộp" className="tq-dem tq-khung min-w-0 bg-nen">
+        <section
+          aria-label="Code đã nộp"
+          className="tq-dem tq-khung min-w-0 self-start bg-nen lg:sticky lg:top-[calc(var(--dau)+1rem)] lg:max-h-[calc(100dvh-var(--dau)-2rem)] lg:overflow-auto"
+        >
           <p className="border-b border-ke bg-giay px-4 py-2">{FILE_NAMES[languageCode]}</p>
           <CodeLines code={readable(languageCode, sourceCode)} />
         </section>

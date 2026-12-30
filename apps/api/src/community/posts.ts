@@ -14,10 +14,11 @@ import type { FileStorage } from "@thayquyt/db/storage";
 import { and, desc, eq, isNotNull, type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { AuthUser } from "../auth/sessions.ts";
-import { audit, conflict, iso, notFound } from "../classes/shared.ts";
+import { audit, conflict, invalid, iso, notFound } from "../classes/shared.ts";
 import { ownFile, refOrNull } from "../files/store.ts";
 
-const { comments, mediaAssets, postLikes, posts, users } = schema;
+const { comments, contests, contestProblems, mediaAssets, postLikes, posts, users } = schema;
+const publicContest = and(eq(contests.status, "published"), eq(contests.audience, "public"));
 
 /** Bảng tin là tiếng nói chung của cả trang nên chỉ người phụ trách nội dung viết được. */
 export const POST_ROLES = ["content_editor", "admin"] satisfies RoleCode[];
@@ -29,6 +30,13 @@ const lastActive = sql`greatest(${posts.publishedAt}, (select max(${comments.cre
 
 const columns = {
   post: posts,
+  contest: {
+    id: contests.id,
+    title: contests.title,
+    startsAt: contests.startsAt,
+    endsAt: contests.endsAt,
+  },
+  problemCount: sql<number>`(select count(*)::int from ${contestProblems} where ${contestProblems.contestId} = ${contests.id})`,
   image: mediaAssets,
   author: users.displayName,
   likes,
@@ -54,14 +62,32 @@ export function postReader(db: Database, storage: FileStorage | null) {
       })
       .from(posts)
       .innerJoin(users, eq(users.id, posts.createdBy))
+      .leftJoin(contests, and(eq(contests.id, posts.contestId), publicContest))
       .leftJoin(mediaAssets, eq(mediaAssets.id, posts.imageId))
       .where(where)
       .$dynamic();
   type Row = Awaited<ReturnType<typeof read>>[number];
 
-  const toSummary = async ({ post, image, ...rest }: Row): Promise<PostSummary> => ({
+  const toSummary = async ({
+    post,
+    image,
+    contest,
+    problemCount,
+    ...rest
+  }: Row): Promise<PostSummary> => ({
     ...rest,
     id: post.id,
+    contest:
+      contest?.startsAt && contest.endsAt
+        ? {
+            id: contest.id,
+            title: contest.title,
+            startsAt: contest.startsAt.toISOString(),
+            endsAt: contest.endsAt.toISOString(),
+            problemCount,
+            serverNow: new Date().toISOString(),
+          }
+        : null,
     title: post.title,
     kind: post.kind as PostKind,
     pinned: post.pinned,
@@ -74,6 +100,7 @@ export function postReader(db: Database, storage: FileStorage | null) {
     title: post.title,
     kind: post.kind as PostKind,
     body: post.body,
+    contestId: post.contestId,
     image: await refOrNull(storage, image),
     pinned: post.pinned,
     publishedAt: iso(post.publishedAt),
@@ -148,8 +175,15 @@ export async function setLike(db: Database, postId: string, userId: string, like
 
 type Content = z.output<typeof savePostBodySchema>;
 
+async function assertPublicContest(db: Pick<Database, "$count">, id: string) {
+  if (!(await db.$count(contests, and(eq(contests.id, id), publicContest)))) {
+    throw invalid("contestId", "Chọn cuộc thi đã mở cho mọi người.");
+  }
+}
+
 export function createPost(db: Database, user: AuthUser, { published, ...content }: Content) {
   return db.transaction(async (tx) => {
+    if (content.contestId) await assertPublicContest(tx, content.contestId);
     if (content.imageId) await ownFile(tx, content.imageId, user.id, "lesson_image");
     const [created] = await tx
       .insert(posts)
@@ -170,6 +204,9 @@ export function savePost(
   return db.transaction(async (tx) => {
     const [before] = await tx.select().from(posts).where(eq(posts.id, id)).for("update");
     if (!before) throw notFound();
+    if (content.contestId && content.contestId !== before.contestId) {
+      await assertPublicContest(tx, content.contestId);
+    }
     // Ảnh đã nằm sẵn trong bài thì ai sửa cũng giữ được.
     if (content.imageId && content.imageId !== before.imageId) {
       await ownFile(tx, content.imageId, user.id, "lesson_image");

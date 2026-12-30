@@ -101,6 +101,8 @@ Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TB
 | POST | `/practice/:id/attempts` | Bắt đầu hoặc làm tiếp một bộ trắc nghiệm tự luyện, trả `id` lượt làm |
 | POST | `/courses/:courseId/enroll` | Vào học; gọi lặp không tạo thêm lượt. 201 lần đầu, 200 các lần sau |
 | GET | `/me/enrollments` | Khóa đã vào học kèm tiến độ từng bài, mới học gần đây đứng đầu |
+| GET | `/me/cpp-path` | Học sinh: `placement` (điểm đánh giá đầu vào, `reviewTopic`), `solved` (bài sắp xếp và tìm kiếm giải đúng bằng C++), `finishedTrials` |
+| PUT | `/me/cpp-path/placement` | Học sinh gửi `answers` (năm số từ 0 tới 3); máy chủ chấm và lưu lần gần nhất |
 | GET | `/courses/:courseId/content` | Mục lục kèm tiến độ và `nextLessonId` |
 | GET | `/lessons/:lessonId` | Nội dung bài học |
 | PUT | `/lessons/:lessonId/progress` | `status`: `in_progress` hoặc `completed`; trả về mục lục mới |
@@ -119,9 +121,10 @@ Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nh�
 | POST | `/problems/:problemId/runs` | Chạy thử với input tự nhập, nếu bài cho phép |
 | GET | `/runs/:runId` | Trạng thái/kết quả chạy thử của chính mình |
 | POST | `/problems/:problemId/submissions` | Nộp bài |
-| GET | `/submissions/:submissionId` | Trạng thái/kết quả bài nộp của chính mình |
+| GET | `/submissions/:submissionId` | Trạng thái/kết quả bài nộp của chính mình. Bài luyện bị sai có `canGetHints` và `hints` (gợi ý đã mở) |
 | GET | `/submissions` | Danh sách bài nộp, mới nhất đứng trước. Lọc: `scope` (all, mine, review), `q`, `verdict`, `source` (practice, assignment, exam), `student` (id), `problem` (slug), `page` |
 | GET | `/me/problems` | Các bài em đã nộp: `slug`, `solved`, `best` (điểm cao nhất), `topics`, để đánh dấu trong danh sách luyện tập |
+| GET | `/me/error-notebook` | Sổ tay lỗi sai của mình: tối đa 60 nhóm lỗi luyện tập gần nhất, kèm `occurrences`, `solvedAfter` |
 | GET | `/judge/status` | Máy chấm có đang hoạt động không: `{ "online": true }` |
 | GET | `/me/problems/next` | Bài nên làm tiếp, kèm `topic` và `why` (unfinished, same, next, start). `after` là mã bài vừa làm; bỏ trống thì tính từ bài nộp gần nhất. `data` là null khi đã giải hết |
 | GET | `/problems/:problemId/statistics` | Thống kê được phép công khai |
@@ -398,7 +401,7 @@ Không có endpoint cho client tự cộng XP.
 | GET | `/comments/recent` | Các bình luận mới nhất ở mọi nơi |
 | POST | `/comments` | Viết bình luận. Thiếu biệt danh trả `NEED_NICKNAME`, đang thi trả `IN_EXAM` |
 | DELETE | `/comments/:id` | Người viết, `teacher`, `content_editor`, `support` và admin |
-| GET, POST | `/teacher/posts` | Danh sách kể cả bản nháp, tạo bài. `content_editor` và admin |
+| GET, POST | `/teacher/posts` | Danh sách kể cả bản nháp, tạo bài. `content_editor` và admin. `contestId` gắn bài với một contest mở cho mọi người; bài đọc ra có `contest` với giờ và số bài hiện tại |
 | GET, PUT, DELETE | `/teacher/posts/:id` | Đọc, lưu, đăng hay rút về, xoá. Đang đăng thì không xoá được (`POST_OPEN`) |
 | GET | `/catalog/contests` | Contest mở cho mọi người, khách xem được: chỉ tên, giờ, số người ghi tên |
 
@@ -551,6 +554,7 @@ Chỉ `admin`.
 |---|---|---|---|
 | GET | `/assistant` | đã đăng nhập | `ready`, `dailyLimit`, `remaining` (số câu còn lại hôm nay) |
 | POST | `/assistant/messages` | đã đăng nhập | `messages` (tối đa 12 tin, tin cuối là câu hỏi), `problem` (slug, không bắt buộc). Trả `reply`, `remaining` |
+| POST | `/assistant/submissions/:id/hint` | đã đăng nhập | Mở gợi ý `step` (1 tới 3) cho bài luyện tự do bị sai của chính mình. Trả `text`, `source` (`ai`, `guide`), `remaining` (null khi không đụng tới lượt hỏi). Bước đã mở trả lại bản lưu; bỏ qua bước trước trả 422 |
 | POST | `/teacher/drafts` | người soạn nội dung | AI soạn nháp. `kind` (`quiz`, `problem`, `scratch`, `course`, `lesson`), `brief`, `title`, `level`, và tuỳ loại: `count`, `modules`, `difficulty`, `language`. Trả `draft`, `remaining`; không lưu gì |
 | GET, PUT | `/admin/assistant` | `admin` | Cấu hình và số đã dùng. PUT bỏ trống `apiKey` thì giữ khoá cũ |
 | DELETE | `/admin/assistant/key` | `admin` | Xoá khoá và tắt bot |

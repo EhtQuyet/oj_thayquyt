@@ -421,9 +421,6 @@
     background: var(--nen);
     color: var(--muc-nhat);
   }
-  .tq-da-doc {
-    font-weight: 500;
-  }
 
   /* Đang tải: một câu trong khung nét đứt, đứng đúng chỗ nội dung sắp hiện ra. */
   .tq-cho {
@@ -1232,6 +1229,63 @@
   .tq-muc-chinh[aria-current] > span {
     background: var(--chinh-nhat);
     color: var(--chinh);
+  }
+  /* Mục có danh sách con. Dưới 1024px danh sách bật lên, rộng bằng thanh đáy. */
+  .tq-nhom-menu {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .tq-nhom-menu > button {
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+  .tq-nhom-menu > button > svg {
+    display: none;
+  }
+  .tq-nhom-menu > ul {
+    position: absolute;
+    inset-inline: 0.5rem;
+    bottom: calc(100% + 0.5rem);
+    max-height: 60dvh;
+    overflow-y: auto;
+    padding: 0.25rem;
+  }
+  .tq-nhom-menu > ul[hidden] {
+    display: none;
+  }
+  .tq-nhom-menu li > a {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 44px;
+    padding-inline: 0.75rem;
+    border-radius: var(--bo-vua);
+    color: var(--muc);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .tq-nhom-menu li > a:hover {
+    background: var(--nen);
+  }
+  .tq-nhom-menu li > a[aria-current] {
+    background: var(--chinh-nhat);
+    color: var(--chinh-dam);
+  }
+  @media (width >= 64rem) {
+    .tq-nhom-menu {
+      position: relative;
+      flex: none;
+    }
+    .tq-nhom-menu > button > svg {
+      display: block;
+      width: 16px;
+      height: 16px;
+    }
+    .tq-nhom-menu > ul {
+      inset: calc(100% + 0.5rem) 0 auto auto;
+      width: 14rem;
+    }
   }
   @media (width >= 64rem) {
     .tq-trang {
@@ -2131,10 +2185,253 @@
     flex-shrink: 0;
     border-radius: var(--bo-vua);
     color: var(--muc-nhat);
-    text-decoration: none;
+    cursor: pointer;
   }
   .tq-chuong:hover {
     background: var(--nen);
+  }
+  /* Danh sách thả xuống từ chuông. Điện thoại thì rộng gần hết màn hình. */
+  .tq-hop-thu {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 0.5rem);
+    right: 0.5rem;
+    left: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    max-height: min(34rem, calc(100dvh - var(--dau) - var(--day) - 1.5rem));
+    overflow: clip;
+  }
+  @media (width >= 40rem) {
+    .tq-hop-thu {
+      left: auto;
+      right: 0;
+      width: 25rem;
+    }
+  }
+  .tq-hop-thu > div:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 52px;
+    padding-inline: 1rem;
+    border-bottom: 1px solid var(--ke);
+  }
+  .tq-hop-thu h2 {
+    font-size: 1.0625rem;
+  }
+  .tq-hop-thu > div > button {
+    min-height: 44px;
+    color: var(--chinh);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tq-hop-thu > div > button:hover {
+    text-decoration: underline;
+  }
+  .tq-hop-thu > p {
+    padding: 1.5rem 1rem;
+    color: var(--muc-nhat);
+  }
+  .tq-hop-thu > ul {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.375rem;
+  }
+  .tq-hop-thu li > a {
+    position: relative;
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.625rem 1.75rem 0.625rem 0.625rem;
+    border-radius: var(--bo-vua);
+    outline-offset: -2px;
+    color: var(--muc);
+    text-decoration: none;
+  }
+  .tq-hop-thu li > a:hover {
+    background: var(--nen);
+  }
+  .tq-hop-thu a > .tq-o-hinh {
+    width: 40px;
+    height: 40px;
+  }
+  .tq-hop-thu a > .tq-o-hinh + span {
+    display: grid;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+  .tq-hop-thu strong {
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  .tq-hop-thu :is(strong + span, time) {
+    color: var(--muc-nhat);
+  }
+  .tq-hop-thu [data-moi] strong {
+    font-weight: 600;
+  }
+  /* Chấm xanh: chưa đọc. */
+  .tq-hop-thu [data-moi]::after {
+    position: absolute;
+    top: 50%;
+    right: 0.75rem;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--chinh);
+    translate: 0 -50%;
+    content: "";
+  }
+  /* Dòng giới thiệu chạy từ phải sang trái ở đầu trang chọn môn. Rê chuột vào thì đứng lại. */
+  .tq-chu-chay {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-inline: 1rem;
+    border-radius: var(--bo-the);
+    background: var(--chinh-nhat);
+  }
+  /* Chữ mờ dần ở hai đầu, nền của dải thì giữ nguyên. */
+  .tq-chu-chay > div {
+    container-type: inline-size;
+    overflow: clip;
+    mask-image: linear-gradient(
+      to right,
+      transparent 0.75rem,
+      #000 4rem calc(100% - 4rem),
+      transparent calc(100% - 0.75rem)
+    );
+  }
+  .tq-chu-chay > div > div {
+    display: flex;
+    width: max-content;
+    animation: tq-chay-ngang 60s linear infinite;
+  }
+  .tq-chu-chay:hover > div > div {
+    animation-play-state: paused;
+  }
+  /* Ít mục thì vẫn trải đủ bề ngang, không hở chỗ nối. */
+  .tq-chu-chay ul {
+    display: flex;
+    flex: none;
+    justify-content: space-around;
+    min-width: 100cqw;
+  }
+  .tq-chu-chay li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 40px;
+    padding-inline: 1.375rem;
+    color: var(--muc-nhat);
+    font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+  .tq-chu-chay strong {
+    color: var(--muc);
+    font-weight: 600;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tq-chu-chay > div > div {
+      animation: none;
+    }
+  }
+  @media (width < 48rem) {
+    .tq-chu-chay {
+      display: none;
+    }
+  }
+  /* Lời chào ở trang chọn môn: chữ bên trái, nhân vật đứng sát đáy bên phải. */
+  .tq-khung-chon {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    overflow: clip;
+    margin-block: 1.25rem 1.5rem;
+    padding: 1.5rem 1.25rem;
+    position: relative;
+    border-radius: var(--bo-the);
+    background: color-mix(in srgb, var(--chinh) 13%, white);
+  }
+  .tq-khung-chon > div:first-child {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+  }
+  .tq-khung-chon p:first-child {
+    color: var(--chinh-dam);
+    font-size: 1.125rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .tq-khung-chon h1 {
+    margin-top: 0.25rem;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .tq-khung-chon h1 + p {
+    max-width: 34rem;
+    margin-top: 0.5rem;
+    color: var(--muc);
+    text-wrap: balance;
+  }
+  .tq-khung-chon > div:last-child {
+    display: none;
+  }
+  @media (width >= 48rem) {
+    .tq-khung-chon {
+      min-height: 208px;
+      margin-block: 1.75rem;
+      padding: 1.5rem 4rem 1.5rem 2.5rem;
+    }
+    .tq-khung-chon h1 {
+      font-size: 2.5rem;
+      line-height: 1.2;
+    }
+    .tq-khung-chon h1 + p {
+      font-size: 1.0625rem;
+    }
+    .tq-khung-chon > div:last-child {
+      position: relative;
+      display: flex;
+      flex: none;
+      align-self: flex-end;
+      align-items: flex-end;
+      margin-bottom: -1.5rem;
+    }
+    .tq-khung-chon > div:last-child::before {
+      position: absolute;
+      top: 1.5rem;
+      left: 50%;
+      width: 30rem;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--chinh) 22%, white);
+      translate: -50% 0;
+      content: "";
+    }
+    .tq-khung-chon img {
+      position: relative;
+    }
+    /* Sách và máy tính đứng lùi sau nhân vật. */
+    .tq-khung-chon img:nth-child(2) {
+      z-index: 1;
+      margin-inline: -1.25rem;
+      margin-bottom: -0.5rem;
+    }
+  }
+  @media (48rem <= width < 64rem) {
+    .tq-khung-chon > div:last-child::before {
+      width: 18rem;
+    }
+    .tq-khung-chon img:not(:nth-child(2)) {
+      display: none;
+    }
   }
   .tq-chuong > span {
     position: absolute;
@@ -3797,12 +4094,19 @@
       display: flex;
       justify-content: flex-end;
     }
+    /* Bốn ô chọn trở lên thì màn máy tính bảng không đủ một hàng. */
+    .tq-loc:has(> :nth-child(5)) {
+      flex-wrap: wrap;
+    }
     .tq-loc > .tq-o-tim {
       margin-right: 0;
     }
     .tq-loc > div:not(.tq-o-tim) {
       width: 13rem;
       min-width: 8rem;
+    }
+    .tq-loc:has(> :nth-child(5)) > div:not(.tq-o-tim) {
+      flex: 1 1 8rem;
     }
   }
 
@@ -3908,51 +4212,239 @@
     font-weight: 600;
   }
 
-  /* Chân trang tối, khép trang lại. Mỗi liên kết đủ cao để bấm bằng ngón tay. */
+  /* Hình in chìm, đứng yên khi cuộn và luôn nằm dưới nội dung. Tất cả nằm ở hai lề. */
+  .tq-nen-chim {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    overflow: clip;
+    opacity: 0.13;
+    pointer-events: none;
+  }
+  .tq-nen-chim > * {
+    position: absolute;
+    height: auto;
+  }
+  .tq-nen-chim > :nth-child(1) {
+    top: 10%;
+    right: 3%;
+    width: 150px;
+    rotate: 10deg;
+  }
+  .tq-nen-chim > :nth-child(2) {
+    top: 16%;
+    left: 2.5%;
+    width: 130px;
+    rotate: -12deg;
+  }
+  .tq-nen-chim > :nth-child(3) {
+    top: 34%;
+    right: 9%;
+    width: 96px;
+    rotate: -14deg;
+  }
+  .tq-nen-chim > :nth-child(4) {
+    top: 40%;
+    left: 7%;
+    width: 100px;
+    rotate: 9deg;
+  }
+  .tq-nen-chim > :nth-child(5) {
+    top: 54%;
+    right: 2%;
+    width: 136px;
+    rotate: 8deg;
+  }
+  .tq-nen-chim > :nth-child(6) {
+    top: 66%;
+    left: 2%;
+    width: 150px;
+    rotate: -8deg;
+  }
+  .tq-nen-chim > :nth-child(7) {
+    top: 80%;
+    right: 7%;
+    width: 120px;
+    rotate: -10deg;
+  }
+  .tq-nen-chim > :nth-child(8) {
+    top: 87%;
+    left: 7%;
+    width: 110px;
+    rotate: 10deg;
+  }
+  /* Màn không có lề thì hình nằm sau chữ, nên nhạt hẳn đi. */
+  @media (width < 100rem) {
+    .tq-nen-chim {
+      opacity: 0.07;
+    }
+  }
+  @media (width < 48rem) {
+    .tq-nen-chim > * {
+      scale: 0.65;
+    }
+    .tq-nen-chim > :is(:nth-child(3), :nth-child(4)) {
+      display: none;
+    }
+  }
+  @media print {
+    .tq-nen-chim {
+      display: none;
+    }
+  }
+  /* Chân trang dùng luôn nền của trang, không kẻ ngăn. */
   .tq-chan-trang {
     position: relative;
     margin-top: 3rem;
-    padding: 3rem 1rem 0.5rem;
+    padding: 3rem 1rem 1.5rem;
   }
   @media (width >= 40rem) {
     .tq-chan-trang {
       padding-inline: 2rem;
     }
   }
-  /* Hàng quýt đứng trên mép chân trang. */
-  .tq-chan-trang h2 {
-    font-size: 1rem;
+  .tq-chan-cot {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem 1.5rem;
   }
-  .tq-chan-trang a {
+  @media (width < 48rem) {
+    .tq-chan-cot > :is(:first-child, section) {
+      grid-column: 1 / -1;
+    }
+    /* Hai nhóm ngắn đứng cạnh nhau thay vì chồng lên nhau. */
+    .tq-chan-cot > div:not(:first-child) {
+      display: contents;
+    }
+  }
+  @media (width >= 48rem) {
+    .tq-chan-cot {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    /* Máy tính bảng: liên hệ đứng cạnh phần giới thiệu, các cột liên kết ở hàng dưới. */
+    .tq-chan-cot > :first-child {
+      order: -2;
+      grid-column: span 2;
+    }
+    .tq-chan-cot > section {
+      order: -1;
+      grid-column: auto;
+    }
+  }
+  @media (width >= 80rem) {
+    .tq-chan-cot {
+      grid-template-columns: 1.7fr 1fr 1.05fr 1.05fr 1.25fr;
+      gap: 2.5rem;
+    }
+    .tq-chan-cot > :is(:first-child, section) {
+      order: 0;
+      grid-column: auto;
+    }
+  }
+  .tq-chan-cot > div > nav + nav {
+    margin-top: 1.5rem;
+  }
+  @media (width < 48rem) {
+    .tq-chan-cot > div > nav + nav {
+      margin-top: 0;
+    }
+  }
+  .tq-chan-trang h2 {
+    margin-bottom: 0.375rem;
+    font-size: 1.0625rem;
+  }
+  .tq-chan-trang li > a:not(.tq-kenh) {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
     color: var(--muc-nhat);
+    font-weight: 500;
     text-decoration: none;
   }
-  .tq-chan-trang a:hover {
-    color: var(--muc);
-    text-decoration: underline;
+  @media (width >= 80rem) and (pointer: fine) {
+    .tq-chan-trang li > a:not(.tq-kenh) {
+      min-height: 2.25rem;
+    }
   }
-  .tq-chan-trang a.tq-lien-he {
-    gap: 0.75rem;
-    min-height: 3.25rem;
+  .tq-chan-trang li > a:not(.tq-kenh):hover {
+    color: var(--chinh);
+  }
+  .tq-chan-trang .tq-lien-he > :is(a, p) {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
     color: var(--muc);
   }
-  .tq-lien-he > span:first-child {
-    display: grid;
+  .tq-lien-he svg {
     flex: none;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: var(--bo-vua);
-    background: var(--nen);
+    color: var(--chinh);
   }
-  .tq-lien-he small {
-    display: block;
+  .tq-lien-he[data-kenh="mail"] svg {
+    color: var(--but-do);
+  }
+  /* Nút tròn dẫn ra Facebook, YouTube, giữ đúng màu của từng nơi. */
+  .tq-kenh {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--chinh);
+    color: #ffffff;
+    transition: translate 150ms ease-out;
+  }
+  .tq-kenh[data-kenh="facebook"] {
+    background: #1877f2;
+  }
+  .tq-kenh[data-kenh="youtube"] {
+    background: #e60000;
+  }
+  .tq-kenh:hover {
+    translate: 0 -2px;
+  }
+  /* Khung khép trang, giỏ quýt đứng trên mép. */
+  .tq-chan-cuoi {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 1.5rem;
+    margin-top: 2.5rem;
+    padding: 0.75rem 1.5rem;
+    border: 1px solid var(--ke);
+    border-radius: var(--bo-the);
+    background: var(--giay);
     color: var(--muc-nhat);
-    font-size: 0.8125rem;
-    line-height: 1.3;
+    font-size: 0.875rem;
+  }
+  .tq-chan-cuoi > span {
+    position: absolute;
+    right: 2.5rem;
+    bottom: calc(100% - 0.5rem);
+  }
+  @media (width < 80rem) {
+    .tq-chan-cuoi > span {
+      display: none;
+    }
+  }
+  /* Chừa chỗ cho nút hỏi bot nổi ở góc phải. */
+  @media (width < 100rem) {
+    .tq-chan-cuoi {
+      padding-right: 4.5rem;
+    }
+  }
+  .tq-chan-cuoi > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    color: var(--muc);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tq-chan-cuoi > button:hover {
+    color: var(--chinh);
   }
 
   /* Đường về trang cha. */
@@ -4508,6 +5000,11 @@
     font-family: var(--font-code);
     font-size: 13pt;
     font-weight: 600;
+  }
+}
+@keyframes tq-chay-ngang {
+  to {
+    transform: translateX(-50%);
   }
 }
 @keyframes tq-bat-ra {

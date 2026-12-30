@@ -3,6 +3,7 @@ import { Button, IconButton, TextAreaField } from "@thayquyt/ui";
 import type { ReactNode } from "react";
 import type { Outcome } from "../../lib/judging.ts";
 import { ActionLink } from "../../primary-link.tsx";
+import { ErrorCoach } from "../submissions/error-coach.tsx";
 import { NextUp } from "./next-up.tsx";
 import { RunResult, SubmissionResult } from "./results.tsx";
 
@@ -95,6 +96,7 @@ export function Bench(props: Props) {
                 </p>
               )
             )}
+            {onward && submission?.value && <ErrorCoach submission={submission.value} />}
             {practising && (
               <p className="mt-4">
                 <ActionLink icon="bolt" to={`/tin-hoc/bai-nop?problem=${problem.slug}`}>

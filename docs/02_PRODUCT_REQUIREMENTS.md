@@ -50,7 +50,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-02.4 Nội dung Draft/Archived không hiển thị công khai.
 
 ### FR-03 Student learning
-- FR-03.1 Trang chủ (`/`) là trang chọn môn, đăng nhập xong cũng tới đây: mỗi môn đang mở một thẻ, bên dưới là các khoá đang học dở và bài cần nộp.
+- FR-03.1 Trang chủ (`/`) là trang chọn môn, đăng nhập xong cũng tới đây: mỗi môn đang mở một thẻ, ngoài ra không có gì khác. Khoá đang học dở và bài cần nộp nằm ở trang chủ của từng môn.
 - FR-03.2 Học sinh đăng ký khóa học miễn phí.
 - FR-03.3 Học sinh xem nội dung bài học và tài liệu.
 - FR-03.4 Hệ thống ghi nhận trạng thái Not Started, In Progress, Completed.
@@ -96,6 +96,9 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
   - Liên kết có mốc giờ thì video chạy từ mốc đó. Chỉ khi học sinh bấm xem ở phần ôn lại thì trang mới gọi tới YouTube.
 - FR-05.18 Mỗi bài gắn tối đa ba chủ đề, lấy từ một danh sách cố định xếp theo thứ tự nên học. Trang Luyện tập có lộ trình theo chủ đề và số bài em đã giải ở từng chủ đề. Không khoá chủ đề nào.
 - FR-05.19 Gợi ý một bài làm tiếp ở trang Luyện tập và ngay sau khi giải đúng lúc luyện tập tự do. Bài đang dở thì gợi ý làm nốt; xong rồi thì bài cùng chủ đề và không dễ hơn, rồi tới chủ đề sau. Không dùng AI. Bài chưa gắn chủ đề chỉ được gợi ý khi các bài khác đã hết.
+- FR-05.20 Sổ tay lỗi sai: gom các lần sai khi luyện tập tự do bằng C++ và Python theo bài, loại lỗi và ngôn ngữ, cho biết sau đó em đã giải đúng chưa. Chỉ em thấy sổ của mình.
+- FR-05.21 Bài luyện tự do bị sai có gợi ý sửa lỗi ba bước, mở lần lượt. Bot AI viết khi còn lượt hỏi; bot tắt, lỗi, hết lượt hoặc trả lời kèm đoạn code thì dùng hướng dẫn soạn sẵn. Bước sau biết các bước trước. Gợi ý đã mở được lưu, xem lại không tốn lượt. Đang thi thì khoá.
+- FR-05.22 Trang Lộ trình C++ (`/tin-hoc/lo-trinh-cpp`): ba chặng nền tảng, thuật toán, luyện đề và năm câu đánh giá đầu vào chỉ ra chủ đề nên ôn trước. Khách làm được; học sinh đăng nhập thì kết quả gần nhất được lưu vào hồ sơ. Kết quả không khoá nội dung nào.
 
 ### FR-06 Scratch activities
 - FR-06.1 Bài Scratch có hướng dẫn, mục tiêu, tài nguyên và tiêu chí đánh giá.

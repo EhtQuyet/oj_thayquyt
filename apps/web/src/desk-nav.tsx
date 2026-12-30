@@ -1,4 +1,4 @@
-import type { Desk, RoleCode } from "@thayquyt/contracts";
+import { CODING_SUBJECT, type Desk, type RoleCode } from "@thayquyt/contracts";
 import { Icon, MenuIcon, type MenuIconName, SelectField } from "@thayquyt/ui";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -142,7 +142,8 @@ export function DeskNav() {
   const [openAt, setOpenAt] = useState<string | null>(null);
   const roles = session.status === "user" ? session.user.roles : [];
   const desk = useDesk(isAuthor(roles) ? pathname : null);
-  const subject = useTeachingSubject();
+  const rememberedSubject = useTeachingSubject();
+  const subject = under(pathname, "/soan/bai-tap") ? CODING_SUBJECT : rememberedSubject;
   const navigate = useNavigate();
   const all = groupsFor(roles);
   const groups = all

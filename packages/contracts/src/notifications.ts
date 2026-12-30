@@ -15,3 +15,4 @@ export const notificationsResponseSchema = z.object({
   data: z.array(notificationSchema),
   meta: z.object({ unread: z.number().int() }),
 });
+export type NotificationsResponse = z.infer<typeof notificationsResponseSchema>;

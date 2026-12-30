@@ -11,8 +11,263 @@
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preload" as="image" href="/quyt-bot.webp" />
+    <!--
+      Màn chờ. Kiểu đặt ngay ở đây để hiện được trước khi tải xong phần mềm, và `loading.tsx` dùng lại
+      cho mọi chỗ chờ khác. Màu dự phòng phải khớp với packages/ui/src/tokens.css.
+    -->
+    <style>
+      .tq-tai {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        padding: 1.5rem 1.25rem;
+        color: var(--muc-nhat, #526079);
+        text-align: center;
+        /* Tải nhanh thì không kịp hiện, đỡ nháy. */
+        animation: tai-hien 0.2s 0.15s ease-out backwards;
+      }
+      .tq-tai p {
+        margin: 0;
+      }
+      .tq-tai-canh {
+        --co: 48px;
+        position: relative;
+        isolation: isolate;
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: var(--co);
+        height: calc(var(--co) * 1.16);
+      }
+      .tq-tai-bot {
+        position: relative;
+        z-index: 2;
+        width: var(--co);
+        height: var(--co);
+        animation: tai-nhun 0.8s ease-in-out infinite alternate;
+      }
+      .tq-tai-bot img {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      /* Vệt sáng quét qua mặt kính của quýt bot. */
+      .tq-tai-bot::after {
+        content: "";
+        position: absolute;
+        top: 46.5%;
+        left: 18.5%;
+        width: 63%;
+        height: 17.5%;
+        clip-path: polygon(
+          4% 8%,
+          96% 0,
+          100% 55%,
+          93% 98%,
+          66% 98%,
+          57% 60%,
+          48% 60%,
+          39% 100%,
+          7% 98%,
+          0 50%
+        );
+        background: linear-gradient(105deg, transparent 38%, #ffffff99 38% 60%, transparent 60%)
+          no-repeat 0 0 / 60% 100%;
+        animation: tai-quet 1.6s ease-in-out infinite;
+      }
+      .tq-tai-canh::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        width: 56%;
+        height: 7%;
+        border-radius: 50%;
+        background: #17243a26;
+        animation: tai-bong 0.8s ease-in-out infinite alternate;
+      }
+
+      /* Cỡ lớn: các môn bay vòng quanh quýt bot, vòng ra phía sau rồi lại ra phía trước. */
+      .tq-tai[data-co="lon"] {
+        flex-direction: column;
+        gap: 1rem;
+        min-height: min(60vh, 28rem);
+      }
+      .tq-tai[data-co="lon"] .tq-tai-canh {
+        --co: 104px;
+        width: calc(var(--co) * 2.1);
+      }
+      .tq-tai[data-co="lon"] .tq-tai-canh::after {
+        width: calc(var(--co) * 0.56);
+      }
+      .tq-tai[data-co="lon"] p {
+        font-weight: 600;
+      }
+      .tq-tai-mon {
+        position: absolute;
+        z-index: 3;
+        animation:
+          tai-ngang 1.8s calc(var(--luot) * -1.2s) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate,
+          tai-lop 3.6s calc(var(--luot) * -1.2s) step-end infinite;
+      }
+      .tq-tai-mon img {
+        display: block;
+        width: calc(var(--co) * 0.4);
+        height: auto;
+        animation: tai-doc 1.8s calc(var(--luot) * -1.2s - 0.9s) cubic-bezier(0.37, 0, 0.63, 1)
+          infinite alternate;
+      }
+      .tq-tai-thanh {
+        overflow: hidden;
+        width: 10rem;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--ke, #e2e8f0);
+      }
+      .tq-tai-thanh::after {
+        content: "";
+        display: block;
+        width: 40%;
+        height: 100%;
+        border-radius: 3px;
+        background: var(--quyt, #f97316);
+        animation: tai-thanh 1.3s ease-in-out infinite;
+      }
+      /* Phòng thi giữ yên tĩnh: chỉ còn chữ và thanh chờ. */
+      [data-thi] .tq-tai-canh {
+        display: none;
+      }
+
+      /* Lúc mới mở web: phủ cả màn hình tới khi biết có những môn nào và ai đang đăng nhập. */
+      #khoi-dong {
+        position: fixed;
+        z-index: 100;
+        inset: 0;
+        background: var(--nen, #f8fafc);
+        font:
+          1rem/1.55 "Be Vietnam Pro",
+          "Segoe UI",
+          sans-serif;
+        transition: opacity 0.25s ease-out;
+      }
+      #khoi-dong[data-xong] {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #khoi-dong .tq-tai {
+        height: 100%;
+        box-sizing: border-box;
+      }
+      #khoi-dong .tq-tai-canh {
+        --co: 136px;
+      }
+      #khoi-dong .tq-tai-lau {
+        visibility: hidden;
+        font-weight: 400;
+        animation: tai-lau 0s 8s forwards;
+      }
+      #khoi-dong a {
+        color: var(--chinh, #2563eb);
+      }
+
+      @keyframes tai-hien {
+        from {
+          opacity: 0;
+        }
+      }
+      @keyframes tai-nhun {
+        from {
+          transform: translateY(3%) scale(1.03, 0.97);
+        }
+        to {
+          transform: translateY(-7%);
+        }
+      }
+      @keyframes tai-bong {
+        to {
+          transform: scale(0.72);
+          opacity: 0.55;
+        }
+      }
+      @keyframes tai-quet {
+        from {
+          background-position: -160% 0;
+        }
+        60%,
+        to {
+          background-position: 260% 0;
+        }
+      }
+      @keyframes tai-ngang {
+        from {
+          transform: translateX(calc(var(--co) * -0.98));
+        }
+        to {
+          transform: translateX(calc(var(--co) * 0.98));
+        }
+      }
+      @keyframes tai-doc {
+        from {
+          transform: translateY(calc(var(--co) * -0.3)) scale(0.66);
+          opacity: 0.6;
+        }
+        to {
+          transform: translateY(calc(var(--co) * 0.42));
+        }
+      }
+      @keyframes tai-lop {
+        50% {
+          z-index: 1;
+        }
+      }
+      @keyframes tai-thanh {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(250%);
+        }
+      }
+      @keyframes tai-lau {
+        to {
+          visibility: visible;
+        }
+      }
+      /* Không chuyển động: quýt bot đứng yên, ẩn các môn, thanh chờ chỉ sáng lên rồi mờ đi. */
+      @media (prefers-reduced-motion: reduce) {
+        .tq-tai-bot,
+        .tq-tai-bot::after,
+        .tq-tai-canh::after {
+          animation: none;
+        }
+        .tq-tai-bot::after,
+        .tq-tai-mon {
+          display: none;
+        }
+        .tq-tai-thanh::after {
+          width: 100%;
+          animation: tai-hien 1.5s ease-in-out infinite alternate;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="khoi-dong">
+      <div class="tq-tai" data-co="lon" role="status">
+        <div class="tq-tai-canh" aria-hidden="true">
+          <span class="tq-tai-mon" style="--luot: 0"><img src="/mon/tin-hoc.webp" alt="" /></span>
+          <span class="tq-tai-mon" style="--luot: 1"><img src="/mon/toan.webp" alt="" /></span>
+          <span class="tq-tai-mon" style="--luot: 2"><img src="/mon/tieng-anh.webp" alt="" /></span>
+          <span class="tq-tai-bot"><img src="/quyt-bot.webp" alt="" /></span>
+        </div>
+        <p>Quýt đang mở lớp học</p>
+        <div class="tq-tai-thanh" aria-hidden="true"></div>
+        <p class="tq-tai-lau">
+          Mạng hơi chậm. Đợi thêm một chút, hoặc <a href="">tải lại trang</a>.
+        </p>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

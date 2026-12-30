@@ -1,5 +1,6 @@
 import { Button } from "@thayquyt/ui";
 import { Navigate, Outlet, useLocation } from "react-router";
+import { Loading } from "./loading.tsx";
 import { restoreSession, useSession } from "./lib/session.ts";
 
 /** Chỉ để dẫn đường cho người dùng; quyền thật do API kiểm tra ở mỗi request. */
@@ -11,11 +12,7 @@ export function RequireUser() {
     return <Navigate to="/dang-nhap" replace state={{ from: pathname + search }} />;
   }
   if (session.status === "loading") {
-    return (
-      <p role="status" className="py-10 text-muc-nhat">
-        Đang tải
-      </p>
-    );
+    return <Loading page>Đang tải</Loading>;
   }
   return (
     <div role="alert" className="py-10">

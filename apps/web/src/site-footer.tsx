@@ -1,15 +1,16 @@
-import { Icon, type IconName } from "@thayquyt/ui";
+import { Art, Icon, type IconName } from "@thayquyt/ui";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { CONTACT } from "./lib/contact.ts";
 import { useSession } from "./lib/session.ts";
+import { openSubjects, subjectHome } from "./lib/subjects.ts";
 import { Logo } from "./logo.tsx";
 
 /** Nhãn khác với menu chính để người dùng trình đọc màn hình phân biệt được hai nơi. */
 const LEARN = [
-  { to: "/", label: "Các môn đang dạy" },
   { to: "/khoa-hoc", label: "Tất cả khoá học" },
   { to: "/tin-hoc/luyen-tap", label: "Kho bài luyện code" },
+  { to: "/tin-hoc/lo-trinh-cpp", label: "Lộ trình học C++" },
   { to: "/tin-hoc/de-thi", label: "Đề thi các năm" },
   { to: "/tin-hoc/scratch", label: "Dự án Scratch" },
   { to: "/tin-hoc/bang-tin", label: "Tin của ThayQuyt" },
@@ -28,16 +29,20 @@ const MEMBER = [
   { to: "/ho-so", label: "Hồ sơ của em" },
   { to: "/tin-hoc/bai-nop", label: "Bài nộp" },
   { to: "/tin-hoc/contest", label: "Các contest" },
-  { to: "/thong-bao", label: "Xem thông báo" },
 ];
+/** Đủ cao bằng các cột bên cạnh; các môn còn lại nằm ở trang chọn môn. */
+const SUBJECTS = 8;
+
 export function SiteFooter({ width }: { width: string }) {
   const signedIn = useSession().status === "user";
   const { emails, phones, address, pages } = CONTACT;
-  const reachable = emails.length + phones.length + pages.length > 0 || address !== "";
+  const subjects = openSubjects()
+    .slice(0, SUBJECTS)
+    .map((s) => ({ to: subjectHome(s.subject), label: s.name }));
   return (
-    <footer className="tq-chan-trang tq-dem">
+    <footer className="tq-chan-trang">
       <div className={`relative mx-auto ${width}`}>
-        <div className="grid gap-x-10 gap-y-10 md:grid-cols-2 xl:grid-cols-[1.3fr_1.7fr_1.2fr]">
+        <div className="tq-chan-cot">
           <div>
             <p className="flex items-center gap-2">
               <Logo size={64} />
@@ -47,58 +52,57 @@ export function SiteFooter({ width }: { width: string }) {
               Học và luyện các môn phổ thông miễn phí cho học sinh Việt Nam. Làm bài là biết ngay
               đúng sai, sai đâu sửa ở đó.
             </p>
+            {pages.length > 0 && (
+              <ul className="mt-5 flex gap-3">
+                {pages.map(({ label, name, url, icon }) => (
+                  <li key={url}>
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={`${label}: ${name}`}
+                      aria-label={`${label} ${name} (mở tab mới)`}
+                      className="tq-kenh"
+                      data-kenh={icon}
+                    >
+                      <Icon name={icon} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-8 max-xl:order-last max-xl:md:col-span-2 sm:grid-cols-3">
-            <Links title="Học và luyện" items={LEARN} />
+          {subjects.length > 0 && <Links title="Môn học" items={subjects} />}
+          <Links title="Học và luyện" items={LEARN} />
+          <div>
             <Links title="Khoá theo cấp học" items={LEVELS} />
             <Links title="Tài khoản" items={signedIn ? MEMBER : GUEST} />
           </div>
-          {reachable && (
+          {(emails.length > 0 || phones.length > 0 || address) && (
             <section aria-labelledby="lien-he">
               <h2 id="lien-he">Liên hệ</h2>
-              <ul className="mt-2 grid gap-x-6 sm:grid-cols-2 md:grid-cols-1">
+              <ul>
                 {phones.map((phone) => (
-                  <Way
-                    key={phone}
-                    icon="phone"
-                    kind="Điện thoại"
-                    href={`tel:${phone.replaceAll(" ", "")}`}
-                  >
+                  <Way key={phone} icon="phone" href={`tel:${phone.replaceAll(" ", "")}`}>
                     {phone}
                   </Way>
                 ))}
                 {emails.map((email) => (
-                  <Way key={email} icon="mail" kind="Email" href={`mailto:${email}`}>
+                  <Way key={email} icon="mail" href={`mailto:${email}`}>
                     {email}
                   </Way>
                 ))}
-                {pages.map(({ label, url, icon, name }) => (
-                  <Way key={url} icon={icon} kind={label} href={url} outside>
-                    {name}
-                  </Way>
-                ))}
-                {address && (
-                  <li className="tq-lien-he flex items-center gap-3">
-                    <span>
-                      <Icon name="pin" />
-                    </span>
-                    <span>
-                      <small>Địa chỉ</small>
-                      {address}
-                    </span>
-                  </li>
-                )}
+                {address && <Way icon="pin">{address}</Way>}
               </ul>
             </section>
           )}
         </div>
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 border-t border-ke py-2 text-sm text-muc-nhat">
-          <p>© {new Date().getFullYear()} ThayQuyt</p>
-          <button
-            type="button"
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 hover:underline"
-            onClick={() => window.scrollTo({ top: 0 })}
-          >
+        <div className="tq-chan-cuoi">
+          <span aria-hidden="true">
+            <Art name="basket" size={96} />
+          </span>
+          <p>© {new Date().getFullYear()} ThayQuyt. Miễn phí cho mọi học sinh.</p>
+          <button type="button" onClick={() => window.scrollTo({ top: 0 })}>
             <Icon name="up" />
             Lên đầu trang
           </button>
@@ -112,7 +116,7 @@ function Links({ title, items }: { title: string; items: { to: string; label: st
   return (
     <nav aria-label={title}>
       <h2>{title}</h2>
-      <ul className="mt-2">
+      <ul>
         {items.map(({ to, label }) => (
           <li key={to}>
             <Link to={to}>{label}</Link>
@@ -123,38 +127,17 @@ function Links({ title, items }: { title: string; items: { to: string; label: st
   );
 }
 
-/** Một cách liên hệ: hình, tên kênh, và chính số hay địa chỉ để đọc được mà không phải bấm. */
-function Way({
-  icon,
-  kind,
-  href,
-  outside = false,
-  children,
-}: {
-  icon: IconName;
-  kind: string;
-  href: string;
-  outside?: boolean;
-  children: ReactNode;
-}) {
+/** Một cách liên hệ, ghi ra chữ để đọc được mà không phải bấm. */
+function Way({ icon, href, children }: { icon: IconName; href?: string; children: ReactNode }) {
+  const body = (
+    <>
+      <Icon name={icon} />
+      <span className="min-w-0 wrap-anywhere">{children}</span>
+    </>
+  );
   return (
-    <li>
-      <a
-        href={href}
-        className="tq-lien-he"
-        {...(outside ? { target: "_blank", rel: "noreferrer" } : {})}
-      >
-        <span>
-          <Icon name={icon} />
-        </span>
-        <span className="min-w-0 wrap-anywhere">
-          <small>
-            {kind}
-            {outside && <span className="sr-only"> (mở tab mới)</span>}
-          </small>
-          {children}
-        </span>
-      </a>
+    <li className="tq-lien-he" data-kenh={icon}>
+      {href ? <a href={href}>{body}</a> : <p>{body}</p>}
     </li>
   );
 }

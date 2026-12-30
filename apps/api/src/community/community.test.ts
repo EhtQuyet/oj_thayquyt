@@ -178,3 +178,30 @@ test("khách thấy contest mở cho mọi người, không thấy contest của
   const { data } = openContestsResponseSchema.parse((await as(null, "GET /catalog/contests")).body);
   expect(data.items.map((c) => c.title)).toEqual(["Chung"]);
 });
+
+test("bài viết gắn contest: chỉ nhận contest mở cho mọi người, lịch lấy từ contest", async () => {
+  const startsAt = new Date(Date.now() + 3_600_000);
+  const endsAt = new Date(Date.now() + 7_200_000);
+  const row = { status: "published", startsAt, endsAt, createdBy: editor.id };
+  const [open, closed] = await api.db
+    .insert(schema.contests)
+    .values([
+      { ...row, title: "Vòng loại", audience: "public" },
+      { ...row, title: "Của lớp", audience: "classes" },
+    ])
+    .returning();
+  if (!open || !closed) throw new Error("Thiếu contest mẫu");
+  const refused = await as(editor, "POST /teacher/posts", post({ contestId: closed.id }));
+  expect(refused.status).toBe(422);
+
+  const { id } = await publish({ contestId: open.id });
+  const read = async () =>
+    postResponseSchema.parse((await as(null, `GET /posts/${id}`)).body).data.contest;
+  expect(await read()).toMatchObject({ title: "Vòng loại", startsAt: startsAt.toISOString() });
+  // Rút contest về nháp thì khách không thấy nữa.
+  await api.db
+    .update(schema.contests)
+    .set({ status: "draft" })
+    .where(eq(schema.contests.id, open.id));
+  expect(await read()).toBeNull();
+});

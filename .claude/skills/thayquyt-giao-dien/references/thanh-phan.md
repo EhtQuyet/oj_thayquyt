@@ -66,7 +66,7 @@ Quả quýt với nét mặt riêng, tên tiếng Việt, mã viết tắt, mộ
 | `FilterForm`, `useFilters` | Ô tìm và các ô lọc, đặt ở `tools` của `ListFrame`. Giá trị nằm trên URL. |
 | `Paged` | Danh sách chia trang: bọc quanh danh sách, tự có số lượng, số trang, ô nhảy trang và cách xử lý khi trang không còn. Danh sách mới nào chia trang cũng dùng nó, đừng viết lại. |
 | `Empty` | Trạng thái trống có hình và một việc để làm. |
-| `SiteFooter` | Chân trang. Thông tin liên hệ khai ở `lib/contact.ts`, mục trống thì không hiện. |
+| `SiteFooter` | Chân trang nền trong suốt, liền với nền chung của trang (`Backdrop`: quýt bot và hình các môn in chìm), khung trắng khép trang có giỏ quýt. Cột Môn học lấy từ các môn đang mở. Thông tin liên hệ khai ở `lib/contact.ts`, mục trống thì không hiện. |
 | `DeskNav` | Thanh bên của khu quản lý, có số việc đang chờ. |
 | `AccountMenu`, `.tq-chuong` | Menu dưới tên người dùng; chuông thông báo kèm số chưa đọc. |
 | `Quyt`, `QuytPicker`, `BotQuyt` | Quả quýt màu đại diện cho một học sinh, luôn đứng cạnh biệt danh. Trên nền tối thì đặt vào ô sáng. |
@@ -124,4 +124,4 @@ Chữ màu `--but-do`, kèm tên giáo viên. Chỉ hiển thị nội dung giá
 
 - **Trống**: nói chỗ này sẽ có gì và một nút để bắt đầu. Đây là chỗ hợp để nghịch.
 - **Lỗi**: chuyện gì xảy ra, dữ liệu còn không, làm gì tiếp.
-- **Đang tải**: khung xương đúng hình dạng nội dung, chỉ hiện sau 300ms để tránh nháy.
+- **Đang tải**: `Loading` (quýt bot). `LoadView` tự dùng; cả trang đang chờ thì thêm `page` để có cỡ lớn với các môn bay quanh. Phòng thi chỉ còn chữ và thanh chờ. Kiểu nằm trong `apps/web/index.html` vì màn chờ lúc mở web hiện trước khi tải xong phần mềm.

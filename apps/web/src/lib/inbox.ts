@@ -1,12 +1,13 @@
+import type { NotificationsResponse } from "@thayquyt/contracts";
 import { useEffect, useSyncExternalStore } from "react";
 import { notices } from "./classes.ts";
 
 const CHECK_MS = 60_000;
 
-let unread = 0;
+let inbox: NotificationsResponse | null = null;
 const listeners = new Set<() => void>();
-export function setUnread(count: number) {
-  unread = count;
+export function setInbox(next: NotificationsResponse | null) {
+  inbox = next;
   for (const notify of listeners) notify();
 }
 function subscribe(notify: () => void) {
@@ -14,16 +15,15 @@ function subscribe(notify: () => void) {
   return () => void listeners.delete(notify);
 }
 
-/** Số thông báo chưa đọc trên đầu trang. Không hỏi được thì giữ số cũ. */
-export function useUnread(userId: string | null): number {
+/** Thông báo của người đang đăng nhập, tự hỏi lại mỗi phút. Không hỏi được thì giữ danh sách cũ. */
+export function useInbox(userId: string): NotificationsResponse | null {
   useEffect(() => {
-    if (!userId) return;
     let left = false;
     const ask = () => {
       if (document.hidden) return;
       notices.list().then(
-        ({ meta }) => {
-          if (!left) setUnread(meta.unread);
+        (reply) => {
+          if (!left) setInbox(reply);
         },
         () => undefined,
       );
@@ -33,8 +33,8 @@ export function useUnread(userId: string | null): number {
     return () => {
       left = true;
       clearInterval(timer);
-      setUnread(0);
+      setInbox(null);
     };
   }, [userId]);
-  return useSyncExternalStore(subscribe, () => unread);
+  return useSyncExternalStore(subscribe, () => inbox);
 }

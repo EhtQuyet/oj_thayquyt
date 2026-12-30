@@ -10,6 +10,7 @@ import {
 import { schema } from "@thayquyt/db";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
+import { isWordsOnly } from "../judge/error-notebook.ts";
 import { startTestApi, type TestApi } from "../testing.ts";
 import { openKey, sealKey } from "./key.ts";
 import { AssistantFailure, openRouter } from "./openrouter.ts";
@@ -305,4 +306,152 @@ test("OpenRouter: gửi đúng khung, đọc câu trả lời, tiền và các k
   const models = await client.models();
   expect(models).toHaveLength(1);
   expect(models[0]?.inputPrice).toBeCloseTo(0.1);
+});
+
+test("gợi ý theo bài nộp của mình và sổ tay nhóm lỗi luyện tập", async () => {
+  await save({ apiKey: KEY });
+  const student = await signUp("An");
+  const stranger = await signUp("Bình");
+  const content = {
+    title: "Bài luyện cho sổ tay",
+    difficulty: "basic",
+    languages: ["python3"],
+    timeLimitMs: 1000,
+    memoryLimitMb: 256,
+    statementJson: {
+      story: "Tính tổng.",
+      inputFormat: "",
+      outputFormat: "",
+      constraints: "",
+      samples: [],
+    },
+    testGroupsJson: [
+      { name: "Ẩn", points: 100, tests: [{ input: "TEST_AN_KHONG_GUI", output: "99" }] },
+    ],
+    allowCustomRun: true,
+    topics: ["basics"],
+  };
+  const [problem] = await api.db
+    .insert(problems)
+    .values({
+      ...content,
+      slug: "bai-luyen-so-tay",
+      createdBy: boss.id,
+    })
+    .returning();
+  if (!problem) throw new Error("Thiếu bài mẫu");
+  const [version] = await api.db
+    .insert(problemVersions)
+    .values({
+      ...content,
+      problemId: problem.id,
+      version: 1,
+      searchText: "",
+      publishedBy: boss.id,
+    })
+    .returning();
+  if (!version) throw new Error("Thiếu bản đề mẫu");
+  await api.db
+    .update(problems)
+    .set({ publishedVersionId: version.id })
+    .where(eq(problems.id, problem.id));
+  const before = Date.now() - 60_000;
+  const [old, recent, accepted] = await api.db
+    .insert(schema.submissions)
+    .values(
+      ["WRONG_ANSWER", "WRONG_ANSWER", "ACCEPTED"].map((verdict, index) => ({
+        problemId: problem.id,
+        problemVersionId: version.id,
+        userId: student.id,
+        clientRequestId: crypto.randomUUID(),
+        languageCode: "python3",
+        status: "FINAL",
+        verdict,
+        score: verdict === "ACCEPTED" ? 100 : 0,
+        sourceCode: "print(7)",
+        submittedAt: new Date(before + 1000 * index),
+      })),
+    )
+    .returning();
+  if (!old || !recent || !accepted) throw new Error("Thiếu bài nộp mẫu");
+
+  const hint = "POST /assistant/submissions/" + recent.id + "/hint";
+  expect((await as(stranger, hint, { step: 1 })).status).toBe(404);
+  expect((await as(student, hint, { step: 4 })).status).toBe(422);
+  expect(
+    (await as(student, "POST /assistant/submissions/" + accepted.id + "/hint", { step: 1 })).status,
+  ).toBe(404);
+  expect((await as(student, "GET /submissions/" + recent.id)).body.data.canGetHints).toBe(true);
+  expect((await as(student, hint, { step: 2 })).status).toBe(422);
+  for (const step of [1, 2, 3]) {
+    api.assistant.reply = "Gợi ý số " + step;
+    const response = await as(student, hint, { step });
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({ source: "ai", remaining: 3 - step });
+    const asked = api.assistant.asked.at(-1);
+    expect(asked?.messages[0]?.content).toContain("bước " + step + "/3");
+    expect(asked?.messages[0]?.content).toContain("print(7)");
+    expect(JSON.stringify(asked)).not.toContain("TEST_AN_KHONG_GUI");
+    if (step > 1) expect(asked?.messages[0]?.content).toContain("Gợi ý số " + (step - 1));
+  }
+  // Mở lại thì nhận đúng câu cũ, không hỏi AI thêm lần nào.
+  expect((await as(student, hint, { step: 1 })).body.data).toEqual({
+    text: "Gợi ý số 1",
+    source: "ai",
+    remaining: null,
+  });
+  expect((await as(student, "GET /submissions/" + recent.id)).body.data.hints).toHaveLength(3);
+  // Hết lượt trong ngày thì dùng hướng dẫn soạn sẵn.
+  const oldHint = "POST /assistant/submissions/" + old.id + "/hint";
+  expect((await as(student, oldHint, { step: 1 })).body.data).toMatchObject({
+    source: "guide",
+    remaining: 0,
+  });
+  expect(api.assistant.asked).toHaveLength(3);
+
+  const notebook = await as(student, "GET /me/error-notebook");
+  expect(notebook.status).toBe(200);
+  expect(notebook.body.data).toMatchObject([
+    {
+      submissionId: recent.id,
+      occurrences: 2,
+      verdict: "WRONG_ANSWER",
+      topics: ["basics"],
+      solvedAfter: true,
+      problemOpen: true,
+    },
+  ]);
+  expect((await as(stranger, "GET /me/error-notebook")).body.data).toEqual([]);
+
+  await api.db.transaction(async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`);
+    await tx.insert(attempts).values({
+      userId: student.id,
+      examId: crypto.randomUUID(),
+      questionsJson: [],
+      startedAt: new Date(),
+      deadlineAt: new Date(Date.now() + 60_000),
+    });
+  });
+  expect((await as(student, hint, { step: 1 })).body.error.code).toBe("IN_EXAM");
+});
+
+test("gợi ý của AI có cả đoạn code thì không đưa cho học sinh", () => {
+  for (const fine of [
+    "So sánh phép toán trong dòng in với yêu cầu của đề.",
+    "`print(a - b)` đang làm phép trừ, đề yêu cầu phép gì?",
+    "- Thử n = 1 rồi n = 100.\n- Vòng `for` của em dừng ở đâu?",
+  ]) {
+    expect([fine, isWordsOnly(fine)]).toEqual([fine, true]);
+  }
+  for (const code of [
+    "",
+    "Em sửa thành:\n```\nprint(a + b)\n```",
+    "Em sửa thành:\na, b = map(int, input().split())\nprint(a + b)",
+    "Em thử:\nfor i in range(n):  # chạy hết dãy\n    s += i",
+    "Em viết int a, b; cin >> a >> b; cout << a + b; là xong.",
+    "Em thử:\n    cout << a + b;  // in tổng",
+  ]) {
+    expect([code, isWordsOnly(code)]).toEqual([code, false]);
+  }
 });

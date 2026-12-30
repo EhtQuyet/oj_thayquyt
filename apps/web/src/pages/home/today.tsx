@@ -10,7 +10,7 @@ import {
   type TriedProblem,
   type XpEntry,
 } from "@thayquyt/contracts";
-import { HealthBar, Icon } from "@thayquyt/ui";
+import { Button, HealthBar, Icon } from "@thayquyt/ui";
 import { type ReactNode, useCallback, useState } from "react";
 import { Link } from "react-router";
 import { Face } from "../../face.tsx";
@@ -97,16 +97,6 @@ export function Figure({
   );
 }
 
-/** Hai việc để làm tiếp: bài học bên trái, bài code bên phải. */
-export function Continue({ next }: { next: LoadState<NextProblem | null> }) {
-  return (
-    <div className="mt-5 grid gap-5 md:grid-cols-2">
-      <Study />
-      <Solve next={next} />
-    </div>
-  );
-}
-
 function Door({
   label,
   title,
@@ -130,14 +120,21 @@ function Door({
 
 const STUDY = "Học tiếp trong khoá";
 
-function Study() {
-  const { state } = useLoad(learning.enrollments);
+export function Study() {
+  const { state, retry } = useLoad(learning.enrollments);
   if (state.status === "loading") return <Door label={STUDY} />;
   if (state.status === "error") {
     return (
-      <Door label={STUDY}>
-        <p className="mt-2">
-          Chưa tải được bài đang học. <Link to="/tin-hoc/khoa-hoc">Mở các khoá học</Link>
+      <Door
+        label={STUDY}
+        action={
+          <Button variant="secondary" onClick={retry}>
+            Thử lại
+          </Button>
+        }
+      >
+        <p className="mt-2" role="alert">
+          Chưa tải được bài đang học.
         </p>
       </Door>
     );
@@ -152,7 +149,12 @@ function Study() {
         label={STUDY}
         title={none ? "Em chưa vào khoá nào" : "Em đã học hết bài"}
         action={
-          <PrimaryLink to="/tin-hoc/khoa-hoc">{none ? "Chọn khoá" : "Chọn khoá mới"}</PrimaryLink>
+          <>
+            <PrimaryLink to="/tin-hoc/khoa-hoc">{none ? "Chọn khoá" : "Chọn khoá mới"}</PrimaryLink>
+            <ActionLink icon="code" to="/tin-hoc/lo-trinh-cpp">
+              Lộ trình C++
+            </ActionLink>
+          </>
         }
       >
         <p className="mt-1 text-muc-nhat">
@@ -192,7 +194,7 @@ function Study() {
 const SOLVE = "Luyện code tiếp";
 
 /** Một bài code hợp sức: bài đang dở trước, rồi tới bài kế trong lộ trình. */
-function Solve({ next }: { next: LoadState<NextProblem | null> }) {
+export function Solve({ next }: { next: LoadState<NextProblem | null> }) {
   if (next.status === "loading") return <Door label={SOLVE} />;
   const problem = next.status === "ready" ? next.data : null;
   if (!problem) {

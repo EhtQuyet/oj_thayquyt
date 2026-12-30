@@ -1,13 +1,30 @@
-import type { FileRef, PostSummary } from "@thayquyt/contracts";
+import type { FileRef, PostContest, PostSummary } from "@thayquyt/contracts";
 import { Icon } from "@thayquyt/ui";
 import { useState } from "react";
 import { Link } from "react-router";
 import { community, POST_KINDS } from "../../lib/community.ts";
 import { useSession } from "../../lib/session.ts";
-import { ago, dateOf, submittedAt } from "../../lib/time.ts";
+import { ago, dateOf, period, submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { Panel } from "../../panel.tsx";
 import { useTask } from "../../task.tsx";
+
+import { contestStatus } from "../home/side.tsx";
+
+export function PostContestInfo({ contest }: { contest?: PostContest | null }) {
+  if (!contest) return null;
+  return (
+    <p className="mt-2 text-sm text-muc-nhat">
+      <Link to={`/tin-hoc/contest/${contest.id}`} className="relative">
+        Xem cuộc thi {contest.title}
+      </Link>
+      <span className="block">
+        {contestStatus(contest, Date.parse(contest.serverNow))} · {contest.problemCount} bài
+      </span>
+      <span className="block">{period(contest.startsAt, contest.endsAt)}</span>
+    </p>
+  );
+}
 
 export const postUrl = (id: string) => `/tin-hoc/bang-tin/${id}`;
 
@@ -103,6 +120,7 @@ function Lead({ post, image }: { post: PostSummary; image: FileRef }) {
         <Byline post={post} />
         <Title post={post} className="text-2xl" />
         <p className="mt-2 line-clamp-4 wrap-anywhere">{post.excerpt}</p>
+        <PostContestInfo contest={post.contest} />
         <Counts post={post} />
       </div>
     </div>
@@ -116,6 +134,7 @@ function Brief({ post }: { post: PostSummary }) {
         <Byline post={post} />
         <Title post={post} className="text-lg" />
         <p className="mt-1 mb-1 line-clamp-3 text-muc-nhat wrap-anywhere">{post.excerpt}</p>
+        <PostContestInfo contest={post.contest} />
         <div className="mt-auto">
           <Counts post={post} />
         </div>
@@ -171,6 +190,7 @@ export function PostList({
                 <Byline post={post} />
                 <Title post={post} className="text-base" />
                 <p className="line-clamp-1 text-sm text-muc-nhat">{post.excerpt}</p>
+                <PostContestInfo contest={post.contest} />
               </div>
               {post.image && <Thumb image={post.image} className="h-16 w-24" />}
             </div>

@@ -1,6 +1,7 @@
 import type { LanguageCode, Run, Submission, Verdict } from "@thayquyt/contracts";
 import { Icon, VerdictPanel, VERDICTS } from "@thayquyt/ui";
 import type { CSSProperties, ReactNode } from "react";
+import { Link } from "react-router";
 import { clockAt } from "../../lib/time.ts";
 import { TestGrid } from "./test-grid.tsx";
 
@@ -58,12 +59,22 @@ export function SubmissionResult({
   }
   if (status !== "FINAL" || verdict === null) {
     return (
-      <VerdictPanel state="PENDING" label={status === "RUNNING" ? "Đang chấm" : undefined}>
+      <VerdictPanel
+        state="PENDING"
+        label={
+          online === false
+            ? "Đã nhận · Chờ máy chấm"
+            : status === "RUNNING"
+              ? "Đang chấm"
+              : undefined
+        }
+      >
         <p className="mt-1">
           {online === false
-            ? "Máy chấm đang nghỉ. Bài đã được nhận và sẽ được chấm khi máy mở lại."
+            ? "Máy chấm đang nghỉ. Bài sẽ tự chấm khi máy mở lại. Em không cần nộp lại."
             : "Bài đã được nhận. Em cứ ở lại hoặc đi làm việc khác đều được."}
         </p>
+        {online === false && <Link to="/tin-hoc/bai-nop">Theo dõi trong Bài nộp</Link>}
       </VerdictPanel>
     );
   }

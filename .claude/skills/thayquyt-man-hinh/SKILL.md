@@ -76,7 +76,7 @@ Mật độ cao, không hình vui, có phím tắt, thao tác hàng loạt. Vẫ
 
 **Báo cáo lớp.** Một hàng số chung, em cần giúp, rồi bảng từng em có thanh điểm (dưới 50% đỏ, từ 80% xanh lá, luôn kèm số). Số 0 để chữ xám, từ 1 trở lên mới đỏ. Cột không có dữ liệu thì ẩn.
 
-**Thông báo.** Chia theo ngày (Hôm nay, Hôm qua, rồi thứ và ngày), mỗi dòng chỉ ghi giờ. Chỉ thông báo chưa đọc mới có nhãn "Mới".
+**Thông báo.** Không có trang riêng: bấm chuông thì danh sách thả xuống, mới nhất trên cùng, ghi "2 giờ trước". Thông báo chưa đọc có chấm xanh và chữ đậm.
 
 **Lưới một cột có code bên trong.** Luôn ghi `grid-cols-[minmax(0,1fr)]`. Để trống thì dòng code dài đẩy cả trang tràn ngang trên điện thoại.
 

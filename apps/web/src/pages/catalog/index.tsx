@@ -1,4 +1,10 @@
-import type { CourseSummary, Enrollment, Subject } from "@thayquyt/contracts";
+import {
+  CODING_SUBJECT,
+  cppPath,
+  type CourseSummary,
+  type Enrollment,
+  type Subject,
+} from "@thayquyt/contracts";
 import { HealthBar, Icon, VERDICTS } from "@thayquyt/ui";
 import {
   gradeOptions,
@@ -22,6 +28,7 @@ import { LoadView } from "../../load-view.tsx";
 import { ListFrame, Total } from "../../list-frame.tsx";
 import { PageHead } from "../../page-head.tsx";
 import { Paged } from "../../paged.tsx";
+import { ActionLink } from "../../primary-link.tsx";
 import { Choice } from "../../search-parts.tsx";
 import { DifficultyMark } from "../practice/difficulty.tsx";
 
@@ -67,6 +74,13 @@ export function CatalogPage({ subject: only }: { subject?: Subject }) {
       <PageHead
         title={only ? `Khoá học ${subjectName(only)}` : "Kệ khoá học"}
         lead="Khoá nào cũng miễn phí. Rút một cuốn ra xem thử."
+        actions={
+          only === CODING_SUBJECT && (
+            <ActionLink icon="code" to={cppPath}>
+              Lộ trình C++
+            </ActionLink>
+          )
+        }
       />
       <ListFrame
         cards

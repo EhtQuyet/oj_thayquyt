@@ -32,7 +32,7 @@ Thanh đầu trang dùng hết bề ngang màn hình, chỉ có các mục chín
 - Khách: Khoá học, Luyện tập, Scratch.
 - Học sinh: thêm Đang học, Lớp, Xếp hạng.
 - Người dạy và quản trị: Khoá học, Luyện tập, Scratch, Xếp hạng, Quản lý.
-- Bên phải: chuông thông báo kèm số chưa đọc, và tên người dùng. Bấm vào tên mở Hồ sơ, Thành tích, Bảng xếp hạng, Bài đã nộp, Đăng xuất.
+- Bên phải: chuông thông báo kèm số chưa đọc, và tên người dùng. Bấm chuông thì danh sách thả xuống tại chỗ, không có trang riêng. Bấm vào tên mở Hồ sơ, Thành tích, Bảng xếp hạng, Bài đã nộp, Đăng xuất.
 
 Khu quản lý có thanh bên chia ba nhóm Dạy học, Kho nội dung, Hệ thống. Mỗi người chỉ thấy mục mình có quyền; mục có việc đang chờ thì hiện số. Dưới 1280px, thanh bên thu lại thành một nút.
 
@@ -58,8 +58,9 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Kỳ thi
 - Lớp học
 - Thành tích
-- Bài nộp (trên thanh menu; màn hẹp thì trong menu tên người dùng)
-- Bảng xếp hạng (trên thanh menu, trang chủ; màn hẹp thì trong menu tên người dùng)
+- Bài nộp (trên thanh menu; màn hẹp thì trong mục Thêm)
+- Bảng xếp hạng (trên thanh menu, trang chủ; màn hẹp thì trong mục Thêm)
+- Lộ trình C++ và Sổ tay lỗi sai (trong mục Thêm; màn hẹp thì Lộ trình C++ ở mục Học tập)
 - Hỏi bot (quả quýt đeo tai nghe nổi ở góc dưới phải; kéo được đi chỗ khác; ẩn khi bot tắt và trong phòng thi). Thanh nút nằm sát góc này phải có lớp `tq-tranh-quyt` để nó không che nút chính
 - Hồ sơ
 
@@ -137,11 +138,13 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Trang soạn bài học cũng dùng bàn soạn chung, khung AI ở cột phải và thêm khối vào cuối bài.
 
 ### Chọn môn và khu của từng môn
-- `/`: câu hỏi hôm nay học môn nào, lưới thẻ môn, rồi khoá đang dở và bài cần nộp. Thẻ bo góc `--bo-the` 24px, ảnh 16:9 sát mép, dưới là dải màu của môn với tranh, tên môn trên một dòng và nút mũi tên tròn; rê chuột thì viền và nút đậm lên. Ở đây và trang mọi khoá học, đầu trang không có menu. Môn chưa có bài ghi "Sắp có bài".
+- `/`: khung chào nền xanh nhạt (`.tq-khung-chon`) có lời chào theo buổi, câu hỏi hôm nay học môn nào và quýt bot cùng sách, máy tính ở bên phải; rồi lưới thẻ môn, không đặt thêm gì khác. Thẻ bo góc `--bo-the` 24px, ảnh 16:9 sát mép, dưới là dải màu của môn với tranh, tên môn trên một dòng và nút mũi tên tròn; rê chuột thì viền và nút đậm lên. Ở đây và trang mọi khoá học, đầu trang không có menu. Môn chưa có bài ghi "Sắp có bài".
 - Menu và đầu trang quản lý dùng `MenuIcon` hai lớp màu (Phosphor, giấy phép MIT), mỗi mục một màu cố định. Nút bấm trong trang dùng `Icon` nét mảnh.
 - Mỗi môn một màu nền và một tranh nhỏ (`SubjectIcon`, tệp ở `apps/web/public/mon`), dùng ở thẻ, đầu trang của môn và bìa mặc định. Hình chưa có tranh thì là nét trắng trên ô màu của môn. Đổi môn bằng logo hoặc mục Chọn môn học trong menu tài khoản.
 - Khu của môn nằm ở đường dẫn quản trị đặt (`/toan`, `/ngu-van`). `/tin-hoc` là trang chủ Tin học. Trang đầu của môn: khoá đang học dở, bài cần nộp, khoá học, luyện tập, tài liệu. Mục nào trống thì không chiếm chỗ.
-- Menu đổi theo môn đang học. Trên điện thoại thanh đáy có năm mục; phần còn lại của Tin học vào từ trang đầu của môn.
+- Màn chọn môn không có menu. Chỗ đó chạy một dải giới thiệu nền xanh nhạt, mỗi ý một hình của menu, từ phải sang trái (`IntroTicker`), rê chuột vào thì dừng; máy đặt giảm chuyển động thì đứng yên, dưới 768px thì ẩn. Dòng chữ chỉ nói điều phần mềm đang có thật.
+- Menu đổi theo môn đang học. Tin học trên máy tính bày hết các mục hay dùng, chỉ gom mục phụ (Lộ trình C++, Đề thi, Tài liệu, Sổ tay lỗi sai, Bảng tin) vào "Thêm"; Trắc nghiệm, Bài nộp và Xếp hạng luôn thấy ngay. Dưới 1024px thanh đáy có năm ô: Trang chủ, Học tập, Luyện tập, Thi, Thêm; bốn ô sau bật danh sách lên.
+- Trang chủ Tin học của học sinh: hàng chào có chuỗi ngày, bài đã giải, XP, rating; rồi học tiếp, bài cần nộp, luyện code; sau đó mới tới gợi ý, nhiệm vụ, bảng tin.
 - Menu tài khoản chỉ có Hồ sơ, Chọn môn học, Đăng xuất; người dạy và quản trị có thêm lối qua lại giữa trang quản trị và trang học tập.
 - Trang quản lý (`/soan`, `/quan-tri`) có đầu trang riêng, không có menu của học sinh. Ô "Đang soạn môn" ở đầu cột trái lọc mọi danh sách; môn khác Tin học thì ẩn các mục về lập trình.
 

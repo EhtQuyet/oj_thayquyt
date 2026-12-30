@@ -422,28 +422,40 @@ test("trang vào thi: chưa tới giờ thì chưa có nút, đang mở thì và
   await waitFor(() => expect(router.state.location.pathname).toBe(`/lam-bai/${ATTEMPT}`));
 });
 
-test("thông báo: số chưa đọc trên đầu trang, đánh dấu đọc hết", async () => {
+test("thông báo: bấm chuông thì thả danh sách xuống, đánh dấu đọc hết, mở một tin", async () => {
   const notice = {
     id: uid(78),
     title: "Bài mới: Tuần 1",
     body: "Lớp Tin 8A.",
-    link: `/bai-giao/${uid(72)}`,
+    link: "/lop",
     read: false,
-    createdAt: inHours(0),
+    createdAt: inHours(-2),
   };
-  await open("/thong-bao", {
+  const read = { ...notice, read: true };
+  let current = notice;
+  const router = await open("/ho-so", {
     "POST /auth/refresh": student,
-    "GET /me/notifications": () => ok([notice], { meta: { unread: 1 } }),
-    "POST /me/notifications/read": () => ok([{ ...notice, read: true }], { meta: { unread: 0 } }),
+    "GET /me/notifications": () => ok([current], { meta: { unread: current.read ? 0 : 1 } }),
+    "POST /me/notifications/read": () => {
+      current = read;
+      return ok([read], { meta: { unread: 0 } });
+    },
   });
-  expect(await screen.findByRole("link", { name: "Thông báo, 1 chưa đọc" })).toBeTruthy();
-  expect(screen.getByText("Mới")).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: "Thông báo, 1 chưa đọc" }));
+  const list = within(screen.getByRole("region", { name: "Danh sách thông báo" }));
+  expect(list.getByText("2 giờ trước")).toBeTruthy();
+  expect(list.getByText("Chưa đọc")).toBeTruthy();
+  await waitFor(() =>
+    expect(list.getByRole("button", { name: "Đánh dấu đã đọc hết" }).hasAttribute("disabled")).toBe(
+      false,
+    ),
+  );
   press("Đánh dấu đã đọc hết");
-  expect(await screen.findByRole("link", { name: "Thông báo" })).toBeTruthy();
-  expect(screen.queryByText("Mới")).toBeNull();
-  expect(
-    within(screen.getByRole("region", { name: "Hôm nay" })).getByText("Lớp Tin 8A."),
-  ).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Thông báo" })).toBeTruthy();
+  expect(list.queryByText("Chưa đọc")).toBeNull();
+  fireEvent.click(list.getByRole("link", { name: /Bài mới: Tuần 1/ }));
+  expect(screen.queryByRole("region", { name: "Danh sách thông báo" })).toBeNull();
+  await waitFor(() => expect(router.state.location.pathname).toBe("/lop"));
 });
 
 // ---- Giáo viên ----

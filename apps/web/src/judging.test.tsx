@@ -186,7 +186,11 @@ test("máy chấm nghỉ: khoá chạy thử, vẫn nộp được và nói rõ 
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Chạy thử" }).disabled).toBe(true);
   await write("print(3)");
   press("Nộp bài");
-  expect(await screen.findByText(/Bài đã được nhận và sẽ được chấm khi máy mở lại/)).toBeDefined();
+  expect(await screen.findByText(/Đã nhận · Chờ máy chấm/)).toBeDefined();
+  expect(screen.getByText(/Em không cần nộp lại/)).toBeDefined();
+  expect(screen.getByRole("link", { name: "Theo dõi trong Bài nộp" }).getAttribute("href")).toBe(
+    "/tin-hoc/bai-nop",
+  );
 });
 
 test("lỗi từ API hiện nguyên câu đã soạn", async () => {

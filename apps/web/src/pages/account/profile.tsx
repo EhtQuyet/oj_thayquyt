@@ -1,4 +1,5 @@
 import {
+  cppPath,
   type EducationLevel,
   loginNameOf,
   type Me,
@@ -11,6 +12,8 @@ import { ActionLink } from "../../primary-link.tsx";
 import { GRADES } from "../../lib/grades.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
+import { SavedPlacement } from "../catalog/cpp-path.tsx";
+import { cppProgress } from "../../lib/cpp-path.ts";
 import { api } from "../../lib/api.ts";
 import { myData, sendVerification, updateMe, useSession } from "../../lib/session.ts";
 import { saveFile } from "../../lib/sheet.ts";
@@ -60,10 +63,36 @@ export function ProfilePage() {
           <LoadView state={state} retry={retry} what="hồ sơ">
             {(levels) => <ProfileForm user={user} levels={levels} />}
           </LoadView>
+          {user.student && <CppProfile key={user.id} />}
         </div>
         <OwnData />
       </div>
     </div>
+  );
+}
+
+function CppProfile() {
+  const { state, retry } = useLoad(cppProgress.mine);
+  return (
+    <section aria-labelledby="ho-so-cpp" className="tq-khung min-w-0 p-5">
+      <h2 id="ho-so-cpp" className="text-lg">
+        Đánh giá đầu vào C++
+      </h2>
+      <div className="mt-3">
+        <LoadView state={state} retry={retry} what="kết quả đánh giá C++">
+          {({ placement }) =>
+            placement ? (
+              <SavedPlacement placement={placement} />
+            ) : (
+              <p className="text-muc-nhat">Chưa có kết quả đánh giá.</p>
+            )
+          }
+        </LoadView>
+      </div>
+      <Link className="mt-2 inline-flex min-h-11 items-center" to={cppPath}>
+        Mở lộ trình C++
+      </Link>
+    </section>
   );
 }
 

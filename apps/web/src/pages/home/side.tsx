@@ -44,7 +44,7 @@ export function ContestPanel() {
             return (
               <li key={contest.id}>
                 <p className={`text-sm font-semibold ${open ? "text-la" : "text-muc-nhat"}`}>
-                  {open ? "Đang diễn ra" : waitText(contest.startsAt, now)}
+                  {contestStatus(contest, now)}
                 </p>
                 <Link to={`/tin-hoc/contest/${contest.id}`} className="tq-phu-dong wrap-anywhere">
                   {contest.title}
@@ -61,6 +61,13 @@ export function ContestPanel() {
       )}
     </Panel>
   );
+}
+
+export function contestStatus(contest: Pick<OpenContest, "startsAt" | "endsAt">, now: number) {
+  const phase = examPhase(contest, now);
+  if (phase === "open") return "Đang diễn ra";
+  if (phase === "over") return "Đã kết thúc";
+  return waitText(contest.startsAt, now);
 }
 
 function waitText(startsAt: string, now: number): string {

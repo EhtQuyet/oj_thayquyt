@@ -474,12 +474,17 @@ function CodePane({ ref, userId, problem, sending, pending, online, onStart }: C
               role="status"
               className={`min-w-0 flex-1 basis-40 text-sm text-muc-nhat max-sm:order-first max-sm:basis-full ${kept && online !== false ? "max-sm:hidden" : ""}`}
             >
+              {online === false && !kept && (
+                <span className="block">
+                  Máy chấm đang nghỉ. Bài đã nộp sẽ được xếp hàng để chấm sau.
+                </span>
+              )}
               {!kept
                 ? scratch
                   ? "Trình duyệt không cho lưu. Nộp luôn, hoặc lần sau chọn lại tệp."
                   : "Trình duyệt không cho lưu. Chép code ra chỗ khác trước khi rời trang."
                 : online === false
-                  ? "Máy chấm đang nghỉ. Em vẫn nộp được, bài sẽ được chấm khi máy mở lại."
+                  ? "Máy chấm đang nghỉ. Em vẫn nộp được. Bài sẽ vào hàng đợi và tự chấm khi máy mở lại."
                   : empty
                     ? "Chọn tệp Scratch rồi nộp."
                     : `${scratch ? "Khối lệnh" : "Code"} được giữ trên máy này.`}

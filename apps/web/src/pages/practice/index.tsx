@@ -10,7 +10,7 @@ import { Link } from "react-router";
 import { Empty } from "../../empty.tsx";
 import { FilterForm, useFilters } from "../../filters.tsx";
 import { DIFFICULTIES, options } from "../../lib/course-labels.ts";
-import { judging } from "../../lib/judging.ts";
+import { judging, useJudgeOnline } from "../../lib/judging.ts";
 import { LANGUAGE_CODES, practice, TOPICS } from "../../lib/problems.ts";
 import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -29,6 +29,7 @@ const FILTERS = ["topic", "language", "difficulty", "q", "page"];
 const nothing = () => Promise.resolve(null);
 
 export function PracticePage() {
+  const online = useJudgeOnline();
   const filters = useFilters(FILTERS);
   const { params, query } = filters;
   const load = useCallback(
@@ -63,6 +64,14 @@ export function PracticePage() {
         }
         actions={tried && total !== null && <Mine tried={tried} total={total} />}
       />
+      <div role="status">
+        {online === false && (
+          <p className="tq-khung mt-4 px-4 py-3">
+            <strong>Máy chấm đang nghỉ.</strong> Em vẫn có thể làm và nộp bài. Chạy thử sẽ mở lại
+            khi máy chấm hoạt động.
+          </p>
+        )}
+      </div>
       <div className="tq-luyen mt-5" data-thu={!path.open || undefined}>
         <TopicPath current={topic} tried={tried} total={total} {...path} />
         <div className="grid min-w-0 gap-4">

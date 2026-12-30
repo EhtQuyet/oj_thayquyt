@@ -1,5 +1,6 @@
 import type { CodeLanguage } from "@thayquyt/contracts";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Loading } from "../../../loading.tsx";
 
 const TOUCH = "(pointer: coarse) and (width < 64rem)";
 const subscribe = (notify: () => void) => {
@@ -72,11 +73,7 @@ export function CodeArea({ language, value, onChange }: Props) {
     <div className="relative h-full min-h-0">
       {/* Thư viện tự dựng nội dung bên trong nên React không đặt gì vào đây. */}
       <div ref={host} className="absolute inset-0" />
-      {state === "loading" && (
-        <p role="status" className="p-4 text-muc-nhat">
-          Đang mở ô viết code
-        </p>
-      )}
+      {state === "loading" && <Loading>Đang mở ô viết code</Loading>}
       {state === "failed" && (
         <textarea
           aria-label={label}

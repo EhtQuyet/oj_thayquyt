@@ -13,6 +13,8 @@ import {
   draftResponseSchemas,
   type Drafts,
   type SaveAssistantBody,
+  type HintStep,
+  submissionHintResponseSchema,
 } from "@thayquyt/contracts";
 import { useEffect, useSyncExternalStore } from "react";
 import type { z } from "zod";
@@ -72,6 +74,20 @@ export async function askAssistant(body: AskBody): Promise<string> {
   const { data } = await authorized("/assistant/messages", askResponseSchema, options);
   if (status) setStatus({ ...status, remaining: data.remaining });
   return data.reply;
+}
+
+export async function requestSubmissionHint(id: string, step: HintStep) {
+  const { data } = await authorized(
+    `/assistant/submissions/${id}/hint`,
+    submissionHintResponseSchema,
+    {
+      method: "POST",
+      body: { step },
+      timeoutMs: ANSWER_MS,
+    },
+  );
+  if (status && data.remaining !== null) setStatus({ ...status, remaining: data.remaining });
+  return data;
 }
 
 const settings = async (path: string, method: Method, body?: unknown) =>

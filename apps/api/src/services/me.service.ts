@@ -1,4 +1,8 @@
-import { EXPORTS_PER_HOUR, updateMeInputSchema } from "@thayquyt/contracts";
+import {
+  cppPlacementInputSchema,
+  EXPORTS_PER_HOUR,
+  updateMeInputSchema,
+} from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import { eq } from "drizzle-orm";
 import type { ServiceSchema } from "moleculer";
@@ -10,6 +14,7 @@ import { personalData } from "../auth/personal-data.ts";
 import { plain } from "../courses/text.ts";
 import { dropAvatars, ownFile } from "../files/store.ts";
 import { AppError } from "../errors.ts";
+import { readCppPath, saveCppPlacement } from "../progress/cpp-path.ts";
 import { enforceLimit } from "../rate-limit.ts";
 
 const { studentProfiles, users } = schema;
@@ -49,6 +54,19 @@ export function meService(deps: Dependencies): ServiceSchema {
         access: "user",
         allowTemporary: true,
         handler: async ({ user }) => ({ data: await loadMe(db, storage, user.id) }),
+      }),
+
+      cppPath: defineAction({
+        access: ["student"],
+        handler: async ({ user }) => ({ data: await readCppPath(db, user.id) }),
+      }),
+
+      saveCppPlacement: defineAction({
+        access: ["student"],
+        input: cppPlacementInputSchema,
+        handler: async ({ user, input }) => ({
+          data: await saveCppPlacement(db, user.id, input.answers),
+        }),
       }),
 
       data: defineAction({

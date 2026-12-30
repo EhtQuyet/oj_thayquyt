@@ -21,6 +21,7 @@ import { assertNotInExam, openExamAttempt } from "../classes/attempts.ts";
 import { assertNotInContest, openContest } from "../contests/entry.ts";
 import { assertNotInTrial, openTrial } from "../papers/entry.ts";
 import { AppError } from "../errors.ts";
+import { errorNotebook } from "../judge/error-notebook.ts";
 import { monitorSubmissions, resetBroken } from "../judge/monitor.ts";
 import { listSubmissions, loadForReview, REVIEWERS } from "../judge/review.ts";
 import { listTried, loadSubmission, openProblem } from "../judge/store.ts";
@@ -73,6 +74,11 @@ export function judgeService(deps: Dependencies): ServiceSchema {
   return {
     name: "judge",
     actions: {
+      notebook: defineAction({
+        access: "user",
+        handler: async ({ user }) => ({ data: await errorNotebook(db, user.id) }),
+      }),
+
       tried: defineAction({
         access: "user",
         handler: async ({ user }) => ({ data: await listTried(db, user.id) }),

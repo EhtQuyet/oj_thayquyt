@@ -1,6 +1,7 @@
 import { type EducationLevel, registerInputSchema } from "@thayquyt/contracts";
 import { Button, TextField } from "@thayquyt/ui";
 import { Link, Navigate, useLocation } from "react-router";
+import { Loading } from "../../loading.tsx";
 import { api } from "../../lib/api.ts";
 import { register, useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -22,11 +23,7 @@ export function RegisterPage() {
   if (session.status === "user")
     return <Navigate to={returnPath(location.state) ?? "/ho-so"} replace />;
   if (state.status === "loading") {
-    return (
-      <p role="status" className="py-10 text-muc-nhat">
-        Đang tải
-      </p>
-    );
+    return <Loading page>Đang mở trang đăng ký</Loading>;
   }
   if (state.status === "error") {
     return (
