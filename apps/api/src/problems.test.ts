@@ -245,6 +245,27 @@ test("cách so và lời giải lưu theo bản xuất bản; trang công khai k
   expect((await send(student, "GET /problems/khong-co/solution")).status).toBe(404);
 });
 
+test("video ôn lại ai cũng thấy, video chữa bài chỉ mở cùng lời giải", async () => {
+  const review = { title: "Vòng lặp", link: "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90" };
+  const base = full("Có video");
+  const videos = (list: (typeof review)[]) => ({ statement: { ...base.statement, videos: list } });
+  const { id, slug } = await published("Có video", {
+    ...videos([review]),
+    solution: { text: "", cpp17: "", python3: "", video: "https://youtu.be/aaaaaaaaaaa" },
+  });
+  const open = (await api.call(`GET /problems/${slug}`)).body;
+  expect(open.data.hasSolution).toBe(true);
+  expect(open.data.statement.videos).toEqual([
+    { title: "Vòng lặp", link: "https://youtu.be/dQw4w9WgXcQ?t=90" },
+  ]);
+  expect(JSON.stringify(open)).not.toContain("aaaaaaaaaaa");
+  expect((await send(student, `GET /problems/${slug}/solution`)).body.data).toBeNull();
+  const wrong = full("Có video", videos([{ title: "Lạ", link: "https://vimeo.com/1" }]));
+  expect((await save(editor, id, wrong)).status).toBe(422);
+  const many = full("Có video", videos([review, review, review, review]));
+  expect((await save(editor, id, many)).status).toBe(422);
+});
+
 test("chủ đề: đếm theo bản đang mở, lọc thì bài dễ đứng trước, tối đa ba chủ đề", async () => {
   await published("Đồ thị khó", { topics: ["graph"], difficulty: "advanced" });
   await published("Đồ thị dễ", { topics: ["graph", "greedy"] });

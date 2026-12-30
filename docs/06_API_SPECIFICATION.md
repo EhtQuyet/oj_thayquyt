@@ -87,8 +87,10 @@ Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TB
 | Method | Endpoint | Mô tả |
 |---|---|---|
 | GET | `/catalog/education-levels` | Cấp học |
-| GET | `/catalog/subjects` | Môn học |
-| GET | `/catalog/courses` | Danh sách khóa học. Lọc: `level`, `language`, `difficulty`, `q` (gõ không dấu được), `page`; 12 khoá mỗi trang |
+| GET | `/catalog/subjects` | Mọi môn theo thứ tự quản trị xếp: tên, đường dẫn, màu, hình, ảnh thẻ, `open`, và số khoá học, bài code, bài luyện, tài liệu đang mở |
+| GET | `/catalog/practice` | Bộ trắc nghiệm đang mở của môn `subject`; đã đăng nhập thì kèm kết quả của em |
+| GET | `/catalog/documents` | Tài liệu đang mở của môn `subject` |
+| GET | `/catalog/courses` | Danh sách khóa học. Lọc: `level`, `subject`, `language`, `difficulty`, `q` (gõ không dấu được), `page`; 12 khoá mỗi trang |
 | GET | `/catalog/courses/:slug` | Chi tiết khóa học, có tên bài nhưng không có nội dung bài |
 | GET | `/catalog/learning-paths` | Lộ trình công khai |
 
@@ -96,6 +98,7 @@ Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TB
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
+| POST | `/practice/:id/attempts` | Bắt đầu hoặc làm tiếp một bộ trắc nghiệm tự luyện, trả `id` lượt làm |
 | POST | `/courses/:courseId/enroll` | Vào học; gọi lặp không tạo thêm lượt. 201 lần đầu, 200 các lần sau |
 | GET | `/me/enrollments` | Khóa đã vào học kèm tiến độ từng bài, mới học gần đây đứng đầu |
 | GET | `/courses/:courseId/content` | Mục lục kèm tiến độ và `nextLessonId` |
@@ -111,8 +114,8 @@ Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nh�
 |---|---|---|
 | GET | `/problems` | Danh sách bài đang mở, lọc theo `topic`, `difficulty`, `language`, `q`, `page`. Xếp theo lộ trình chủ đề rồi từ dễ tới khó. Mỗi bài kèm `topics`, `triers`, `solvers`: số em đã thử và đã giải được |
 | GET | `/catalog/problem-topics` | Các chủ đề có bài đang mở, theo thứ tự nên học: `topic`, `total` |
-| GET | `/problems/:slug` | Đề bài, ví dụ, giới hạn, cách so đáp án, tên và điểm từng nhóm test, `hasSolution` |
-| GET | `/problems/:slug/solution` | Lời giải, phải đăng nhập. `data` là null khi chưa tới lúc xem |
+| GET | `/problems/:slug` | Đề bài, ví dụ, video ôn lại (`statement.videos`), giới hạn, cách so đáp án, tên và điểm từng nhóm test, `hasSolution` |
+| GET | `/problems/:slug/solution` | Lời giải và video chữa bài, phải đăng nhập. `data` là null khi chưa tới lúc xem |
 | POST | `/problems/:problemId/runs` | Chạy thử với input tự nhập, nếu bài cho phép |
 | GET | `/runs/:runId` | Trạng thái/kết quả chạy thử của chính mình |
 | POST | `/problems/:problemId/submissions` | Nộp bài |
@@ -139,7 +142,7 @@ POST submission body:
 
 `languageCode` là `cpp17`, `python3` hoặc `scratch3`. Với `scratch3`, `sourceCode` là phần khối lệnh lấy từ `project.json` trong tệp `.sb3`, tối đa 512 KB; ngôn ngữ khác tối đa 64 KB. Dự án không có khối cờ xanh hoặc có khối máy chấm chưa hiểu thì trả 422 với tên khối. Đề có `statement.scratchAsk` (`word`, `line`).
 
-Nộp cho bài giao thì gửi thêm `assignmentItemId`; nộp trong kỳ thi thì gửi thêm `examAttemptId`; nộp trong contest thì gửi thêm `contestId`. Chỉ gửi một trong ba. Server kiểm tra lượt làm có phải của người gửi, còn hạn, và bài có thuộc ngữ cảnh đó không. Gửi lại cùng `clientRequestId` trả về submission đã có.
+Nộp cho bài giao thì gửi thêm `assignmentItemId`; nộp trong kỳ thi thì gửi thêm `examAttemptId`; nộp trong contest thì gửi thêm `contestId`; nộp trong lượt thi thử thì gửi thêm `trialId`. Chỉ gửi một trong bốn. Server kiểm tra lượt làm có phải của người gửi, còn hạn, và bài có thuộc ngữ cảnh đó không. Gửi lại cùng `clientRequestId` trả về submission đã có.
 
 Bài nộp trong kỳ thi có `hidden: true` cho tới lúc công bố: không trả verdict, điểm, nhóm test hay từng test, và không nằm trong `/submissions` của người làm. Đang thi mà nộp tự do một bài có trong đề thì nhận 409 `IN_EXAM`, để không dò được kết quả qua trang luyện tập.
 
@@ -295,6 +298,10 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | GET, POST | `/teacher/quizzes` | Bộ trắc nghiệm của mình, tạo mới |
 | GET, PUT, DELETE | `/teacher/quizzes/:id` | Xem, lưu, xoá bộ chưa giao |
 | POST | `/teacher/quizzes/:id/copy` | Nhân bản bộ của mình |
+| POST | `/teacher/quizzes/:id/share` | `action`: open (giáo viên thì thành chờ duyệt, người duyệt thì mở luôn), close |
+| GET, POST | `/teacher/documents` | Tài liệu của mình (người duyệt thấy cả tài liệu đã gửi), thêm mới |
+| PUT, DELETE | `/teacher/documents/:id` | Sửa, xoá |
+| POST | `/teacher/documents/:id/share` | Như `/teacher/quizzes/:id/share` |
 | POST | `/teacher/classrooms/:id/exams` | Tạo kỳ thi nháp: `title` |
 | GET, PUT | `/teacher/exams/:id` | Xem kèm tình hình từng em, lưu đề |
 | POST | `/teacher/exams/:id/transition` | `action`: publish, withdraw |
@@ -320,6 +327,24 @@ Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_
 - Đang thi mà nộp bài trong đề qua đường khác thì nhận 409 `IN_CONTEST`.
 - `lateJoin` là false thì chỉ ghi tên được trước giờ bắt đầu. `PUT` dùng được cả khi contest đã mở; `locked` và `rated` cho biết phần nào phải giữ nguyên.
 - Lỗi riêng, đều là 409: `IN_CONTEST`, `CONTEST_NOT_OPEN`, `CONTEST_CLOSED`, `CONTEST_JOIN_CLOSED`, `CONTEST_LOCKED` (đã có bài nộp nên không đổi được đề, cách tính điểm, giờ bắt đầu), `CONTEST_RATED` (đã tính rating nên không đổi được giờ), `CONTEST_IN_USE` (đã có người ghi tên nên không rút về được).
+
+### Đề thi và thi thử
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/papers` | Các đề đang mở, khách xem được. Kèm `mine` (đã giải, số lượt thi), lượt đang chạy `running` và `serverNow` |
+| GET | `/papers/:id` | Các bài trong đề, các lượt thi của mình |
+| POST | `/papers/:id/trials` | Bắt đầu thi thử. Đang thi đúng đề đó thì trả lại lượt đang chạy. 20 lượt mỗi giờ |
+| GET | `/trials/:id` | Lượt thi của mình: giờ kết thúc, kết quả từng bài |
+| POST | `/trials/:id/finish` | Kết thúc sớm |
+| GET, POST | `/teacher/papers` | Mọi đề, tạo nháp: `title`, `kind`, `year` |
+| GET, PUT | `/teacher/papers/:id` | Xem, lưu cả đề |
+| POST | `/teacher/papers/:id/transition` | `action`: publish, withdraw |
+
+- Phần `/teacher/papers` cho vai trò `content_editor`, `exam_manager`, `admin`.
+- Bài đã cất vẫn có tên trong đề nhưng `difficulty` là null (ở lượt thi là `open: false`), không mở được.
+- Lượt thi của người khác trả 404.
+- Lỗi riêng, đều là 409: `IN_TRIAL` (bài đang thuộc lượt thi thử, phải nộp ở đó), `TRIAL_CLOSED` (lượt đã kết thúc), `TRIAL_RUNNING` (đang thi đề khác), `PAPER_EMPTY`, `NOT_READY` (đề chưa có bài nên chưa mở được). Có bài đang nằm trong kỳ thi hay contest đang chạy của em thì bắt đầu cũng bị từ chối bằng `IN_EXAM`, `IN_CONTEST`.
 
 ## 8. Classroom
 
@@ -496,6 +521,10 @@ Lỗi riêng: `ACTIVITY_NOT_READY` (422, `details` liệt kê chỗ thiếu), `A
 | PUT | `/admin/users/:id/roles` | admin | `roles` là danh sách đầy đủ, ít nhất một vai trò |
 | POST | `/admin/users/:id/xp` | admin | Điều chỉnh XP: `points` âm hoặc dương, `reason`, `clientRequestId` |
 | POST | `/admin/users/:id/erase` | admin | Xoá hẳn một tài khoản chỉ có vai trò học sinh: `email` gõ lại email hoặc tên tài khoản cho khớp, `reason`. Không lấy lại được |
+| POST | `/admin/subjects` | admin | Thêm môn: `name`, `slug`, `summary`, `color`, `icon`, `mark`, `coverId`. Trả danh sách mới, như ba dòng dưới |
+| PUT | `/admin/subjects/:subject` | admin | Sửa môn, thêm `open` để ẩn hay hiện. Đường dẫn trùng trả 422 ở `slug` |
+| PUT | `/admin/subjects` | admin | `subjects` là mã của mọi môn theo thứ tự mới |
+| DELETE | `/admin/subjects/:subject` | admin | 409 `SUBJECT_IN_USE` khi môn đã có nội dung, `SUBJECT_FIXED` với Tin học |
 | GET | `/admin/audit-logs` | admin | Lọc: `group` (loại bị tác động), `user`, `page` |
 
 Không ai khoá hay đổi vai trò của chính mình (409 `OWN_ACCOUNT`), nên luôn còn ít nhất một admin. Tài khoản đã xoá chỉ xem được (409 `ACCOUNT_DELETED`). Mỗi thay đổi ghi một dòng audit.

@@ -30,21 +30,23 @@ const {
   users,
 } = schema;
 
-const practice = and(
+/** Em tự làm, không phải việc lớp giao hay kỳ thi. */
+const alone = and(
   isNull(submissions.assignmentItemId),
   isNull(submissions.examAttemptId),
   isNull(submissions.contestId),
 );
+const practice = and(alone, isNull(submissions.trialId));
 
 /**
- * Giống luật chấm dự án Scratch: bài luyện tập tự do do người ra đề xem, người duyệt xem được hết.
+ * Giống luật chấm dự án Scratch: bài luyện tập tự do và bài thi thử do người ra đề xem, người duyệt xem được hết.
  * Bài nộp cho bài giao và kỳ thi thì chỉ giáo viên của lớp đó xem, bài nộp contest thì người mở contest.
  */
 function visible(user: AuthUser): SQL | undefined {
   const own = managed(user);
   if (!own) return undefined;
   return or(
-    isPublisher(user) ? practice : and(practice, eq(problems.createdBy, user.id)),
+    isPublisher(user) ? alone : and(alone, eq(problems.createdBy, user.id)),
     own,
     eq(contests.createdBy, user.id),
   );
@@ -68,7 +70,8 @@ const joined = (db: Database, viewable: SQL = sql`true`) =>
       problemOpen: sql<boolean>`${problems.publishedVersionId} is not null`,
       source: sql<string>`case when ${submissions.examAttemptId} is not null then 'exam'
         when ${submissions.assignmentItemId} is not null then 'assignment'
-        when ${submissions.contestId} is not null then 'contest' else 'practice' end`,
+        when ${submissions.contestId} is not null then 'contest'
+        when ${submissions.trialId} is not null then 'trial' else 'practice' end`,
       classroom: classrooms.name,
       author: problems.createdBy,
     })
@@ -90,7 +93,7 @@ const joined = (db: Database, viewable: SQL = sql`true`) =>
 /**
  * Danh sách bài nộp cho mọi người đã đăng nhập. Ai cũng thấy kết quả các bài luyện tập, còn code thì
  * chỉ mở được bài của mình hoặc bài mình được chấm (`canView`). Bài giao, bài thi
- * và bài contest của người khác không hiện với người không có quyền.
+ * bài contest và bài thi thử của người khác không hiện với người không có quyền.
  */
 export async function listSubmissions(
   db: Database,
@@ -110,6 +113,7 @@ export async function listSubmissions(
     assignment: isNotNull(submissions.assignmentItemId),
     exam: isNotNull(submissions.examAttemptId),
     contest: isNotNull(submissions.contestId),
+    trial: isNotNull(submissions.trialId),
   };
   const like = q ? containing(q) : "";
   const where = and(

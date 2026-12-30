@@ -1,6 +1,9 @@
 import type { QuizSummary } from "@thayquyt/contracts";
 import { FirstOne } from "../first-one.tsx";
 import { useConfirm } from "@thayquyt/ui";
+import { useTeachingSubject } from "../../../lib/here.ts";
+import { subjectLine, subjectName } from "../../../lib/subjects.ts";
+import { ShareLamp, useShareSteps } from "../share.tsx";
 import { useState } from "react";
 import { Link } from "react-router";
 import { CreateButton } from "../../../create-button.tsx";
@@ -23,7 +26,10 @@ export function TeachQuizzesPage() {
       placeholder="Vòng lặp for và while"
       action="Tạo và soạn"
       ai
-      create={async (title) => `/soan/trac-nghiem/${(await classDesk.createQuiz(title)).id}`}
+      withSubject
+      create={async (title, subject) =>
+        `/soan/trac-nghiem/${(await classDesk.createQuiz({ title, subject })).id}`
+      }
     />
   );
   return (
@@ -32,7 +38,7 @@ export function TeachQuizzesPage() {
       <DeskHead
         icon="quiz"
         title="Trắc nghiệm"
-        lead="Soạn một bộ câu hỏi, rồi giao cho lớp nào cũng được. Chỉ bạn thấy các bộ này."
+        lead="Soạn một bộ câu hỏi, rồi giao cho lớp nào cũng được. Mở cho học sinh thì bộ đó vào mục Luyện tập của môn."
         actions={!none && <CreateButton label="Bộ mới">{() => form}</CreateButton>}
       />
       {none ? (
@@ -52,14 +58,17 @@ export function TeachQuizzesPage() {
 }
 
 const COLUMNS =
-  "md:grid-cols-[minmax(0,1fr)_9rem_10rem_18rem] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_18rem]";
+  "xl:grid-cols-[minmax(0,1fr)_7rem_8rem_21rem] 2xl:grid-cols-[minmax(0,1fr)_8rem_9rem_9rem_28rem]";
 
 function List({ initial }: { initial: QuizSummary[] }) {
   const [items, setItems] = useState(initial);
   const { busy, failure, run } = useTask();
   const { copy, ...copying } = useCopy();
   const [ask, dialog] = useConfirm();
-  const { found, box } = useQuickFind(items);
+  const subject = useTeachingSubject();
+  const ofSubject = subject ? items.filter((q) => q.subject === subject) : items;
+  const { found, box } = useQuickFind(ofSubject);
+  const stepsOf = useShareSteps();
   async function remove({ id, title }: QuizSummary) {
     const yes = await ask({
       title: `Xoá bộ "${title}"?`,
@@ -69,49 +78,87 @@ function List({ initial }: { initial: QuizSummary[] }) {
     if (yes) await run(async () => setItems(await classDesk.removeQuiz(id)));
   }
   return (
-    <ListFrame title="Các bộ của bạn" count={items.length} tools={box}>
+    <ListFrame title="Các bộ câu hỏi" count={ofSubject.length} tools={box}>
       {dialog}
       <TaskFailure failure={failure ?? copying.failure} />
-      {found.length === 0 && <p>Không có bộ câu hỏi nào khớp.</p>}
+      {found.length === 0 && (
+        <p>
+          {subject && ofSubject.length === 0
+            ? `Chưa có bộ câu hỏi ${subjectName(subject)} nào.`
+            : "Không có bộ câu hỏi nào khớp."}
+        </p>
+      )}
       <ul className="tq-ds" hidden={found.length === 0}>
-        <li aria-hidden="true" className={`tq-dau-bang grid gap-x-6 max-md:hidden ${COLUMNS}`}>
+        <li aria-hidden="true" className={`tq-dau-bang grid gap-x-6 max-xl:hidden ${COLUMNS}`}>
           <span>Bộ câu hỏi</span>
           <span>Số câu</span>
-          <span>Đã giao</span>
+          <span className="max-2xl:hidden">Đã giao</span>
+          <span>Tự luyện</span>
           <span>Thao tác</span>
         </li>
         {found.map((quiz) => (
           <li key={quiz.id} className={`grid items-center gap-x-6 gap-y-1.5 ${COLUMNS}`}>
-            <Link
-              to={`/soan/trac-nghiem/${quiz.id}`}
-              className="tq-phu-dong justify-self-start wrap-anywhere"
-            >
-              {quiz.title}
-            </Link>
+            <div className="min-w-0">
+              <Link
+                to={`/soan/trac-nghiem/${quiz.id}`}
+                className="tq-phu-dong justify-self-start wrap-anywhere"
+              >
+                {quiz.title}
+              </Link>
+              <p className="text-sm text-muc-nhat">
+                {subjectLine(quiz)}
+                {!quiz.own && `. ${quiz.author} gửi duyệt`}
+              </p>
+            </div>
             <span>
               {quiz.questionCount} câu, {quiz.points} điểm
             </span>
-            <span className="text-muc-nhat">
+            <span className="text-muc-nhat xl:max-2xl:hidden">
               {quiz.usedCount > 0 ? `Trong ${quiz.usedCount} bài giao` : "Chưa giao lần nào"}
             </span>
+            <ShareLamp share={quiz.share} />
             <RowActions>
+              {quiz.questionCount > 0 &&
+                stepsOf(quiz).map(({ action, label }) => (
+                  <RowButton
+                    key={action}
+                    icon={action === "open" ? "check" : "close"}
+                    about={quiz.title}
+                    disabled={busy}
+                    onClick={() =>
+                      void run(async () => {
+                        const { share } = await classDesk.shareQuiz(quiz.id, action);
+                        // Trả lại rồi thì bộ của người khác không còn trong danh sách này.
+                        setItems((now) =>
+                          now
+                            .map((q) => (q.id === quiz.id ? { ...q, share } : q))
+                            .filter((q) => q.own || q.share !== "private"),
+                        );
+                      })
+                    }
+                  >
+                    {label}
+                  </RowButton>
+                ))}
               <RowLink to={`/soan/trac-nghiem/${quiz.id}`} icon="edit" about={quiz.title}>
                 Soạn
               </RowLink>
-              <RowButton
-                icon="copy"
-                about={quiz.title}
-                disabled={copying.busy}
-                onClick={() =>
-                  void copy(async () => {
-                    const made = await classDesk.copyQuiz(quiz.id);
-                    return { to: `/soan/trac-nghiem/${made.id}`, had: 0, has: 0 };
-                  })
-                }
-              >
-                Nhân bản
-              </RowButton>
-              {quiz.usedCount === 0 && (
+              {quiz.own && (
+                <RowButton
+                  icon="copy"
+                  about={quiz.title}
+                  disabled={copying.busy}
+                  onClick={() =>
+                    void copy(async () => {
+                      const made = await classDesk.copyQuiz(quiz.id);
+                      return { to: `/soan/trac-nghiem/${made.id}`, had: 0, has: 0 };
+                    })
+                  }
+                >
+                  Nhân bản
+                </RowButton>
+              )}
+              {quiz.own && quiz.usedCount === 0 && (
                 <RowButton
                   icon="trash"
                   danger

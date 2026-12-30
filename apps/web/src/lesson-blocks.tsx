@@ -1,6 +1,8 @@
 import type { Block, LessonFiles } from "@thayquyt/contracts";
 import { CodeLines } from "@thayquyt/ui";
+import { FormulaText } from "./formula-text.tsx";
 import { FileLink } from "./file-pick.tsx";
+import { VideoFrame } from "./video.tsx";
 
 /** Nội dung bài học đúng như học sinh sẽ đọc. Mọi chữ đều là văn bản thường, không có HTML. */
 export function LessonBlocks({
@@ -27,9 +29,17 @@ export function LessonBlocks({
 function BlockView({ block, files }: { block: Block; files: LessonFiles }) {
   switch (block.type) {
     case "heading":
-      return <h2 className="mt-3 text-2xl wrap-anywhere">{block.text}</h2>;
+      return (
+        <h2 className="mt-3 text-2xl wrap-anywhere">
+          <FormulaText>{block.text}</FormulaText>
+        </h2>
+      );
     case "paragraph":
-      return <p className="tq-doc whitespace-pre-line wrap-anywhere">{block.text}</p>;
+      return (
+        <p className="tq-doc whitespace-pre-line wrap-anywhere">
+          <FormulaText>{block.text}</FormulaText>
+        </p>
+      );
     case "code":
       return (
         <div className="tq-dem tq-khung min-w-0">
@@ -37,28 +47,7 @@ function BlockView({ block, files }: { block: Block; files: LessonFiles }) {
         </div>
       );
     case "video":
-      return (
-        <figure>
-          <iframe
-            className="aspect-video w-full rounded-lg border border-ke"
-            src={`https://www.youtube-nocookie.com/embed/${block.videoId}`}
-            title={block.title}
-            loading="lazy"
-            allow="fullscreen; picture-in-picture"
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
-          <figcaption className="mt-1 text-sm">
-            {block.title}.{" "}
-            <a
-              href={`https://www.youtube.com/watch?v=${block.videoId}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Không xem được? Mở trên YouTube
-            </a>
-          </figcaption>
-        </figure>
-      );
+      return <VideoFrame link={block.videoId} title={block.title} />;
     case "link":
       return (
         <p>

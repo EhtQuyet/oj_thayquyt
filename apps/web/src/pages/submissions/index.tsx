@@ -53,7 +53,7 @@ export function SubmissionsPage() {
   ];
   // Mở từ trang khác tới thì đang xem riêng một em hoặc một bài, giữ nguyên khi lọc tiếp.
   const only = pick(params, ["student", "problem"]);
-  const everything = scope === "all" ? "/bai-nop" : `/bai-nop?scope=${scope}`;
+  const everything = scope === "all" ? "/tin-hoc/bai-nop" : `/tin-hoc/bai-nop?scope=${scope}`;
   return (
     <>
       <title>Bài nộp - ThayQuyt</title>
@@ -115,9 +115,9 @@ export function SubmissionsPage() {
                   <p>
                     Không có bài nộp nào khớp.{" "}
                     {query ? (
-                      <Link to="/bai-nop">Bỏ hết bộ lọc</Link>
+                      <Link to="/tin-hoc/bai-nop">Bỏ hết bộ lọc</Link>
                     ) : (
-                      <Link to="/luyen-tap">Chọn một bài để làm</Link>
+                      <Link to="/tin-hoc/luyen-tap">Chọn một bài để làm</Link>
                     )}
                   </p>
                 </Empty>
@@ -169,7 +169,7 @@ function List({ items, you }: { items: ListedSubmission[]; you: string }) {
             </span>
             <span className="min-w-0">
               {s.canView ? (
-                <Link to={`/bai-nop/${s.id}`} className="tq-phu-dong wrap-anywhere">
+                <Link to={`/tin-hoc/bai-nop/${s.id}`} className="tq-phu-dong wrap-anywhere">
                   {s.problem.title}
                 </Link>
               ) : (
@@ -191,7 +191,7 @@ function List({ items, you }: { items: ListedSubmission[]; you: string }) {
               <RowActions>
                 {s.problemOpen && (
                   <RowLink
-                    to={`/luyen-tap/${encodeURIComponent(s.problem.slug)}`}
+                    to={`/tin-hoc/luyen-tap/${encodeURIComponent(s.problem.slug)}`}
                     icon="book"
                     about={s.problem.title}
                   >
@@ -199,7 +199,7 @@ function List({ items, you }: { items: ListedSubmission[]; you: string }) {
                   </RowLink>
                 )}
                 {s.canView && (
-                  <RowLink to={`/bai-nop/${s.id}`} icon="code" about={s.problem.title}>
+                  <RowLink to={`/tin-hoc/bai-nop/${s.id}`} icon="code" about={s.problem.title}>
                     Xem code
                   </RowLink>
                 )}

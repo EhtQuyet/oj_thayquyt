@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { id, text, whole } from "./fields.ts";
+import { shareStatusSchema } from "./library.ts";
+import { newSubjectFields, subjectFields, subjectSchema, subjectShown } from "./subjects.ts";
 
 export const MAX_QUESTIONS = 60;
 export const MAX_OPTIONS = 8;
@@ -28,6 +30,15 @@ const optionSchema = z.object({
 });
 export type QuestionOption = z.infer<typeof optionSchema>;
 
+/** Hình đi kèm câu hỏi: hình vẽ, đồ thị, sơ đồ thí nghiệm. */
+export const questionImageSchema = z.object({
+  fileId: z.uuid("Chọn ảnh"),
+  alt: text(300).min(1, "Tả ngắn trong ảnh có gì"),
+});
+/** Link xem ảnh theo mã tệp. Link ngắn hạn nên không lưu cùng câu hỏi, và không kèm tên tệp gốc. */
+export const questionImagesSchema = z.record(z.string(), z.string());
+export type QuestionImages = z.infer<typeof questionImagesSchema>;
+
 /** Câu hỏi đầy đủ, có đáp án đúng. Chỉ trả cho người soạn, hoặc khi đã tới lúc công bố. */
 export const questionSchema = z
   .object({
@@ -39,6 +50,7 @@ export const questionSchema = z
       .string()
       .max(4000, "Dài tối đa 4000 ký tự")
       .regex(/^[^\0]*$/, "Có ký tự lạ"),
+    image: questionImageSchema.optional(),
     options: z.array(optionSchema).max(MAX_OPTIONS, `Tối đa ${MAX_OPTIONS} đáp án`),
     /** Các cách viết được tính là đúng của câu trả lời ngắn. */
     accepted: z
@@ -80,6 +92,7 @@ export const publicQuestionSchema = z.object({
   type: questionTypeSchema,
   prompt: z.string(),
   code: z.string(),
+  image: questionImageSchema.optional(),
   options: z.array(z.object({ id: key, text: z.string() })),
   points: z.number().int(),
 });
@@ -106,6 +119,18 @@ export type Answers = z.infer<typeof answersSchema>;
 
 const tidy = (value: string) =>
   value.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase("vi");
+/**
+ * Số viết kiểu nào cũng như nhau: 1,5 với 1.5, 0,50 với 0,5, dấu trừ dài với dấu trừ thường.
+ * Đúng ba chữ số sau dấu thì giữ nguyên, vì 1.000 có thể là một nghìn.
+ */
+const plainNumber = (value: string) => {
+  const number = value.replace(/^[−–]/, "-").replace(/^\+/, "");
+  if (!/^-?\d+([.,]\d+)?$/.test(number)) return value;
+  const [whole = "", part = ""] = number.split(/[.,]/);
+  const kept = part.length === 3 ? part : part.replace(/0+$/, "");
+  return kept ? `${whole}.${kept}` : whole;
+};
+const written = (value: string) => plainNumber(tidy(value));
 
 export const isAnswered = (answer: string[] | undefined) =>
   answer !== undefined && answer.some((v) => v.trim() !== "");
@@ -139,8 +164,8 @@ export const shareOf = (question: Question, answer: string[] | undefined): numbe
 export function isCorrect(question: Question, answer: string[] | undefined): boolean {
   if (!isAnswered(answer)) return false;
   if (question.type === "short") {
-    const given = tidy(answer?.[0] ?? "");
-    return question.accepted.some((a) => tidy(a) === given);
+    const given = written(answer?.[0] ?? "");
+    return question.accepted.some((a) => written(a) === given);
   }
   if (question.type === "statements") {
     return rightStatements(question, answer) === question.options.length;
@@ -163,9 +188,11 @@ export type Reveal = z.infer<typeof revealSchema>;
 export const durationSchema = whole(1, 300, "phút");
 
 const title = text(120).min(1, "Nhập tên");
-export const createQuizInputSchema = z.object({ title });
+export const createQuizInputSchema = z.object({ title, ...newSubjectFields });
+export type CreateQuizBody = z.input<typeof createQuizInputSchema>;
 export const saveQuizBodySchema = z.object({
   title,
+  ...subjectFields,
   /** null: không giới hạn thời gian. */
   durationMinutes: durationSchema.nullable(),
   reveal: revealSchema,
@@ -174,20 +201,26 @@ export const saveQuizBodySchema = z.object({
 export type SaveQuizBody = z.input<typeof saveQuizBodySchema>;
 export const saveQuizInputSchema = saveQuizBodySchema.extend({ id });
 
+/** Mở cho học sinh tự luyện hay chưa, và của ai soạn. */
+const shared = { share: shareStatusSchema, own: z.boolean(), author: z.string() };
 export const quizSummarySchema = z.object({
   id,
   title: z.string(),
+  ...subjectShown,
   questionCount: z.number().int(),
   points: z.number().int(),
   durationMinutes: z.number().int().nullable(),
   /** Số bài giao đang dùng bộ câu hỏi này. */
   usedCount: z.number().int(),
+  ...shared,
 });
 export type QuizSummary = z.infer<typeof quizSummarySchema>;
 export const quizListResponseSchema = z.object({ data: z.array(quizSummarySchema) });
 export const quizSchema = z.object({
   id,
   usedCount: z.number().int(),
+  ...shared,
+  images: questionImagesSchema,
   ...saveQuizBodySchema.shape,
 });
 export type Quiz = z.output<typeof quizSchema>;
@@ -216,10 +249,12 @@ export type AttemptProblem = z.infer<typeof attemptProblemSchema>;
 
 export const attemptSchema = z.object({
   id,
-  kind: z.enum(["quiz", "exam"]),
+  kind: z.enum(["quiz", "exam", "practice"]),
   title: z.string(),
+  /** Môn của bộ tự luyện, để quay về đúng khu. */
+  subject: subjectSchema.nullable(),
   student: z.string(),
-  /** Bài giao hoặc kỳ thi chứa lượt làm này, để quay về. */
+  /** Bài giao, kỳ thi hoặc bộ tự luyện chứa lượt làm này. */
   parentId: id,
   status: z.enum(["IN_PROGRESS", "SUBMITTED"]),
   startedAt: z.string(),
@@ -230,6 +265,7 @@ export const attemptSchema = z.object({
   serverNow: z.string(),
   savedAt: z.string().nullable(),
   questions: z.array(publicQuestionSchema),
+  images: questionImagesSchema,
   answers: answersSchema,
   problems: z.array(attemptProblemSchema),
   reveal: revealSchema,

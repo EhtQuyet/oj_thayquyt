@@ -37,11 +37,11 @@ export function ScratchPage() {
         lead="Chọn một dự án, làm từng bước trong Scratch, rồi dán link để nộp."
         actions={
           <>
-            <ActionLink icon="bolt" to="/luyen-tap?language=scratch3">
+            <ActionLink icon="bolt" to="/tin-hoc/luyen-tap?language=scratch3">
               Bài Scratch máy chấm ngay
             </ActionLink>
             {signedIn && (
-              <ActionLink icon="block" to="/du-an">
+              <ActionLink icon="block" to="/tin-hoc/du-an">
                 Dự án em đã nộp
               </ActionLink>
             )}
@@ -86,7 +86,7 @@ function List({ items }: { items: ActivitySummary[] }) {
           <SeedArt seed={slug} />
           <div className="flex flex-1 flex-col items-start gap-2 p-5">
             <h2 className="text-xl">
-              <Link to={`/scratch/${slug}`} className="tq-phu-dong wrap-anywhere">
+              <Link to={`/tin-hoc/scratch/${slug}`} className="tq-phu-dong wrap-anywhere">
                 {title}
               </Link>
             </h2>
@@ -106,7 +106,7 @@ function Nothing({ filtered }: { filtered: boolean }) {
     <Empty image={VERDICTS.WRONG_ANSWER.image}>
       {filtered ? (
         <p>
-          Chưa có dự án nào ở mức này. <Link to="/scratch">Xem tất cả</Link>
+          Chưa có dự án nào ở mức này. <Link to="/tin-hoc/scratch">Xem tất cả</Link>
         </p>
       ) : (
         <p>Chưa có dự án nào. Thầy cô đang soạn những dự án đầu tiên.</p>

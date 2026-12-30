@@ -1,5 +1,6 @@
 import { languageSchema, type TeacherCourse, updateCourseBodySchema } from "@thayquyt/contracts";
 import { TextAreaField, TextField } from "@thayquyt/ui";
+import { readSubject } from "../../lib/subjects.ts";
 import { useCallback, useState } from "react";
 import { useParams } from "react-router";
 import { CourseCover } from "../../course-cover.tsx";
@@ -10,8 +11,7 @@ import { useLeaveGuard } from "../../lib/use-leave-guard.tsx";
 import { useLoad } from "../../lib/use-load.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
 import { LoadView } from "../../load-view.tsx";
-import { LevelField } from "../account/parts.tsx";
-import { LanguageAndDifficulty } from "./courses.tsx";
+import { CourseFacts } from "./courses.tsx";
 import { CourseAi } from "./course-ai.tsx";
 import { Standing, usePublish } from "./launch.tsx";
 import { OutlineEditor } from "./outline-editor.tsx";
@@ -39,7 +39,9 @@ const FIELDS: Record<Section, string[]> = {
     "summary",
     "description",
     "outcomes",
+    "subject",
     "educationLevel",
+    "grade",
     "language",
     "difficulty",
   ],
@@ -47,7 +49,10 @@ const FIELDS: Record<Section, string[]> = {
 const FORM = "gioi-thieu-khoa";
 
 /** Phần học sinh thấy của form giới thiệu. */
-type Cover = Pick<TeacherCourse, "title" | "language" | "summary" | "description" | "outcomes">;
+type Cover = Pick<
+  TeacherCourse,
+  "title" | "subject" | "language" | "summary" | "description" | "outcomes"
+>;
 const lines = (text: unknown) =>
   String(text)
     .split("\n")
@@ -64,8 +69,9 @@ function Editor({ initial }: { initial: TeacherCourse }) {
   const leaveDialog = useLeaveGuard(typed !== null);
   const form = useSubmit({
     schema: updateCourseBodySchema,
-    read: ({ outcomes, language, ...values }) => ({
+    read: ({ outcomes, language, grade, ...values }) => ({
       ...values,
+      grade: grade || null,
       language: language || null,
       outcomes: lines(outcomes),
     }),
@@ -173,7 +179,12 @@ function CoursePreview({
     <StudentPreview title={cover.title || "Chưa có tên"}>
       <div className="grid items-start gap-5 sm:grid-cols-[11rem_minmax(0,1fr)]">
         <div aria-hidden="true" className="max-sm:hidden">
-          <CourseCover image={course.cover} seed={seed} language={cover.language} />
+          <CourseCover
+            image={course.cover}
+            seed={seed}
+            subject={cover.subject}
+            language={cover.language}
+          />
         </div>
         <div className="grid gap-3">
           <p className="font-semibold wrap-anywhere">{cover.summary || "Chưa có tóm tắt"}</p>
@@ -227,11 +238,16 @@ function CoverPart({
   return (
     <Part
       title="Ảnh bìa"
-      note="Ảnh ngang, đẹp nhất là 1200 × 675. Không có thì dùng bìa mặc định theo ngôn ngữ."
+      note="Ảnh ngang, đẹp nhất là 1200 × 675. Không có thì dùng bìa mặc định theo môn."
     >
       <div className="grid items-center gap-5 sm:grid-cols-[16rem_minmax(0,1fr)]">
         <div className="tq-bia-xem">
-          <CourseCover image={course.cover} seed={course.slug} language={course.language} />
+          <CourseCover
+            image={course.cover}
+            seed={course.slug}
+            subject={course.subject}
+            language={course.language}
+          />
         </div>
         {course.editable && (
           <ImagePick
@@ -279,6 +295,7 @@ function Label({
           summary: String(data.get("summary")),
           description: String(data.get("description")),
           outcomes: lines(data.get("outcomes")),
+          subject: readSubject(data.get("subject")) ?? course.subject,
           language: languageSchema.safeParse(data.get("language")).data ?? null,
         });
       }}
@@ -321,12 +338,11 @@ function Label({
             defaultValue={course.outcomes.join("\n")}
             error={outcomesError}
           />
-          <LevelField
+          <CourseFacts
             levels={choices}
-            defaultValue={course.educationLevel.code}
-            error={errors.educationLevel}
+            initial={{ ...course, level: course.educationLevel.code }}
+            errors={errors}
           />
-          <LanguageAndDifficulty language={course.language ?? ""} difficulty={course.difficulty} />
         </Part>
       </fieldset>
     </form>

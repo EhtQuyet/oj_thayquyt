@@ -3,13 +3,16 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { CONTACT } from "./lib/contact.ts";
 import { useSession } from "./lib/session.ts";
+import { Logo } from "./logo.tsx";
 
 /** Nhãn khác với menu chính để người dùng trình đọc màn hình phân biệt được hai nơi. */
 const LEARN = [
+  { to: "/", label: "Các môn đang dạy" },
   { to: "/khoa-hoc", label: "Tất cả khoá học" },
-  { to: "/luyen-tap", label: "Kho bài luyện code" },
-  { to: "/scratch", label: "Dự án Scratch" },
-  { to: "/bang-tin", label: "Tin của ThayQuyt" },
+  { to: "/tin-hoc/luyen-tap", label: "Kho bài luyện code" },
+  { to: "/tin-hoc/de-thi", label: "Đề thi các năm" },
+  { to: "/tin-hoc/scratch", label: "Dự án Scratch" },
+  { to: "/tin-hoc/bang-tin", label: "Tin của ThayQuyt" },
 ];
 const LEVELS = [
   { to: "/khoa-hoc?level=tieu-hoc", label: "Tiểu học" },
@@ -23,8 +26,8 @@ const GUEST = [
 ];
 const MEMBER = [
   { to: "/ho-so", label: "Hồ sơ của em" },
-  { to: "/bai-nop", label: "Bài nộp" },
-  { to: "/contest", label: "Các contest" },
+  { to: "/tin-hoc/bai-nop", label: "Bài nộp" },
+  { to: "/tin-hoc/contest", label: "Các contest" },
   { to: "/thong-bao", label: "Xem thông báo" },
 ];
 export function SiteFooter({ width }: { width: string }) {
@@ -36,15 +39,13 @@ export function SiteFooter({ width }: { width: string }) {
       <div className={`relative mx-auto ${width}`}>
         <div className="grid gap-x-10 gap-y-10 md:grid-cols-2 xl:grid-cols-[1.3fr_1.7fr_1.2fr]">
           <div>
-            <p className="flex items-center gap-3 font-tieu text-2xl font-bold">
-              <span className="tq-giay rounded-md bg-giay p-1">
-                <img src="/favicon.svg" alt="" width="32" height="32" />
-              </span>
-              ThayQuyt
+            <p className="flex items-center gap-2">
+              <Logo size={64} />
+              <span className="sr-only">ThayQuyt</span>
             </p>
             <p className="mt-4 max-w-[36ch] text-muc-nhat">
-              Học Scratch, C++ và Python miễn phí cho học sinh Việt Nam. Viết code, máy chấm ngay,
-              sai đâu sửa ở đó.
+              Học và luyện các môn phổ thông miễn phí cho học sinh Việt Nam. Làm bài là biết ngay
+              đúng sai, sai đâu sửa ở đó.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-x-6 gap-y-8 max-xl:order-last max-xl:md:col-span-2 sm:grid-cols-3">

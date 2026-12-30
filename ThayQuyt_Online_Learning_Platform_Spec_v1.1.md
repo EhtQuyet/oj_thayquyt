@@ -127,7 +127,7 @@ Sản phẩm kết hợp LMS, Online Judge, thi trực tuyến, nội dung video
 
 ### 2.1 Mục tiêu
 - Cho phép học sinh tự đăng ký và học trực tuyến từ mọi tỉnh/thành.
-- Cung cấp lộ trình học có cấu trúc theo cấp học, môn học và năng lực.
+- Cung cấp lộ trình học có cấu trúc theo cấp học, môn học và năng lực. Các môn hiện có: Tin học, Toán, Vật lí, Hoá học.
 - Giúp giáo viên giao bài, theo dõi tiến độ và đánh giá học sinh.
 - Cung cấp môi trường thực hành Scratch/C++/Python.
 - Tổ chức kỳ thi, cuộc thi lập trình và thi thử.
@@ -337,14 +337,20 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-02.4 Nội dung Draft/Archived không hiển thị công khai.
 
 ### FR-03 Student learning
-- FR-03.1 Học sinh có dashboard với khóa học đang học và bài học tiếp theo.
+- FR-03.1 Trang chủ (`/`) là trang chọn môn, đăng nhập xong cũng tới đây: mỗi môn đang mở một thẻ, bên dưới là các khoá đang học dở và bài cần nộp.
 - FR-03.2 Học sinh đăng ký khóa học miễn phí.
 - FR-03.3 Học sinh xem nội dung bài học và tài liệu.
 - FR-03.4 Hệ thống ghi nhận trạng thái Not Started, In Progress, Completed.
 - FR-03.5 Học sinh xem lịch sử học và kết quả quiz.
 - FR-03.6 Học sinh có thể đánh dấu bài học hoàn thành nếu điều kiện cho phép; không dựa hoàn toàn vào thời gian mở trang.
+- FR-03.7 Mỗi môn có khu riêng với menu riêng: trang chủ, khoá học, luyện tập, tài liệu. Mọi thứ về lập trình nằm trong khu Tin học (`/tin-hoc`): bài tập code, Scratch, đề thi, contest, bài nộp, xếp hạng. Đường dẫn cũ tự chuyển vào đó.
+- FR-03.8 Học sinh tự luyện các bộ trắc nghiệm đang mở của môn, làm lại bao nhiêu lần cũng được, nộp xong thấy điểm và lời giải ngay. Khách xem được danh sách, muốn làm thì đăng nhập. Chưa tính XP.
+- FR-03.9 Ai cũng xem và tải được tài liệu đang mở của môn (pdf, docx, pptx, xlsx, sb3, tối đa 10 MB). PDF và Word xem ngay trên trang, mỗi tài liệu một đường dẫn riêng; loại khác thì tải về.
 
 ### FR-04 Content authoring
+- FR-04.00 Quản trị thêm, sửa, ẩn, xếp thứ tự môn học và đặt ảnh thẻ. Thêm xong là có ngay khu của môn theo đường dẫn đã đặt. Chỉ xoá được môn chưa có nội dung; Tin học không xoá, không ẩn, không đổi đường dẫn.
+- FR-04.0 Người dạy, biên tập và quản trị có trang quản lý tách khỏi trang học, menu riêng. Chọn môn đang soạn thì danh sách khoá học, trắc nghiệm, tài liệu và lớp lọc theo môn đó.
+- FR-04.0b Bộ trắc nghiệm và tài liệu chỉ ra trước mọi học sinh khi biên tập viên hoặc quản trị mở. Giáo viên gửi duyệt; giáo viên sửa thứ đang mở thì nó quay về chờ duyệt.
 - FR-04.1 Giáo viên/biên tập viên tạo khóa học, module, lesson.
 - FR-04.2 Hỗ trợ block nội dung: heading, paragraph, image, file, code snippet, video embed, quiz, problem reference.
 - FR-04.3 Có Draft/Review/Published/Archived.
@@ -371,6 +377,10 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-05.15 Người ra đề nhập cả bộ test từ một tệp zip và tải bộ test về theo cùng chuẩn (tài liệu 05 mục 6.1).
 - FR-05.16 Người ra đề chọn cách so đáp án cho từng bài: giống hệt, số thực có sai số, không kể hoa thường, không kể thứ tự dòng, không kể thứ tự số. Đề tự ghi rõ điều đó cho học sinh.
 - FR-05.17 Bài tập có lời giải (cách làm, code mẫu C++ và Python), không bắt buộc. Học sinh xem được khi đã giải đúng ngoài phòng thi, hoặc khi mọi bài giao có bài đó đã hết hạn và không nhận nộp muộn. Đang làm bài có tính giờ thì mọi lời giải đều đóng.
+- FR-05.18 Bài tập gắn được video YouTube, không bắt buộc.
+  - Video ôn lại: tối đa ba, giảng kiến thức cần cho bài, hiện ngay cả khi chưa giải được. Nộp chưa đúng thì phần kết quả có nút mở thẳng video. Ẩn trong kỳ thi, contest và thi thử.
+  - Video chữa bài: một, nằm trong lời giải nên chỉ mở khi học sinh xem được lời giải.
+  - Liên kết có mốc giờ thì video chạy từ mốc đó. Chỉ khi học sinh bấm xem ở phần ôn lại thì trang mới gọi tới YouTube.
 - FR-05.18 Mỗi bài gắn tối đa ba chủ đề, lấy từ một danh sách cố định xếp theo thứ tự nên học. Trang Luyện tập có lộ trình theo chủ đề và số bài em đã giải ở từng chủ đề. Không khoá chủ đề nào.
 - FR-05.19 Gợi ý một bài làm tiếp ở trang Luyện tập và ngay sau khi giải đúng lúc luyện tập tự do. Bài đang dở thì gợi ý làm nốt; xong rồi thì bài cùng chủ đề và không dễ hơn, rồi tới chủ đề sau. Không dùng AI. Bài chưa gắn chủ đề chỉ được gợi ý khi các bài khác đã hết.
 
@@ -423,7 +433,15 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
   - Bảng điểm luôn hiện trực tiếp, kể cả trước và trong giờ thi. Ai ghi tên là có tên trên bảng ngay, chưa nộp bài thì 0 điểm. Học sinh thấy biệt danh của bạn, chưa đặt thì thấy tên hiển thị; bạn đang ẩn mình thì chỉ có số báo danh. Người mở thấy tên thật.
   - Trong giờ, thí sinh không mở được lời giải và bot hỏi đáp, và chỉ nộp được bài trong đề qua contest.
   - Mở rồi vẫn sửa được. Đổi giờ thì thí sinh và các lớp được mời nhận thông báo. Có bài nộp đầu tiên thì giữ nguyên đề, cách tính điểm và giờ bắt đầu, giờ kết thúc vẫn đổi được. Kết quả đã tính vào rating thì giờ thi giữ nguyên. Rút về bản nháp chỉ khi chưa ai ghi tên.
-- FR-09.1 đến FR-09.5 là P0 (kỳ thi cơ bản); FR-09.6 là P1.
+- FR-09.7 Kho đề thi: ghép bài có sẵn thành đề theo loại (HSG THCS, vào 10 chuyên Tin, HSG THPT, HSG Quốc gia, Tin học trẻ, Olympic) và năm.
+  - Quản lý kỳ thi, biên tập nội dung và admin soạn đề, vì đề hiện cho mọi người. Đề nháp chỉ người soạn thấy.
+  - Khách xem được đề. Học sinh thấy mình đã giải mấy bài trong từng đề; bài giải ở phần Luyện tập cũng được tính.
+- FR-09.8 Thi thử: học sinh bấm giờ làm một đề vào lúc bất kỳ, theo đúng thời gian của đề.
+  - Mỗi lúc chỉ có một lượt đang chạy, không tạm dừng, thi lại không giới hạn. Kết thúc sớm được.
+  - Mỗi bài lấy lần nộp cao điểm nhất, nộp xong biết kết quả ngay. Kết quả chỉ người thi thấy, không có bảng điểm, không tính rating.
+  - Trong lúc thi, lời giải, bình luận và bot hỏi đáp đóng; bài trong đề chỉ nộp được qua lượt thi thử.
+  - Đề, điểm từng bài và giờ kết thúc được giữ nguyên từ lúc bắt đầu. Người soạn sửa đề thì chỉ lượt sau đổi.
+- FR-09.1 đến FR-09.5 là P0 (kỳ thi cơ bản); FR-09.6 đến FR-09.8 là P1.
 
 ### FR-10 Gamification
 - FR-10.1 XP được cấp từ event hợp lệ do backend xác nhận.
@@ -634,7 +652,7 @@ Chia sẻ UI package và API client. Phân quyền vẫn bắt buộc tại back
 
 - PostgreSQL: dữ liệu nghiệp vụ có cấu trúc.
 - Redis: cache, queue, ephemeral state; không dùng làm nguồn dữ liệu duy nhất.
-- Object storage: file học sinh, tài liệu, ảnh. Bucket không công khai; tệp đi vào qua API, đi ra bằng link ký sẵn hết hạn sau 6 giờ.
+- Object storage: file học sinh, tài liệu, ảnh. Bucket không công khai; tệp đi vào qua API, đi ra bằng link ký sẵn hết hạn sau 6 giờ. Trang xem tài liệu đọc tệp thẳng từ kho, nên kho phải cho phép CORS từ đúng địa chỉ web (`VGW_CORS_ALLOW_ORIGIN`).
 - Không lưu video YouTube; lưu provider, video ID, title/thumbnail metadata nếu hợp lệ.
 - Code submission lưu trong DB hoặc object storage tùy quy mô; MVP có thể DB với giới hạn dung lượng và retention.
 - Backup database và object storage theo chính sách.
@@ -751,7 +769,8 @@ Không lưu refresh token plaintext. `previous_token_hash` giữ hash ngay trư�
 `id, code, name, sort_order`
 
 ### subjects
-`id, code, name, description`
+`id, code UNIQUE, name, description, slug UNIQUE, color, icon, mark, cover_id, sort_order, open`
+Quản trị thêm và sửa. Migration 0031 tạo sẵn mười môn; `code` không đổi sau khi tạo, `slug` là đường dẫn khu của môn. `mark` là dòng chữ trên bìa khi chưa có ảnh (`cover_id`). `courses`, `course_versions`, `classrooms`, `quizzes` và `documents` có `subject` (khoá ngoại tới `code`, mặc định informatics) và `grade` nullable (lớp 1 tới 12).
 
 ### curricula
 `id, name, education_level_id, subject_id, version, status, effective_from, effective_to`
@@ -763,8 +782,8 @@ Không lưu refresh token plaintext. `previous_token_hash` giữ hash ngay trư�
 `id, learning_path_id, course_id, sort_order, is_required`
 
 ### courses
-`id, slug UNIQUE, title, summary, description, outcomes[], education_level_id, language, difficulty, status, review_note, published_version_id, cover_id nullable, created_by`
-Đây là bản đang soạn. `language`: scratch, cpp, python hoặc rỗng. `difficulty`: basic, intermediate, advanced. `status`: draft, review, published, archived. `cover_id` rỗng thì dùng bìa mặc định. `subject_id` thêm khi làm chương trình học.
+`id, slug UNIQUE, title, summary, description, outcomes[], education_level_id, subject, grade nullable, language, difficulty, status, review_note, published_version_id, cover_id nullable, created_by`
+Đây là bản đang soạn. `language`: scratch, cpp, python hoặc rỗng. `difficulty`: basic, intermediate, advanced. `status`: draft, review, published, archived. `cover_id` rỗng thì dùng bìa mặc định.
 
 ### course_versions
 `id, course_id, version, title, summary, search_text, education_level_id, language, difficulty, cover_id nullable, lesson_count, duration_minutes, content_json, published_by, created_at`
@@ -817,6 +836,8 @@ Unique `(problem_id, version)`. Bản chụp bất biến, tạo mỗi lần xu�
 
 `checker_json`: `mode`, `digits`, xem tài liệu 05 mục 6. `statement_json.scratchAsk`: `word` hoặc `line`, không có thì là `word`. Bài nộp `scratch3` lưu ở `source_code` phần khối lệnh dạng JSON, không lưu tệp `.sb3`. `solution_json`: `text`, `cpp17`, `python3`; để riêng cột vì chỉ mở cho người đủ điều kiện.
 
+`statement_json.videos`: tối đa ba video ôn lại, mỗi video có `title` và `link`. `solution_json.video`: liên kết video chữa bài, có thể trống. Liên kết lưu ở dạng `https://youtu.be/<mã>?t=<giây>`. Bài cũ không có hai trường này.
+
 ### submissions
 `id, problem_id, problem_version_id, user_id, client_request_id, language_code, source_code, status, verdict nullable, score nullable, group_results_json nullable, compile_output nullable, execution_time_ms, memory_kb, submitted_at, queued_at, judged_at, updated_at`
 - Unique `(user_id, client_request_id)` để chống nộp trùng.
@@ -826,7 +847,7 @@ Unique `(problem_id, version)`. Bản chụp bất biến, tạo mỗi lần xu�
 - `queued_at` là lần vào hàng chờ gần nhất, khác `submitted_at` khi quản trị viên cho chấm lại. Thời gian chờ ở trang theo dõi tính từ cột này.
 - `updated_at` dùng để worker tìm bài đứng yên quá lâu và xếp hàng lại.
 - Index `(user_id, submitted_at DESC)`, `(problem_id, user_id, verdict)` cho bài nộp ngoài kỳ thi để đếm số người đã thử và đã giải được, `(submitted_at DESC, id DESC)` cho danh sách của người quản lý, và index riêng cho các bài chưa FINAL.
-- Ngữ cảnh: `assignment_item_id` (bài giao) `exam_attempt_id` (kỳ thi) hoặc `contest_id` (contest), nhiều nhất một cột có giá trị (CHECK). Trống hết là luyện tập tự do.
+- Ngữ cảnh: `assignment_item_id` (bài giao) `exam_attempt_id` (kỳ thi), `contest_id` (contest) hoặc `trial_id` (thi thử), nhiều nhất một cột có giá trị (CHECK). Trống hết là luyện tập tự do.
 
 Cân nhắc lưu source code sang object storage khi quy mô lớn.
 
@@ -865,8 +886,12 @@ Câu hỏi nằm trong JSON của bộ trắc nghiệm hoặc kỳ thi, chưa c�
 Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation`. `type`: single, multiple, true_false, statements, short. Câu `statements` có đúng bốn `options`, `correct` cho biết ý đó đúng hay sai. API bỏ `correct`, `accepted` và `explanation` khi trả đề cho người đang làm.
 
 ### quizzes
-`id, title, questions_json, duration_minutes nullable, reveal, created_by, created_at, updated_at`
-Chỉ người tạo thấy (admin thấy hết). `reveal` là lúc học sinh xem được điểm và đáp án: submit (nộp xong), closed (sau hạn), never.
+`id, title, subject, grade nullable, questions_json, duration_minutes nullable, reveal, share, created_by, created_at, updated_at`
+`share`: private (chỉ người tạo và admin thấy), review (chờ duyệt, người duyệt thấy), open (mọi học sinh tự luyện được). `reveal` là lúc học sinh xem được điểm và đáp án: submit (nộp xong), closed (sau hạn), never.
+
+### documents
+`id, title, description, subject, grade nullable, asset_id, share, created_by, created_at, updated_at`
+Tài liệu để tải ở trang của từng môn. `share` như `quizzes`. Tệp nằm ở `media_assets`; xoá tài liệu thì tệp được dọn sau.
 
 ### exams
 `id, classroom_id, title, instructions, starts_at, ends_at, duration_minutes, questions_json, reveal, status, created_by, created_at, updated_at`
@@ -878,11 +903,11 @@ Chỉ người tạo thấy (admin thấy hết). `reveal` là lúc học sinh x
 PK `(exam_id, problem_id)`. Chỉ nhận bài đang xuất bản.
 
 ### attempts
-`id, user_id, assignment_item_id nullable, exam_id nullable, questions_json, answers_json, status, started_at, deadline_at nullable, saved_at, submitted_at, question_score`
-- Dùng chung cho trắc nghiệm được giao và kỳ thi, vì cách tính giờ, tự lưu, nộp và công bố giống hệt nhau. CHECK: đúng một trong `assignment_item_id`, `exam_id`.
+`id, user_id, assignment_item_id nullable, exam_id nullable, practice_quiz_id nullable, questions_json, answers_json, status, started_at, deadline_at nullable, saved_at, submitted_at, question_score`
+- Dùng chung cho trắc nghiệm được giao, kỳ thi và tự luyện, vì cách tính giờ, tự lưu, nộp và công bố giống hệt nhau. CHECK: đúng một trong `assignment_item_id`, `exam_id`, `practice_quiz_id`.
 - `questions_json` là bản chụp đề lúc bắt đầu. `answers_json` là câu trả lời theo mã câu hỏi.
 - `status`: IN_PROGRESS, SUBMITTED. `submitted_at` và `question_score` có đủ khi và chỉ khi SUBMITTED (CHECK).
-- Unique `(exam_id, user_id)`: mỗi em thi một lượt. Trắc nghiệm chỉ có một lượt đang mở cho mỗi mục.
+- Unique `(exam_id, user_id)`: mỗi em thi một lượt. Trắc nghiệm chỉ có một lượt đang mở cho mỗi mục, tự luyện cũng vậy với mỗi bộ.
 - `deadline_at` chốt lúc bắt đầu: giờ bắt đầu cộng thời gian làm, không quá giờ đóng.
 - Quá giờ mà chưa nộp thì lượt làm được chốt bằng phần đã lưu ở lần đọc kế tiếp, không cần tác vụ nền.
 - `question_score` chỉ là điểm phần câu hỏi, kiểu `numeric(7,2)` vì câu bốn ý có điểm lẻ. Điểm bài code tính từ `submissions.exam_attempt_id`, lấy lần cao nhất.
@@ -922,6 +947,15 @@ PK `(contest_id, problem_id)`, `points`, `sort_order`. Kiểu ICPC không dùng 
 PK `(contest_id, user_id)`, `seat` (số báo danh, không trùng trong một contest), `joined_at`.
 
 Không có bảng điểm lưu sẵn: thứ hạng tính từ `submissions.contest_id` mỗi lần đọc, nên chấm lại thì bảng điểm tự đúng.
+
+### papers
+`id`, `title`, `kind` (thcs, chuyen, thpt, quocgia, tre, olympic, khac), `year`, `place`, `duration_minutes`, `instructions`, `status` (draft, published), `created_by`, `created_at`, `updated_at`. Đề thi các năm, ghép từ bài có sẵn.
+
+### paper_problems
+PK `(paper_id, problem_id)`, `points`, `sort_order`.
+
+### trials
+`id`, `paper_id`, `user_id`, `started_at`, `deadline_at`, `finished_at nullable`, `problems_json`. Một lượt thi thử. `problems_json` chép lại bài và điểm lúc bắt đầu, nên sửa đề không đổi lượt đã thi. Điểm tính từ `submissions.trial_id` mỗi lần đọc.
 
 ## 8. Classroom
 
@@ -1354,8 +1388,10 @@ Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TB
 | Method | Endpoint | Mô tả |
 |---|---|---|
 | GET | `/catalog/education-levels` | Cấp học |
-| GET | `/catalog/subjects` | Môn học |
-| GET | `/catalog/courses` | Danh sách khóa học. Lọc: `level`, `language`, `difficulty`, `q` (gõ không dấu được), `page`; 12 khoá mỗi trang |
+| GET | `/catalog/subjects` | Mọi môn theo thứ tự quản trị xếp: tên, đường dẫn, màu, hình, ảnh thẻ, `open`, và số khoá học, bài code, bài luyện, tài liệu đang mở |
+| GET | `/catalog/practice` | Bộ trắc nghiệm đang mở của môn `subject`; đã đăng nhập thì kèm kết quả của em |
+| GET | `/catalog/documents` | Tài liệu đang mở của môn `subject` |
+| GET | `/catalog/courses` | Danh sách khóa học. Lọc: `level`, `subject`, `language`, `difficulty`, `q` (gõ không dấu được), `page`; 12 khoá mỗi trang |
 | GET | `/catalog/courses/:slug` | Chi tiết khóa học, có tên bài nhưng không có nội dung bài |
 | GET | `/catalog/learning-paths` | Lộ trình công khai |
 
@@ -1363,6 +1399,7 @@ Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TB
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
+| POST | `/practice/:id/attempts` | Bắt đầu hoặc làm tiếp một bộ trắc nghiệm tự luyện, trả `id` lượt làm |
 | POST | `/courses/:courseId/enroll` | Vào học; gọi lặp không tạo thêm lượt. 201 lần đầu, 200 các lần sau |
 | GET | `/me/enrollments` | Khóa đã vào học kèm tiến độ từng bài, mới học gần đây đứng đầu |
 | GET | `/courses/:courseId/content` | Mục lục kèm tiến độ và `nextLessonId` |
@@ -1378,8 +1415,8 @@ Người học chỉ đọc bản đang xuất bản. Chưa vào học thì nh�
 |---|---|---|
 | GET | `/problems` | Danh sách bài đang mở, lọc theo `topic`, `difficulty`, `language`, `q`, `page`. Xếp theo lộ trình chủ đề rồi từ dễ tới khó. Mỗi bài kèm `topics`, `triers`, `solvers`: số em đã thử và đã giải được |
 | GET | `/catalog/problem-topics` | Các chủ đề có bài đang mở, theo thứ tự nên học: `topic`, `total` |
-| GET | `/problems/:slug` | Đề bài, ví dụ, giới hạn, cách so đáp án, tên và điểm từng nhóm test, `hasSolution` |
-| GET | `/problems/:slug/solution` | Lời giải, phải đăng nhập. `data` là null khi chưa tới lúc xem |
+| GET | `/problems/:slug` | Đề bài, ví dụ, video ôn lại (`statement.videos`), giới hạn, cách so đáp án, tên và điểm từng nhóm test, `hasSolution` |
+| GET | `/problems/:slug/solution` | Lời giải và video chữa bài, phải đăng nhập. `data` là null khi chưa tới lúc xem |
 | POST | `/problems/:problemId/runs` | Chạy thử với input tự nhập, nếu bài cho phép |
 | GET | `/runs/:runId` | Trạng thái/kết quả chạy thử của chính mình |
 | POST | `/problems/:problemId/submissions` | Nộp bài |
@@ -1406,7 +1443,7 @@ POST submission body:
 
 `languageCode` là `cpp17`, `python3` hoặc `scratch3`. Với `scratch3`, `sourceCode` là phần khối lệnh lấy từ `project.json` trong tệp `.sb3`, tối đa 512 KB; ngôn ngữ khác tối đa 64 KB. Dự án không có khối cờ xanh hoặc có khối máy chấm chưa hiểu thì trả 422 với tên khối. Đề có `statement.scratchAsk` (`word`, `line`).
 
-Nộp cho bài giao thì gửi thêm `assignmentItemId`; nộp trong kỳ thi thì gửi thêm `examAttemptId`; nộp trong contest thì gửi thêm `contestId`. Chỉ gửi một trong ba. Server kiểm tra lượt làm có phải của người gửi, còn hạn, và bài có thuộc ngữ cảnh đó không. Gửi lại cùng `clientRequestId` trả về submission đã có.
+Nộp cho bài giao thì gửi thêm `assignmentItemId`; nộp trong kỳ thi thì gửi thêm `examAttemptId`; nộp trong contest thì gửi thêm `contestId`; nộp trong lượt thi thử thì gửi thêm `trialId`. Chỉ gửi một trong bốn. Server kiểm tra lượt làm có phải của người gửi, còn hạn, và bài có thuộc ngữ cảnh đó không. Gửi lại cùng `clientRequestId` trả về submission đã có.
 
 Bài nộp trong kỳ thi có `hidden: true` cho tới lúc công bố: không trả verdict, điểm, nhóm test hay từng test, và không nằm trong `/submissions` của người làm. Đang thi mà nộp tự do một bài có trong đề thì nhận 409 `IN_EXAM`, để không dò được kết quả qua trang luyện tập.
 
@@ -1562,6 +1599,10 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | GET, POST | `/teacher/quizzes` | Bộ trắc nghiệm của mình, tạo mới |
 | GET, PUT, DELETE | `/teacher/quizzes/:id` | Xem, lưu, xoá bộ chưa giao |
 | POST | `/teacher/quizzes/:id/copy` | Nhân bản bộ của mình |
+| POST | `/teacher/quizzes/:id/share` | `action`: open (giáo viên thì thành chờ duyệt, người duyệt thì mở luôn), close |
+| GET, POST | `/teacher/documents` | Tài liệu của mình (người duyệt thấy cả tài liệu đã gửi), thêm mới |
+| PUT, DELETE | `/teacher/documents/:id` | Sửa, xoá |
+| POST | `/teacher/documents/:id/share` | Như `/teacher/quizzes/:id/share` |
 | POST | `/teacher/classrooms/:id/exams` | Tạo kỳ thi nháp: `title` |
 | GET, PUT | `/teacher/exams/:id` | Xem kèm tình hình từng em, lưu đề |
 | POST | `/teacher/exams/:id/transition` | `action`: publish, withdraw |
@@ -1587,6 +1628,24 @@ Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_
 - Đang thi mà nộp bài trong đề qua đường khác thì nhận 409 `IN_CONTEST`.
 - `lateJoin` là false thì chỉ ghi tên được trước giờ bắt đầu. `PUT` dùng được cả khi contest đã mở; `locked` và `rated` cho biết phần nào phải giữ nguyên.
 - Lỗi riêng, đều là 409: `IN_CONTEST`, `CONTEST_NOT_OPEN`, `CONTEST_CLOSED`, `CONTEST_JOIN_CLOSED`, `CONTEST_LOCKED` (đã có bài nộp nên không đổi được đề, cách tính điểm, giờ bắt đầu), `CONTEST_RATED` (đã tính rating nên không đổi được giờ), `CONTEST_IN_USE` (đã có người ghi tên nên không rút về được).
+
+### Đề thi và thi thử
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/papers` | Các đề đang mở, khách xem được. Kèm `mine` (đã giải, số lượt thi), lượt đang chạy `running` và `serverNow` |
+| GET | `/papers/:id` | Các bài trong đề, các lượt thi của mình |
+| POST | `/papers/:id/trials` | Bắt đầu thi thử. Đang thi đúng đề đó thì trả lại lượt đang chạy. 20 lượt mỗi giờ |
+| GET | `/trials/:id` | Lượt thi của mình: giờ kết thúc, kết quả từng bài |
+| POST | `/trials/:id/finish` | Kết thúc sớm |
+| GET, POST | `/teacher/papers` | Mọi đề, tạo nháp: `title`, `kind`, `year` |
+| GET, PUT | `/teacher/papers/:id` | Xem, lưu cả đề |
+| POST | `/teacher/papers/:id/transition` | `action`: publish, withdraw |
+
+- Phần `/teacher/papers` cho vai trò `content_editor`, `exam_manager`, `admin`.
+- Bài đã cất vẫn có tên trong đề nhưng `difficulty` là null (ở lượt thi là `open: false`), không mở được.
+- Lượt thi của người khác trả 404.
+- Lỗi riêng, đều là 409: `IN_TRIAL` (bài đang thuộc lượt thi thử, phải nộp ở đó), `TRIAL_CLOSED` (lượt đã kết thúc), `TRIAL_RUNNING` (đang thi đề khác), `PAPER_EMPTY`, `NOT_READY` (đề chưa có bài nên chưa mở được). Có bài đang nằm trong kỳ thi hay contest đang chạy của em thì bắt đầu cũng bị từ chối bằng `IN_EXAM`, `IN_CONTEST`.
 
 ## 8. Classroom
 
@@ -1763,6 +1822,10 @@ Lỗi riêng: `ACTIVITY_NOT_READY` (422, `details` liệt kê chỗ thiếu), `A
 | PUT | `/admin/users/:id/roles` | admin | `roles` là danh sách đầy đủ, ít nhất một vai trò |
 | POST | `/admin/users/:id/xp` | admin | Điều chỉnh XP: `points` âm hoặc dương, `reason`, `clientRequestId` |
 | POST | `/admin/users/:id/erase` | admin | Xoá hẳn một tài khoản chỉ có vai trò học sinh: `email` gõ lại email hoặc tên tài khoản cho khớp, `reason`. Không lấy lại được |
+| POST | `/admin/subjects` | admin | Thêm môn: `name`, `slug`, `summary`, `color`, `icon`, `mark`, `coverId`. Trả danh sách mới, như ba dòng dưới |
+| PUT | `/admin/subjects/:subject` | admin | Sửa môn, thêm `open` để ẩn hay hiện. Đường dẫn trùng trả 422 ở `slug` |
+| PUT | `/admin/subjects` | admin | `subjects` là mã của mọi môn theo thứ tự mới |
+| DELETE | `/admin/subjects/:subject` | admin | 409 `SUBJECT_IN_USE` khi môn đã có nội dung, `SUBJECT_FIXED` với Tin học |
 | GET | `/admin/audit-logs` | admin | Lọc: `group` (loại bị tác động), `user`, `page` |
 
 Không ai khoá hay đổi vai trò của chính mình (409 `OWN_ACCOUNT`), nên luôn còn ít nhất một admin. Tài khoản đã xoá chỉ xem được (409 `ACCOUNT_DELETED`). Mỗi thay đổi ghi một dòng audit.
@@ -1840,7 +1903,8 @@ Thiết kế thân thiện, hiện đại, dễ học; phù hợp học sinh ti�
 Nền sáng, chữ xanh đậm, xanh dương cho thứ bấm được, cam cho thương hiệu. Gọn, chuyên nghiệp, hợp học sinh mà không trẻ con. Bản gốc `design.md` chỉ còn để tham khảo.
 
 - **Mặt bàn**: khung trắng viền mảnh trên nền gần trắng, nút và thẻ phẳng. Cả sản phẩm một bảng màu; các khu phân biệt bằng tên và biểu tượng. Ít nhãn, ít viền. Dễ đọc là ưu tiên đầu tiên.
-- **Quả quýt**: nhận diện của ThayQuyt, giống logo kênh YouTube: quả cam tròn, lá xanh, trong ruột là `{ _ }`. Mỗi verdict là một nét mặt của nó; quả quýt nhăn mặt chứ giao diện không chê học sinh.
+- **Logo**: quả quýt đội mũ cử nhân trên cuốn sách mở và chữ "Thầy Quýt", do chủ dự án cung cấp. Dùng qua component `Logo`, giữ nguyên màu và tỉ lệ; icon ứng dụng ở `apps/web/public`.
+- **Quả quýt**: nhân vật của ThayQuyt, dùng cho bot, hình đại diện và kết quả chấm: quả cam tròn, lá xanh, trong ruột là `{ _ }`. Mỗi verdict là một nét mặt của nó; quả quýt nhăn mặt chứ giao diện không chê học sinh.
 - **Lộ trình**: bài học là dãy ô nối dây trên giấy kẻ ô, tiến độ là thanh chia vạch.
 - **Màn thiết bị**: vùng tối cho code và máy chấm, có đèn trạng thái và ô nhớ chạy bằng dữ liệu thật.
 - **Khối ghép**: nội dung bài học là các khối cắm vào nhau như khối lệnh Scratch.
@@ -1884,7 +1948,7 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Thành tích
 - Bài nộp (trên thanh menu; màn hẹp thì trong menu tên người dùng)
 - Bảng xếp hạng (trên thanh menu, trang chủ; màn hẹp thì trong menu tên người dùng)
-- Hỏi bot (quả quýt đeo màn hình nổi ở góc dưới phải; kéo được đi chỗ khác; ẩn khi bot tắt và trong phòng thi). Thanh nút nằm sát góc này phải có lớp `tq-tranh-quyt` để nó không che nút chính
+- Hỏi bot (quả quýt đeo tai nghe nổi ở góc dưới phải; kéo được đi chỗ khác; ẩn khi bot tắt và trong phòng thi). Thanh nút nằm sát góc này phải có lớp `tq-tranh-quyt` để nó không che nút chính
 - Hồ sơ
 
 ### Teacher
@@ -1960,14 +2024,14 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Phần nào AI vừa điền thì mang dấu "AI" cho tới khi người soạn lưu. Nút lưu vẫn là của người soạn.
 - Trang soạn bài học cũng dùng bàn soạn chung, khung AI ở cột phải và thêm khối vào cuối bài.
 
-### Student dashboard
-- Tiếp tục học.
-- Tiến độ khóa học.
-- Bài tập sắp đến hạn.
-- Lịch học gần nhất.
-- Kỳ thi sắp diễn ra.
-- Thành tích gần đây.
-- Gợi ý bài tiếp theo.
+### Chọn môn và khu của từng môn
+- `/`: câu hỏi hôm nay học môn nào, lưới thẻ môn, rồi khoá đang dở và bài cần nộp. Thẻ bo góc `--bo-the` 24px, ảnh 16:9 sát mép, dưới là dải màu của môn với tranh, tên môn trên một dòng và nút mũi tên tròn; rê chuột thì viền và nút đậm lên. Ở đây và trang mọi khoá học, đầu trang không có menu. Môn chưa có bài ghi "Sắp có bài".
+- Menu và đầu trang quản lý dùng `MenuIcon` hai lớp màu (Phosphor, giấy phép MIT), mỗi mục một màu cố định. Nút bấm trong trang dùng `Icon` nét mảnh.
+- Mỗi môn một màu nền và một tranh nhỏ (`SubjectIcon`, tệp ở `apps/web/public/mon`), dùng ở thẻ, đầu trang của môn và bìa mặc định. Hình chưa có tranh thì là nét trắng trên ô màu của môn. Đổi môn bằng logo hoặc mục Chọn môn học trong menu tài khoản.
+- Khu của môn nằm ở đường dẫn quản trị đặt (`/toan`, `/ngu-van`). `/tin-hoc` là trang chủ Tin học. Trang đầu của môn: khoá đang học dở, bài cần nộp, khoá học, luyện tập, tài liệu. Mục nào trống thì không chiếm chỗ.
+- Menu đổi theo môn đang học. Trên điện thoại thanh đáy có năm mục; phần còn lại của Tin học vào từ trang đầu của môn.
+- Menu tài khoản chỉ có Hồ sơ, Chọn môn học, Đăng xuất; người dạy và quản trị có thêm lối qua lại giữa trang quản trị và trang học tập.
+- Trang quản lý (`/soan`, `/quan-tri`) có đầu trang riêng, không có menu của học sinh. Ô "Đang soạn môn" ở đầu cột trái lọc mọi danh sách; môn khác Tin học thì ẩn các mục về lập trình.
 
 ### Lesson player
 - Sidebar mục lục.
@@ -2015,6 +2079,13 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Thể lệ viết cách tính điểm bằng câu đầy đủ, không chỉ ghi IOI hay ICPC.
 - Cảnh báo trước khi kết thúc.
 - Không công bố dữ liệu đối thủ nếu contest đang diễn ra và quy chế không cho phép.
+
+### Đề thi và thi thử
+- Danh sách đề lọc theo loại, năm, ẩn đề đã giải hết; bộ lọc nằm trên URL. Mỗi đề ghi "2 trên 5 bài" kèm thanh tiến độ.
+- Đang thi thử thì trên danh sách có khung đồng hồ và nút "Vào thi tiếp".
+- Trang đề: nút "Thi thử" luôn hỏi lại trước khi chạy đồng hồ. Khách thấy "Đăng nhập để thi thử".
+- Trang đang thi dùng đồng hồ lớn và danh sách bài giống contest. Trong trang làm bài vẫn thấy giờ còn lại.
+- Hết giờ hoặc kết thúc thì trang đó thành trang kết quả, có đường luyện lại từng bài và thi lại.
 
 ### Achievements
 - Tiến bộ của chính em đứng trước, bảng xếp hạng ở trang riêng.
@@ -2099,6 +2170,7 @@ Mục "So code" chỉ có khi bài giao, kỳ thi hoặc contest có bài code. 
 - Từ Google chỉ lấy email, tên và mã tài khoản. Không lấy ảnh, không lưu token của Google.
 - Thư của lớp chỉ gửi tới email đã xác nhận, không có ảnh hay mã theo dõi, và cuối thư có chỗ tắt.
 - Nội dung bài học là khối dữ liệu có kiểu, không nhận HTML. Video chỉ nhúng từ `www.youtube-nocookie.com`, dự án Scratch chỉ từ `scratch.mit.edu` (CSP `frame-src`), liên kết tài liệu chỉ nhận https.
+- Tài liệu xem trên trang được vẽ ngay trong trình duyệt (PDF.js, docx-preview), không gửi tệp cho dịch vụ ngoài. Không chạy script, biểu mẫu hay HTML nhúng trong tệp; link lạ trong tệp Word bị bỏ.
 - Dự án Scratch chạy trong iframe có `sandbox`, không gửi referrer, và chỉ tải khi giáo viên bấm nút. Trang nộp nhắc học sinh không ghi họ tên thật, tên trường hay số điện thoại vào dự án, vì dự án đã chia sẻ thì ai cũng xem được.
 - Đăng ký công khai mặc định đóng (`REGISTRATION_ENABLED`). Không bật ở production trước khi chốt mục 4.
 - Validate và sanitize input; output encode chống XSS.
@@ -2817,8 +2889,12 @@ Nhận xét: các trang chấm bài trong nước mạnh về thi đấu nhưng 
 | 9 | **Xong 25/12/2026.** Tải bảng điểm ra Excel cho contest và kỳ thi | Nộp trường, vào sổ điểm | Báo cáo lớp đã tải được | Nhỏ |
 | 10 | Thi lại contest cũ, không tính rating | Contest đã qua thành kho luyện thi | Contest, cách xếp hạng | Vừa |
 | 11 | Bài "Tìm lỗi sai": sửa đoạn code có sẵn cho đúng | Hợp với em mới học | Máy chấm, trang làm bài | Vừa |
-| 12 | Gắn video YouTube vào bài luyện tập | Em làm sai biết xem lại chỗ nào | Khối video của bài học | Vừa |
+| 12 | **Xong 25/12/2026.** Gắn video YouTube vào bài luyện tập | Em làm sai biết xem lại chỗ nào | Khối video của bài học | Vừa |
 | 13 | Phiếu kết quả hằng tháng cho phụ huynh | Phụ huynh nắm được việc học | Báo cáo lớp. Cần phiếu đồng ý trước | Vừa |
+| 14 | **Xong 25/12/2026.** Đề thi theo loại và năm, có tiến độ từng đề | Học sinh đội tuyển luyện theo đề, không theo bài lẻ | Kho bài code | Vừa |
+| 15 | **Xong 25/12/2026.** Thi thử một đề vào lúc bất kỳ, có tính giờ | Tập phân bổ thời gian trước khi thi thật | Cách chấm của contest | Vừa |
+| 16 | **Xong 30/12/2026.** Thêm Toán, Vật lí, Hoá học: trang chọn môn, khu riêng từng môn, trắc nghiệm tự luyện, kho tài liệu, công thức | Không chỉ học lập trình | Khoá học, trắc nghiệm, lớp | Lớn |
+| 17 | **Xong 30/12/2026.** Quản trị tự thêm môn học, trang chủ là trang chọn môn, nội dung lập trình gom vào `/tin-hoc`, nội dung mẫu THCS | Mở môn mới không cần sửa code | Môn học, kho nội dung | Vừa |
 
 Công là ước lượng tương đối: nhỏ là sửa trong một hai phần có sẵn, vừa là thêm bảng và trang mới, lớn là nhiều phần cùng đổi.
 

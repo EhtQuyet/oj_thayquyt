@@ -43,7 +43,7 @@ const row = (rank: number, nickname: string, xp: number, mine = false) => ({
 });
 
 test("thành tích: huy hiệu chưa đạt vẫn ghi điều kiện và còn bao nhiêu", async () => {
-  await open("/thanh-tich", {
+  await open("/tin-hoc/thanh-tich", {
     ...signedIn(),
     "GET /me/achievements": () =>
       ok({
@@ -72,7 +72,7 @@ test("thành tích: huy hiệu chưa đạt vẫn ghi điều kiện và còn ba
 });
 
 test("bảng xếp hạng: đổi khoảng thời gian, đánh dấu dòng của em, báo hạng khi ngoài bảng", async () => {
-  await open("/thanh-tich/bang-xep-hang", {
+  await open("/tin-hoc/thanh-tich/bang-xep-hang", {
     ...signedIn({ publicNickname: "Mèo", showOnLeaderboard: true }),
     "GET /leaderboards?period=week": () =>
       ok({
@@ -91,7 +91,7 @@ test("bảng xếp hạng: đổi khoảng thời gian, đánh dấu dòng của
   });
   expect(await screen.findByRole("rowheader", { name: /Mèo \(em\)/ })).toBeDefined();
   expect(screen.getByRole("link", { name: "Xếp hạng" }).getAttribute("href")).toBe(
-    "/thanh-tich/bang-xep-hang",
+    "/tin-hoc/thanh-tich/bang-xep-hang",
   );
   expect(screen.getByText(/^Tính từ 00:00 Thứ Hai, 21\/12\./)).toBeDefined();
   expect(screen.getByText(/Thêm 50 XP là lên hạng 1, bằng khoảng 2 bài/)).toBeDefined();
@@ -102,7 +102,7 @@ test("bảng xếp hạng: đổi khoảng thời gian, đánh dấu dòng của
 });
 
 test("đang ẩn thì nói rõ và bật lại được trong hồ sơ, không cần biệt danh", async () => {
-  const router = await open("/thanh-tich/bang-xep-hang", {
+  const router = await open("/tin-hoc/thanh-tich/bang-xep-hang", {
     ...signedIn(),
     "GET /leaderboards?period=week": () => ok({ since: null, rows: [], me: null }),
     "PATCH /me": () => ok(me({ showOnLeaderboard: true })),

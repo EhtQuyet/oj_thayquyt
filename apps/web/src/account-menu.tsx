@@ -1,12 +1,13 @@
 import type { BugColor } from "@thayquyt/contracts";
-import { Icon, type IconName } from "@thayquyt/ui";
-import { useEffect, useRef, useState } from "react";
+import { Icon, MenuIcon, type MenuIconName } from "@thayquyt/ui";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Face } from "./face.tsx";
+import { usePopover } from "./lib/use-popover.ts";
 import { logout } from "./lib/session.ts";
 
-const ITEM = "flex min-h-11 items-center gap-3 px-4 font-medium no-underline hover:bg-nen";
-export type AccountLink = [to: string, label: string, icon: IconName];
+const ITEM = "flex min-h-11 items-center gap-3 px-4 font-medium text-muc no-underline hover:bg-nen";
+export type AccountLink = [to: string, label: string, icon: MenuIconName];
 
 /** Tên người dùng, bấm vào thì mở các việc của riêng tài khoản. */
 export function AccountMenu({
@@ -21,31 +22,9 @@ export function AccountMenu({
   photo: string | null;
   links: AccountLink[];
 }) {
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, box, button } = usePopover();
   const [failed, setFailed] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: Event) => {
-      if (e.target instanceof Node && !box.current?.contains(e.target)) setOpen(false);
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      button.current?.focus();
-    };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("focusin", away);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("focusin", away);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
 
   async function leave() {
     setFailed(false);
@@ -73,7 +52,9 @@ export function AccountMenu({
       >
         <Face photo={photo} color={quyt} name={name} />
         {/* Màn hẹp chỉ đủ chỗ cho tên gọi. */}
-        <span className="max-w-24 truncate 2xl:hidden">{name.trim().split(/\s+/).at(-1)}</span>
+        <span className="max-w-24 truncate max-[25rem]:hidden 2xl:hidden">
+          {name.trim().split(/\s+/).at(-1)}
+        </span>
         <span className="max-w-48 truncate max-2xl:hidden">{name}</span>
         <Icon name="open" />
       </button>
@@ -86,7 +67,7 @@ export function AccountMenu({
             {links.map(([to, label, icon]) => (
               <li key={to}>
                 <Link to={to} className={ITEM} onClick={() => setOpen(false)}>
-                  <Icon name={icon} />
+                  <MenuIcon name={icon} />
                   {label}
                 </Link>
               </li>
@@ -97,7 +78,7 @@ export function AccountMenu({
             className={`${ITEM} w-full cursor-pointer border-t border-ke`}
             onClick={() => void leave()}
           >
-            <Icon name="leave" />
+            <MenuIcon name="leave" />
             Đăng xuất
           </button>
           {failed && (

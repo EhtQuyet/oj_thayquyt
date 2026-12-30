@@ -13,7 +13,7 @@ Sản phẩm kết hợp LMS, Online Judge, thi trực tuyến, nội dung video
 
 ### 2.1 Mục tiêu
 - Cho phép học sinh tự đăng ký và học trực tuyến từ mọi tỉnh/thành.
-- Cung cấp lộ trình học có cấu trúc theo cấp học, môn học và năng lực.
+- Cung cấp lộ trình học có cấu trúc theo cấp học, môn học và năng lực. Các môn hiện có: Tin học, Toán, Vật lí, Hoá học.
 - Giúp giáo viên giao bài, theo dõi tiến độ và đánh giá học sinh.
 - Cung cấp môi trường thực hành Scratch/C++/Python.
 - Tổ chức kỳ thi, cuộc thi lập trình và thi thử.

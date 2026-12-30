@@ -1,5 +1,6 @@
 import type { Drafts, TeacherCourse } from "@thayquyt/contracts";
 import { Button, Chips, IconButton } from "@thayquyt/ui";
+import { aiIdeas } from "../../lib/ai-ideas.ts";
 import { useState } from "react";
 import { teaching } from "../../lib/teaching.ts";
 import { TaskFailure, useTask } from "../../task.tsx";
@@ -58,12 +59,9 @@ export function CourseAi({
       title={course.title}
       about="AI đề xuất khung khoá để thầy cô xem và bỏ bớt trước khi ghép."
       makes={["Tóm tắt", "Mô tả", "Các chương", "Tên từng bài"]}
-      ideas={[
-        "Khoá C++ cho lớp 8 chưa học lập trình, 12 buổi, cuối khoá viết được trò chơi đoán số.",
-        "Ôn thi học sinh giỏi tỉnh: đệ quy, sắp xếp, quy hoạch động. Các em đã quen với mảng.",
-      ]}
+      ideas={aiIdeas(course.subject).course}
       placeholder="Khoá cho ai, học bao nhiêu buổi, cuối khoá làm được gì."
-      options={{ modules: count }}
+      options={{ modules: count, subject: course.subject }}
       onDraft={(draft) => {
         setOutline(draft);
         return { text: "Khung khoá ở ngay dưới đây, chưa ghép vào khoá." };

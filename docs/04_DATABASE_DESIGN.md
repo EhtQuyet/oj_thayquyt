@@ -65,7 +65,8 @@ Không lưu refresh token plaintext. `previous_token_hash` giữ hash ngay trư�
 `id, code, name, sort_order`
 
 ### subjects
-`id, code, name, description`
+`id, code UNIQUE, name, description, slug UNIQUE, color, icon, mark, cover_id, sort_order, open`
+Quản trị thêm và sửa. Migration 0031 tạo sẵn mười môn; `code` không đổi sau khi tạo, `slug` là đường dẫn khu của môn. `mark` là dòng chữ trên bìa khi chưa có ảnh (`cover_id`). `courses`, `course_versions`, `classrooms`, `quizzes` và `documents` có `subject` (khoá ngoại tới `code`, mặc định informatics) và `grade` nullable (lớp 1 tới 12).
 
 ### curricula
 `id, name, education_level_id, subject_id, version, status, effective_from, effective_to`
@@ -77,8 +78,8 @@ Không lưu refresh token plaintext. `previous_token_hash` giữ hash ngay trư�
 `id, learning_path_id, course_id, sort_order, is_required`
 
 ### courses
-`id, slug UNIQUE, title, summary, description, outcomes[], education_level_id, language, difficulty, status, review_note, published_version_id, cover_id nullable, created_by`
-Đây là bản đang soạn. `language`: scratch, cpp, python hoặc rỗng. `difficulty`: basic, intermediate, advanced. `status`: draft, review, published, archived. `cover_id` rỗng thì dùng bìa mặc định. `subject_id` thêm khi làm chương trình học.
+`id, slug UNIQUE, title, summary, description, outcomes[], education_level_id, subject, grade nullable, language, difficulty, status, review_note, published_version_id, cover_id nullable, created_by`
+Đây là bản đang soạn. `language`: scratch, cpp, python hoặc rỗng. `difficulty`: basic, intermediate, advanced. `status`: draft, review, published, archived. `cover_id` rỗng thì dùng bìa mặc định.
 
 ### course_versions
 `id, course_id, version, title, summary, search_text, education_level_id, language, difficulty, cover_id nullable, lesson_count, duration_minutes, content_json, published_by, created_at`
@@ -131,6 +132,8 @@ Unique `(problem_id, version)`. Bản chụp bất biến, tạo mỗi lần xu�
 
 `checker_json`: `mode`, `digits`, xem tài liệu 05 mục 6. `statement_json.scratchAsk`: `word` hoặc `line`, không có thì là `word`. Bài nộp `scratch3` lưu ở `source_code` phần khối lệnh dạng JSON, không lưu tệp `.sb3`. `solution_json`: `text`, `cpp17`, `python3`; để riêng cột vì chỉ mở cho người đủ điều kiện.
 
+`statement_json.videos`: tối đa ba video ôn lại, mỗi video có `title` và `link`. `solution_json.video`: liên kết video chữa bài, có thể trống. Liên kết lưu ở dạng `https://youtu.be/<mã>?t=<giây>`. Bài cũ không có hai trường này.
+
 ### submissions
 `id, problem_id, problem_version_id, user_id, client_request_id, language_code, source_code, status, verdict nullable, score nullable, group_results_json nullable, compile_output nullable, execution_time_ms, memory_kb, submitted_at, queued_at, judged_at, updated_at`
 - Unique `(user_id, client_request_id)` để chống nộp trùng.
@@ -140,7 +143,7 @@ Unique `(problem_id, version)`. Bản chụp bất biến, tạo mỗi lần xu�
 - `queued_at` là lần vào hàng chờ gần nhất, khác `submitted_at` khi quản trị viên cho chấm lại. Thời gian chờ ở trang theo dõi tính từ cột này.
 - `updated_at` dùng để worker tìm bài đứng yên quá lâu và xếp hàng lại.
 - Index `(user_id, submitted_at DESC)`, `(problem_id, user_id, verdict)` cho bài nộp ngoài kỳ thi để đếm số người đã thử và đã giải được, `(submitted_at DESC, id DESC)` cho danh sách của người quản lý, và index riêng cho các bài chưa FINAL.
-- Ngữ cảnh: `assignment_item_id` (bài giao) `exam_attempt_id` (kỳ thi) hoặc `contest_id` (contest), nhiều nhất một cột có giá trị (CHECK). Trống hết là luyện tập tự do.
+- Ngữ cảnh: `assignment_item_id` (bài giao) `exam_attempt_id` (kỳ thi), `contest_id` (contest) hoặc `trial_id` (thi thử), nhiều nhất một cột có giá trị (CHECK). Trống hết là luyện tập tự do.
 
 Cân nhắc lưu source code sang object storage khi quy mô lớn.
 
@@ -179,8 +182,12 @@ Câu hỏi nằm trong JSON của bộ trắc nghiệm hoặc kỳ thi, chưa c�
 Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation`. `type`: single, multiple, true_false, statements, short. Câu `statements` có đúng bốn `options`, `correct` cho biết ý đó đúng hay sai. API bỏ `correct`, `accepted` và `explanation` khi trả đề cho người đang làm.
 
 ### quizzes
-`id, title, questions_json, duration_minutes nullable, reveal, created_by, created_at, updated_at`
-Chỉ người tạo thấy (admin thấy hết). `reveal` là lúc học sinh xem được điểm và đáp án: submit (nộp xong), closed (sau hạn), never.
+`id, title, subject, grade nullable, questions_json, duration_minutes nullable, reveal, share, created_by, created_at, updated_at`
+`share`: private (chỉ người tạo và admin thấy), review (chờ duyệt, người duyệt thấy), open (mọi học sinh tự luyện được). `reveal` là lúc học sinh xem được điểm và đáp án: submit (nộp xong), closed (sau hạn), never.
+
+### documents
+`id, title, description, subject, grade nullable, asset_id, share, created_by, created_at, updated_at`
+Tài liệu để tải ở trang của từng môn. `share` như `quizzes`. Tệp nằm ở `media_assets`; xoá tài liệu thì tệp được dọn sau.
 
 ### exams
 `id, classroom_id, title, instructions, starts_at, ends_at, duration_minutes, questions_json, reveal, status, created_by, created_at, updated_at`
@@ -192,11 +199,11 @@ Chỉ người tạo thấy (admin thấy hết). `reveal` là lúc học sinh x
 PK `(exam_id, problem_id)`. Chỉ nhận bài đang xuất bản.
 
 ### attempts
-`id, user_id, assignment_item_id nullable, exam_id nullable, questions_json, answers_json, status, started_at, deadline_at nullable, saved_at, submitted_at, question_score`
-- Dùng chung cho trắc nghiệm được giao và kỳ thi, vì cách tính giờ, tự lưu, nộp và công bố giống hệt nhau. CHECK: đúng một trong `assignment_item_id`, `exam_id`.
+`id, user_id, assignment_item_id nullable, exam_id nullable, practice_quiz_id nullable, questions_json, answers_json, status, started_at, deadline_at nullable, saved_at, submitted_at, question_score`
+- Dùng chung cho trắc nghiệm được giao, kỳ thi và tự luyện, vì cách tính giờ, tự lưu, nộp và công bố giống hệt nhau. CHECK: đúng một trong `assignment_item_id`, `exam_id`, `practice_quiz_id`.
 - `questions_json` là bản chụp đề lúc bắt đầu. `answers_json` là câu trả lời theo mã câu hỏi.
 - `status`: IN_PROGRESS, SUBMITTED. `submitted_at` và `question_score` có đủ khi và chỉ khi SUBMITTED (CHECK).
-- Unique `(exam_id, user_id)`: mỗi em thi một lượt. Trắc nghiệm chỉ có một lượt đang mở cho mỗi mục.
+- Unique `(exam_id, user_id)`: mỗi em thi một lượt. Trắc nghiệm chỉ có một lượt đang mở cho mỗi mục, tự luyện cũng vậy với mỗi bộ.
 - `deadline_at` chốt lúc bắt đầu: giờ bắt đầu cộng thời gian làm, không quá giờ đóng.
 - Quá giờ mà chưa nộp thì lượt làm được chốt bằng phần đã lưu ở lần đọc kế tiếp, không cần tác vụ nền.
 - `question_score` chỉ là điểm phần câu hỏi, kiểu `numeric(7,2)` vì câu bốn ý có điểm lẻ. Điểm bài code tính từ `submissions.exam_attempt_id`, lấy lần cao nhất.
@@ -236,6 +243,15 @@ PK `(contest_id, problem_id)`, `points`, `sort_order`. Kiểu ICPC không dùng 
 PK `(contest_id, user_id)`, `seat` (số báo danh, không trùng trong một contest), `joined_at`.
 
 Không có bảng điểm lưu sẵn: thứ hạng tính từ `submissions.contest_id` mỗi lần đọc, nên chấm lại thì bảng điểm tự đúng.
+
+### papers
+`id`, `title`, `kind` (thcs, chuyen, thpt, quocgia, tre, olympic, khac), `year`, `place`, `duration_minutes`, `instructions`, `status` (draft, published), `created_by`, `created_at`, `updated_at`. Đề thi các năm, ghép từ bài có sẵn.
+
+### paper_problems
+PK `(paper_id, problem_id)`, `points`, `sort_order`.
+
+### trials
+`id`, `paper_id`, `user_id`, `started_at`, `deadline_at`, `finished_at nullable`, `problems_json`. Một lượt thi thử. `problems_json` chép lại bài và điểm lúc bắt đầu, nên sửa đề không đổi lượt đã thi. Điểm tính từ `submissions.trial_id` mỗi lần đọc.
 
 ## 8. Classroom
 

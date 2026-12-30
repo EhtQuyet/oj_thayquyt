@@ -31,7 +31,7 @@ function Loaded({ id, signedIn }: { id: string; signedIn: boolean }) {
           <View post={post} signedIn={signedIn} />
         ) : (
           <NotHere title="Không có bài viết này">
-            Có thể bài đã được rút về. <Link to="/bang-tin">Xem bảng tin</Link>
+            Có thể bài đã được rút về. <Link to="/tin-hoc/bang-tin">Xem bảng tin</Link>
           </NotHere>
         )
       }
@@ -47,7 +47,7 @@ function View({ post, signedIn }: { post: Post; signedIn: boolean }) {
         <div>
           <article className="tq-khung p-5 sm:p-8">
             <div className="mx-auto max-w-184">
-              <BackLink to="/bang-tin" label="Bảng tin" />
+              <BackLink to="/tin-hoc/bang-tin" label="Bảng tin" />
               <h1 className="mt-1 mb-2 text-3xl wrap-anywhere">{post.title}</h1>
               <Byline post={post} />
               {post.image && (

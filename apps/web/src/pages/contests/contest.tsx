@@ -1,11 +1,10 @@
-import type { ContestCell } from "@thayquyt/contracts";
 import { MAX_BOARD_ROWS } from "@thayquyt/contracts";
 import { Button, Icon } from "@thayquyt/ui";
 import { type ReactNode, useCallback } from "react";
 import { Link, useParams } from "react-router";
 import { Lamp } from "../../lamp.tsx";
 import { num } from "../../lib/class-labels.ts";
-import { contests, letter, type LiveContest, SCORINGS, useFresh } from "../../lib/contests.ts";
+import { contests, type LiveContest, SCORINGS, useFresh } from "../../lib/contests.ts";
 import { hour, moment, period, span } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { ListFrame } from "../../list-frame.tsx";
@@ -13,12 +12,12 @@ import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
 import { BackLink } from "../../page-head.tsx";
 import { Panel } from "../../panel.tsx";
-import { RowActions, RowLink } from "../../row-actions.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
 import { useLeft, useServerNow } from "../attempt/clock.tsx";
 import { examPhase } from "../classes/parts.tsx";
 import { useSection } from "../teach/classes/parts.tsx";
 import { CountTiles } from "./countdown.tsx";
+import { ProblemRows } from "./problem-rows.tsx";
 import { Board, nameOf, Rank, scoreText, tieText } from "./board.tsx";
 
 /** Bảng điểm và giờ thi tự mới theo nhịp này. */
@@ -37,7 +36,8 @@ export function ContestPage() {
           <View key={contest.id} initial={contest} />
         ) : (
           <NotHere title="Không có contest này">
-            Có thể contest chỉ mở cho lớp khác. <Link to="/contest">Xem các contest của em</Link>
+            Có thể contest chỉ mở cho lớp khác.{" "}
+            <Link to="/tin-hoc/contest">Xem các contest của em</Link>
           </NotHere>
         )
       }
@@ -65,7 +65,7 @@ function View({ initial }: { initial: LiveContest }) {
     <>
       <title>{`${contest.title} - ThayQuyt`}</title>
       <div className="mt-5">
-        <BackLink to="/contest" label="Các contest" />
+        <BackLink to="/tin-hoc/contest" label="Các contest" />
       </div>
       <Hero contest={contest} phase={phase} onEnd={settle}>
         <Standing contest={contest} phase={phase} onChange={setValue} />
@@ -299,64 +299,32 @@ function Standing({
   );
 }
 
-function lampOf(cell: ContestCell | undefined) {
-  if (cell?.judging) return { den: "vang" as const, text: "Đang chấm" };
-  if (!cell || cell.attempts === 0) return { den: undefined, text: "Chưa nộp" };
-  if (cell.solved) return { den: "xanh" as const, text: "Đã giải đúng" };
-  return { den: "do" as const, text: "Chưa đúng hết" };
-}
-
 function Problems({ contest, running }: { contest: LiveContest; running: boolean }) {
   const { problems, mine, scoring, id, rows } = contest;
   if (!problems) {
     return <p>Đang lấy đề, đợi một chút.</p>;
   }
   return (
-    <ol className="tq-ds">
-      {problems.map((p, i) => {
+    <ProblemRows
+      action={running ? "Làm bài" : "Luyện lại"}
+      rows={problems.map((p, i) => {
         const cell = mine?.cells[i];
-        const lamp = lampOf(cell);
         const tried = cell && cell.attempts > 0;
         const solvers = rows.filter((r) => r.cells[i]?.solved).length;
-        const to = `/luyen-tap/${p.slug}${running ? `?contest=${id}` : ""}`;
-        return (
-          <li
-            key={p.id}
-            className="grid items-center gap-x-6 gap-y-2 sm:grid-cols-[minmax(0,1fr)_9rem_8rem]"
-          >
-            <div className="flex min-w-0 items-center gap-4">
-              <span aria-hidden="true" className="tq-chu-bai" data-dung={cell?.solved || undefined}>
-                {letter(i)}
-              </span>
-              <div className="min-w-0">
-                <Link to={to} className="tq-phu-dong text-lg font-semibold wrap-anywhere">
-                  <span className="sr-only">{letter(i)}. </span>
-                  {p.title}
-                </Link>
-                <p className="text-sm text-muc-nhat">
-                  {[
-                    scoring === "ioi" &&
-                      (tried ? `${num(cell.earned)} trên ${p.points} điểm` : `${p.points} điểm`),
-                    tried && `em nộp ${cell.attempts} lần`,
-                    solvers > 0 && `${solvers} bạn giải đúng`,
-                  ]
-                    .filter(Boolean)
-                    .join(", ") || "Chưa ai giải đúng"}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center justify-between gap-3 sm:contents">
-              {mine ? <Lamp den={lamp.den}>{lamp.text}</Lamp> : <span className="max-sm:hidden" />}
-              <RowActions>
-                <RowLink to={to} icon="code" about={p.title}>
-                  {running ? "Làm bài" : "Luyện lại"}
-                </RowLink>
-              </RowActions>
-            </div>
-          </li>
-        );
+        const note = [
+          scoring === "ioi" &&
+            (tried ? `${num(cell.earned)} trên ${p.points} điểm` : `${p.points} điểm`),
+          tried && `em nộp ${cell.attempts} lần`,
+          solvers > 0 && `${solvers} bạn giải đúng`,
+        ];
+        return {
+          ...p,
+          cell,
+          to: `/tin-hoc/luyen-tap/${p.slug}${running ? `?contest=${id}` : ""}`,
+          note: note.filter(Boolean).join(", ") || "Chưa ai giải đúng",
+        };
       })}
-    </ol>
+    />
   );
 }
 

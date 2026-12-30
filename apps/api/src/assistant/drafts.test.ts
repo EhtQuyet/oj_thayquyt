@@ -3,6 +3,7 @@ import { schema } from "@thayquyt/db";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { startTestApi, type TestApi } from "../testing.ts";
+import { draftPrompt } from "./draft-prompt.ts";
 import {
   DraftUnreadable,
   readDraft,
@@ -345,4 +346,23 @@ test("bài code: chạy lời giải mẫu trên máy chấm bằng mã người
   expect(draft.ran).toBe(true);
   expect(draft.groups[1]?.tests[0]).toEqual({ input: "-1 -4", output: "-5" });
   expect([...api.judge.runs.values()].some((r) => r.userId === teacher.id)).toBe(false);
+});
+
+test("công thức viết thiếu dấu gạch chéo trong JSON vẫn đọc đúng", () => {
+  const reply = String.raw`{"prompt": "Tính $\frac{1}{2} \times 4$ rồi\nđổi $\\text{cm}$", "note": "\ta"}`;
+  expect(readJson(reply, true)).toEqual({
+    prompt: "Tính $\\frac{1}{2} \\times 4$ rồi\nđổi $\\text{cm}$",
+    note: "\ta",
+  });
+});
+
+test("lời dặn AI theo môn: Hoá học có công thức, Tin học thì không", () => {
+  const input = { kind: "quiz", title: "Mol", brief: "", level: "upper", count: 3 } as const;
+  const chemistry = draftPrompt({ ...input, subject: "chemistry" }, "Hoá học");
+  expect(chemistry.system).toContain("giáo viên Hoá học");
+  expect(chemistry.system).toContain("\\ce{");
+  expect(chemistry.content).not.toContain("CODE 1");
+  expect(draftPrompt({ ...input, subject: "informatics" }, "Tin học").system).toContain(
+    "không LaTeX",
+  );
 });

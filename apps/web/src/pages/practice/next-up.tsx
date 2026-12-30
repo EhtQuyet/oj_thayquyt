@@ -39,7 +39,7 @@ export function NextUp({ after }: { after?: string }) {
         {!unfinished && <span>{nextReason(next)}</span>}
         <DifficultyMark difficulty={next.difficulty} />
       </div>
-      <PrimaryLink to={`/luyen-tap/${next.slug}`}>
+      <PrimaryLink to={`/tin-hoc/luyen-tap/${next.slug}`}>
         {unfinished ? "Làm tiếp" : "Làm bài này"}
       </PrimaryLink>
     </section>

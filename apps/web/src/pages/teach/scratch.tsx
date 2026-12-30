@@ -124,7 +124,7 @@ function Editor({ initial }: { initial: TeacherActivity }) {
         lead={
           <Standing status={activity.status} liveVersion={activity.liveVersion}>
             {activity.liveVersion !== null && (
-              <ActionLink icon="book" small to={`/scratch/${activity.slug}`}>
+              <ActionLink icon="book" small to={`/tin-hoc/scratch/${activity.slug}`}>
                 Xem trang học sinh thấy
               </ActionLink>
             )}

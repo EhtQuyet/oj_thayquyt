@@ -213,8 +213,35 @@ test("tìm không dấu, lọc và ký tự đặc biệt", async () => {
   expect(await titles("q=duong&level=thpt")).toEqual([]);
   expect(await titles("q=duong&language=python")).toEqual([]);
   expect(await titles("q=%25")).toEqual([]);
+  // Khoá không ghi lớp thì hợp với mọi lớp trong cấp của nó.
+  expect(await titles("q=duong&subject=informatics&grade=8")).toHaveLength(1);
+  expect(await titles("q=duong&grade=10")).toEqual([]);
+  expect(await titles("q=duong&subject=math")).toEqual([]);
   expect((await api.call("GET /catalog/courses?page=0")).status).toBe(422);
   expect((await api.call("GET /catalog/courses?language=java")).status).toBe(422);
+});
+
+test("khoá Toán: không có ngôn ngữ lập trình, lớp phải thuộc cấp học", async () => {
+  const input = {
+    title: "Toán 9",
+    subject: "math",
+    educationLevel: "thcs",
+    grade: 9,
+    language: "cpp",
+    difficulty: "basic",
+  };
+  const wrong = await send(teacher, "POST /teacher/courses", { ...input, grade: 10 });
+  expect([wrong.status, wrong.body.error.details[0].path]).toEqual([422, "grade"]);
+  const made = await send(teacher, "POST /teacher/courses", input);
+  expect(made.status).toBeLessThan(300);
+  const { data } = await send(teacher, `GET /teacher/courses/${made.body.data.id}`).then(
+    (r) => r.body,
+  );
+  expect(data).toMatchObject({ subject: "math", grade: 9, language: null });
+  const higher = await send(teacher, `PATCH /teacher/courses/${data.id}`, {
+    educationLevel: "thpt",
+  });
+  expect(higher.status).toBe(422);
 });
 
 test("sắp xếp mục lục, chuyển bài sang chương khác, từ chối mục lục cũ", async () => {

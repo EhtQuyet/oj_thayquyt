@@ -434,7 +434,7 @@ const opened = (id: string, title: string, startsAt: Date, count: number) => ({
   type: "contest" as const,
   title: `Contest: ${title}`,
   body: `Bắt đầu lúc ${when(startsAt)}, có ${count} bài. Ghi tên trước để vào thi cho nhanh.`,
-  link: `/contest/${id}`,
+  link: `/tin-hoc/contest/${id}`,
 });
 
 /** Lớp mới thêm thì được mời; người đã biết giờ cũ thì được báo giờ mới. */
@@ -458,7 +458,7 @@ async function announceChange(
       type: "contest",
       title: `Đổi giờ contest: ${title}`,
       body: `Giờ mới: từ ${when(startsAt)} tới ${when(endsAt)}.`,
-      link: `/contest/${contest.id}`,
+      link: `/tin-hoc/contest/${contest.id}`,
     });
   }
   if (endsAt <= new Date()) return;

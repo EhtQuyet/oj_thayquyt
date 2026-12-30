@@ -10,6 +10,7 @@ import {
   lessonContentSchema,
   type TeacherCourse,
   type TeacherLesson,
+  type Subject,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import type { FileStorage } from "@thayquyt/db/storage";
@@ -123,7 +124,7 @@ export async function loadLesson(
     durationMinutes: lesson.durationMinutes,
     content,
     files: await lessonFiles(db, storage, content.blocks),
-    course: { id: course.id, title: course.title },
+    course: { id: course.id, title: course.title, subject: course.subject as Subject },
     editable: isEditable(course.status as CourseStatus),
   };
 }
@@ -178,6 +179,8 @@ const toSummary = async (
   slug: course.slug,
   title: course.title,
   status: course.status as CourseStatus,
+  subject: course.subject as Subject,
+  grade: course.grade,
   educationLevel: level,
   language: course.language as Language | null,
   author,
@@ -271,7 +274,8 @@ export async function createVersion(
   publishedBy: string,
 ): Promise<{ id: string; version: number }> {
   const all = modules.flatMap((m) => m.lessons);
-  const { title, summary, educationLevelId, language, difficulty, description, outcomes } = course;
+  const { title, summary, subject, grade, educationLevelId, language, difficulty } = course;
+  const { description, outcomes } = course;
   const [version] = await tx
     .insert(courseVersions)
     .values({
@@ -280,6 +284,8 @@ export async function createVersion(
       title,
       summary,
       searchText: plain(`${title} ${summary}`),
+      subject,
+      grade,
       educationLevelId,
       language,
       difficulty,
@@ -298,6 +304,8 @@ const summaryColumns = {
   slug: courses.slug,
   title: courseVersions.title,
   summary: courseVersions.summary,
+  subject: sql<Subject>`${courseVersions.subject}`,
+  grade: courseVersions.grade,
   educationLevel: { code: educationLevels.code, name: educationLevels.name },
   language: courseVersions.language,
   difficulty: courseVersions.difficulty,

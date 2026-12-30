@@ -8,6 +8,8 @@ export const deskSchema = z.object({
   courses: z.number().int(),
   problems: z.number().int(),
   scratch: z.number().int(),
+  quizzes: z.number().int(),
+  documents: z.number().int(),
 });
 export type Desk = z.infer<typeof deskSchema>;
 export const deskResponseSchema = z.object({ data: deskSchema });

@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   // SVG luôn là file riêng để CSP không cần cho phép ảnh data:.
   build: { assetsInlineLimit: 0 },
+  worker: { format: "es" },
   server: {
     port: 5173,
     strictPort: true,

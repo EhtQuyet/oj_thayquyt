@@ -4,20 +4,24 @@ import {
   MAX_ANSWER_LENGTH,
   type PublicQuestion,
   type Question,
+  type QuestionImages,
   rightStatements,
   saidOf,
   say,
   shareOf,
 } from "@thayquyt/contracts";
 import { CodeLines, TextField } from "@thayquyt/ui";
+import { FormulaText } from "../../formula-text.tsx";
 import type { ReactNode } from "react";
 import { Lamp } from "../../lamp.tsx";
 import { num, QUESTION_TYPES } from "../../lib/class-labels.ts";
 
 /** Đáp án ngắn thì xếp hai cột, đỡ phải cuộn. */
 const SHORT_CHARS = 42;
+/** Lệnh LaTeX dài hơn nhiều so với công thức hiện ra. */
+const shownLength = (text: string) => text.replace(/\\[a-z]+|[{}$]/gi, "").length;
 const optionGrid = (options: { text: string }[]) =>
-  `mt-4 grid gap-2.5 ${options.every((o) => o.text.length <= SHORT_CHARS && !o.text.includes("\n")) ? "sm:grid-cols-2" : ""}`;
+  `mt-4 grid gap-2.5 ${options.every((o) => shownLength(o.text) <= SHORT_CHARS && !o.text.includes("\n")) ? "sm:grid-cols-2" : ""}`;
 const letter = (index: number) => String.fromCharCode(65 + index);
 /** Ý của câu đúng/sai đánh a, b, c, d như đề thi. */
 const smallLetter = (index: number) => String.fromCharCode(97 + index);
@@ -25,11 +29,15 @@ const smallLetter = (index: number) => String.fromCharCode(97 + index);
 /** Đề của một câu: số thứ tự, cách trả lời, câu hỏi và đoạn code đi kèm. */
 export function QuestionHead({
   number,
-  question: { type, prompt, code, points },
+  question: { type, prompt, code, image, points },
+  images,
   extra,
 }: {
   number: number;
-  question: Pick<PublicQuestion, "type" | "prompt" | "code"> & { points: number | string };
+  question: Pick<PublicQuestion, "type" | "prompt" | "code" | "image"> & {
+    points: number | string;
+  };
+  images: QuestionImages;
   extra?: ReactNode;
 }) {
   return (
@@ -43,13 +51,28 @@ export function QuestionHead({
         </div>
         {extra}
       </div>
-      <p className="tq-doc mt-4 font-medium whitespace-pre-line wrap-anywhere">{prompt}</p>
+      <p className="tq-doc mt-4 font-medium whitespace-pre-line wrap-anywhere">
+        <FormulaText>{prompt}</FormulaText>
+      </p>
+      {image && <QuestionPicture alt={image.alt} url={images[image.fileId]} />}
       {code.trim() !== "" && (
         <div className="tq-dem tq-khung mt-3">
           <CodeLines code={code.trimEnd()} />
         </div>
       )}
     </>
+  );
+}
+
+/** Hình của câu hỏi. Mất link thì vẫn còn câu tả, đủ để biết đang thiếu gì. */
+function QuestionPicture({ alt, url }: { alt: string; url: string | undefined }) {
+  if (!url) return <p className="mt-3 text-muc-nhat">Ảnh chưa hiện được. Trong ảnh: {alt}</p>;
+  return (
+    <img
+      src={url}
+      alt={alt}
+      className="mt-3 max-h-[26rem] max-w-full rounded-md border border-ke bg-giay"
+    />
   );
 }
 
@@ -72,7 +95,7 @@ export function AnswerInput({
         <TextField
           name={id}
           label="Câu trả lời"
-          hint="Không phân biệt chữ hoa, chữ thường."
+          hint="Không phân biệt chữ hoa, chữ thường. Số viết 1,5 hay 1.5 đều được."
           autoComplete="off"
           spellCheck={false}
           maxLength={MAX_ANSWER_LENGTH}
@@ -94,10 +117,10 @@ export function AnswerInput({
         {options.map((o, i) => (
           <fieldset key={o.id} className="tq-y" disabled={disabled}>
             <legend className="sr-only">
-              Ý {smallLetter(i)}: {o.text}
+              Ý {smallLetter(i)}: <FormulaText>{o.text}</FormulaText>
             </legend>
             <span aria-hidden="true" className="tq-doc min-w-0 whitespace-pre-line wrap-anywhere">
-              <b>{smallLetter(i)})</b> {o.text}
+              <b>{smallLetter(i)})</b> <FormulaText>{o.text}</FormulaText>
             </span>
             {[true, false].map((said) => (
               <label key={String(said)}>
@@ -141,7 +164,9 @@ export function AnswerInput({
           <span aria-hidden="true" className="tq-chu-cai" data-nhieu={many || undefined}>
             {letter(i)}
           </span>
-          <span className="tq-doc min-w-0 whitespace-pre-line wrap-anywhere">{o.text}</span>
+          <span className="tq-doc min-w-0 whitespace-pre-line wrap-anywhere">
+            <FormulaText>{o.text}</FormulaText>
+          </span>
         </label>
       ))}
     </fieldset>
@@ -170,10 +195,12 @@ export function JudgedQuestion({
   number,
   question,
   answer,
+  images,
   who = "Em",
 }: {
   number: number;
   question: Question;
+  images: QuestionImages;
   answer: string[] | undefined;
   who?: string;
 }) {
@@ -185,6 +212,7 @@ export function JudgedQuestion({
       <QuestionHead
         number={number}
         question={question}
+        images={images}
         extra={
           <Lamp den={den}>
             {state === "right"
@@ -218,7 +246,7 @@ export function JudgedQuestion({
                 data-ket={said === o.correct ? "dung" : said === null ? undefined : "sai"}
               >
                 <span className="tq-doc min-w-0 flex-1 basis-48 whitespace-pre-line wrap-anywhere">
-                  <b>{smallLetter(i)})</b> {o.text}
+                  <b>{smallLetter(i)})</b> <FormulaText>{o.text}</FormulaText>
                 </span>
                 <span className="text-sm font-medium">
                   Ý này {o.correct ? "đúng" : "sai"}, {who.toLowerCase()} {picked}
@@ -250,7 +278,7 @@ export function JudgedQuestion({
                   {letter(i)}
                 </span>
                 <span className="tq-doc min-w-0 flex-1 basis-32 whitespace-pre-line wrap-anywhere">
-                  {o.text}
+                  <FormulaText>{o.text}</FormulaText>
                 </span>
                 {note && <span className="text-sm font-medium">{note}</span>}
               </li>
@@ -261,7 +289,9 @@ export function JudgedQuestion({
       {explanation && (
         <div className="mt-4 rounded-md bg-nen px-4 py-3">
           <p className="text-sm font-semibold">Vì sao</p>
-          <p className="tq-doc whitespace-pre-line wrap-anywhere">{explanation}</p>
+          <p className="tq-doc whitespace-pre-line wrap-anywhere">
+            <FormulaText>{explanation}</FormulaText>
+          </p>
         </div>
       )}
     </li>

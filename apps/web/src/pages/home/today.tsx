@@ -1,5 +1,6 @@
 import {
   type Achievements,
+  CODING_SUBJECT,
   DAILY_GOALS,
   type Me,
   type Mission,
@@ -136,12 +137,12 @@ function Study() {
     return (
       <Door label={STUDY}>
         <p className="mt-2">
-          Chưa tải được bài đang học. <Link to="/hoc">Mở trang Đang học</Link>
+          Chưa tải được bài đang học. <Link to="/tin-hoc/khoa-hoc">Mở các khoá học</Link>
         </p>
       </Door>
     );
   }
-  const list = state.data;
+  const list = state.data.filter((e) => e.subject === CODING_SUBJECT);
   const course = list.find((e) => e.nextLessonId !== null);
   const lesson = course?.lessons.find((l) => l.id === course.nextLessonId);
   if (!course || !lesson) {
@@ -150,7 +151,9 @@ function Study() {
       <Door
         label={STUDY}
         title={none ? "Em chưa vào khoá nào" : "Em đã học hết bài"}
-        action={<PrimaryLink to="/khoa-hoc">{none ? "Chọn khoá" : "Chọn khoá mới"}</PrimaryLink>}
+        action={
+          <PrimaryLink to="/tin-hoc/khoa-hoc">{none ? "Chọn khoá" : "Chọn khoá mới"}</PrimaryLink>
+        }
       >
         <p className="mt-1 text-muc-nhat">
           {none ? "Chọn một khoá là bắt đầu được ngay." : "Các khoá của em không còn bài nào dở."}
@@ -198,7 +201,7 @@ function Solve({ next }: { next: LoadState<NextProblem | null> }) {
         label={SOLVE}
         title={next.status === "ready" ? "Em đã giải hết các bài đang mở" : "Kho bài luyện tập"}
         action={
-          <ActionLink icon="code" to="/luyen-tap">
+          <ActionLink icon="code" to="/tin-hoc/luyen-tap">
             Mở kho bài
           </ActionLink>
         }
@@ -211,7 +214,7 @@ function Solve({ next }: { next: LoadState<NextProblem | null> }) {
       title={problem.title}
       action={
         <>
-          <ActionLink icon="code" to={`/luyen-tap/${problem.slug}`}>
+          <ActionLink icon="code" to={`/tin-hoc/luyen-tap/${problem.slug}`}>
             {problem.why === "unfinished" ? "Làm tiếp" : "Làm bài này"}
           </ActionLink>
         </>
@@ -322,12 +325,12 @@ export function Suggested({ next, tried }: { next: NextProblem; tried: TriedProb
   const { state } = useLoad(load);
   if (state.status !== "ready" || state.data.length === 0) return null;
   return (
-    <Panel title="Bài nên thử" more={{ to: "/luyen-tap", label: "Cả kho bài" }}>
+    <Panel title="Bài nên thử" more={{ to: "/tin-hoc/luyen-tap", label: "Cả kho bài" }}>
       <ul>
         {state.data.map(({ slug, title, topics, difficulty }) => (
           <li key={slug} className="flex flex-wrap items-center justify-between gap-x-5">
             <div className="min-w-0">
-              <Link to={`/luyen-tap/${slug}`} className="tq-phu-dong wrap-anywhere">
+              <Link to={`/tin-hoc/luyen-tap/${slug}`} className="tq-phu-dong wrap-anywhere">
                 {title}
               </Link>
               <p className="text-sm text-muc-nhat">{topics.map((t) => TOPICS[t]).join(", ")}</p>
@@ -349,7 +352,7 @@ export function Activity({ entries }: { entries: XpEntry[] }) {
   const [now] = useState(() => Date.now());
   if (entries.length === 0) return null;
   return (
-    <Panel title="Em vừa làm" more={{ to: "/thanh-tich", label: "Điểm và huy hiệu" }}>
+    <Panel title="Em vừa làm" more={{ to: "/tin-hoc/thanh-tich", label: "Điểm và huy hiệu" }}>
       <ul>
         {entries.slice(0, ENTRIES).map(({ id, source, points, reason, createdAt }) => (
           <li key={id} className="flex items-center justify-between gap-5">
@@ -379,7 +382,7 @@ const PERIODS: Record<Mission["period"], { title: string; end: string }> = {
 /** Tới mốc là XP tự cộng, không phải bấm nhận. */
 export function Missions({ list }: { list: Mission[] }) {
   return (
-    <Panel title="Nhiệm vụ" more={{ to: "/thanh-tich", label: "Điểm của em" }}>
+    <Panel title="Nhiệm vụ" more={{ to: "/tin-hoc/thanh-tich", label: "Điểm của em" }}>
       <div className="grid gap-x-10 gap-y-6 p-5 md:grid-cols-2">
         {list.map((mission) => (
           <Track key={mission.period} mission={mission} />

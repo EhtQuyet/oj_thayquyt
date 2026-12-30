@@ -51,6 +51,17 @@ interface Definition<A extends Access, S extends z.ZodType> {
   }): Promise<unknown>;
 }
 
+/** Mã môn nằm ở nhiều bảng; khoá ngoại là chỗ kiểm tra chung cho tất cả. */
+function unknownSubject(error: unknown) {
+  const root = error instanceof Error ? (error.cause ?? error) : null;
+  const constraint = root && typeof root === "object" && "constraint" in root && root.constraint;
+  return typeof constraint === "string" && constraint.endsWith("_subject_subjects_code_fk")
+    ? new AppError(422, "VALIDATION_ERROR", "Dữ liệu không hợp lệ", [
+        { path: "subject", message: "Môn này không còn nữa, chọn môn khác" },
+      ])
+    : null;
+}
+
 /** Action tạo bằng defineAction có đánh dấu này; test kiểm tra mọi endpoint đều có. */
 export const GUARDED = "guarded";
 
@@ -95,12 +106,15 @@ export function actionFactory({ config, db }: Pick<Dependencies, "config" | "db"
           }));
           throw new AppError(422, "VALIDATION_ERROR", "Dữ liệu không hợp lệ", details);
         }
-        return definition.handler({
+        const work = definition.handler({
           input: parsed.data as z.output<S>,
           user: user as Viewer<A>,
           client,
           meta: ctx.meta,
           stream: (ctx as unknown as { stream?: Readable }).stream,
+        });
+        return work.catch((error: unknown) => {
+          throw unknownSubject(error) ?? error;
         });
       },
     } as ActionSchema;

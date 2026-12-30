@@ -61,3 +61,10 @@ export function ago(iso: string, now: number): string {
   const days = Math.floor(minutes / (24 * 60));
   return days <= 7 ? `${days} ngày trước` : dateOf(iso);
 }
+
+/** Mốc trong video, viết như YouTube: 2:05 hoặc 1:02:05. */
+export function timecode(seconds: number): string {
+  const two = (n: number) => String(n).padStart(2, "0");
+  const [h, m, s] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
+  return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
+}

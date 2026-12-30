@@ -129,7 +129,7 @@ function Row({ user }: { user: AdminUser }) {
           Mở
         </RowLink>
         {isAdmin && (
-          <RowLink to={`/bai-nop?student=${user.id}`} icon="bolt" about={user.displayName}>
+          <RowLink to={`/tin-hoc/bai-nop?student=${user.id}`} icon="bolt" about={user.displayName}>
             Bài nộp
           </RowLink>
         )}

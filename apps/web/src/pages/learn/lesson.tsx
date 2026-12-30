@@ -1,3 +1,4 @@
+import { useSubjectHere } from "../../lib/here.ts";
 import type { LearningCourse, LearningLesson } from "@thayquyt/contracts";
 import { Button, HealthBar } from "@thayquyt/ui";
 import { useCallback, useEffect, useState } from "react";
@@ -28,7 +29,7 @@ export function LearnPage() {
 function Missing({ what }: { what: "khoá" | "bài" }) {
   return (
     <NotHere title={`Chưa mở được ${what} này`}>
-      Em chưa vào học, hoặc thầy cô đã cất {what} này đi. <Link to="/hoc">Khoá đang học</Link> hoặc{" "}
+      Em chưa vào học, hoặc thầy cô đã cất {what} này đi. <Link to="/">Chọn môn học</Link> hoặc{" "}
       <Link to="/khoa-hoc">tất cả khoá học</Link>.
     </NotHere>
   );
@@ -37,6 +38,7 @@ function Missing({ what }: { what: "khoá" | "bài" }) {
 function Player({ initial }: { initial: LearningCourse }) {
   const { lessonId = "" } = useParams();
   const [course, setCourse] = useState(initial);
+  useSubjectHere(initial.subject);
   const load = useCallback(() => learning.lesson(lessonId), [lessonId]);
   const all = course.modules.flatMap((m) => m.lessons);
   const lesson = all.find((l) => l.id === lessonId);

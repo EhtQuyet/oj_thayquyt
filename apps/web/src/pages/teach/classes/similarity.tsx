@@ -140,7 +140,7 @@ function Compare({ title, pair }: { title: string; pair: SimilarPair }) {
                 </p>
               </div>
               <Link
-                to={`/bai-nop/${side.submissionId}`}
+                to={`/tin-hoc/bai-nop/${side.submissionId}`}
                 aria-label={`Mở bài nộp của ${side.student}`}
                 className="tq-nut tq-nut-nho gap-2"
                 data-kieu="secondary"

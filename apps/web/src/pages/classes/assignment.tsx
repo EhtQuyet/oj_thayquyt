@@ -6,6 +6,7 @@ import {
   urlAnswerSchema,
 } from "@thayquyt/contracts";
 import { Button, TextAreaField, TextField } from "@thayquyt/ui";
+import { FormulaText } from "../../formula-text.tsx";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Lamp } from "../../lamp.tsx";
@@ -210,7 +211,7 @@ function Item(props: ItemProps) {
         <p
           className={`mt-2 ml-8 max-w-prose wrap-anywhere ${written && !open ? "line-clamp-1 text-muc-nhat" : "whitespace-pre-line"}`}
         >
-          {prompt}
+          <FormulaText>{prompt}</FormulaText>
         </p>
       )}
       {written && (
@@ -263,7 +264,7 @@ function Doors({ item, assignment, canSend, main }: ItemProps) {
   const page = type === "problem" ? "luyen-tap" : "scratch";
   const query = new URLSearchParams({ giao: assignment.id, muc: item.id });
   return (
-    <Link to={`/${page}/${slug}?${query}`} className="tq-nut" data-kieu={kind}>
+    <Link to={`/tin-hoc/${page}/${slug}?${query}`} className="tq-nut" data-kieu={kind}>
       {!canSend ? "Mở lại đề" : work.attempts > 0 ? "Làm lại" : "Làm bài"}
     </Link>
   );

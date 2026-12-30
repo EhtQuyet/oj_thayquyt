@@ -3,8 +3,10 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import { restoreSession } from "./lib/session.ts";
+import { setSubjects } from "./lib/subjects.ts";
 import { CrashPage } from "./pages/crash.tsx";
 import { routes } from "./routes.tsx";
+import { subjects } from "./testing.tsx";
 
 afterEach(() => {
   cleanup();
@@ -22,18 +24,19 @@ const reply =
 async function open(path: string, fetchMock: () => Promise<Response>) {
   vi.stubGlobal("fetch", vi.fn(reply({ error: { code: "UNAUTHENTICATED" } }, 401)));
   await restoreSession();
+  setSubjects(subjects);
   vi.stubGlobal("fetch", vi.fn(fetchMock));
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
 }
 
-test("trang chủ hiện cấp học từ API", async () => {
-  await open("/", reply({ data: levels }));
+test("trang chủ Tin học hiện cấp học từ API", async () => {
+  await open("/tin-hoc", reply({ data: levels }));
   expect(screen.getByText("Đang tải danh sách cấp học")).toBeDefined();
   expect(await screen.findByRole("heading", { name: "THCS" })).toBeDefined();
 });
 
 test("API lỗi thì báo và tải lại được", async () => {
-  await open("/", reply({}, 503));
+  await open("/tin-hoc", reply({}, 503));
   const alert = (await screen.findByText(/Chưa tải được danh sách cấp học/)).closest(
     '[role="alert"]',
   );
@@ -44,7 +47,7 @@ test("API lỗi thì báo và tải lại được", async () => {
 });
 
 test("nộp thử: bản gần đúng hỏng một test, bản cuối đúng hết", async () => {
-  await open("/", reply({ data: levels }));
+  await open("/tin-hoc", reply({ data: levels }));
   await screen.findByRole("heading", { name: "THCS" });
   fireEvent.click(screen.getByRole("button", { name: "Nộp thử" }));
   expect(await screen.findByText("WA · 9/10 test", {}, SLOW)).toBeDefined();
@@ -56,7 +59,7 @@ test("nộp thử: bản gần đúng hỏng một test, bản cuối đúng h�
 });
 
 test("chạy từng dòng với n = 0 thì in ra 0", async () => {
-  await open("/", reply({ data: levels }));
+  await open("/tin-hoc", reply({ data: levels }));
   fireEvent.change(screen.getByLabelText("Nhập n"), { target: { value: "0" } });
   fireEvent.click(screen.getByRole("button", { name: "Chạy từng dòng" }));
   expect(screen.getByRole("button", { name: "Dừng lại" })).toBeDefined();

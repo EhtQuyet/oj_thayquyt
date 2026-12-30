@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { classes } from "./lib/classes.ts";
 import { contests, type LiveContest, useFresh } from "./lib/contests.ts";
 import { type Origin, originUrl } from "./lib/origin.ts";
+import { papers } from "./lib/papers.ts";
 import { useLoad } from "./lib/use-load.ts";
 import { Clock } from "./pages/attempt/clock.tsx";
 import { dueText } from "./pages/classes/parts.tsx";
@@ -15,6 +16,7 @@ type Of<K> = Extract<Origin, { kind: K }>;
 export function OriginNote({ origin, round }: { origin: NonNullable<Origin>; round: string }) {
   if (origin.kind === "exam") return <ExamNote origin={origin} />;
   if (origin.kind === "contest") return <ContestNote origin={origin} />;
+  if (origin.kind === "trial") return <TrialNote origin={origin} />;
   return <AssignmentNote origin={origin} round={round} />;
 }
 
@@ -39,6 +41,19 @@ function ExamNote({ origin }: { origin: Of<"exam"> }) {
       onEnd={() => void navigate(originUrl(origin))}
     />
   );
+}
+
+function TrialNote({ origin }: { origin: Of<"trial"> }) {
+  const { trialId } = origin;
+  const load = useCallback(() => papers.trial(trialId), [trialId]);
+  const { state } = useLoad(load);
+  if (state.status === "error") {
+    return <p className="text-but-do">Chưa tải được giờ thi. Kiểm tra mạng rồi tải lại trang.</p>;
+  }
+  const trial = state.status === "ready" ? state.data : null;
+  if (!trial) return null;
+  if (trial.endedAt) return <p>Lượt thi thử đã kết thúc nên không nhận thêm bài.</p>;
+  return <Clock deadlineAt={trial.deadlineAt} skew={trial.skew} />;
 }
 
 function ContestNote({ origin }: { origin: Of<"contest"> }) {

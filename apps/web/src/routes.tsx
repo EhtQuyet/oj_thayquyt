@@ -1,4 +1,5 @@
-import { type RouteObject } from "react-router";
+import { CODING_SUBJECT } from "@thayquyt/contracts";
+import { Navigate, type RouteObject } from "react-router";
 import { type PageWidth, PublicLayout } from "./layout.tsx";
 import { GoogleReturnPage } from "./pages/account/google.tsx";
 import { LoginPage } from "./pages/account/login.tsx";
@@ -13,7 +14,13 @@ import { DesignPage } from "./pages/design.tsx";
 import { HomePage } from "./pages/home/index.tsx";
 import { AchievementsPage } from "./pages/achievements/index.tsx";
 import { LeaderboardPage } from "./pages/achievements/leaderboard.tsx";
-import { DashboardPage } from "./pages/learn/dashboard.tsx";
+import { DocumentPage, TeachDocumentPage } from "./pages/subjects/document.tsx";
+import { DocumentsPage } from "./pages/subjects/documents.tsx";
+import { SubjectHomePage } from "./pages/subjects/home.tsx";
+import { SubjectsPage } from "./pages/subjects/index.tsx";
+import { QuizzesPage } from "./pages/subjects/quizzes.tsx";
+import { TeachDocumentsPage } from "./pages/teach/documents.tsx";
+import { MovedToCoding, SubjectArea } from "./pages/subjects/area.tsx";
 import { LearnPage } from "./pages/learn/lesson.tsx";
 import { AttemptPage } from "./pages/attempt/index.tsx";
 import { ExamLobbyPage } from "./pages/attempt/lobby.tsx";
@@ -26,6 +33,9 @@ import { NoticesPage } from "./pages/classes/notices.tsx";
 import { NotFoundPage } from "./pages/not-found.tsx";
 import { PostPage } from "./pages/posts/post.tsx";
 import { PostsPage } from "./pages/posts/index.tsx";
+import { PapersPage } from "./pages/papers/index.tsx";
+import { PaperPage } from "./pages/papers/paper.tsx";
+import { TrialPage } from "./pages/papers/trial.tsx";
 import { PracticePage } from "./pages/practice/index.tsx";
 import { ProblemPage } from "./pages/practice/problem.tsx";
 import { SubmissionsPage } from "./pages/submissions/index.tsx";
@@ -34,6 +44,7 @@ import { MyProjectsPage } from "./pages/scratch/history.tsx";
 import { ScratchActivityPage } from "./pages/scratch/activity.tsx";
 import { ScratchPage } from "./pages/scratch/index.tsx";
 import { AssistantPage } from "./pages/admin/assistant.tsx";
+import { SubjectDeskPage } from "./pages/admin/subjects.tsx";
 import { AuditPage } from "./pages/admin/audit.tsx";
 import { JudgeRoomPage } from "./pages/admin/judge.tsx";
 import { FiguresPage } from "./pages/admin/figures.tsx";
@@ -59,15 +70,76 @@ import { TeachQuizPage } from "./pages/teach/classes/quiz.tsx";
 import { TeachQuizzesPage } from "./pages/teach/classes/quizzes.tsx";
 import { TeachContestPage } from "./pages/teach/contests/contest.tsx";
 import { TeachContestsPage } from "./pages/teach/contests/index.tsx";
+import { TeachPapersPage } from "./pages/teach/papers/index.tsx";
+import { TeachPaperPage } from "./pages/teach/papers/paper.tsx";
 import { TeachShell } from "./pages/teach/shell.tsx";
 import { canPost } from "./lib/community.ts";
 import { canHost } from "./lib/contests.ts";
+import { canCompile } from "./lib/papers.ts";
 import { NewPasswordPage } from "./pages/account/new-password.tsx";
 import { NewAccountsPage } from "./pages/teach/classes/accounts.tsx";
 import { RequireUser } from "./require-user.tsx";
 
 const GON: PageWidth = "gon";
 const RONG: PageWidth = "rong";
+
+/** Tin học là khu duy nhất có chấm code, Scratch, đề thi và contest nên có bảng đường dẫn riêng. */
+const coding: RouteObject = {
+  path: "tin-hoc",
+  children: [
+    { index: true, element: <HomePage /> },
+    { path: "khoa-hoc", element: <CatalogPage subject={CODING_SUBJECT} /> },
+    { path: "tai-lieu", element: <DocumentsPage subject={CODING_SUBJECT} /> },
+    { path: "tai-lieu/:id", element: <DocumentPage subject={CODING_SUBJECT} /> },
+    { path: "trac-nghiem", element: <QuizzesPage subject={CODING_SUBJECT} /> },
+    { path: "luyen-tap", element: <PracticePage /> },
+    { path: "luyen-tap/:slug", handle: RONG, element: <ProblemPage /> },
+    { path: "de-thi", element: <PapersPage /> },
+    { path: "de-thi/:id", element: <PaperPage /> },
+    { path: "scratch", element: <ScratchPage /> },
+    { path: "scratch/:slug", element: <ScratchActivityPage /> },
+    { path: "bang-tin", element: <PostsPage /> },
+    { path: "bang-tin/:id", element: <PostPage /> },
+    {
+      element: <RequireUser />,
+      children: [
+        { path: "bai-nop", element: <SubmissionsPage /> },
+        { path: "bai-nop/:id", element: <SubmissionPage /> },
+        { path: "du-an", handle: GON, element: <MyProjectsPage /> },
+        { path: "contest", element: <ContestsPage /> },
+        { path: "contest/:id", element: <ContestPage /> },
+        { path: "thi-thu/:id", element: <TrialPage /> },
+        { path: "thanh-tich", element: <AchievementsPage /> },
+        { path: "thanh-tich/bang-xep-hang", element: <LeaderboardPage /> },
+      ],
+    },
+  ],
+};
+
+/** Các môn còn lại: đường dẫn đầu là chữ quản trị đặt cho môn, thêm môn là có khu mới ngay. */
+const others: RouteObject = {
+  path: ":mon",
+  children: [
+    { index: true, element: <SubjectArea page={SubjectHomePage} /> },
+    { path: "khoa-hoc", element: <SubjectArea page={CatalogPage} /> },
+    { path: "luyen-tap", element: <SubjectArea page={QuizzesPage} /> },
+    { path: "tai-lieu", element: <SubjectArea page={DocumentsPage} /> },
+    { path: "tai-lieu/:id", element: <SubjectArea page={DocumentPage} /> },
+  ],
+};
+
+/** Trước đây các khu của Tin học đứng ngay ở gốc. Thông báo, thư và dấu trang cũ còn trỏ vào đó. */
+const moved: RouteObject[] = [
+  "luyen-tap",
+  "scratch",
+  "du-an",
+  "de-thi",
+  "thi-thu",
+  "contest",
+  "bai-nop",
+  "bang-tin",
+  "thanh-tich",
+].map((path) => ({ path: `${path}/*`, element: <MovedToCoding /> }));
 
 export const routes: RouteObject[] = [
   {
@@ -78,15 +150,13 @@ export const routes: RouteObject[] = [
         // Trang hỏng thì menu vẫn còn; chỉ khi chính khung ngoài hỏng mới thay cả màn.
         errorElement: <CrashPage />,
         children: [
-          { index: true, element: <HomePage /> },
+          { index: true, element: <SubjectsPage /> },
+          { path: "mon", element: <Navigate to="/" replace /> },
+          coding,
+          others,
+          ...moved,
           { path: "khoa-hoc", element: <CatalogPage /> },
           { path: "khoa-hoc/:slug", element: <CoursePage /> },
-          { path: "luyen-tap", element: <PracticePage /> },
-          { path: "luyen-tap/:slug", handle: RONG, element: <ProblemPage /> },
-          { path: "scratch", element: <ScratchPage /> },
-          { path: "scratch/:slug", element: <ScratchActivityPage /> },
-          { path: "bang-tin", element: <PostsPage /> },
-          { path: "bang-tin/:id", element: <PostPage /> },
           { path: "dang-ky", element: <RegisterPage /> },
           { path: "dang-nhap", element: <LoginPage /> },
           { path: "dang-nhap/google", element: <GoogleReturnPage /> },
@@ -96,22 +166,15 @@ export const routes: RouteObject[] = [
           {
             element: <RequireUser />,
             children: [
-              { path: "bai-nop", element: <SubmissionsPage /> },
-              { path: "bai-nop/:id", element: <SubmissionPage /> },
-              { path: "du-an", handle: GON, element: <MyProjectsPage /> },
               { path: "ho-so", element: <ProfilePage /> },
               { path: "doi-mat-khau", element: <NewPasswordPage /> },
               { path: "lop", element: <ClassesPage /> },
               { path: "lop/:id", element: <ClassroomPage /> },
               { path: "bai-giao/:id", handle: GON, element: <AssignmentPage /> },
               { path: "thi/:id", handle: GON, element: <ExamLobbyPage /> },
-              { path: "contest", element: <ContestsPage /> },
-              { path: "contest/:id", element: <ContestPage /> },
               { path: "lam-bai/:attemptId", element: <AttemptPage /> },
               { path: "thong-bao", handle: GON, element: <NoticesPage /> },
-              { path: "thanh-tich", element: <AchievementsPage /> },
-              { path: "thanh-tich/bang-xep-hang", element: <LeaderboardPage /> },
-              { path: "hoc", element: <DashboardPage /> },
+              { path: "hoc", element: <Navigate to="/" replace /> },
               { path: "hoc/:courseId/:lessonId", element: <LearnPage /> },
               {
                 path: "soan/contest",
@@ -120,6 +183,15 @@ export const routes: RouteObject[] = [
                 children: [
                   { index: true, element: <TeachContestsPage /> },
                   { path: ":id", element: <TeachContestPage /> },
+                ],
+              },
+              {
+                path: "soan/de-thi",
+                handle: RONG,
+                element: <TeachShell allow={canCompile} />,
+                children: [
+                  { index: true, element: <TeachPapersPage /> },
+                  { path: ":id", element: <TeachPaperPage /> },
                 ],
               },
               {
@@ -147,6 +219,8 @@ export const routes: RouteObject[] = [
                   { path: "lop/:id", element: <TeachClassroomPage /> },
                   { path: "lop/:id/tai-khoan", element: <NewAccountsPage /> },
                   { path: "bai-giao/:id", element: <TeachAssignmentPage /> },
+                  { path: "tai-lieu", element: <TeachDocumentsPage /> },
+                  { path: "tai-lieu/:id", element: <TeachDocumentPage /> },
                   { path: "trac-nghiem", element: <TeachQuizzesPage /> },
                   { path: "trac-nghiem/:id", element: <TeachQuizPage /> },
                   { path: "ky-thi/:id", element: <TeachExamPage /> },
@@ -170,6 +244,7 @@ export const routes: RouteObject[] = [
                   {
                     element: <AdminShell roles={["admin"]} />,
                     children: [
+                      { path: "mon-hoc", element: <SubjectDeskPage /> },
                       { path: "so-lieu", element: <FiguresPage /> },
                       { path: "nhat-ky", element: <AuditPage /> },
                       { path: "may-cham", element: <JudgeRoomPage /> },

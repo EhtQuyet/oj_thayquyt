@@ -1,24 +1,33 @@
 import {
   MAX_DRAFT_QUESTIONS,
   MAX_QUESTIONS,
+  type QuestionImages,
   type Quiz,
   type Reveal,
   type SaveQuizBody,
   saveQuizBodySchema,
 } from "@thayquyt/contracts";
-import { Chips, TextField } from "@thayquyt/ui";
+import { Button, Chips, TextField } from "@thayquyt/ui";
+import { aiIdeas } from "../../../lib/ai-ideas.ts";
+import { SubjectFields } from "../../../subject-fields.tsx";
 import { useCallback, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { classDesk } from "../../../lib/classes.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { LoadView } from "../../../load-view.tsx";
 import { NotHere } from "../../../not-here.tsx";
-import { AnswerInput, QuestionHead } from "../../attempt/question.tsx";
+import { TaskFailure, useTask } from "../../../task.tsx";
+import { ShareLamp, useShareSteps } from "../share.tsx";
 import { AiDraft } from "../ai-draft.tsx";
 import { CopyNote } from "../copy.tsx";
 import { Part, StudentPreview, useEditor } from "../use-editor.tsx";
 import { usePanes, Workbench } from "../workbench.tsx";
-import { type DraftQuestion, QuestionsEditor } from "./questions.tsx";
+import {
+  type DraftQuestion,
+  QuestionPreview,
+  QuestionsEditor,
+  useQuestionImages,
+} from "./questions.tsx";
 
 export function TeachQuizPage() {
   const { id = "" } = useParams();
@@ -70,7 +79,7 @@ export function RevealField({
 type Section = "cau-hoi" | "cach-lam";
 const FIELDS: Record<Section, string[]> = {
   "cau-hoi": ["questions"],
-  "cach-lam": ["title", "durationMinutes", "reveal"],
+  "cach-lam": ["title", "subject", "grade", "durationMinutes", "reveal"],
 };
 
 /** Đưa câu đang sửa ra trước mắt ở cột bên, không làm cuộn trang. */
@@ -95,6 +104,10 @@ function Editor({ initial }: { initial: Quiz }) {
     onInvalid: panes.reveal,
   });
   const { item: quiz, content, errors, edit } = editor;
+  const { images, onImage } = useQuestionImages(quiz.images, editor.update);
+  const stepsOf = useShareSteps();
+  const sharing = useTask();
+  const navigate = useNavigate();
   const [count, setCount] = useState("5");
   return (
     <>
@@ -107,9 +120,38 @@ function Editor({ initial }: { initial: Quiz }) {
         lead={
           quiz.usedCount > 0
             ? `Đang nằm trong ${quiz.usedCount} bài giao. Sửa ở đây chỉ đổi đề cho lượt làm mới.`
-            : "Soạn xong thì vào lớp, tạo bài giao và thêm bộ này vào."
+            : "Giao cho lớp ở trang bài giao, hoặc mở để mọi học sinh tự luyện."
         }
-        notices={<CopyNote>Đây là bản sao, sửa ở đây không đổi bộ gốc.</CopyNote>}
+        notices={
+          <>
+            <CopyNote>Đây là bản sao, sửa ở đây không đổi bộ gốc.</CopyNote>
+            <TaskFailure failure={sharing.failure} />
+          </>
+        }
+        actions={
+          <>
+            <ShareLamp share={quiz.share} />
+            {quiz.questions.length > 0 &&
+              stepsOf(quiz).map(({ action, label }) => (
+                <Button
+                  key={action}
+                  variant="secondary"
+                  disabled={sharing.busy || (action === "open" && editor.save.unsaved)}
+                  title={editor.save.unsaved ? "Lưu trước rồi mới mở được" : undefined}
+                  onClick={() =>
+                    void sharing.run(async () => {
+                      const { share } = await classDesk.shareQuiz(quiz.id, action);
+                      // Trả lại rồi thì bộ của người khác không còn mở được từ đây.
+                      if (!quiz.own && share === "private") await navigate("/soan/trac-nghiem");
+                      else editor.setItem({ ...quiz, share });
+                    })
+                  }
+                >
+                  {label}
+                </Button>
+              ))}
+          </>
+        }
         panes={panes}
         errors={errors}
         save={editor.save}
@@ -120,12 +162,9 @@ function Editor({ initial }: { initial: Quiz }) {
             title={content.title}
             about="Câu AI viết được nối vào cuối bộ này."
             makes={["Câu hỏi", "Đáp án", "Lời giải thích"]}
-            ideas={[
-              "Vòng lặp for trong C++: đếm số lần lặp, tìm lỗi chạy thừa một vòng. Có vài câu đọc code.",
-              "Câu đúng/sai bốn ý theo dạng đề tốt nghiệp về mạng máy tính và Internet.",
-            ]}
+            ideas={aiIdeas(content.subject).quiz}
             placeholder="Chủ đề gì, muốn kiểu câu nào, các em hay nhầm chỗ nào."
-            options={{ count }}
+            options={{ count, subject: content.subject }}
             onDraft={({ questions }) => {
               const room = MAX_QUESTIONS - content.questions.length;
               const added = questions.slice(0, room);
@@ -157,7 +196,7 @@ function Editor({ initial }: { initial: Quiz }) {
         }
         preview={
           <StudentPreview title={content.title}>
-            <QuestionsPreview questions={content.questions} />
+            <QuestionsPreview questions={content.questions} images={images} />
           </StudentPreview>
         }
         parts={{
@@ -168,6 +207,9 @@ function Editor({ initial }: { initial: Quiz }) {
             body: (
               <QuestionsEditor
                 questions={content.questions}
+                subject={content.subject}
+                images={images}
+                onImage={onImage}
                 errors={errors}
                 onChange={(questions) => edit({ questions })}
                 onOpen={showPreview}
@@ -186,6 +228,12 @@ function Editor({ initial }: { initial: Quiz }) {
                   value={content.title}
                   onChange={(e) => edit({ title: e.target.value })}
                   error={errors.title}
+                />
+                <SubjectFields
+                  subject={content.subject}
+                  grade={content.grade}
+                  onChange={edit}
+                  error={errors.grade}
                 />
                 <TextField
                   name="durationMinutes"
@@ -211,24 +259,19 @@ function Editor({ initial }: { initial: Quiz }) {
 }
 
 /** Đúng thứ học sinh thấy lúc làm bài: không có đáp án đúng và lời giải. */
-export function QuestionsPreview({ questions }: { questions: DraftQuestion[] }) {
+export function QuestionsPreview({
+  questions,
+  images,
+}: {
+  questions: DraftQuestion[];
+  images: QuestionImages;
+}) {
   if (questions.length === 0) return <p>Chưa có câu nào.</p>;
   return (
     <ol>
       {questions.map((q, i) => (
         <li key={q.id} id={`xem-cau-${q.id}`} className="border-t border-ke pt-4 pb-6">
-          <QuestionHead number={i + 1} question={{ ...q, prompt: q.prompt || "Chưa có câu hỏi" }} />
-          <AnswerInput
-            disabled
-            question={{
-              ...q,
-              id: `xem-${q.id}`,
-              points: Number(q.points) || 0,
-              options: q.options.map((o) => ({ id: o.id, text: o.text || "Chưa có đáp án" })),
-            }}
-            value={[]}
-            onChange={() => undefined}
-          />
+          <QuestionPreview number={i + 1} question={q} images={images} />
         </li>
       ))}
     </ol>

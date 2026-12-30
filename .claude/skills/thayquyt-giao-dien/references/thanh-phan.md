@@ -96,7 +96,8 @@ Quả quýt với nét mặt riêng, tên tiếng Việt, mã viết tắt, mộ
 | `.tq-dong-chon` | Dòng danh sách bấm được; dòng đang mở đảo màu. |
 | `Lamp` | Đèn `.tq-led` kèm chữ, dùng trong danh sách và bảng. |
 | `Clock` | Đồng hồ đếm lùi theo giờ máy chủ. Còn 5 phút thì đảo màu, không nhấp nháy. |
-| `Medal`, `.tq-tu` | Tủ huy hiệu. Cái chưa đạt thì hình xám nhạt, tên và điều kiện vẫn viết đủ. |
+| `FileView` (`apps/web/src/file-view`) | Xem PDF, Word ngay trên trang. Khung cao gần hết màn, chỉ đặt một cái mỗi trang. |
+| `Medal`, `.tq-tu` | Tủ huy hiệu, bảy ảnh thầy vẽ ở `packages/ui/src/hinh/huy-hieu-*.webp`. Cái chưa đạt thì hình xám nhạt, tên và điều kiện vẫn viết đủ. |
 | `.tq-bang-diem` | Số lớn trên nền tối, chỉ cho tổng XP. |
 | `Panel` (`.tq-muc`) | Khung có tên và một lối đi tiếp ở góc phải. Dùng cho mọi phần của trang chủ và cột phụ. |
 | `.tq-hai-cot` | Cột chính và cột phụ 21rem; dưới 1024px thì xếp chồng. |

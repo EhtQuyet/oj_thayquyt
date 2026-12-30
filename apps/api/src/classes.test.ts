@@ -623,6 +623,8 @@ async function newQuiz(change: object = {}) {
   const { data } = await done(teacher, "POST /teacher/quizzes", { title: "Vòng lặp" });
   await done(teacher, `PUT /teacher/quizzes/${data.id}`, {
     title: "Vòng lặp",
+    subject: "informatics",
+    grade: null,
     durationMinutes: null,
     reveal: "submit",
     questions,

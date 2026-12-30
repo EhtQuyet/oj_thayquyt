@@ -1,4 +1,4 @@
-import type { Me } from "@thayquyt/contracts";
+import { CODING_SUBJECT, type Me } from "@thayquyt/contracts";
 import { Link } from "react-router";
 import { deskHome } from "../../desk-nav.tsx";
 import { achievements } from "../../lib/achievements.ts";
@@ -12,14 +12,16 @@ import { LoadView } from "../../load-view.tsx";
 import { ActionLink } from "../../primary-link.tsx";
 import { Book } from "../catalog/index.tsx";
 import { Panel } from "../../panel.tsx";
-import { Homework } from "../learn/dashboard.tsx";
+import { Homework } from "../learn/homework.tsx";
 import { PostList } from "../posts/parts.tsx";
+import { Doors } from "./doors.tsx";
 import { ErrorCabinet } from "./error-cabinet.tsx";
 import { GuestHero, StaffHero } from "./heroes.tsx";
 import { LEVEL_CONTENT } from "./samples.tsx";
 import { ContestPanel, RecentPanel, TopPanel } from "./side.tsx";
 import { Activity, Continue, Goal, Missions, Suggested, Welcome } from "./today.tsx";
 
+/** Trang chủ của môn Tin học. */
 export function HomePage() {
   const session = useSession();
   if (session.status === "loading") return <div className="min-h-dvh" />;
@@ -28,7 +30,9 @@ export function HomePage() {
   if (deskHome(user.roles) === null) return <StudentHome user={user} />;
   return (
     <>
+      <title>Tin học - ThayQuyt</title>
       <StaffHero name={user.displayName} roles={user.roles} />
+      <Doors signedIn />
       <div className="tq-hai-cot">
         <Feed />
         <aside>
@@ -53,6 +57,7 @@ function StudentHome({ user }: { user: Me }) {
   const problem = ready(next);
   return (
     <>
+      <title>Tin học - ThayQuyt</title>
       <Welcome
         user={user}
         mine={mine}
@@ -60,9 +65,10 @@ function StudentHome({ user }: { user: Me }) {
         solved={tried && tried.filter((p) => p.solved).length}
       />
       <Continue next={next} />
+      <Doors signedIn />
       <div className="tq-hai-cot">
         <div>
-          <Homework />
+          <Homework subject={CODING_SUBJECT} />
           {problem && tried && <Suggested next={problem} tried={tried} />}
           {points && <Activity entries={points.recent} />}
           {mine && <Missions list={mine.missions} />}
@@ -80,7 +86,7 @@ function StudentHome({ user }: { user: Me }) {
 }
 
 const SHELF = 3;
-const openCourses = () => api.courses(new URLSearchParams());
+const openCourses = () => api.courses(new URLSearchParams({ subject: CODING_SUBJECT }));
 
 /** Vài khoá thật đang mở. Chưa có khoá nào thì không chiếm chỗ. */
 function OpenCourses() {
@@ -92,7 +98,7 @@ function OpenCourses() {
         <h2 id="khoa-mo" className="text-2xl sm:text-3xl">
           Khoá học đang mở
         </h2>
-        <ActionLink icon="book" to="/khoa-hoc">
+        <ActionLink icon="book" to="/tin-hoc/khoa-hoc">
           Tất cả khoá học
         </ActionLink>
       </div>
@@ -108,7 +114,9 @@ function OpenCourses() {
 function GuestHome() {
   return (
     <>
+      <title>Tin học - ThayQuyt</title>
       <GuestHero />
+      <Doors signedIn={false} />
       <OpenCourses />
       <section aria-labelledby="cap-hoc" className="pt-12">
         <h2 id="cap-hoc" className="text-2xl sm:text-3xl">
@@ -145,7 +153,7 @@ const newest = () => community.posts(new URLSearchParams());
 function Feed({ compact = false }: { compact?: boolean }) {
   const { state, retry } = useLoad(newest);
   return (
-    <Panel title="Bảng tin" more={{ to: "/bang-tin", label: "Tất cả bài" }}>
+    <Panel title="Bảng tin" more={{ to: "/tin-hoc/bang-tin", label: "Tất cả bài" }}>
       <LoadView state={state} retry={retry} what="bảng tin">
         {({ data }) =>
           data.length === 0 ? (
@@ -180,7 +188,7 @@ function EducationLevels() {
         <li key={id} className="tq-khung flex min-w-0 flex-col overflow-clip">
           <div className="border-b border-ke p-5">
             <h3 className="text-xl">
-              <Link to={`/khoa-hoc?level=${code}`} className="no-underline hover:underline">
+              <Link to={`/tin-hoc/khoa-hoc?level=${code}`} className="no-underline hover:underline">
                 {name}
               </Link>
             </h3>

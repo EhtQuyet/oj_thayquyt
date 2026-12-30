@@ -1,4 +1,4 @@
-import { Icon, type IconName } from "@thayquyt/ui";
+import { Icon, MenuIcon, type MenuIconName } from "@thayquyt/ui";
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { SECTIONS, sectionOf } from "./lib/khu.ts";
@@ -54,7 +54,7 @@ export function DeskHead({
   tabs,
   children,
 }: Props & {
-  icon?: IconName;
+  icon?: MenuIconName;
   /** Hình thay cho biểu tượng, ví dụ ảnh của một người. */
   mark?: ReactNode;
   /** Dãy phần của trang, từ `useSection`. */
@@ -69,7 +69,7 @@ export function DeskHead({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         {mark ?? (
           <span className="tq-o-hinh max-sm:hidden">
-            <Icon name={icon ?? SECTIONS[section].icon} />
+            <MenuIcon name={icon ?? SECTIONS[section].icon} size={28} />
           </span>
         )}
         <div className="min-w-0 flex-1 basis-60">

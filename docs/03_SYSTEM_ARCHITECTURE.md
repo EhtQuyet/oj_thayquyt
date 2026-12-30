@@ -105,7 +105,7 @@ Chia sẻ UI package và API client. Phân quyền vẫn bắt buộc tại back
 
 - PostgreSQL: dữ liệu nghiệp vụ có cấu trúc.
 - Redis: cache, queue, ephemeral state; không dùng làm nguồn dữ liệu duy nhất.
-- Object storage: file học sinh, tài liệu, ảnh. Bucket không công khai; tệp đi vào qua API, đi ra bằng link ký sẵn hết hạn sau 6 giờ.
+- Object storage: file học sinh, tài liệu, ảnh. Bucket không công khai; tệp đi vào qua API, đi ra bằng link ký sẵn hết hạn sau 6 giờ. Trang xem tài liệu đọc tệp thẳng từ kho, nên kho phải cho phép CORS từ đúng địa chỉ web (`VGW_CORS_ALLOW_ORIGIN`).
 - Không lưu video YouTube; lưu provider, video ID, title/thumbnail metadata nếu hợp lệ.
 - Code submission lưu trong DB hoặc object storage tùy quy mô; MVP có thể DB với giới hạn dung lượng và retention.
 - Backup database và object storage theo chính sách.

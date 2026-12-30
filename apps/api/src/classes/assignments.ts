@@ -10,6 +10,7 @@ import {
   type LibraryType,
   type StudentWork,
   studentWorkSchema,
+  type Subject,
   type TeacherAssignment,
   teacherAssignmentSchema,
   urlAnswerSchema,
@@ -127,7 +128,14 @@ const studentWork = (row: AssignmentRow, item: Item, entries: Entries, userId: s
 
 const visibleRows = (db: Database) =>
   db
-    .select({ row: assignments, classroom: { id: classrooms.id, name: classrooms.name } })
+    .select({
+      row: assignments,
+      classroom: {
+        id: classrooms.id,
+        name: classrooms.name,
+        subject: sql<Subject>`${classrooms.subject}`,
+      },
+    })
     .from(assignments)
     .innerJoin(classrooms, eq(classrooms.id, assignments.classroomId))
     .innerJoin(classroomMembers, eq(classroomMembers.classroomId, classrooms.id));

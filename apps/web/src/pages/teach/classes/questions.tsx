@@ -1,11 +1,18 @@
 import {
+  type FileRef,
   MAX_OPTIONS,
   MAX_QUESTIONS,
   STATEMENT_COUNT,
+  type QuestionImages,
   type QuestionType,
   type SaveQuizBody,
+  type Subject,
 } from "@thayquyt/contracts";
 import { Button, Icon, IconButton, SelectField, TextAreaField, TextField } from "@thayquyt/ui";
+import { FormulaBar } from "../../../formula-bar.tsx";
+import { FormulaText } from "../../../formula-text.tsx";
+import { ImagePick } from "../../../image-pick.tsx";
+import { AnswerInput, QuestionHead } from "../../attempt/question.tsx";
 import { useState } from "react";
 import { QUESTION_TYPES } from "../../../lib/class-labels.ts";
 import { options as toOptions } from "../../../lib/course-labels.ts";
@@ -64,10 +71,20 @@ function retype(question: DraftQuestion, type: QuestionType): DraftQuestion {
 export function QuestionsEditor({
   questions,
   errors,
+  subject,
+  images,
+  inlinePreview = false,
   onChange,
+  onImage,
   onOpen,
 }: {
   questions: DraftQuestion[];
+  subject: Subject;
+  images: QuestionImages;
+  /** Trang không có cột xem thử thì hiện ngay dưới câu đang soạn. */
+  inlinePreview?: boolean;
+  /** Tải ảnh xong. Nối vào bản mới nhất vì thầy cô có thể đã gõ tiếp trong lúc chờ. */
+  onImage: (questionId: string, file: FileRef) => void;
   errors: Errors;
   onChange: (questions: DraftQuestion[]) => void;
   /** Vừa mở một câu ra sửa. */
@@ -116,7 +133,7 @@ export function QuestionsEditor({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">
-                      {q.prompt.split("\n")[0] || "Chưa có câu hỏi"}
+                      <FormulaText>{q.prompt.split("\n")[0] || "Chưa có câu hỏi"}</FormulaText>
                     </span>
                     <span className="block text-sm text-muc-nhat">
                       {QUESTION_TYPES[q.type]}, {q.points} điểm
@@ -145,12 +162,22 @@ export function QuestionsEditor({
                 </span>
               </div>
               {open && (
-                <OneQuestion
-                  at={`questions.${i}`}
-                  question={q}
-                  errors={errors}
-                  onChange={(next) => onChange(questions.map((o, j) => (j === i ? next : o)))}
-                />
+                <FormulaBar subject={subject}>
+                  <OneQuestion
+                    at={`questions.${i}`}
+                    question={q}
+                    coding={subject === "informatics"}
+                    onImage={(file) => onImage(q.id, file)}
+                    errors={errors}
+                    onChange={(next) => onChange(questions.map((o, j) => (j === i ? next : o)))}
+                  />
+                  {inlinePreview && (
+                    <div className="mb-5 border-t border-ke pt-4">
+                      <p className="mb-3 text-sm text-muc-nhat">Học sinh thấy</p>
+                      <QuestionPreview number={i + 1} question={q} images={images} />
+                    </div>
+                  )}
+                </FormulaBar>
               )}
             </li>
           );
@@ -183,16 +210,21 @@ export function QuestionsEditor({
 function OneQuestion({
   at,
   question,
+  coding,
   errors,
   onChange,
+  onImage,
 }: {
   /** Đường dẫn của câu trong bản nháp, để khớp tên ô với lỗi của schema. */
   at: string;
   question: DraftQuestion;
+  /** Môn Tin học: có ô đoạn code đi kèm. */
+  coding: boolean;
   errors: Errors;
   onChange: (question: DraftQuestion) => void;
+  onImage: (file: FileRef) => void;
 }) {
-  const { type, prompt, code, options, accepted, points, explanation } = question;
+  const { type, prompt, code, image, options, accepted, points, explanation } = question;
   const edit = (change: Partial<DraftQuestion>) => onChange({ ...question, ...change });
   const many = type === "multiple";
   return (
@@ -214,6 +246,7 @@ function OneQuestion({
           name={`${at}.points`}
           label="Điểm"
           inputMode="numeric"
+          data-cong-thuc="khong"
           value={String(points)}
           onChange={(e) => edit({ points: e.target.value })}
           error={errors[`${at}.points`]}
@@ -229,24 +262,47 @@ function OneQuestion({
         onChange={(e) => edit({ prompt: e.target.value })}
         error={errors[`${at}.prompt`]}
       />
-      <TextAreaField
-        name={`${at}.code`}
-        label="Đoạn code đi kèm"
-        hint="Có thể bỏ trống."
-        rows={2}
-        maxLength={4000}
-        wrap="off"
-        spellCheck={false}
-        className="tq-tu-gian font-ma text-[0.9375rem]"
-        value={code}
-        onChange={(e) => edit({ code: e.target.value })}
-        error={errors[`${at}.code`]}
-      />
+      <div className="grid gap-3">
+        <ImagePick
+          purpose="lesson_image"
+          label={image ? "Đổi ảnh" : "Thêm ảnh"}
+          onPicked={onImage}
+          onRemove={image && (() => edit({ image: undefined }))}
+        />
+        {image && (
+          <TextField
+            name={`${at}.image.alt`}
+            label="Trong ảnh có gì"
+            hint="Trình đọc màn hình đọc câu này cho em không nhìn thấy ảnh. Đừng ghi đáp án vào đây."
+            maxLength={300}
+            data-cong-thuc="khong"
+            value={image.alt}
+            onChange={(e) => edit({ image: { ...image, alt: e.target.value } })}
+            error={errors[`${at}.image.alt`]}
+          />
+        )}
+      </div>
+      {(coding || code !== "") && (
+        <TextAreaField
+          name={`${at}.code`}
+          label="Đoạn code đi kèm"
+          hint="Có thể bỏ trống."
+          rows={2}
+          maxLength={4000}
+          wrap="off"
+          spellCheck={false}
+          className="tq-tu-gian font-ma text-[0.9375rem]"
+          value={code}
+          onChange={(e) => edit({ code: e.target.value })}
+          error={errors[`${at}.code`]}
+        />
+      )}
       {type === "short" ? (
         <TextAreaField
           name={`${at}.accepted`}
           label="Các cách viết được tính là đúng"
-          hint="Mỗi dòng một cách. Không phân biệt chữ hoa, chữ thường và dấu cách thừa."
+          hint="Mỗi dòng một cách. Không phân biệt chữ hoa, chữ thường và dấu cách thừa. Số ghi 1,5 thì 1.5 cũng được tính."
+          data-cong-thuc="khong"
           rows={2}
           className="tq-tu-gian"
           value={accepted.join("\n")}
@@ -403,4 +459,55 @@ function Statements({
       </p>
     </fieldset>
   );
+}
+
+/** Một câu đúng như lúc học sinh làm bài: không có đáp án đúng và lời giải. */
+export function QuestionPreview({
+  number,
+  question: q,
+  images,
+}: {
+  number: number;
+  question: DraftQuestion;
+  images: QuestionImages;
+}) {
+  return (
+    <>
+      <QuestionHead
+        number={number}
+        question={{ ...q, prompt: q.prompt || "Chưa có câu hỏi" }}
+        images={images}
+      />
+      <AnswerInput
+        disabled
+        question={{
+          ...q,
+          id: `xem-${q.id}`,
+          points: Number(q.points) || 0,
+          options: q.options.map((o) => ({ id: o.id, text: o.text || "Chưa có đáp án" })),
+        }}
+        value={[]}
+        onChange={() => undefined}
+      />
+    </>
+  );
+}
+
+/** Ảnh vừa tải lên trong lúc soạn, cộng với ảnh đã lưu. Dùng kèm bản nháp của `useEditor`. */
+export function useQuestionImages(
+  saved: QuestionImages,
+  update: (change: (now: { questions: DraftQuestion[] }) => { questions: DraftQuestion[] }) => void,
+) {
+  const [added, setAdded] = useState<QuestionImages>({});
+  return {
+    images: { ...saved, ...added },
+    onImage(questionId: string, { id: fileId, url }: FileRef) {
+      setAdded((all) => ({ ...all, [fileId]: url }));
+      update(({ questions }) => ({
+        questions: questions.map((q) =>
+          q.id === questionId ? { ...q, image: { fileId, alt: q.image?.alt ?? "" } } : q,
+        ),
+      }));
+    },
+  };
 }

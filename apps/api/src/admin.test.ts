@@ -377,6 +377,7 @@ test("bảng nào giữ dữ liệu của một người thì eraseUser phải x
     "student_profiles",
     "submissions",
     "teacher_profiles",
+    "trials",
     "user_action_tokens",
     "user_roles",
     "xp_transactions",

@@ -25,7 +25,7 @@ import { CopyNote } from "../copy.tsx";
 import { Part, useEditor } from "../use-editor.tsx";
 import { MomentField, useSection } from "./parts.tsx";
 import { ProblemPicks } from "./problem-picks.tsx";
-import { QuestionsEditor } from "./questions.tsx";
+import { QuestionsEditor, useQuestionImages } from "./questions.tsx";
 import { QuestionsPreview, RevealField } from "./quiz.tsx";
 import { Similarity } from "./similarity.tsx";
 
@@ -111,7 +111,7 @@ function View({ initial }: { initial: TeacherExam }) {
             <>
               <h2 className="mb-3 text-xl">Câu hỏi</h2>
               <div className="tq-khung px-5 pb-2">
-                <QuestionsPreview questions={exam.questions} />
+                <QuestionsPreview questions={exam.questions} images={exam.images} />
               </div>
             </>
           )}
@@ -272,11 +272,12 @@ function Rows({ exam, onChange }: { exam: TeacherExam; onChange: (exam: TeacherE
 }
 
 function Editor({
-  editor: { content, errors, edit, formProps, saveBar },
+  editor: { item, content, errors, edit, update, formProps, saveBar },
 }: {
   editor: ReturnType<typeof useEditor<TeacherExam, Draft, typeof saveExamBodySchema>>;
 }) {
   const { problems } = content;
+  const { images, onImage } = useQuestionImages(item.images, update);
   return (
     <form {...formProps} className="max-w-4xl pt-4">
       {saveBar}
@@ -347,6 +348,10 @@ function Editor({
         </Part>
         <QuestionsEditor
           questions={content.questions}
+          subject={item.classroom.subject}
+          images={images}
+          inlinePreview
+          onImage={onImage}
           errors={errors}
           onChange={(questions) => edit({ questions })}
         />

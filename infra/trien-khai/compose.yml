@@ -158,6 +158,8 @@ services:
     environment:
       ROOT_ACCESS_KEY: thayquyt
       ROOT_SECRET_KEY: ${STORAGE_SECRET_KEY:?}
+      # Trang xem tài liệu đọc tệp thẳng từ kho.
+      VGW_CORS_ALLOW_ORIGIN: ${WEB_ORIGIN:?}
     volumes: ["storage:/data"]
     networks: [trong]
 

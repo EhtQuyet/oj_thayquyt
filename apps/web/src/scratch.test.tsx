@@ -45,7 +45,9 @@ const graded = { ...waiting, status: "REVIEWED", review };
 const empty = { meta: { page: 1, pageSize: 20, total: 0 } };
 
 test("khách xem được từng bước, tới lúc nộp mới cần đăng nhập", async () => {
-  const router = await open("/scratch/meo", { "GET /scratch/activities/meo": () => ok(activity) });
+  const router = await open("/tin-hoc/scratch/meo", {
+    "GET /scratch/activities/meo": () => ok(activity),
+  });
   expect(await screen.findByText("Thêm chú mèo.")).toBeDefined();
   expect(screen.queryByText("Cho mèo chạy.")).toBeNull();
   screen.getByRole("link", { name: "Xong, bước tiếp" }).click();
@@ -57,16 +59,18 @@ test("khách xem được từng bước, tới lúc nộp mới cần đăng nh
 });
 
 test("bước lạ trên địa chỉ thì về bước gần nhất, không hỏng trang", async () => {
-  await open("/scratch/meo?buoc=99", { "GET /scratch/activities/meo": () => ok(activity) });
+  await open("/tin-hoc/scratch/meo?buoc=99", { "GET /scratch/activities/meo": () => ok(activity) });
   expect(await screen.findByText("Cho mèo chạy.")).toBeDefined();
   cleanup();
-  await open("/scratch/meo?buoc=abc", { "GET /scratch/activities/meo": () => ok(activity) });
+  await open("/tin-hoc/scratch/meo?buoc=abc", {
+    "GET /scratch/activities/meo": () => ok(activity),
+  });
   expect(await screen.findByText("Thêm chú mèo.")).toBeDefined();
 });
 
 test("link sai bị chặn ngay trên trang, link đúng thì nộp và hiện chờ chấm", async () => {
   const submit = `POST /scratch/activities/${uid(50)}/submissions`;
-  await open("/scratch/meo?buoc=nop", {
+  await open("/tin-hoc/scratch/meo?buoc=nop", {
     "POST /auth/refresh": () => session("student"),
     "GET /scratch/activities/meo": () => ok(activity),
     "GET /me/scratch-submissions?activity=meo": () => ok([], empty),
@@ -89,7 +93,7 @@ test("nộp tệp .sb3: sai loại thì báo ngay, đúng thì tải lên rồi 
   const submit = `POST /scratch/activities/${uid(50)}/submissions`;
   const file = { id: uid(60), name: "meo.sb3", size: 2048, url: "https://kho.example.test/meo" };
   const upload = "POST /uploads?purpose=scratch&name=meo.sb3";
-  await open("/scratch/meo?buoc=nop", {
+  await open("/tin-hoc/scratch/meo?buoc=nop", {
     "POST /auth/refresh": () => session("student"),
     "GET /scratch/activities/meo": () => ok(activity),
     "GET /me/scratch-submissions?activity=meo": () => ok([], empty),
@@ -113,7 +117,7 @@ test("nộp tệp .sb3: sai loại thì báo ngay, đúng thì tải lên rồi 
 });
 
 test("bài đã chấm hiện điểm từng tiêu chí và lời phê, không kèm mã của máy chấm", async () => {
-  await open("/scratch/meo?buoc=nop", {
+  await open("/tin-hoc/scratch/meo?buoc=nop", {
     "POST /auth/refresh": () => session("student"),
     "GET /scratch/activities/meo": () => ok(activity),
     "GET /me/scratch-submissions?activity=meo": () => ok([graded], empty),

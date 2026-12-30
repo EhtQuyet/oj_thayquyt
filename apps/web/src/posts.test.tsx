@@ -48,7 +48,7 @@ const student = (publicNickname: string | null) => () =>
   });
 
 test("khách: lọc bảng tin theo loại, bấm thích thì tới trang đăng nhập", async () => {
-  const router = await open("/bang-tin", {
+  const router = await open("/tin-hoc/bang-tin", {
     "GET /posts?sort=new&page=1": () => ok([], none),
     "GET /posts?sort=new&page=1&kind=tip": () =>
       ok([summary], { meta: { page: 1, pageSize: 10, total: 1 } }),
@@ -56,7 +56,7 @@ test("khách: lọc bảng tin theo loại, bấm thích thì tới trang đăng
   expect(await screen.findByText("Chưa có bài nào ở mục này.")).toBeDefined();
   fireEvent.click(screen.getByRole("link", { name: "Mẹo học" }));
   expect((await screen.findByRole("link", { name: "Mẹo đọc đề" })).getAttribute("href")).toBe(
-    `/bang-tin/${uid(50)}`,
+    `/tin-hoc/bang-tin/${uid(50)}`,
   );
   fireEvent.click(screen.getByRole("link", { name: /3\s*lượt thích/ }));
   expect(router.state.location.pathname).toBe("/dang-nhap");
@@ -67,7 +67,7 @@ const bodyOf = (start: string) => calls.findLast((c) => c.route.startsWith(start
 
 test("bài viết: thích, bỏ thích khi máy chủ báo lỗi, gửi bình luận, địa chỉ web thành liên kết", async () => {
   let broken = false;
-  await open(`/bang-tin/${uid(50)}`, {
+  await open(`/tin-hoc/bang-tin/${uid(50)}`, {
     "POST /auth/refresh": student("Mèo"),
     [`GET /posts/${uid(50)}`]: () => ok(post),
     [`GET /comments?postId=${uid(50)}&page=1`]: () => ok([], none),
@@ -108,7 +108,7 @@ test("bài viết: thích, bỏ thích khi máy chủ báo lỗi, gửi bình lu
 });
 
 test("chưa có biệt danh thì được dẫn đi đặt trước khi bình luận", async () => {
-  await open(`/bang-tin/${uid(50)}`, {
+  await open(`/tin-hoc/bang-tin/${uid(50)}`, {
     "POST /auth/refresh": student(null),
     [`GET /posts/${uid(50)}`]: () => ok(post),
     [`GET /comments?postId=${uid(50)}&page=1`]: () => ok([], none),

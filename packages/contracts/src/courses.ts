@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { newSubjectFields, subjectFields, subjectSchema, subjectShown } from "./subjects.ts";
 import { fileRefSchema, imageLinkSchema } from "./files.ts";
 
 export const languageSchema = z.enum(["scratch", "cpp", "python"]);
@@ -25,6 +26,33 @@ export function youtubeId(input: string): string | null {
   }
   return id && ID.test(id) ? id : null;
 }
+
+/** Đọc mốc giờ của YouTube: 125, 125s, 1m5s, 1h2m3s. Không đọc được thì coi như từ đầu. */
+function secondsOf(raw: string): number {
+  if (/^\d{1,6}$/.test(raw)) return Number(raw);
+  const [, h = 0, m = 0, s = 0] = /^(?:(\d{1,2})h)?(?:(\d{1,4})m)?(?:(\d{1,6})s)?$/.exec(raw) ?? [];
+  return Number(h) * 3600 + Number(m) * 60 + Number(s);
+}
+
+/** Mã video và giây bắt đầu, lấy từ liên kết người soạn dán vào. */
+export function youtubeRef(input: string): { id: string; start: number } | null {
+  const id = youtubeId(input);
+  if (!id) return null;
+  const query = URL.canParse(input) ? new URL(input).searchParams : null;
+  return { id, start: secondsOf(query?.get("t") ?? query?.get("start") ?? "") };
+}
+
+/** Liên kết YouTube, lưu về một dạng ngắn duy nhất và giữ mốc giờ. */
+export const youtubeLinkSchema = z
+  .string()
+  .trim()
+  .max(500, "Dài tối đa 500 ký tự")
+  .transform((value, ctx) => {
+    const video = youtubeRef(value);
+    if (video) return `https://youtu.be/${video.id}${video.start > 0 ? `?t=${video.start}` : ""}`;
+    ctx.addIssue({ code: "custom", message: "Dán liên kết của một video YouTube" });
+    return z.NEVER;
+  });
 
 const text = (max: number, empty: string) =>
   z.string().trim().min(1, empty).max(max, `Dài tối đa ${max} ký tự`);
@@ -92,6 +120,8 @@ export type LessonContent = z.output<typeof lessonContentSchema>;
 export const levelRef = z.object({ code: z.string(), name: z.string() });
 
 export const courseListQuerySchema = z.object({
+  subject: subjectSchema.optional(),
+  grade: z.coerce.number().int().min(1).max(12).optional(),
   level: z.string().max(30).optional(),
   language: languageSchema.optional(),
   difficulty: difficultySchema.optional(),
@@ -104,6 +134,7 @@ export const courseSummarySchema = z.object({
   slug: z.string(),
   title: z.string(),
   summary: z.string(),
+  ...subjectShown,
   educationLevel: levelRef,
   language: languageSchema.nullable(),
   difficulty: difficultySchema,
@@ -155,15 +186,18 @@ export type CourseSnapshot = z.output<typeof courseSnapshotSchema>;
 const id = z.uuid();
 const title = text(120, "Nhập tên");
 
-export const createCourseInputSchema = z.object({
+const courseBase = z.object({
   title,
+  ...subjectFields,
   educationLevel: z.string().min(1, "Chọn cấp học").max(30),
+  /** Chỉ khoá Tin học mới có ngôn ngữ. */
   language: languageSchema.nullable(),
   difficulty: difficultySchema,
 });
+export const createCourseInputSchema = courseBase.extend(newSubjectFields);
 export type CreateCourseInput = z.input<typeof createCourseInputSchema>;
 
-const courseFields = createCourseInputSchema.extend({
+const courseFields = courseBase.extend({
   summary: z.string().trim().max(200, "Dài tối đa 200 ký tự"),
   description: z.string().trim().max(5000, "Dài tối đa 5000 ký tự"),
   outcomes: z
@@ -220,6 +254,7 @@ const teacherCourseBase = z.object({
   slug: z.string(),
   title: z.string(),
   status: courseStatusSchema,
+  ...subjectShown,
   educationLevel: levelRef,
   language: languageSchema.nullable(),
   author: z.string(),
@@ -256,7 +291,7 @@ export const teacherCourseResponseSchema = z.object({ data: teacherCourseSchema 
 export const teacherLessonSchema = publicLesson.extend({
   content: lessonContentSchema,
   files: lessonFilesSchema,
-  course: z.object({ id, title: z.string() }),
+  course: z.object({ id, title: z.string(), subject: subjectSchema }),
   editable: z.boolean(),
 });
 export type TeacherLesson = z.output<typeof teacherLessonSchema>;

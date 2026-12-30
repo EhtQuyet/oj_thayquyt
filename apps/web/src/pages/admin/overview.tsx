@@ -34,7 +34,7 @@ export function OverviewPage() {
           <Month />
         </Block>
         <div className="grid items-start gap-8 xl:grid-cols-2">
-          <Block title="Bài vừa nộp" more={{ to: "/bai-nop", label: "Tất cả bài nộp" }}>
+          <Block title="Bài vừa nộp" more={{ to: "/tin-hoc/bai-nop", label: "Tất cả bài nộp" }}>
             <Latest />
           </Block>
           <Block title="Vừa thay đổi" more={{ to: "/quan-tri/nhat-ky", label: "Cả nhật ký" }}>
@@ -143,7 +143,7 @@ function Latest() {
                 className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
               >
                 <div className="min-w-0 flex-1 basis-40">
-                  <Link to={`/bai-nop/${s.id}`} className="tq-phu-dong wrap-anywhere">
+                  <Link to={`/tin-hoc/bai-nop/${s.id}`} className="tq-phu-dong wrap-anywhere">
                     {s.student.name}
                   </Link>
                   <p className="text-sm text-muc-nhat wrap-anywhere">

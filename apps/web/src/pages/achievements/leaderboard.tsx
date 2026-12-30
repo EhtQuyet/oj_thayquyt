@@ -260,8 +260,8 @@ function Me({ me, listed, by }: { me: Leaderboard["me"]; listed: boolean; by: By
 
 const range = ({ basic, advanced }: typeof XP.problem) => `${basic} tới ${advanced} XP`;
 const WAYS = [
-  { to: "/luyen-tap", label: "Giải một bài code", points: range(XP.problem) },
-  { to: "/scratch", label: "Làm một dự án Scratch", points: range(XP.scratch) },
+  { to: "/tin-hoc/luyen-tap", label: "Giải một bài code", points: range(XP.problem) },
+  { to: "/tin-hoc/scratch", label: "Làm một dự án Scratch", points: range(XP.scratch) },
   { to: "/khoa-hoc", label: "Học xong một bài", points: `${XP.lesson} XP` },
 ];
 

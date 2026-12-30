@@ -28,10 +28,19 @@ export class DraftUnreadable extends Error {}
 
 const ESCAPES: Record<string, string> = { "\n": "\\n", "\r": "\\r", "\t": "\\t" };
 /** AI hay để nguyên dấu xuống dòng và tab trong chuỗi, nhất là khi viết code. JSON không cho phép. */
-const escapeInStrings = (json: string) =>
+const escapeInStrings = (json: string, formulas: boolean) =>
   json.replace(/"(?:[^"\\]|\\[\s\S])*"/g, (literal) =>
-    // eslint-disable-next-line no-control-regex
-    literal.replace(/[\u0000-\u001f]/g, (c) => ESCAPES[c] ?? ""),
+    (formulas ? keepSlashes(literal) : literal)
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u001f]/g, (c) => ESCAPES[c] ?? ""),
+  );
+/**
+ * AI hay quên viết đôi dấu gạch chéo của công thức. "\frac" vẫn là JSON hợp lệ nhưng \f bị đọc thành
+ * một ký tự điều khiển, công thức hỏng mà không có lỗi nào. Trong $...$ thì mọi dấu lẻ là của công thức.
+ */
+const keepSlashes = (literal: string) =>
+  literal.replace(/\$[^$]+\$/g, (formula) =>
+    formula.replace(/\\\\|\\"|\\/g, (slash) => (slash === "\\" ? "\\\\" : slash)),
   );
 
 /** Dòng đánh dấu "=== CODE 1 ===" mà lời dặn yêu cầu; có lúc AI viết liền ngay sau dấu } của JSON. */
@@ -52,7 +61,7 @@ function parseLoose(json: string): unknown {
 }
 
 /** Phần JSON trong câu trả lời, với các đoạn code viết ở ngoài đã được đặt lại vào chỗ. */
-export function readJson(reply: string): unknown {
+export function readJson(reply: string, formulas = false): unknown {
   // split theo mẫu có nhóm: chữ trước dấu đầu tiên, rồi lần lượt số và đoạn code.
   const [body = ""] = reply.replace(/\r\n?/g, "\n").split(/^[ \t]*={2,}[ \t]*END\b[^\n]*$/im);
   const [head = "", ...rest] = body.split(CODE_MARK);
@@ -74,7 +83,9 @@ export function readJson(reply: string): unknown {
   const to = head.lastIndexOf("}");
   if (from < 0) throw new DraftUnreadable("Không có JSON");
   try {
-    return fill(parseLoose(escapeInStrings(head.slice(from, to < from ? undefined : to + 1))));
+    return fill(
+      parseLoose(escapeInStrings(head.slice(from, to < from ? undefined : to + 1), formulas)),
+    );
   } catch (error) {
     if (error instanceof DraftUnreadable) throw error;
     // Câu báo lỗi chỉ kèm một mẩu ngắn quanh chỗ hỏng, đủ để biết vì sao.

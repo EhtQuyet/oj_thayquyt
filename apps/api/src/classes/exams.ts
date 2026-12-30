@@ -10,9 +10,11 @@ import {
   totalPoints,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
+import type { FileStorage } from "@thayquyt/db/storage";
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type { AuthUser } from "../auth/sessions.ts";
 import { AppError } from "../errors.ts";
+import { assertQuestionImages, questionImages } from "../files/store.ts";
 import { attemptScore, closeExpired, codeScores, problemsOf, readQuestions } from "./attempts.ts";
 import {
   assertOpenClass,
@@ -192,11 +194,15 @@ export function copyExam(db: Database, id: string, classroomId: string, user: Au
 
 export async function loadTeacherExam(
   db: Database,
+  storage: FileStorage | null,
   id: string,
   user: AuthUser,
 ): Promise<TeacherExam> {
   const [found] = await db
-    .select({ exam: exams, classroom: { id: classrooms.id, name: classrooms.name } })
+    .select({
+      exam: exams,
+      classroom: { id: classrooms.id, name: classrooms.name, subject: classrooms.subject },
+    })
     .from(exams)
     .innerJoin(classrooms, eq(classrooms.id, exams.classroomId))
     .where(and(eq(exams.id, id), managed(user)));
@@ -237,6 +243,7 @@ export async function loadTeacherExam(
     endsAt: iso(exam.endsAt),
     classroom,
     questions,
+    images: await questionImages(db, storage, questions),
     problems: list,
     points: totalPoints(questions) + totalPoints(list),
     serverNow: new Date().toISOString(),
@@ -281,6 +288,7 @@ export function saveExam(
       const missing = list.findIndex((p) => !known.some((k) => k.id === p.id));
       if (missing >= 0) throw invalid(`problems.${missing}`, "Bài này không còn mở để đưa vào thi");
     }
+    await assertQuestionImages(tx, questions, readQuestions(exam.questionsJson), user.id);
     await tx.delete(examProblems).where(eq(examProblems.examId, id));
     if (list.length > 0) {
       await tx.insert(examProblems).values(

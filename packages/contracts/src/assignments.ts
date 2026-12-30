@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { subjectSchema } from "./subjects.ts";
 import { fileRefSchema } from "./files.ts";
 import { httpsUrl, id, moment, text, whole } from "./fields.ts";
 import { languageCodeSchema, verdictSchema } from "./judge.ts";
@@ -93,7 +94,7 @@ export type Work = z.infer<typeof workSchema>;
 export const assignmentSummarySchema = z.object({
   id,
   title: z.string(),
-  classroom: z.object({ id, name: z.string() }),
+  classroom: z.object({ id, name: z.string(), subject: subjectSchema }),
   opensAt: z.string().nullable(),
   dueAt: z.string().nullable(),
   /** Còn nhận bài không, theo giờ máy chủ và chính sách nộp trễ. */

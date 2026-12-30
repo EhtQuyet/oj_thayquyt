@@ -146,7 +146,7 @@ function RatingHistory({ ratings }: { ratings: Progress["ratings"] }) {
   const now = ratings[0]?.after ?? null;
   const above = now === null ? undefined : RATING_TIERS.find((t) => t.from > now);
   return (
-    <Panel title="Rating" more={{ to: "/contest", label: "Contest" }}>
+    <Panel title="Rating" more={{ to: "/tin-hoc/contest", label: "Contest" }}>
       <p className="px-5 py-4">
         {now === null
           ? "Nộp bài trong một contest thì em có rating đầu tiên, tính từ 1200."
@@ -160,7 +160,7 @@ function RatingHistory({ ratings }: { ratings: Progress["ratings"] }) {
             <li key={contestId} className="flex items-center justify-between gap-x-5">
               <div className="min-w-0">
                 <Link
-                  to={`/contest/${contestId}?muc=bang-diem`}
+                  to={`/tin-hoc/contest/${contestId}?muc=bang-diem`}
                   className="tq-phu-dong wrap-anywhere"
                 >
                   {title}

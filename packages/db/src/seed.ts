@@ -12,6 +12,8 @@ export async function seed(db: Database): Promise<void> {
     ])
     .onConflictDoNothing({ target: educationLevels.code });
 
+  // Các môn nằm trong migration 0029 và 0031: quản trị xoá môn nào thì seed không được tạo lại.
+
   // Ma trận quyền chi tiết chưa có trong docs nên chưa seed permissions.
   await db
     .insert(roles)

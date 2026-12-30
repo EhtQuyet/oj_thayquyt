@@ -18,7 +18,10 @@ export function MyProjectsPage() {
   return (
     <div data-khoi="tieu-hoc" className="text-(length:--co-chu)">
       <title>Dự án em đã nộp - ThayQuyt</title>
-      <PageHead title="Dự án em đã nộp" back={{ to: "/scratch", label: "Các dự án Scratch" }} />
+      <PageHead
+        title="Dự án em đã nộp"
+        back={{ to: "/tin-hoc/scratch", label: "Các dự án Scratch" }}
+      />
       <LoadView state={state} retry={retry} what="các dự án đã nộp">
         {({ data, meta }) => (
           <Paged meta={meta} unit="dự án">
@@ -36,7 +39,7 @@ function List({ projects }: { projects: ProjectSubmission[] }) {
       {projects.map((project) => (
         <li key={project.id} className="tq-khung p-5 sm:p-6">
           <h2 className="mb-3 text-xl">
-            <Link to={`/scratch/${project.activity.slug}`} className="wrap-anywhere">
+            <Link to={`/tin-hoc/scratch/${project.activity.slug}`} className="wrap-anywhere">
               {project.activity.title}
             </Link>
           </h2>
@@ -51,7 +54,7 @@ function Nothing() {
   return (
     <Empty image={VERDICTS.PENDING.image}>
       <p>
-        Em chưa nộp dự án nào. <Link to="/scratch">Chọn một dự án để làm</Link>
+        Em chưa nộp dự án nào. <Link to="/tin-hoc/scratch">Chọn một dự án để làm</Link>
       </p>
     </Empty>
   );

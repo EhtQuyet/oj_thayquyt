@@ -8,6 +8,8 @@ import {
   updateLessonBodySchema,
 } from "@thayquyt/contracts";
 import { Button, Chips, Icon, TextField } from "@thayquyt/ui";
+import { FormulaBar } from "../../formula-bar.tsx";
+import { aiIdeas } from "../../lib/ai-ideas.ts";
 import { type DragEvent, Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useParams } from "react-router";
@@ -134,6 +136,8 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
   const leaveDialog = useLeaveGuard(dirty);
 
   const { pieces } = draft;
+  const { subject } = lesson.course;
+  const coding = subject === "informatics";
   const activeIndex = pieces.findIndex((p) => p.key === activeKey);
   const change = (next: Partial<Draft>) => setDraft((d) => ({ ...d, ...next }));
 
@@ -279,17 +283,17 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
             kind="lesson"
             title={draft.title}
             about="AI thêm vào cuối bài. Ảnh và video thì thầy cô tự thêm."
-            makes={["Tiêu đề nhỏ", "Đoạn văn", "Đoạn code"]}
-            ideas={["Biến là gì, khai báo int, lỗi hay gặp là quên gán giá trị."]}
-            placeholder="Giải thích biến là gì bằng hình ảnh chiếc hộp có nhãn, cách khai báo int, một lỗi hay gặp là quên gán giá trị."
-            options={{}}
+            makes={["Tiêu đề nhỏ", "Đoạn văn", ...(coding ? ["Đoạn code"] : ["Công thức"])]}
+            ideas={aiIdeas(subject).lesson}
+            placeholder="Dạy điều gì, muốn ví dụ thế nào, các em hay nhầm ở đâu."
+            options={{ subject }}
             onDraft={({ blocks }) => {
               const added = blocks.map(toPiece);
               const keys = new Set(added.map((p) => p.key));
               arrange([...pieces, ...added]);
               panes.markAi(["noi-dung"]);
               return {
-                text: `Đã thêm ${added.length} khối vào cuối bài. Đọc lại, chạy thử các đoạn code rồi bấm Lưu bài.`,
+                text: `Đã thêm ${added.length} khối vào cuối bài. ${coding ? "Đọc lại, chạy thử các đoạn code" : "Đọc lại, tính lại các ví dụ"} rồi bấm Lưu bài.`,
                 undo: () => {
                   setDraft((d) => ({ ...d, pieces: d.pieces.filter((p) => !keys.has(p.key)) }));
                   panes.markAi([]);
@@ -330,87 +334,89 @@ function Workshop({ lesson }: { lesson: TeacherLesson }) {
             label: "Nội dung",
             count: pieces.length,
             body: (
-              <div
-                onDragOver={(e) => {
-                  if (drag) e.preventDefault();
-                }}
-                onDrop={drop}
-              >
-                {errors["content.blocks"] && (
-                  <p className="mb-3 text-but-do">{errors["content.blocks"]}</p>
-                )}
-                {pieces.length === 0 && (
-                  <div className="tq-khung p-6">
-                    <h2 className="text-xl">Bài chưa có nội dung</h2>
-                    <p className="mt-1 text-muc-nhat">
-                      Bài học ghép từ nhiều khối: đoạn văn, đoạn code, ảnh, video. Bấm một loại ở
-                      thanh dưới để bắt đầu.
-                    </p>
-                  </div>
-                )}
-                <ol aria-label="Các khối của bài" className="grid gap-3">
-                  {pieces.map((piece, i) => (
-                    <Fragment key={piece.key}>
-                      {drag && slot === i && <li aria-hidden="true" className="tq-cho-tha" />}
-                      <li
-                        id={`khoi-${piece.key}`}
-                        className="min-w-0"
-                        style={{ viewTransitionName: `khoi-${piece.key}` }}
-                        onFocus={() => setActiveKey(piece.key)}
-                        onDragOver={(e) => dragOver(e, i)}
-                      >
-                        <PieceView
-                          piece={piece}
-                          index={i}
-                          count={pieces.length}
-                          active={piece.key === activeKey}
-                          dragging={drag !== null && "key" in drag && drag.key === piece.key}
-                          errors={errors}
-                          files={files}
-                          onChange={(block) => replaceBlock(piece.key, () => block)}
-                          onFile={(file) => {
-                            setFiles((all) => ({ ...all, [file.id]: file }));
-                            replaceBlock(piece.key, (now) => attach(now, file));
-                          }}
-                          onMove={(step) => move(i, step)}
-                          onCopy={() => insert(piece.block, i + 1)}
-                          onRemove={() => remove(i)}
-                          onDragStart={(e) => startDrag(e, { key: piece.key })}
-                          onDragEnd={endDrag}
-                        />
-                      </li>
-                    </Fragment>
-                  ))}
-                  {drag && slot === pieces.length && (
-                    <li aria-hidden="true" className="tq-cho-tha" />
+              <FormulaBar subject={subject}>
+                <div
+                  onDragOver={(e) => {
+                    if (drag) e.preventDefault();
+                  }}
+                  onDrop={drop}
+                >
+                  {errors["content.blocks"] && (
+                    <p className="mb-3 text-but-do">{errors["content.blocks"]}</p>
                   )}
-                </ol>
-                {removed && (
-                  <p role="status" className="mt-3 flex flex-wrap items-center gap-3">
-                    Đã bỏ khối {PIECES[removed.piece.block.type].name}.
-                    <Button
-                      variant="secondary"
-                      onClick={() => {
-                        const { piece, index } = removed;
-                        setRemoved(null);
-                        arrange([...pieces.slice(0, index), piece, ...pieces.slice(index)]);
-                      }}
-                    >
-                      Lấy lại
-                    </Button>
-                  </p>
-                )}
-                <Tray
-                  hint={
-                    activeIndex === -1 || pieces.length === 0
-                      ? "Thêm vào cuối bài"
-                      : `Thêm sau khối ${activeIndex + 1}`
-                  }
-                  onPick={insertAfterActive}
-                  onDragStart={(e, type) => startDrag(e, { type })}
-                  onDragEnd={endDrag}
-                />
-              </div>
+                  {pieces.length === 0 && (
+                    <div className="tq-khung p-6">
+                      <h2 className="text-xl">Bài chưa có nội dung</h2>
+                      <p className="mt-1 text-muc-nhat">
+                        Bài học ghép từ nhiều khối: đoạn văn, đoạn code, ảnh, video. Bấm một loại ở
+                        thanh dưới để bắt đầu.
+                      </p>
+                    </div>
+                  )}
+                  <ol aria-label="Các khối của bài" className="grid gap-3">
+                    {pieces.map((piece, i) => (
+                      <Fragment key={piece.key}>
+                        {drag && slot === i && <li aria-hidden="true" className="tq-cho-tha" />}
+                        <li
+                          id={`khoi-${piece.key}`}
+                          className="min-w-0"
+                          style={{ viewTransitionName: `khoi-${piece.key}` }}
+                          onFocus={() => setActiveKey(piece.key)}
+                          onDragOver={(e) => dragOver(e, i)}
+                        >
+                          <PieceView
+                            piece={piece}
+                            index={i}
+                            count={pieces.length}
+                            active={piece.key === activeKey}
+                            dragging={drag !== null && "key" in drag && drag.key === piece.key}
+                            errors={errors}
+                            files={files}
+                            onChange={(block) => replaceBlock(piece.key, () => block)}
+                            onFile={(file) => {
+                              setFiles((all) => ({ ...all, [file.id]: file }));
+                              replaceBlock(piece.key, (now) => attach(now, file));
+                            }}
+                            onMove={(step) => move(i, step)}
+                            onCopy={() => insert(piece.block, i + 1)}
+                            onRemove={() => remove(i)}
+                            onDragStart={(e) => startDrag(e, { key: piece.key })}
+                            onDragEnd={endDrag}
+                          />
+                        </li>
+                      </Fragment>
+                    ))}
+                    {drag && slot === pieces.length && (
+                      <li aria-hidden="true" className="tq-cho-tha" />
+                    )}
+                  </ol>
+                  {removed && (
+                    <p role="status" className="mt-3 flex flex-wrap items-center gap-3">
+                      Đã bỏ khối {PIECES[removed.piece.block.type].name}.
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          const { piece, index } = removed;
+                          setRemoved(null);
+                          arrange([...pieces.slice(0, index), piece, ...pieces.slice(index)]);
+                        }}
+                      >
+                        Lấy lại
+                      </Button>
+                    </p>
+                  )}
+                  <Tray
+                    hint={
+                      activeIndex === -1 || pieces.length === 0
+                        ? "Thêm vào cuối bài"
+                        : `Thêm sau khối ${activeIndex + 1}`
+                    }
+                    onPick={insertAfterActive}
+                    onDragStart={(e, type) => startDrag(e, { type })}
+                    onDragEnd={endDrag}
+                  />
+                </div>
+              </FormulaBar>
             ),
           },
           "thong-tin": {

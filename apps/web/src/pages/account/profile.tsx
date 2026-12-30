@@ -6,7 +6,7 @@ import {
 } from "@thayquyt/contracts";
 import { QuytPicker, Button, SelectField, TextField } from "@thayquyt/ui";
 import { useState } from "react";
-import { useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
 import { ActionLink } from "../../primary-link.tsx";
 import { GRADES } from "../../lib/grades.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -37,10 +37,21 @@ export function ProfilePage() {
             Đăng nhập bằng <span className="wrap-anywhere">{loginNameOf(user)}</span>
           </>
         }
+        actions={
+          <>
+            <ActionLink icon="people" to="/lop">
+              Lớp đang tham gia
+            </ActionLink>
+            <ActionLink icon="trophy" to="/tin-hoc/thanh-tich">
+              Thành tích
+            </ActionLink>
+          </>
+        }
       />
       {justCreated && (
         <p role="status" className="mt-5 rounded-md bg-chinh-nhat p-4">
-          Tài khoản đã mở xong. Xem lại tên và chọn đúng cấp học rồi lưu nhé.
+          Tài khoản đã mở xong. Xem lại tên và chọn đúng cấp học rồi lưu, sau đó{" "}
+          <Link to="/">chọn môn để học</Link>.
         </p>
       )}
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[21rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">

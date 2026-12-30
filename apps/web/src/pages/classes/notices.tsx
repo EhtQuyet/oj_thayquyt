@@ -89,9 +89,9 @@ function byDay(items: Notification[], now: number) {
 const KINDS: [prefix: string, icon: IconName][] = [
   ["/bai-giao", "edit"],
   ["/thi", "clock"],
-  ["/du-an", "block"],
+  ["/tin-hoc/du-an", "block"],
   ["/lop", "people"],
-  ["/contest", "trophy"],
+  ["/tin-hoc/contest", "trophy"],
 ];
 
 function Row({ notice: { id, title, body, link, read, createdAt } }: { notice: Notification }) {

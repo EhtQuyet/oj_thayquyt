@@ -12,7 +12,8 @@ import { setTimeout as wait } from "node:timers/promises";
 import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
-import { draftPrompt } from "../assistant/draft-prompt.ts";
+import { subjectName } from "../library/subjects.ts";
+import { draftPrompt, subjectOf } from "../assistant/draft-prompt.ts";
 import {
   DraftUnreadable,
   readDraft,
@@ -166,7 +167,7 @@ export function assistantService(deps: Dependencies): ServiceSchema {
           if (!settings.ready || !apiKey) throw resting();
           await enforceLimit(limiter, `ask:${user.id}`, QUESTIONS_PER_MINUTE, 60);
           const remaining = await reserve(db, user.id, settings);
-          const { system, content } = draftPrompt(input);
+          const { system, content } = draftPrompt(input, await subjectName(db, subjectOf(input)));
           const until = Date.now() + DRAFT_TIMEOUT_MS - RUNS_MS - 5000;
           for (let attempt = 1; ; attempt++) {
             const answer = await assistant
@@ -193,7 +194,10 @@ export function assistantService(deps: Dependencies): ServiceSchema {
                       input.language,
                       await sampleRunner(input.language),
                     )
-                  : readDraft(input.kind, readJson(answer.text));
+                  : readDraft(
+                      input.kind,
+                      readJson(answer.text, subjectOf(input) !== "informatics"),
+                    );
               return { data: { draft, remaining } };
             } catch (error) {
               if (!(error instanceof DraftUnreadable)) throw error;

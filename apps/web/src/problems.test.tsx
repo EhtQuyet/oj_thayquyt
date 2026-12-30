@@ -79,13 +79,13 @@ const topicCounts = {
 };
 
 test("danh sách luyện tập lọc được và nói rõ khi không có bài khớp", async () => {
-  const router = await open("/luyen-tap", {
+  const router = await open("/tin-hoc/luyen-tap", {
     ...topicCounts,
     "GET /problems?": () => ok([item], { meta }),
     "GET /problems?difficulty=advanced": () => ok([], { meta: { ...meta, total: 0 } }),
   });
   const link = await screen.findByRole("link", { name: "Tổng hai số" });
-  expect(link.getAttribute("href")).toBe("/luyen-tap/tong");
+  expect(link.getAttribute("href")).toBe("/tin-hoc/luyen-tap/tong");
   expect(screen.getByText("75%")).toBeDefined();
   expect(screen.getByText("3/4 bạn")).toBeDefined();
   fireEvent.click(screen.getByRole("link", { name: "Nâng cao" }));
@@ -94,7 +94,7 @@ test("danh sách luyện tập lọc được và nói rõ khi không có bài k
 });
 
 test("lộ trình: thấy đã giải bao nhiêu, bấm chủ đề thì lọc, tìm tiếp vẫn giữ chủ đề", async () => {
-  const router = await open("/luyen-tap", {
+  const router = await open("/tin-hoc/luyen-tap", {
     ...topicCounts,
     "POST /auth/refresh": () => session("student"),
     "GET /problems?": () => ok([item], { meta }),
@@ -106,7 +106,7 @@ test("lộ trình: thấy đã giải bao nhiêu, bấm chủ đề thì lọc, 
   });
   expect(await screen.findByText(/Sang chủ đề vòng lặp/)).toBeDefined();
   expect(screen.getByRole("link", { name: "Làm bài này" }).getAttribute("href")).toBe(
-    "/luyen-tap/lap",
+    "/tin-hoc/luyen-tap/lap",
   );
   await waitFor(() =>
     expect(screen.getAllByText("Đã giải 1 trên 1 bài").length).toBeGreaterThan(0),
@@ -120,13 +120,13 @@ test("lộ trình: thấy đã giải bao nhiêu, bấm chủ đề thì lọc, 
 
 test("lộ trình thu gọn được và lần sau vẫn thu", async () => {
   const replies = { ...topicCounts, "GET /problems?": () => ok([item], { meta }) };
-  await open("/luyen-tap", replies);
+  await open("/tin-hoc/luyen-tap", replies);
   const fold = await screen.findByRole("button", { name: /^Lộ trình/ });
   expect(fold.getAttribute("aria-expanded")).toBe("true");
   fireEvent.click(fold);
   expect(fold.getAttribute("aria-expanded")).toBe("false");
   cleanup();
-  await open("/luyen-tap", replies);
+  await open("/tin-hoc/luyen-tap", replies);
   const again = await screen.findByRole("button", { name: /^Lộ trình/ });
   expect(again.getAttribute("aria-expanded")).toBe("false");
   localStorage.removeItem("tq-lo-trinh");
@@ -136,7 +136,7 @@ test("code được giữ riêng cho từng ngôn ngữ và từng người trê
   const problem = { "GET /problems/tong": () => ok(detail) };
   const write = (area: HTMLElement, value: string) => fireEvent.change(area, { target: { value } });
 
-  await open("/luyen-tap/tong", problem);
+  await open("/tin-hoc/luyen-tap/tong", problem);
   expect((await code("Code C++")).value).toContain("int main()");
   write(await code("Code C++"), "// của khách");
   fireEvent.click(screen.getByLabelText("main.py"));
@@ -146,12 +146,15 @@ test("code được giữ riêng cho từng ngôn ngữ và từng người trê
   expect((await code("Code C++")).value).toBe("// của khách");
   cleanup();
 
-  await open("/luyen-tap/tong", { ...problem, "POST /auth/refresh": () => session("student") });
+  await open("/tin-hoc/luyen-tap/tong", {
+    ...problem,
+    "POST /auth/refresh": () => session("student"),
+  });
   expect((await code("Code C++")).value).toContain("int main()");
 });
 
 test("viết lại từ đầu phải hỏi trước khi xoá code", async () => {
-  await open("/luyen-tap/tong", { "GET /problems/tong": () => ok(detail) });
+  await open("/tin-hoc/luyen-tap/tong", { "GET /problems/tong": () => ok(detail) });
   fireEvent.change(await code("Code C++"), { target: { value: "// dở" } });
   press("Viết lại từ đầu");
   expect((await code("Code C++")).value).toBe("// dở");
@@ -225,7 +228,7 @@ test("lời giải: chưa tới lúc thì nói rõ, giải xong bấm lại thì
     "GET /problems/tong/solution": () =>
       ok(ready ? { text: "Cộng lại.", cpp17: "int main() {}", python3: "print(1)" } : null),
   };
-  await open("/luyen-tap/tong", routes);
+  await open("/tin-hoc/luyen-tap/tong", routes);
   fireEvent.click(await screen.findByRole("button", { name: "Xem lời giải" }));
   expect(await screen.findByText(/Chưa tới lúc xem/)).toBeDefined();
   ready = true;
@@ -234,4 +237,57 @@ test("lời giải: chưa tới lúc thì nói rõ, giải xong bấm lại thì
   const names = screen.getAllByRole("radio", { name: "main.py" });
   fireEvent.click(names.find((r) => (r as HTMLInputElement).name === "code-mau") as HTMLElement);
   expect(screen.getByText("print", { selector: ".tq-ham" })).toBeDefined();
+});
+
+const VIDEO = { title: "Phép cộng", link: "https://youtu.be/dQw4w9WgXcQ?t=125" };
+const withVideo = { ...detail, statement: { ...detail.statement, videos: [VIDEO] } };
+
+test("video ôn lại: bấm mới nạp trình phát, mở đúng mốc giờ", async () => {
+  await open("/tin-hoc/luyen-tap/tong", {
+    "POST /auth/refresh": () => session("student"),
+    "GET /problems/tong": () => ok(withVideo),
+  });
+  const button = await screen.findByRole("button", { name: "Phép cộng từ 2:05" });
+  expect(document.querySelector("iframe")).toBeNull();
+  fireEvent.click(button);
+  expect(screen.getByTitle("Phép cộng").getAttribute("src")).toBe(
+    "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=125",
+  );
+});
+
+test("đang thi thì không có video ôn lại", async () => {
+  await open(`/tin-hoc/luyen-tap/tong?thu=${uid(70)}`, {
+    "POST /auth/refresh": () => session("student"),
+    "GET /problems/tong": () => ok(withVideo),
+  });
+  await screen.findByRole("heading", { name: detail.title });
+  expect(screen.queryByText("Video ôn lại")).toBeNull();
+});
+
+test("gắn video khi soạn: liên kết sai thì mở đúng phần để sửa", async () => {
+  const path = `/teacher/problems/${draft.id}`;
+  let saved: unknown;
+  await open(`/soan/bai-tap/${draft.id}`, {
+    "POST /auth/refresh": () => session("teacher"),
+    [`GET ${path}`]: () => ok(draft),
+    [`PUT ${path}`]: (body) => {
+      saved = body;
+      return ok({ ...draft, ...(body as object) });
+    },
+  });
+  fireEvent.click(await screen.findByRole("tab", { name: /^Video/ }));
+  press("Thêm video");
+  type("Tên video", "Vòng lặp for");
+  type("Liên kết YouTube", "https://vimeo.com/1");
+  press("Lưu bài");
+  expect(await screen.findByText("Dán liên kết của một video YouTube")).toBeDefined();
+  expect(screen.getByRole("tab", { name: /^Video/ }).getAttribute("aria-selected")).toBe("true");
+  type("Liên kết YouTube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m5s");
+  type("Video chữa bài", "https://youtu.be/aaaaaaaaaaa");
+  press("Lưu bài");
+  await vi.waitFor(() => expect(saved).toBeDefined());
+  expect(saved).toMatchObject({
+    statement: { videos: [{ title: "Vòng lặp for", link: "https://youtu.be/dQw4w9WgXcQ?t=65" }] },
+    solution: { video: "https://youtu.be/aaaaaaaaaaa" },
+  });
 });

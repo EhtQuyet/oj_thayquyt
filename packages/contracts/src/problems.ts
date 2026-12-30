@@ -1,11 +1,17 @@
 import { z } from "zod";
-import { courseActionSchema, courseStatusSchema, difficultySchema } from "./courses.ts";
+import {
+  courseActionSchema,
+  courseStatusSchema,
+  difficultySchema,
+  youtubeLinkSchema,
+} from "./courses.ts";
 import { languageCodeSchema, scratchAskSchema } from "./judge.ts";
 import { MAX_TOPICS, topicSchema } from "./topics.ts";
 
 /** Test nằm trong database nên phải nhỏ. Test lớn chờ có kho file (docs/04 mục 5). */
 export const MAX_TEST_CHARS = 20_000;
 export const MAX_SAMPLES = 5;
+export const MAX_VIDEOS = 3;
 export const MAX_GROUPS = 20;
 export const MAX_TESTS_PER_GROUP = 50;
 /** Tổng chữ của mọi test ẩn trong một bài; gateway nhận request tới 1 MB. */
@@ -28,6 +34,13 @@ const title = z.string().trim().min(1, "Nhập tên bài").max(120, "Dài tối 
 export const testCaseSchema = z.object({ input: data, output: data });
 export type TestCase = z.output<typeof testCaseSchema>;
 
+/** Video giảng kiến thức cần cho bài. Hiện ngay từ đầu nên không phải chỗ để video chữa bài. */
+export const reviewVideoSchema = z.object({
+  title: z.string().trim().min(1, "Nhập tên video").max(150, "Dài tối đa 150 ký tự"),
+  link: youtubeLinkSchema,
+});
+export type ReviewVideo = z.output<typeof reviewVideoSchema>;
+
 export const statementSchema = z.object({
   story: longText(10_000),
   inputFormat: longText(2000),
@@ -38,6 +51,7 @@ export const statementSchema = z.object({
     .max(MAX_SAMPLES, `Tối đa ${MAX_SAMPLES} ví dụ`),
   /** Không ghi thì là "word". */
   scratchAsk: scratchAskSchema.optional(),
+  videos: z.array(reviewVideoSchema).max(MAX_VIDEOS, `Tối đa ${MAX_VIDEOS} video`).optional(),
 });
 /** Chỉ đọc cách hỏi, không bắt cả đề phải đủ. */
 export const scratchAskOf = (statement: unknown) =>
@@ -78,11 +92,12 @@ export const solutionSchema = z.object({
   text: longText(10_000),
   cpp17: solutionCode,
   python3: solutionCode,
+  /** Video chữa bài, mở cùng lúc với phần còn lại của lời giải. */
+  video: z.literal("").or(youtubeLinkSchema).optional(),
 });
 export type Solution = z.output<typeof solutionSchema>;
 export const NO_SOLUTION: Solution = { text: "", cpp17: "", python3: "" };
-export const hasSolution = (solution: Solution) =>
-  Object.values(solution).some((part) => part !== "");
+export const hasSolution = (solution: Solution) => Object.values(solution).some(Boolean);
 
 const limits = {
   timeLimitMs: z.coerce

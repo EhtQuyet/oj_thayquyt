@@ -3,7 +3,15 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/node_modules/**", ".claude/**", "packages/db/migrations/**"] },
+  {
+    ignores: [
+      "**/dist/**",
+      "**/node_modules/**",
+      ".claude/**",
+      "du-lieu-rieng/**",
+      "packages/db/migrations/**",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {

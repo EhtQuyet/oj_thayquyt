@@ -49,6 +49,7 @@ export const SOURCES: Record<SubmissionSource, string> = {
   assignment: "Bài giao",
   exam: "Kỳ thi",
   contest: "Contest",
+  trial: "Thi thử",
 };
 
 /** Giáo viên và quản trị xem bài của học sinh. */
@@ -142,7 +143,10 @@ const messageOf = (error: unknown) =>
     ? (error.issues[0]?.message ?? error.message)
     : "Chưa gửi được. Kiểm tra mạng rồi bấm lại.";
 
-type SubmitContext = Pick<SubmitBody, "assignmentItemId" | "examAttemptId" | "contestId">;
+type SubmitContext = Pick<
+  SubmitBody,
+  "assignmentItemId" | "examAttemptId" | "contestId" | "trialId"
+>;
 
 /** Lần nộp hoặc chạy thử gần nhất trên trang này. */
 export function useBench(problemId: string, context: SubmitContext = {}) {

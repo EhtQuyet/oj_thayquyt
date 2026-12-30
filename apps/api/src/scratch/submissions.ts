@@ -313,7 +313,7 @@ export function reviewProject(
       type: "grade",
       title: `Dự án đã có điểm: ${row.title}`,
       body: `Em được ${score} trên ${TOTAL_POINTS} điểm.`,
-      link: row.assignmentId ? `/bai-giao/${row.assignmentId}` : "/du-an",
+      link: row.assignmentId ? `/bai-giao/${row.assignmentId}` : "/tin-hoc/du-an",
     });
   });
 }

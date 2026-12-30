@@ -1,5 +1,6 @@
 import { type StudentWork, type WorkEntry, isLibraryType } from "@thayquyt/contracts";
 import { Button, CodeLines, IconButton, TextAreaField, TextField } from "@thayquyt/ui";
+import { FormulaText } from "../../../formula-text.tsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Lamp } from "../../../lamp.tsx";
 import { FileLink } from "../../../file-pick.tsx";
@@ -71,7 +72,9 @@ function Work({ initial, onNext, onGraded }: Props & { initial: StudentWork }) {
         <Lamp den={den}>{text === "Chờ thầy cô chấm" ? "Chờ chấm" : text}</Lamp>
       </p>
       {prompt && prompt !== title && (
-        <p className="mt-3 whitespace-pre-line wrap-anywhere text-muc-nhat">{prompt}</p>
+        <p className="mt-3 whitespace-pre-line wrap-anywhere text-muc-nhat">
+          <FormulaText>{prompt}</FormulaText>
+        </p>
       )}
       {entries.length === 0 ? (
         <p className="mt-5">Chưa nộp lần nào.</p>

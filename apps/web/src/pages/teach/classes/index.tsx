@@ -1,6 +1,8 @@
 import type { TeacherClassroomSummary } from "@thayquyt/contracts";
 import { FirstOne } from "../first-one.tsx";
 import { Art, Icon } from "@thayquyt/ui";
+import { useTeachingSubject } from "../../../lib/here.ts";
+import { subjectLine, subjectName } from "../../../lib/subjects.ts";
 import { Link } from "react-router";
 import { CreateButton } from "../../../create-button.tsx";
 import { DeskHead } from "../../../page-head.tsx";
@@ -16,10 +18,13 @@ export function TeachClassesPage() {
   const form = (
     <NewForm
       label="Tên lớp"
-      placeholder="Tin 8A, sáng thứ Bảy"
+      placeholder="Toán 9A, sáng thứ Bảy"
       action="Tạo lớp"
       max={80}
-      create={async (name) => `/soan/lop/${(await classDesk.create({ name })).id}`}
+      withSubject
+      create={async (name, subject) =>
+        `/soan/lop/${(await classDesk.create({ name, subject })).id}`
+      }
     />
   );
   return (
@@ -49,10 +54,15 @@ export function TeachClassesPage() {
   );
 }
 
-function List({ items }: { items: TeacherClassroomSummary[] }) {
+function List({ items: all }: { items: TeacherClassroomSummary[] }) {
+  const teaching = useTeachingSubject();
+  const items = teaching ? all.filter((c) => c.subject === teaching) : all;
+  if (teaching && all.length > 0 && items.length === 0) {
+    return <p className="mt-5">Chưa có lớp {subjectName(teaching)} nào.</p>;
+  }
   return (
     <ul className="mt-4 grid gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-      {items.map(({ id, name, status, memberCount, teacher }) => (
+      {items.map(({ id, name, subject, grade, status, memberCount, teacher }) => (
         <li key={id} className="tq-the" data-cat={status === "archived" || undefined}>
           <div className="tq-dau-lop">
             <div className="min-w-0">
@@ -61,6 +71,7 @@ function List({ items }: { items: TeacherClassroomSummary[] }) {
                   {name}
                 </Link>
               </h2>
+              <p className="text-sm">{subjectLine({ subject, grade })}</p>
               {status === "archived" && <span className="tq-nhan mt-1">Đã cất</span>}
             </div>
             <Art name="board" size={64} />

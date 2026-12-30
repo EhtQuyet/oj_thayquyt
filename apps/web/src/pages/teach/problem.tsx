@@ -7,8 +7,10 @@ import {
   MAX_SAMPLES,
   MAX_TESTS_PER_GROUP,
   MAX_TOPICS,
+  MAX_VIDEOS,
   problemGaps,
   type ProblemGap,
+  type ReviewVideo,
   type SaveProblemBody,
   type ScratchAsk,
   saveProblemBodySchema,
@@ -41,6 +43,7 @@ import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { SolutionView } from "../practice/solution.tsx";
 import { StatementView } from "../practice/statement.tsx";
+import { VideoList } from "../../video.tsx";
 import { AiDraft } from "./ai-draft.tsx";
 import { Standing, usePublish } from "./launch.tsx";
 import { TestPackBox } from "./test-pack.tsx";
@@ -67,12 +70,16 @@ export function TeachProblemPage() {
   );
 }
 
-type Section = "de" | "vi-du" | "test" | "luat" | "loi-giai";
+type Section = "de" | "vi-du" | "test" | "luat" | "video" | "loi-giai";
 const FIELDS: Record<Section, string[]> = {
-  de: ["title", "statement"],
+  de: [
+    "title",
+    ...["story", "inputFormat", "outputFormat", "constraints"].map((n) => `statement.${n}`),
+  ],
   "vi-du": ["statement.samples"],
   test: ["groups"],
   luat: ["difficulty", "topics", "languages", "timeLimitMs", "memoryLimitMb", "checker"],
+  video: ["statement.videos"],
   "loi-giai": ["solution"],
 };
 const GAP_PARTS: Record<ProblemGap["part"], Section> = {
@@ -102,6 +109,8 @@ function Editor({ initial }: { initial: TeacherProblem }) {
   const editStatement = (change: Partial<typeof statement>) =>
     edit({ statement: { ...statement, ...change } });
   const [language, setLanguage] = useState<CodeLanguage>("cpp17");
+  const videos = statement.videos ?? [];
+  const [watching, setWatching] = useState<number | null>(null);
   const publish = usePublish({
     status: problem.status,
     actions: problem.actions,
@@ -134,10 +143,10 @@ function Editor({ initial }: { initial: TeacherProblem }) {
           <Standing status={problem.status} liveVersion={problem.liveVersion}>
             {problem.liveVersion !== null && (
               <>
-                <ActionLink icon="book" small to={`/luyen-tap/${problem.slug}`}>
+                <ActionLink icon="book" small to={`/tin-hoc/luyen-tap/${problem.slug}`}>
                   Xem trang học sinh thấy
                 </ActionLink>
-                <ActionLink icon="bolt" small to={`/bai-nop?problem=${problem.slug}`}>
+                <ActionLink icon="bolt" small to={`/tin-hoc/bai-nop?problem=${problem.slug}`}>
                   Các bài đã nộp
                 </ActionLink>
               </>
@@ -169,7 +178,12 @@ function Editor({ initial }: { initial: TeacherProblem }) {
               options={{ difficulty: content.difficulty, language }}
               onDraft={({ statement: next, solution: answer, groups: tests, ran, warnings }) => {
                 const before = { statement, solution, groups };
-                edit({ statement: next, solution: answer, groups: tests });
+                // AI không soạn video, nên giữ các video đang gắn.
+                edit({
+                  statement: { ...next, videos: statement.videos },
+                  solution: { ...answer, video: solution.video },
+                  groups: tests,
+                });
                 panes.markAi(["de", "vi-du", "test", "loi-giai"]);
                 const count = tests.reduce((sum, g) => sum + g.tests.length, 0);
                 return {
@@ -204,7 +218,13 @@ function Editor({ initial }: { initial: TeacherProblem }) {
               checker={{ ...content.checker, digits: Number(content.checker.digits) }}
               scoring={groups.map((g) => ({ name: g.name, points: Number(g.points) || 0 }))}
             />
-            {Object.values(solution).some((part) => part.trim() !== "") && (
+            {videos.length > 0 && (
+              <section className="mt-8 border-t border-ke pt-6">
+                <h2 className="mb-3 text-xl">Video ôn lại</h2>
+                <VideoList videos={videos} watching={watching} onWatch={setWatching} />
+              </section>
+            )}
+            {Object.values(solution).some((part) => part?.trim()) && (
               <section className="mt-8 border-t border-ke pt-6">
                 <h2 className="mb-2 text-xl">Lời giải</h2>
                 <SolutionView solution={solution} />
@@ -292,6 +312,18 @@ function Editor({ initial }: { initial: TeacherProblem }) {
           luat: {
             label: "Luật chấm",
             body: <Settings content={content} errors={errors} onChange={edit} />,
+          },
+          video: {
+            label: "Video",
+            count: videos.length,
+            optional: true,
+            body: (
+              <Videos
+                videos={videos}
+                errors={errors}
+                onChange={(next) => editStatement({ videos: next })}
+              />
+            ),
           },
           "loi-giai": {
             label: "Lời giải",
@@ -662,6 +694,68 @@ function Settings({
   );
 }
 
+function Videos({
+  videos,
+  errors,
+  onChange,
+}: {
+  videos: ReviewVideo[];
+  errors: Errors;
+  onChange: (videos: ReviewVideo[]) => void;
+}) {
+  return (
+    <Part
+      title="Video ôn lại"
+      note="Video giảng kiến thức cần cho bài. Học sinh thấy ngay cả khi chưa giải được, nên video chữa bài thì để ở phần Lời giải. Đang thi thì video được ẩn."
+    >
+      {errors["statement.videos"] && <p className="text-but-do">{errors["statement.videos"]}</p>}
+      {videos.map((video, i) => (
+        <fieldset
+          key={i}
+          className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-b border-ke pb-5"
+        >
+          <legend className="sr-only">Video {i + 1}</legend>
+          <div className="grid min-w-0 gap-3">
+            <TextField
+              name={`statement.videos.${i}.title`}
+              label="Tên video"
+              placeholder="Vòng lặp for"
+              maxLength={150}
+              value={video.title}
+              onChange={(e) => onChange(replaceAt(videos, i, { title: e.target.value }))}
+              error={errors[`statement.videos.${i}.title`]}
+            />
+            <TextField
+              name={`statement.videos.${i}.link`}
+              label="Liên kết YouTube"
+              placeholder="https://youtu.be/..."
+              hint="Muốn mở đúng đoạn cần xem thì chép liên kết kèm mốc giờ trên YouTube."
+              value={video.link}
+              onChange={(e) => onChange(replaceAt(videos, i, { link: e.target.value }))}
+              error={errors[`statement.videos.${i}.link`]}
+            />
+          </div>
+          <IconButton
+            icon="trash"
+            label={`Bỏ video ${i + 1}`}
+            onClick={() => onChange(removeAt(videos, i))}
+          />
+        </fieldset>
+      ))}
+      {videos.length < MAX_VIDEOS && (
+        <Button
+          variant="secondary"
+          className="gap-2 justify-self-start"
+          onClick={() => onChange([...videos, { title: "", link: "" }])}
+        >
+          <Icon name="plus" />
+          Thêm video
+        </Button>
+      )}
+    </Part>
+  );
+}
+
 function SolutionPart({
   solution,
   errors,
@@ -690,6 +784,15 @@ function SolutionPart({
         value={solution.text}
         onChange={(e) => onChange({ text: e.target.value })}
         error={errors["solution.text"]}
+      />
+      <TextField
+        name="solution.video"
+        label="Video chữa bài"
+        placeholder="https://youtu.be/..."
+        hint="Có thể bỏ trống. Học sinh chỉ thấy khi mở được lời giải."
+        value={solution.video ?? ""}
+        onChange={(e) => onChange({ video: e.target.value })}
+        error={errors["solution.video"]}
       />
       <div className="min-w-0">
         <div className="tq-dem tq-khung overflow-clip">

@@ -3,6 +3,7 @@ import { Button, Icon, useConfirm } from "@thayquyt/ui";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { classes, type LiveAttempt } from "../../lib/classes.ts";
+import { useSubjectHere } from "../../lib/here.ts";
 import { clockAt } from "../../lib/time.ts";
 import { type SaveState, useAttempt } from "../../lib/use-attempt.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -38,6 +39,7 @@ export function AttemptPage() {
 
 function View({ initial }: { initial: LiveAttempt }) {
   const [attempt, setAttempt] = useState(initial);
+  useSubjectHere(initial.subject);
   if (attempt.status === "SUBMITTED") {
     return <AttemptResult attempt={attempt} onRefresh={setAttempt} />;
   }
@@ -227,7 +229,7 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
                     </div>
                     <RowActions>
                       <RowLink
-                        to={`/luyen-tap/${p.slug}?thi=${attempt.id}`}
+                        to={`/tin-hoc/luyen-tap/${p.slug}?thi=${attempt.id}`}
                         icon="code"
                         about={p.title}
                       >
@@ -248,6 +250,7 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
                 <QuestionHead
                   number={i + 1}
                   question={q}
+                  images={attempt.images}
                   extra={
                     <label className="tq-chip gap-2" title="Xem lại sau">
                       <input

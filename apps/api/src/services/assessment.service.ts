@@ -7,6 +7,7 @@ import {
   saveAnswersInputSchema,
   saveExamInputSchema,
   saveQuizInputSchema,
+  shareInputSchema,
 } from "@thayquyt/contracts";
 import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
@@ -29,7 +30,9 @@ import {
   loadQuiz,
   removeQuiz,
   saveQuiz,
+  shareQuiz,
 } from "../classes/quizzes.ts";
+import { AUTHORS } from "../courses/workflow.ts";
 import { CLASS_ROLES } from "../classes/shared.ts";
 import { COMPARES_PER_MINUTE, examSimilarity } from "../classes/similarity.ts";
 import { enforceLimit } from "../rate-limit.ts";
@@ -38,10 +41,10 @@ const SAVES_PER_MINUTE = 120;
 
 /** Trắc nghiệm, kỳ thi và lượt làm bài. Mọi mốc giờ đều là giờ máy chủ. */
 export function assessmentService(deps: Dependencies): ServiceSchema {
-  const { db, limiter } = deps;
+  const { db, storage, limiter } = deps;
   const defineAction = actionFactory(deps);
   const showExam = async (id: string, user: AuthUser) => ({
-    data: await loadTeacherExam(db, id, user),
+    data: await loadTeacherExam(db, storage, id, user),
   });
   return {
     name: "assessment",
@@ -49,7 +52,9 @@ export function assessmentService(deps: Dependencies): ServiceSchema {
       attempt: defineAction({
         access: "user",
         input: idInputSchema,
-        handler: async ({ input, user }) => ({ data: await loadAttempt(db, input.id, user.id) }),
+        handler: async ({ input, user }) => ({
+          data: await loadAttempt(db, storage, input.id, user.id),
+        }),
       }),
 
       saveAnswers: defineAction({
@@ -67,7 +72,7 @@ export function assessmentService(deps: Dependencies): ServiceSchema {
         input: saveAnswersInputSchema,
         async handler({ input: { id, answers }, user }) {
           await saveAnswers(db, id, user.id, answers, true);
-          return { data: await loadAttempt(db, id, user.id) };
+          return { data: await loadAttempt(db, storage, id, user.id) };
         },
       }),
 
@@ -75,56 +80,64 @@ export function assessmentService(deps: Dependencies): ServiceSchema {
         access: CLASS_ROLES,
         input: idInputSchema,
         handler: async ({ input, user }) => ({
-          data: await loadTeacherAttempt(db, input.id, user),
+          data: await loadTeacherAttempt(db, storage, input.id, user),
         }),
       }),
 
       listQuizzes: defineAction({
-        access: CLASS_ROLES,
+        access: AUTHORS,
         handler: async ({ user }) => ({ data: await listQuizzes(db, user) }),
       }),
 
       createQuiz: defineAction({
-        access: CLASS_ROLES,
+        access: AUTHORS,
         input: createQuizInputSchema,
         async handler({ input, user, meta }) {
-          const id = await createQuiz(db, input.title, user);
+          const id = await createQuiz(db, input, user);
           meta.$statusCode = 201;
-          return { data: await loadQuiz(db, id, user) };
+          return { data: await loadQuiz(db, storage, id, user) };
         },
       }),
 
       copyQuiz: defineAction({
-        access: CLASS_ROLES,
+        access: AUTHORS,
         input: idInputSchema,
         async handler({ input, user, meta }) {
           const id = await copyQuiz(db, input.id, user);
           meta.$statusCode = 201;
-          return { data: await loadQuiz(db, id, user) };
+          return { data: await loadQuiz(db, storage, id, user) };
         },
       }),
 
       getQuiz: defineAction({
-        access: CLASS_ROLES,
+        access: AUTHORS,
         input: idInputSchema,
-        handler: async ({ input, user }) => ({ data: await loadQuiz(db, input.id, user) }),
+        handler: async ({ input, user }) => ({ data: await loadQuiz(db, storage, input.id, user) }),
       }),
 
       saveQuiz: defineAction({
-        access: CLASS_ROLES,
+        access: AUTHORS,
         input: saveQuizInputSchema,
         async handler({ input: { id, ...content }, user }) {
           await saveQuiz(db, id, user, content);
-          return { data: await loadQuiz(db, id, user) };
+          return { data: await loadQuiz(db, storage, id, user) };
         },
       }),
 
       removeQuiz: defineAction({
-        access: CLASS_ROLES,
+        access: AUTHORS,
         input: idInputSchema,
         async handler({ input, user }) {
           await removeQuiz(db, input.id, user);
           return { data: await listQuizzes(db, user) };
+        },
+      }),
+
+      shareQuiz: defineAction({
+        access: AUTHORS,
+        input: shareInputSchema,
+        async handler({ input, user }) {
+          return { data: { share: await shareQuiz(db, input.id, input.action, user) } };
         },
       }),
 

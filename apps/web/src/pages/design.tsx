@@ -1,6 +1,6 @@
 import {
   Button,
-  Icon,
+  MenuIcon,
   LessonPath,
   type PathLesson,
   VERDICTS,
@@ -61,7 +61,7 @@ export function DesignPage() {
         {(Object.keys(SECTIONS) as Section[]).map((name) => (
           <li key={name} className="tq-khung flex items-center gap-4 p-4">
             <span className="tq-o-hinh">
-              <Icon name={SECTIONS[name].icon} />
+              <MenuIcon name={SECTIONS[name].icon} size={28} />
             </span>
             <span className="flex-1">{name}</span>
           </li>

@@ -9,7 +9,7 @@ import { useLoad } from "../../lib/use-load.ts";
 import { Panel } from "../../panel.tsx";
 import { useTask } from "../../task.tsx";
 
-export const postUrl = (id: string) => `/bang-tin/${id}`;
+export const postUrl = (id: string) => `/tin-hoc/bang-tin/${id}`;
 
 /** Loại bài, người viết và lúc đăng. */
 export function Byline({ post }: { post: PostSummary }) {
@@ -195,7 +195,7 @@ export function OtherPosts({ except }: { except: string }) {
     state.status === "ready" ? state.data.data.filter((p) => p.id !== except).slice(0, OTHERS) : [];
   if (others.length === 0) return null;
   return (
-    <Panel title="Bài khác" more={{ to: "/bang-tin", label: "Tất cả" }}>
+    <Panel title="Bài khác" more={{ to: "/tin-hoc/bang-tin", label: "Tất cả" }}>
       <ul>
         {others.map((post) => (
           <li key={post.id}>

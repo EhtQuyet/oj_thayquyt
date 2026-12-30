@@ -85,7 +85,7 @@ async function write(value: string) {
 
 test("nộp bài: gửi code đang viết, chờ rồi hiện kết quả và điểm từng phần", async () => {
   let asked = 0;
-  await open("/luyen-tap/tong", {
+  await open("/tin-hoc/luyen-tap/tong", {
     ...signedIn,
     [SUBMIT]: () => ok(queued),
     [`GET /submissions/${queued.id}`]: () => ok(asked++ === 0 ? queued : wrong),
@@ -106,7 +106,7 @@ test("giải đúng thì chỉ bài kế tiếp", async () => {
     score: 100,
     groups: [{ name: "Số nhỏ", points: 100, earned: 100, verdict: "ACCEPTED" }],
   };
-  await open("/luyen-tap/tong", {
+  await open("/tin-hoc/luyen-tap/tong", {
     ...signedIn,
     [SUBMIT]: () => ok(accepted),
     "GET /me/problems/next?after=tong": () =>
@@ -123,13 +123,13 @@ test("giải đúng thì chỉ bài kế tiếp", async () => {
   press("Nộp bài");
   expect(await screen.findByText(/Cùng chủ đề nhập xuất/)).toBeDefined();
   expect(screen.getByRole("link", { name: "Làm bài này" }).getAttribute("href")).toBe(
-    "/luyen-tap/hieu",
+    "/tin-hoc/luyen-tap/hieu",
   );
 });
 
 test("rớt mạng lúc nộp: bấm lại dùng cùng mã nên không thành hai bài", async () => {
   let tries = 0;
-  await open("/luyen-tap/tong", {
+  await open("/tin-hoc/luyen-tap/tong", {
     ...signedIn,
     [SUBMIT]: () => {
       if (tries++ === 0) throw new TypeError("mất mạng");
@@ -159,7 +159,7 @@ test("chạy thử: điền sẵn ví dụ đầu, hiện thứ in ra, không hi
     executionTimeMs: 9,
     memoryKb: 1024,
   };
-  await open("/luyen-tap/tong", {
+  await open("/tin-hoc/luyen-tap/tong", {
     ...signedIn,
     [RUN]: () => ok({ runId: uid(60), status: "FINAL", result }),
   });
@@ -176,7 +176,7 @@ test("chạy thử: điền sẵn ví dụ đầu, hiện thứ in ra, không hi
 });
 
 test("máy chấm nghỉ: khoá chạy thử, vẫn nộp được và nói rõ bài đã được giữ", async () => {
-  await open("/luyen-tap/tong", {
+  await open("/tin-hoc/luyen-tap/tong", {
     ...signedIn,
     "GET /judge/status": () => ok({ online: false }),
     [SUBMIT]: () => ok(queued),
@@ -190,7 +190,7 @@ test("máy chấm nghỉ: khoá chạy thử, vẫn nộp được và nói rõ 
 });
 
 test("lỗi từ API hiện nguyên câu đã soạn", async () => {
-  await open("/luyen-tap/tong", {
+  await open("/tin-hoc/luyen-tap/tong", {
     ...signedIn,
     [SUBMIT]: () => fail(429, "RATE_LIMITED", "Bạn thao tác hơi nhanh"),
   });
@@ -200,14 +200,14 @@ test("lỗi từ API hiện nguyên câu đã soạn", async () => {
 });
 
 test("khách được mời đăng nhập và mang nháp theo, không đè nháp đã có", async () => {
-  await open("/luyen-tap/tong", { "GET /problems/tong": signedIn["GET /problems/tong"] });
+  await open("/tin-hoc/luyen-tap/tong", { "GET /problems/tong": signedIn["GET /problems/tong"] });
   await write("print('khách')");
   expect(screen.queryByRole("button", { name: "Nộp bài" })).toBeNull();
   const links = screen.getAllByRole("link", { name: "Đăng nhập" });
   fireEvent.click(links.at(-1) as HTMLElement);
   await screen.findByRole("heading", { level: 1, name: "Đăng nhập" });
   cleanup();
-  await open("/luyen-tap/tong", signedIn);
+  await open("/tin-hoc/luyen-tap/tong", signedIn);
   const area = await screen.findByLabelText<HTMLTextAreaElement>("Code Python");
   expect(area.value).toBe("print('khách')");
   expect(Object.keys(localStorage).some((k) => k.startsWith("nhap:khach"))).toBe(false);
@@ -215,7 +215,7 @@ test("khách được mời đăng nhập và mang nháp theo, không đè nháp
 
 test("lịch sử nộp liệt kê bằng chữ, mở ra thấy code; bài lạ thì nói rõ", async () => {
   const row = { ...wrong, source: "practice", classroom: null };
-  const router = await open("/bai-nop?problem=tong", {
+  const router = await open("/tin-hoc/bai-nop?problem=tong", {
     ...signedIn,
     "GET /submissions?problem=tong": () =>
       ok(
@@ -247,14 +247,14 @@ test("lịch sử nộp liệt kê bằng chữ, mở ra thấy code; bài lạ 
   expect(screen.getAllByRole("link", { name: "Xem code: Tổng hai số" })).toHaveLength(1);
   fireEvent.click(screen.getByRole("link", { name: "Tổng hai số" }));
   expect((await screen.findByLabelText("Code đã nộp")).textContent).toContain("print(3)");
-  await router.navigate("/bai-nop/la");
+  await router.navigate("/tin-hoc/bai-nop/la");
   expect(await screen.findByText("Không mở được bài nộp này")).toBeDefined();
 });
 
 test("giáo viên xem bài nộp: mở sẵn test trượt, bấm test khác thì đổi dữ liệu", async () => {
   const text = (value: string) => ({ text: value, cut: false });
   const outcome = (verdict: string | null) => ({ verdict, executionTimeMs: 5, memoryKb: 900 });
-  await open(`/bai-nop/${wrong.id}`, {
+  await open(`/tin-hoc/bai-nop/${wrong.id}`, {
     "POST /auth/refresh": () => session("teacher"),
     [`GET /teacher/submissions/${wrong.id}`]: () =>
       ok({
@@ -281,7 +281,7 @@ test("giáo viên xem bài nộp: mở sẵn test trượt, bấm test khác th�
 });
 
 test("bài Scratch: chọn tệp .sb3, soát lại khối lệnh rồi nộp đúng phần khối lệnh", async () => {
-  await open("/luyen-tap/tong", {
+  await open("/tin-hoc/luyen-tap/tong", {
     ...signedIn,
     "GET /problems/tong": () => ok({ ...problem, languages: ["scratch3"] }),
     [SUBMIT]: () => ok({ ...wrong, languageCode: "scratch3" }),

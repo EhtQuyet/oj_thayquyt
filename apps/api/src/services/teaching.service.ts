@@ -6,6 +6,7 @@ import {
   transitionInputSchema,
   updateCourseInputSchema,
   updateLessonInputSchema,
+  gradeFits,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import { and, count, eq, isNull } from "drizzle-orm";
@@ -30,14 +31,21 @@ import { AppError } from "../errors.ts";
 import { assertLessonFiles, ownFile } from "../files/store.ts";
 import { gradable } from "../scratch/submissions.ts";
 
-const { auditLogs, courseModules, courses, lessons, problems } = schema;
-const { scratchActivities, scratchSubmissions } = schema;
+const { auditLogs, courseModules, courses, educationLevels, lessons, problems } = schema;
+const { documents, quizzes, scratchActivities, scratchSubmissions } = schema;
 const MAX_MODULES = 30;
 const MAX_LESSONS = 50;
 
 const tooMany = (message: string) => new AppError(409, "LIMIT_REACHED", message);
 const sameSet = (a: string[], b: string[]) =>
   a.length === b.length && new Set(a).size === a.length && a.every((v) => b.includes(v));
+
+/** Lớp phải thuộc cấp học đã chọn, nếu không bộ lọc sẽ xếp khoá vào hai chỗ khác nhau. */
+function assertGrade(level: string, grade: number | null) {
+  if (gradeFits(level, grade)) return;
+  const message = "Lớp này không thuộc cấp học đã chọn";
+  throw new AppError(422, "VALIDATION_ERROR", message, [{ path: "grade", message }]);
+}
 
 /** Soạn khoá học. Mọi action đều kiểm tra chủ khoá trong courses/store.ts. */
 export function teachingService(deps: Dependencies): ServiceSchema {
@@ -58,30 +66,33 @@ export function teachingService(deps: Dependencies): ServiceSchema {
         async handler({ user }) {
           const inReview = async (
             table: typeof courses | typeof problems | typeof scratchActivities,
-          ) => {
-            if (!isPublisher(user)) return 0;
-            const [row] = await db
-              .select({ total: count() })
-              .from(table)
-              .where(eq(table.status, "review"));
-            return row?.total ?? 0;
-          };
-          const [[waiting], ofCourses, ofProblems, ofScratch] = await Promise.all([
-            db
-              .select({ total: count() })
-              .from(scratchSubmissions)
-              .innerJoin(scratchActivities, eq(scratchActivities.id, scratchSubmissions.activityId))
-              .where(and(gradable(user), eq(scratchSubmissions.status, "SUBMITTED"))),
-            inReview(courses),
-            inReview(problems),
-            inReview(scratchActivities),
-          ]);
+          ) => (isPublisher(user) ? db.$count(table, eq(table.status, "review")) : 0);
+          const asked = async (table: typeof quizzes | typeof documents) =>
+            isPublisher(user) ? db.$count(table, eq(table.share, "review")) : 0;
+          const [[waiting], ofCourses, ofProblems, ofScratch, ofQuizzes, ofDocuments] =
+            await Promise.all([
+              db
+                .select({ total: count() })
+                .from(scratchSubmissions)
+                .innerJoin(
+                  scratchActivities,
+                  eq(scratchActivities.id, scratchSubmissions.activityId),
+                )
+                .where(and(gradable(user), eq(scratchSubmissions.status, "SUBMITTED"))),
+              inReview(courses),
+              inReview(problems),
+              inReview(scratchActivities),
+              asked(quizzes),
+              asked(documents),
+            ]);
           return {
             data: {
               grading: waiting?.total ?? 0,
               courses: ofCourses,
               problems: ofProblems,
               scratch: ofScratch,
+              quizzes: ofQuizzes,
+              documents: ofDocuments,
             },
           };
         },
@@ -96,10 +107,13 @@ export function teachingService(deps: Dependencies): ServiceSchema {
         access: AUTHORS,
         input: createCourseInputSchema,
         async handler({ input, user, meta }) {
-          const { title, language, difficulty } = input;
+          const { title, subject, grade, language, difficulty } = input;
+          assertGrade(input.educationLevel, grade);
           const values = {
             title,
-            language,
+            subject,
+            grade,
+            language: subject === "informatics" ? language : null,
             difficulty,
             educationLevelId: await educationLevelId(db, input.educationLevel),
             createdBy: user.id,
@@ -134,6 +148,17 @@ export function teachingService(deps: Dependencies): ServiceSchema {
               await ownFile(tx, fields.coverId, user.id, "course_cover");
             }
             const levelId = educationLevel && (await educationLevelId(tx, educationLevel));
+            const subject = fields.subject ?? before.subject;
+            const grade = fields.grade === undefined ? before.grade : fields.grade;
+            if (levelId !== undefined || fields.grade !== undefined) {
+              const [level] = await tx
+                .select({ code: educationLevels.code })
+                .from(educationLevels)
+                .where(eq(educationLevels.id, levelId ?? before.educationLevelId));
+              assertGrade(level?.code ?? "", grade);
+            }
+            // Đổi khoá Tin học sang môn khác thì ngôn ngữ không còn nghĩa.
+            if (subject !== "informatics") fields.language = null;
             await tx
               .update(courses)
               .set({ ...fields, educationLevelId: levelId, updatedAt: new Date() })

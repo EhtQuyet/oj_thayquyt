@@ -9,6 +9,8 @@ import {
   fileProblem,
   type FilePurpose,
   type FileRef,
+  type Question,
+  type QuestionImages,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import type { FileStorage } from "@thayquyt/db/storage";
@@ -127,6 +129,40 @@ const filesIn = (blocks: Block[]) =>
       ? [{ id: b.fileId, purpose: b.type === "image" ? "lesson_image" : "lesson_file" }]
       : [],
   );
+
+const imagesIn = (questions: Question[]) =>
+  questions.flatMap((q) => (q.image ? [q.image.fileId] : []));
+
+/** Như bài học: chỉ thêm được ảnh của mình, ảnh có sẵn trong đề thì ai sửa đề cũng giữ được. */
+export async function assertQuestionImages(
+  db: Database,
+  questions: Question[],
+  before: Question[],
+  userId: string,
+) {
+  const kept = new Set(imagesIn(before));
+  for (const id of new Set(imagesIn(questions))) {
+    if (!kept.has(id)) await ownFile(db, id, userId, "lesson_image");
+  }
+}
+
+/** Link của mọi ảnh trong các câu hỏi, theo mã tệp. Không kèm tên tệp gốc vì tên có thể lộ đáp án. */
+export async function questionImages(
+  db: Database,
+  storage: FileStorage | null,
+  questions: Question[],
+): Promise<QuestionImages> {
+  const ids = imagesIn(questions);
+  if (ids.length === 0) return {};
+  const rows = await db
+    .select({ id: mediaAssets.id, key: mediaAssets.objectKey })
+    .from(mediaAssets)
+    .where(and(inArray(mediaAssets.id, ids), isNull(mediaAssets.removedAt)));
+  const links = await Promise.all(
+    rows.map(async ({ id, key }) => [id, await imageLink(storage, key)] as const),
+  );
+  return Object.fromEntries(links.flatMap(([id, url]) => (url ? [[id, url]] : [])));
+}
 
 /** Người soạn chỉ thêm được tệp của mình; tệp đã nằm sẵn trong bài thì ai sửa bài cũng giữ được. */
 export async function assertLessonFiles(

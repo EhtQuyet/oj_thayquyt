@@ -50,14 +50,20 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-02.4 Nội dung Draft/Archived không hiển thị công khai.
 
 ### FR-03 Student learning
-- FR-03.1 Học sinh có dashboard với khóa học đang học và bài học tiếp theo.
+- FR-03.1 Trang chủ (`/`) là trang chọn môn, đăng nhập xong cũng tới đây: mỗi môn đang mở một thẻ, bên dưới là các khoá đang học dở và bài cần nộp.
 - FR-03.2 Học sinh đăng ký khóa học miễn phí.
 - FR-03.3 Học sinh xem nội dung bài học và tài liệu.
 - FR-03.4 Hệ thống ghi nhận trạng thái Not Started, In Progress, Completed.
 - FR-03.5 Học sinh xem lịch sử học và kết quả quiz.
 - FR-03.6 Học sinh có thể đánh dấu bài học hoàn thành nếu điều kiện cho phép; không dựa hoàn toàn vào thời gian mở trang.
+- FR-03.7 Mỗi môn có khu riêng với menu riêng: trang chủ, khoá học, luyện tập, tài liệu. Mọi thứ về lập trình nằm trong khu Tin học (`/tin-hoc`): bài tập code, Scratch, đề thi, contest, bài nộp, xếp hạng. Đường dẫn cũ tự chuyển vào đó.
+- FR-03.8 Học sinh tự luyện các bộ trắc nghiệm đang mở của môn, làm lại bao nhiêu lần cũng được, nộp xong thấy điểm và lời giải ngay. Khách xem được danh sách, muốn làm thì đăng nhập. Chưa tính XP.
+- FR-03.9 Ai cũng xem và tải được tài liệu đang mở của môn (pdf, docx, pptx, xlsx, sb3, tối đa 10 MB). PDF và Word xem ngay trên trang, mỗi tài liệu một đường dẫn riêng; loại khác thì tải về.
 
 ### FR-04 Content authoring
+- FR-04.00 Quản trị thêm, sửa, ẩn, xếp thứ tự môn học và đặt ảnh thẻ. Thêm xong là có ngay khu của môn theo đường dẫn đã đặt. Chỉ xoá được môn chưa có nội dung; Tin học không xoá, không ẩn, không đổi đường dẫn.
+- FR-04.0 Người dạy, biên tập và quản trị có trang quản lý tách khỏi trang học, menu riêng. Chọn môn đang soạn thì danh sách khoá học, trắc nghiệm, tài liệu và lớp lọc theo môn đó.
+- FR-04.0b Bộ trắc nghiệm và tài liệu chỉ ra trước mọi học sinh khi biên tập viên hoặc quản trị mở. Giáo viên gửi duyệt; giáo viên sửa thứ đang mở thì nó quay về chờ duyệt.
 - FR-04.1 Giáo viên/biên tập viên tạo khóa học, module, lesson.
 - FR-04.2 Hỗ trợ block nội dung: heading, paragraph, image, file, code snippet, video embed, quiz, problem reference.
 - FR-04.3 Có Draft/Review/Published/Archived.
@@ -84,6 +90,10 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-05.15 Người ra đề nhập cả bộ test từ một tệp zip và tải bộ test về theo cùng chuẩn (tài liệu 05 mục 6.1).
 - FR-05.16 Người ra đề chọn cách so đáp án cho từng bài: giống hệt, số thực có sai số, không kể hoa thường, không kể thứ tự dòng, không kể thứ tự số. Đề tự ghi rõ điều đó cho học sinh.
 - FR-05.17 Bài tập có lời giải (cách làm, code mẫu C++ và Python), không bắt buộc. Học sinh xem được khi đã giải đúng ngoài phòng thi, hoặc khi mọi bài giao có bài đó đã hết hạn và không nhận nộp muộn. Đang làm bài có tính giờ thì mọi lời giải đều đóng.
+- FR-05.18 Bài tập gắn được video YouTube, không bắt buộc.
+  - Video ôn lại: tối đa ba, giảng kiến thức cần cho bài, hiện ngay cả khi chưa giải được. Nộp chưa đúng thì phần kết quả có nút mở thẳng video. Ẩn trong kỳ thi, contest và thi thử.
+  - Video chữa bài: một, nằm trong lời giải nên chỉ mở khi học sinh xem được lời giải.
+  - Liên kết có mốc giờ thì video chạy từ mốc đó. Chỉ khi học sinh bấm xem ở phần ôn lại thì trang mới gọi tới YouTube.
 - FR-05.18 Mỗi bài gắn tối đa ba chủ đề, lấy từ một danh sách cố định xếp theo thứ tự nên học. Trang Luyện tập có lộ trình theo chủ đề và số bài em đã giải ở từng chủ đề. Không khoá chủ đề nào.
 - FR-05.19 Gợi ý một bài làm tiếp ở trang Luyện tập và ngay sau khi giải đúng lúc luyện tập tự do. Bài đang dở thì gợi ý làm nốt; xong rồi thì bài cùng chủ đề và không dễ hơn, rồi tới chủ đề sau. Không dùng AI. Bài chưa gắn chủ đề chỉ được gợi ý khi các bài khác đã hết.
 
@@ -136,7 +146,15 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
   - Bảng điểm luôn hiện trực tiếp, kể cả trước và trong giờ thi. Ai ghi tên là có tên trên bảng ngay, chưa nộp bài thì 0 điểm. Học sinh thấy biệt danh của bạn, chưa đặt thì thấy tên hiển thị; bạn đang ẩn mình thì chỉ có số báo danh. Người mở thấy tên thật.
   - Trong giờ, thí sinh không mở được lời giải và bot hỏi đáp, và chỉ nộp được bài trong đề qua contest.
   - Mở rồi vẫn sửa được. Đổi giờ thì thí sinh và các lớp được mời nhận thông báo. Có bài nộp đầu tiên thì giữ nguyên đề, cách tính điểm và giờ bắt đầu, giờ kết thúc vẫn đổi được. Kết quả đã tính vào rating thì giờ thi giữ nguyên. Rút về bản nháp chỉ khi chưa ai ghi tên.
-- FR-09.1 đến FR-09.5 là P0 (kỳ thi cơ bản); FR-09.6 là P1.
+- FR-09.7 Kho đề thi: ghép bài có sẵn thành đề theo loại (HSG THCS, vào 10 chuyên Tin, HSG THPT, HSG Quốc gia, Tin học trẻ, Olympic) và năm.
+  - Quản lý kỳ thi, biên tập nội dung và admin soạn đề, vì đề hiện cho mọi người. Đề nháp chỉ người soạn thấy.
+  - Khách xem được đề. Học sinh thấy mình đã giải mấy bài trong từng đề; bài giải ở phần Luyện tập cũng được tính.
+- FR-09.8 Thi thử: học sinh bấm giờ làm một đề vào lúc bất kỳ, theo đúng thời gian của đề.
+  - Mỗi lúc chỉ có một lượt đang chạy, không tạm dừng, thi lại không giới hạn. Kết thúc sớm được.
+  - Mỗi bài lấy lần nộp cao điểm nhất, nộp xong biết kết quả ngay. Kết quả chỉ người thi thấy, không có bảng điểm, không tính rating.
+  - Trong lúc thi, lời giải, bình luận và bot hỏi đáp đóng; bài trong đề chỉ nộp được qua lượt thi thử.
+  - Đề, điểm từng bài và giờ kết thúc được giữ nguyên từ lúc bắt đầu. Người soạn sửa đề thì chỉ lượt sau đổi.
+- FR-09.1 đến FR-09.5 là P0 (kỳ thi cơ bản); FR-09.6 đến FR-09.8 là P1.
 
 ### FR-10 Gamification
 - FR-10.1 XP được cấp từ event hợp lệ do backend xác nhận.

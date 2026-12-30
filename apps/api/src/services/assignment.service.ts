@@ -12,6 +12,7 @@ import {
 } from "@thayquyt/contracts";
 import type { ServiceSchema } from "moleculer";
 import { CONTEST_ROLES } from "../contests/entry.ts";
+import { PAPER_ROLES } from "../papers/entry.ts";
 import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
 import type { AuthUser } from "../auth/sessions.ts";
@@ -79,7 +80,7 @@ export function assignmentService(deps: Dependencies): ServiceSchema {
       }),
 
       library: defineAction({
-        access: CONTEST_ROLES,
+        access: [...CONTEST_ROLES, ...PAPER_ROLES],
         input: libraryQuerySchema,
         handler: async ({ input: { type, q }, user }) => ({
           data: await library(db, type, user, q),

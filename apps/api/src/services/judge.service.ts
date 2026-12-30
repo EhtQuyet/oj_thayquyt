@@ -19,6 +19,7 @@ import type { Dependencies } from "../app.ts";
 import { openProblemItem } from "../classes/assignments.ts";
 import { assertNotInExam, openExamAttempt } from "../classes/attempts.ts";
 import { assertNotInContest, openContest } from "../contests/entry.ts";
+import { assertNotInTrial, openTrial } from "../papers/entry.ts";
 import { AppError } from "../errors.ts";
 import { monitorSubmissions, resetBroken } from "../judge/monitor.ts";
 import { listSubmissions, loadForReview, REVIEWERS } from "../judge/review.ts";
@@ -87,8 +88,8 @@ export function judgeService(deps: Dependencies): ServiceSchema {
         input: submitInputSchema,
         async handler({ input, user, meta }) {
           const { problemId, languageCode, sourceCode, clientRequestId } = input;
-          const { assignmentItemId, examAttemptId, contestId } = input;
-          if ([assignmentItemId, examAttemptId, contestId].filter(Boolean).length > 1) {
+          const { assignmentItemId, examAttemptId, contestId, trialId } = input;
+          if ([assignmentItemId, examAttemptId, contestId, trialId].filter(Boolean).length > 1) {
             throw new AppError(422, "VALIDATION_ERROR", "Chỉ nộp cho một nơi mỗi lần");
           }
           const sameRequest = and(
@@ -107,6 +108,11 @@ export function judgeService(deps: Dependencies): ServiceSchema {
               else await assertNotInExam(tx, user.id, problemId);
               if (contestId) await openContest(tx, contestId, user.id, problemId);
               else if (!examAttemptId) await assertNotInContest(tx, user.id, problemId);
+              if (trialId) await openTrial(tx, trialId, user.id, problemId);
+              // Kỳ thi và contest là việc chính, lượt thi thử không cản.
+              else if (!examAttemptId && !contestId) {
+                await assertNotInTrial(tx, user.id, problemId);
+              }
               return tx
                 .insert(submissions)
                 .values({
@@ -117,6 +123,7 @@ export function judgeService(deps: Dependencies): ServiceSchema {
                   assignmentItemId,
                   examAttemptId,
                   contestId,
+                  trialId,
                   languageCode,
                   sourceCode,
                 })

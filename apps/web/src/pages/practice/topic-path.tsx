@@ -72,7 +72,7 @@ function Steps({ topics, current, tried, total }: Props & { topics: TopicCount[]
     <ol className="tq-lo-trinh">
       <li>
         <Step
-          to="/luyen-tap"
+          to="/tin-hoc/luyen-tap"
           name="Tất cả bài"
           here={!current}
           total={total}
@@ -82,7 +82,7 @@ function Steps({ topics, current, tried, total }: Props & { topics: TopicCount[]
       {topics.map((t) => (
         <li key={t.topic}>
           <Step
-            to={`/luyen-tap?topic=${t.topic}`}
+            to={`/tin-hoc/luyen-tap?topic=${t.topic}`}
             name={TOPICS[t.topic]}
             here={current === t.topic}
             total={t.total}

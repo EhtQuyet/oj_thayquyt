@@ -111,6 +111,42 @@ export function useEditor<Item extends Draft, Draft extends object, S extends z.
   };
 }
 
+type Failure = ReturnType<typeof useTask>["failure"];
+
+/** Thanh đứng yên khi cuộn: đang thiếu gì, nút lưu, và việc của cả trang ở `children`. */
+export function EditBar({
+  note,
+  save,
+  failure,
+  children,
+}: {
+  note: string;
+  save: { form: string; busy: boolean; unsaved: boolean; failure: Failure };
+  failure: Failure;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="tq-khung tq-thanh-soan px-4 sm:px-5">
+      <p role="status" className="min-w-0 flex-1 basis-60 py-2">
+        {note}
+      </p>
+      <div className="flex flex-wrap items-center gap-2 py-1">
+        <Button
+          type="submit"
+          form={save.form}
+          title="Ctrl+S"
+          variant={save.unsaved ? "primary" : "secondary"}
+          disabled={!save.unsaved || save.busy}
+        >
+          {save.busy ? "Đang lưu" : "Lưu thay đổi"}
+        </Button>
+        {children}
+      </div>
+      <TaskFailure failure={save.failure ?? failure} />
+    </div>
+  );
+}
+
 export function Part({
   title,
   note,

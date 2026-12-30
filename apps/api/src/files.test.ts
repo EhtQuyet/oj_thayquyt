@@ -138,17 +138,50 @@ test("ảnh trong bài học: chỉ dùng được tệp của mình, và link �
   // Người duyệt sửa bài thì giữ được ảnh đã có sẵn.
   expect((await save(editor, image.id)).status).toBe(200);
 
+  // Ảnh trong câu hỏi trắc nghiệm theo đúng các quy tắc đó.
+  const inQuiz = (await upload(teacher.token, "lesson_image", "dap-an-la-5.png", PNG)).body.data;
+  const quiz = (await send(teacher, "POST /teacher/quizzes", { title: "Hình", subject: "math" }))
+    .body.data;
+  expect(quiz).toMatchObject({ subject: "math", grade: null, images: {} });
+  const ask = (fileId: string) =>
+    send(teacher, `PUT /teacher/quizzes/${quiz.id}`, {
+      ...quiz,
+      grade: "9",
+      questions: [
+        {
+          id: crypto.randomUUID(),
+          type: "short",
+          prompt: "Cạnh huyền dài bao nhiêu?",
+          code: "",
+          image: { fileId, alt: "Tam giác vuông" },
+          options: [],
+          accepted: ["5"],
+          points: 1,
+          explanation: "",
+        },
+      ],
+    });
+  expect((await ask(theirs.id)).status).toBe(422);
+  const asked = await ask(inQuiz.id);
+  expect(asked.status).toBe(200);
+  expect(asked.body.data.grade).toBe(9);
+  expect(asked.body.data.images[inQuiz.id]).toContain("https://kho.test/lesson_image/");
+  // Tên tệp gốc có thể lộ đáp án nên không đi kèm.
+  expect(JSON.stringify(asked.body)).not.toContain("dap-an-la-5");
+
   // Quá hạn giữ thì chỉ tệp không ai dùng bị xoá.
   await markUnusedFiles(api.db, new Date(Date.now() + 8 * 86_400_000));
   const left = await api.db.select().from(schema.mediaAssets);
   expect(left.find((a) => a.id === image.id)?.removedAt).toBeNull();
+  expect(left.find((a) => a.id === inQuiz.id)?.removedAt).toBeNull();
   expect(left.find((a) => a.id === theirs.id)?.removedAt).not.toBeNull();
   const storage = { put: async () => {}, link: async () => "" };
   const removed: string[] = [];
   await purgeFiles(api.db, { ...storage, remove: async (key) => void removed.push(key) });
   expect(removed.length).toBeGreaterThan(0);
   const kept = await api.db.select().from(schema.mediaAssets);
-  expect(kept.map((a) => a.id)).toEqual([image.id]);
+  expect(kept.map((a) => a.id)).toEqual(expect.arrayContaining([image.id, inQuiz.id]));
+  expect(kept).toHaveLength(2);
 });
 
 test("nộp tệp cho bài giao: giáo viên của lớp tải được, xoá tài khoản thì tệp mất theo", async () => {

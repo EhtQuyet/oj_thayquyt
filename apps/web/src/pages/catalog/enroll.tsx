@@ -68,7 +68,7 @@ export function Enroll({
           onClick={() =>
             void run(async () => {
               const { nextLessonId } = await learning.enroll(course.id);
-              await navigate(nextLessonId ? lessonUrl(course.id, nextLessonId) : "/hoc");
+              await navigate(nextLessonId ? lessonUrl(course.id, nextLessonId) : "/");
             })
           }
         >

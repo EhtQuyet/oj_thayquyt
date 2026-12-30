@@ -15,7 +15,8 @@ Thiết kế thân thiện, hiện đại, dễ học; phù hợp học sinh ti�
 Nền sáng, chữ xanh đậm, xanh dương cho thứ bấm được, cam cho thương hiệu. Gọn, chuyên nghiệp, hợp học sinh mà không trẻ con. Bản gốc `design.md` chỉ còn để tham khảo.
 
 - **Mặt bàn**: khung trắng viền mảnh trên nền gần trắng, nút và thẻ phẳng. Cả sản phẩm một bảng màu; các khu phân biệt bằng tên và biểu tượng. Ít nhãn, ít viền. Dễ đọc là ưu tiên đầu tiên.
-- **Quả quýt**: nhận diện của ThayQuyt, giống logo kênh YouTube: quả cam tròn, lá xanh, trong ruột là `{ _ }`. Mỗi verdict là một nét mặt của nó; quả quýt nhăn mặt chứ giao diện không chê học sinh.
+- **Logo**: quả quýt đội mũ cử nhân trên cuốn sách mở và chữ "Thầy Quýt", do chủ dự án cung cấp. Dùng qua component `Logo`, giữ nguyên màu và tỉ lệ; icon ứng dụng ở `apps/web/public`.
+- **Quả quýt**: nhân vật của ThayQuyt, dùng cho bot, hình đại diện và kết quả chấm: quả cam tròn, lá xanh, trong ruột là `{ _ }`. Mỗi verdict là một nét mặt của nó; quả quýt nhăn mặt chứ giao diện không chê học sinh.
 - **Lộ trình**: bài học là dãy ô nối dây trên giấy kẻ ô, tiến độ là thanh chia vạch.
 - **Màn thiết bị**: vùng tối cho code và máy chấm, có đèn trạng thái và ô nhớ chạy bằng dữ liệu thật.
 - **Khối ghép**: nội dung bài học là các khối cắm vào nhau như khối lệnh Scratch.
@@ -59,7 +60,7 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 - Thành tích
 - Bài nộp (trên thanh menu; màn hẹp thì trong menu tên người dùng)
 - Bảng xếp hạng (trên thanh menu, trang chủ; màn hẹp thì trong menu tên người dùng)
-- Hỏi bot (quả quýt đeo màn hình nổi ở góc dưới phải; kéo được đi chỗ khác; ẩn khi bot tắt và trong phòng thi). Thanh nút nằm sát góc này phải có lớp `tq-tranh-quyt` để nó không che nút chính
+- Hỏi bot (quả quýt đeo tai nghe nổi ở góc dưới phải; kéo được đi chỗ khác; ẩn khi bot tắt và trong phòng thi). Thanh nút nằm sát góc này phải có lớp `tq-tranh-quyt` để nó không che nút chính
 - Hồ sơ
 
 ### Teacher
@@ -135,14 +136,14 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Phần nào AI vừa điền thì mang dấu "AI" cho tới khi người soạn lưu. Nút lưu vẫn là của người soạn.
 - Trang soạn bài học cũng dùng bàn soạn chung, khung AI ở cột phải và thêm khối vào cuối bài.
 
-### Student dashboard
-- Tiếp tục học.
-- Tiến độ khóa học.
-- Bài tập sắp đến hạn.
-- Lịch học gần nhất.
-- Kỳ thi sắp diễn ra.
-- Thành tích gần đây.
-- Gợi ý bài tiếp theo.
+### Chọn môn và khu của từng môn
+- `/`: câu hỏi hôm nay học môn nào, lưới thẻ môn, rồi khoá đang dở và bài cần nộp. Thẻ bo góc `--bo-the` 24px, ảnh 16:9 sát mép, dưới là dải màu của môn với tranh, tên môn trên một dòng và nút mũi tên tròn; rê chuột thì viền và nút đậm lên. Ở đây và trang mọi khoá học, đầu trang không có menu. Môn chưa có bài ghi "Sắp có bài".
+- Menu và đầu trang quản lý dùng `MenuIcon` hai lớp màu (Phosphor, giấy phép MIT), mỗi mục một màu cố định. Nút bấm trong trang dùng `Icon` nét mảnh.
+- Mỗi môn một màu nền và một tranh nhỏ (`SubjectIcon`, tệp ở `apps/web/public/mon`), dùng ở thẻ, đầu trang của môn và bìa mặc định. Hình chưa có tranh thì là nét trắng trên ô màu của môn. Đổi môn bằng logo hoặc mục Chọn môn học trong menu tài khoản.
+- Khu của môn nằm ở đường dẫn quản trị đặt (`/toan`, `/ngu-van`). `/tin-hoc` là trang chủ Tin học. Trang đầu của môn: khoá đang học dở, bài cần nộp, khoá học, luyện tập, tài liệu. Mục nào trống thì không chiếm chỗ.
+- Menu đổi theo môn đang học. Trên điện thoại thanh đáy có năm mục; phần còn lại của Tin học vào từ trang đầu của môn.
+- Menu tài khoản chỉ có Hồ sơ, Chọn môn học, Đăng xuất; người dạy và quản trị có thêm lối qua lại giữa trang quản trị và trang học tập.
+- Trang quản lý (`/soan`, `/quan-tri`) có đầu trang riêng, không có menu của học sinh. Ô "Đang soạn môn" ở đầu cột trái lọc mọi danh sách; môn khác Tin học thì ẩn các mục về lập trình.
 
 ### Lesson player
 - Sidebar mục lục.
@@ -190,6 +191,13 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Thể lệ viết cách tính điểm bằng câu đầy đủ, không chỉ ghi IOI hay ICPC.
 - Cảnh báo trước khi kết thúc.
 - Không công bố dữ liệu đối thủ nếu contest đang diễn ra và quy chế không cho phép.
+
+### Đề thi và thi thử
+- Danh sách đề lọc theo loại, năm, ẩn đề đã giải hết; bộ lọc nằm trên URL. Mỗi đề ghi "2 trên 5 bài" kèm thanh tiến độ.
+- Đang thi thử thì trên danh sách có khung đồng hồ và nút "Vào thi tiếp".
+- Trang đề: nút "Thi thử" luôn hỏi lại trước khi chạy đồng hồ. Khách thấy "Đăng nhập để thi thử".
+- Trang đang thi dùng đồng hồ lớn và danh sách bài giống contest. Trong trang làm bài vẫn thấy giờ còn lại.
+- Hết giờ hoặc kết thúc thì trang đó thành trang kết quả, có đường luyện lại từng bài và thi lại.
 
 ### Achievements
 - Tiến bộ của chính em đứng trước, bảng xếp hạng ở trang riêng.

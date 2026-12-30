@@ -11,8 +11,10 @@ import {
   type TeacherSchedule,
   type Schedule,
   type TeacherClassroom,
+  type Subject,
 } from "@thayquyt/contracts";
 import { Button, Dialog, Icon, TextAreaField, TextField, useConfirm } from "@thayquyt/ui";
+import { SubjectFields } from "../../../subject-fields.tsx";
 import { type FormEvent, type ReactNode, useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
 import { CreateButton } from "../../../create-button.tsx";
@@ -824,9 +826,14 @@ function AddMember({ room, onChange }: PaneProps) {
 function ClassForm({ room, onChange }: PaneProps) {
   const [name, setName] = useState(room.name);
   const [description, setDescription] = useState(room.description);
+  const [about, setAbout] = useState<{ subject: Subject; grade: string | number | null }>(room);
   const { busy, failure, run } = useTask();
   const [ask, dialog] = useConfirm();
-  const same = name === room.name && description === room.description;
+  const same =
+    name === room.name &&
+    description === room.description &&
+    about.subject === room.subject &&
+    String(about.grade) === String(room.grade);
   const away = room.status === "archived";
 
   async function archive() {
@@ -848,7 +855,16 @@ function ClassForm({ room, onChange }: PaneProps) {
       className="tq-khung grid min-w-0 content-start gap-5 p-5"
       onSubmit={(e) => {
         e.preventDefault();
-        void run(async () => onChange(await classDesk.update(room.id, { name, description })));
+        void run(async () =>
+          onChange(
+            await classDesk.update(room.id, {
+              name,
+              description,
+              subject: about.subject,
+              grade: about.grade,
+            }),
+          ),
+        );
       }}
     >
       {dialog}
@@ -860,6 +876,7 @@ function ClassForm({ room, onChange }: PaneProps) {
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
+      <SubjectFields {...about} onChange={(change) => setAbout((now) => ({ ...now, ...change }))} />
       <TextAreaField
         name="description"
         label="Lời nhắn cho cả lớp"

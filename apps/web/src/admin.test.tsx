@@ -156,7 +156,8 @@ test("nhật ký viết bằng câu đọc được, tên người dùng không 
 test("tổng quan: nêu việc cần làm; một phần hỏng thì phần khác vẫn xem được", async () => {
   await open("/quan-tri", {
     ...as("admin"),
-    "GET /teacher/desk": () => ok({ grading: 3, courses: 0, problems: 0, scratch: 0 }),
+    "GET /teacher/desk": () =>
+      ok({ grading: 3, courses: 0, problems: 0, scratch: 0, quizzes: 0, documents: 0 }),
     "GET /admin/judge": () =>
       ok({
         checkedAt: "2026-12-23T01:00:00.000Z",
@@ -198,7 +199,7 @@ test("tổng quan: nêu việc cần làm; một phần hỏng thì phần khác
   expect(task.getAttribute("href")).toBe("/soan/cham");
   expect(screen.getByText(/Máy chấm đang nghỉ\. Bài nộp vẫn được giữ/)).toBeDefined();
   const student = await screen.findByRole("link", { name: "Trần Nam" });
-  expect(student.getAttribute("href")).toBe(`/bai-nop/${uid(50)}`);
+  expect(student.getAttribute("href")).toBe(`/tin-hoc/bai-nop/${uid(50)}`);
 });
 
 test("người hỗ trợ vào khu quản trị thì tới thẳng danh sách tài khoản", async () => {

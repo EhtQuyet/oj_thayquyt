@@ -1,4 +1,4 @@
-import { BotQuyt, Button, Icon, type IconName } from "@thayquyt/ui";
+import { BotQuyt, Button, Icon, type MenuIconName } from "@thayquyt/ui";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useAssistantStatus } from "../../lib/assistant.ts";
@@ -78,7 +78,7 @@ export function Workbench<Id extends string>({
   frame = (body) => body,
 }: {
   title: string;
-  icon?: IconName;
+  icon?: MenuIconName;
   back: { to: string; label: string };
   lead: ReactNode;
   /** Các nút xuất bản. */

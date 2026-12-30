@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type Ref,
   useCallback,
+  useEffect,
   useImperativeHandle,
   useRef,
   useState,
@@ -32,6 +33,7 @@ import { CodeArea } from "./code-area/index.tsx";
 import { DifficultyMark } from "./difficulty.tsx";
 import { ScratchArea } from "./scratch-area.tsx";
 import { SolutionBox } from "./solution.tsx";
+import { VideoList } from "../../video.tsx";
 import { StatementView } from "./statement.tsx";
 
 export function ProblemPage() {
@@ -49,7 +51,7 @@ function Missing() {
   return (
     <NotHere title="Không có bài này">
       Có thể bài đã được cất đi hoặc đường dẫn bị gõ sai.{" "}
-      <Link to="/luyen-tap">Xem các bài đang mở</Link>
+      <Link to="/tin-hoc/luyen-tap">Xem các bài đang mở</Link>
     </NotHere>
   );
 }
@@ -81,6 +83,24 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
     setParams(next, { replace: true });
   };
   const userId = session.status === "user" ? session.user.id : null;
+  // Đang thi thì cất video: tên video đã đủ gợi ý bài dùng kiến thức nào.
+  const videos = isTesting(origin) ? [] : (problem.statement.videos ?? []);
+  const [watching, setWatching] = useState<number | null>(null);
+  const shelf = useRef<HTMLElement>(null);
+  /** Vừa bấm từ phần kết quả: chờ phần đề hiện ra rồi mới cuộn tới video. */
+  const [jump, setJump] = useState(0);
+  const jumped = useRef(0);
+  useEffect(() => {
+    if (jump === jumped.current || talking) return;
+    shelf.current?.scrollIntoView?.({ block: "nearest" });
+    jumped.current = jump;
+  }, [jump, talking]);
+  function watch(index: number) {
+    setPane("de");
+    setWatching(index);
+    if (talking) talk(false);
+    setJump(jump + 1);
+  }
 
   function start(kind: Outcome["kind"]) {
     const program = code.current?.read();
@@ -98,7 +118,7 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
       <div className="tq-mo tq-rong tq-dau-bai">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
           <Link
-            to={origin ? originUrl(origin) : "/luyen-tap"}
+            to={origin ? originUrl(origin) : "/tin-hoc/luyen-tap"}
             className="tq-nut tq-nut-nho gap-1"
             data-kieu="secondary"
           >
@@ -173,6 +193,19 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
                 checker={problem.checker}
                 scoring={problem.scoring}
               />
+              {videos.length > 0 && (
+                <section
+                  ref={shelf}
+                  id="video-on-lai"
+                  className="mt-8 max-w-[68ch] border-t border-ke pt-6"
+                >
+                  <h2 className="text-xl">Video ôn lại</h2>
+                  <p className="mb-3 text-muc-nhat">
+                    Kiến thức cần cho bài này, chưa phải lời giải.
+                  </p>
+                  <VideoList videos={videos} watching={watching} onWatch={setWatching} />
+                </section>
+              )}
               {problem.hasSolution && !isTesting(origin) && (
                 <SolutionBox slug={problem.slug} signedIn={userId !== null} />
               )}
@@ -206,6 +239,28 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
                 trying={bench.kind === "run"}
                 practising={origin?.kind !== "exam"}
                 onward={origin === null}
+                review={
+                  videos.length > 0 && (
+                    <div>
+                      <p className="mb-2">Chưa rõ chỗ nào thì xem lại:</p>
+                      <div className="flex flex-wrap gap-2">
+                        {videos.map(({ title }, i) => (
+                          <Button
+                            key={i}
+                            variant="secondary"
+                            className="gap-2 text-left"
+                            onClick={() => watch(i)}
+                          >
+                            <span className="shrink-0">
+                              <Icon name="play" />
+                            </span>
+                            <span className="min-w-0 wrap-anywhere">{title}</span>
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                }
                 stdin={stdin}
                 onStdin={setStdin}
                 onRun={() => start("run")}

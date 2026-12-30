@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { subjectSchema } from "./subjects.ts";
 import {
   languageSchema,
   lessonContentSchema,
@@ -23,6 +24,7 @@ const learningBase = z.object({
   courseId: z.uuid(),
   slug: z.string(),
   title: z.string(),
+  subject: subjectSchema,
   language: languageSchema.nullable(),
   cover: imageLinkSchema,
   educationLevel: levelRef,

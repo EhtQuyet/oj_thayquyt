@@ -16,6 +16,7 @@
 - Từ Google chỉ lấy email, tên và mã tài khoản. Không lấy ảnh, không lưu token của Google.
 - Thư của lớp chỉ gửi tới email đã xác nhận, không có ảnh hay mã theo dõi, và cuối thư có chỗ tắt.
 - Nội dung bài học là khối dữ liệu có kiểu, không nhận HTML. Video chỉ nhúng từ `www.youtube-nocookie.com`, dự án Scratch chỉ từ `scratch.mit.edu` (CSP `frame-src`), liên kết tài liệu chỉ nhận https.
+- Tài liệu xem trên trang được vẽ ngay trong trình duyệt (PDF.js, docx-preview), không gửi tệp cho dịch vụ ngoài. Không chạy script, biểu mẫu hay HTML nhúng trong tệp; link lạ trong tệp Word bị bỏ.
 - Dự án Scratch chạy trong iframe có `sandbox`, không gửi referrer, và chỉ tải khi giáo viên bấm nút. Trang nộp nhắc học sinh không ghi họ tên thật, tên trường hay số điện thoại vào dự án, vì dự án đã chia sẻ thì ai cũng xem được.
 - Đăng ký công khai mặc định đóng (`REGISTRATION_ENABLED`). Không bật ở production trước khi chốt mục 4.
 - Validate và sanitize input; output encode chống XSS.

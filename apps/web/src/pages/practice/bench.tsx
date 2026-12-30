@@ -1,5 +1,6 @@
 import type { ProblemDetail } from "@thayquyt/contracts";
 import { Button, IconButton, TextAreaField } from "@thayquyt/ui";
+import type { ReactNode } from "react";
 import type { Outcome } from "../../lib/judging.ts";
 import { ActionLink } from "../../primary-link.tsx";
 import { NextUp } from "./next-up.tsx";
@@ -16,6 +17,8 @@ interface Props {
   practising: boolean;
   /** Đang luyện tự do: giải xong thì chỉ bài kế tiếp. */
   onward: boolean;
+  /** Hiện khi bài chưa đúng: đường tới video ôn lại. */
+  review?: ReactNode;
   stdin: string;
   onStdin: (value: string) => void;
   onRun: () => void;
@@ -24,7 +27,7 @@ interface Props {
 
 /** Phần kết quả: nằm dưới ô code ở màn rộng, là tab riêng ở màn hẹp. */
 export function Bench(props: Props) {
-  const { problem, outcome, pending, online, trying, practising, onward } = props;
+  const { problem, outcome, pending, online, trying, practising, onward, review } = props;
   const { stdin, onStdin, onRun, onClose } = props;
   const submission = outcome?.kind === "submission" ? outcome : null;
   const run = outcome?.kind === "run" ? outcome : null;
@@ -79,6 +82,9 @@ export function Bench(props: Props) {
                 {onward && submission.value.verdict === "ACCEPTED" && (
                   <NextUp key={submission.value.id} after={problem.slug} />
                 )}
+                {submission.value.verdict !== "ACCEPTED" &&
+                  submission.value.verdict !== "SYSTEM_ERROR" &&
+                  review}
               </SubmissionResult>
             ) : (
               !submission?.failure && (
@@ -91,7 +97,7 @@ export function Bench(props: Props) {
             )}
             {practising && (
               <p className="mt-4">
-                <ActionLink icon="bolt" to={`/bai-nop?problem=${problem.slug}`}>
+                <ActionLink icon="bolt" to={`/tin-hoc/bai-nop?problem=${problem.slug}`}>
                   Các lần đã nộp bài này
                 </ActionLink>
               </p>

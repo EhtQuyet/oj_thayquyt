@@ -1,5 +1,10 @@
 import type { Attempt } from "@thayquyt/contracts";
+import { Button } from "@thayquyt/ui";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
+import { library } from "../../lib/library.ts";
+import { quizPath } from "../../lib/subjects.ts";
+import { TaskFailure, useTask } from "../../task.tsx";
 import { flushSync } from "react-dom";
 import { num } from "../../lib/class-labels.ts";
 import { classes, type LiveAttempt } from "../../lib/classes.ts";
@@ -18,7 +23,7 @@ export function AttemptResult({
   attempt: LiveAttempt;
   onRefresh: (attempt: LiveAttempt) => void;
 }) {
-  const { id, title, kind, parentId, submittedAt: at, reveal, result } = attempt;
+  const { id, title, kind, subject, parentId, submittedAt: at, reveal, result } = attempt;
   const judging = result?.judging ?? false;
   useEffect(() => {
     if (!judging) return;
@@ -30,14 +35,20 @@ export function AttemptResult({
     }, JUDGING_MS);
     return () => clearInterval(timer);
   }, [judging, id, onRefresh]);
-  const back =
-    kind === "quiz"
-      ? { to: `/bai-giao/${parentId}`, label: "Về bài giao" }
-      : { to: `/thi/${parentId}`, label: "Về kỳ thi" };
+  const back = {
+    quiz: { to: `/bai-giao/${parentId}`, label: "Về bài giao" },
+    exam: { to: `/thi/${parentId}`, label: "Về kỳ thi" },
+    practice: { to: quizPath(subject ?? "informatics"), label: "Các bài luyện" },
+  }[kind];
   return (
     <>
       <title>{`Bài đã nộp: ${title} - ThayQuyt`}</title>
-      <PageHead title={title} back={back} lead={at && `Đã nhận bài lúc ${submittedAt(at)}.`}>
+      <PageHead
+        title={title}
+        back={back}
+        lead={at && `Đã nhận bài lúc ${submittedAt(at)}.`}
+        actions={kind === "practice" && <Again quizId={parentId} />}
+      >
         {!result && (
           <p className="mt-2 max-w-prose">
             {reveal === "never"
@@ -50,6 +61,23 @@ export function AttemptResult({
       </PageHead>
       {result && <Judged attempt={attempt} result={result} />}
     </>
+  );
+}
+
+/** Tự luyện thì làm lại ngay được, đề của lượt mới là bản đang mở. */
+function Again({ quizId }: { quizId: string }) {
+  const navigate = useNavigate();
+  const { busy, failure, run } = useTask();
+  return (
+    <div>
+      <Button
+        disabled={busy}
+        onClick={() => void run(async () => navigate(`/lam-bai/${await library.start(quizId)}`))}
+      >
+        {busy ? "Đang mở" : "Làm lại"}
+      </Button>
+      <TaskFailure failure={failure} />
+    </div>
   );
 }
 
@@ -183,7 +211,7 @@ export function Judged({
             ))}
           </div>
         )}
-        <ol className="grid gap-5 empty:hidden">
+        <ol className="grid grid-cols-[minmax(0,1fr)] gap-5 empty:hidden">
           {questions
             .filter((q) => only === null || q.mark === only)
             .map(({ question, number }) => (
@@ -191,6 +219,7 @@ export function Judged({
                 key={question.id}
                 number={number}
                 question={question}
+                images={attempt.images}
                 answer={answers[question.id]}
                 who={who}
               />

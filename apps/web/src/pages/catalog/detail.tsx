@@ -1,5 +1,7 @@
+import { useSubjectHere } from "../../lib/here.ts";
 import type { CourseDetail } from "@thayquyt/contracts";
 import { Icon } from "@thayquyt/ui";
+import { subjectHome, subjectLine, subjectName } from "../../lib/subjects.ts";
 import { useCallback } from "react";
 import { Link, useParams } from "react-router";
 import { api } from "../../lib/api.ts";
@@ -42,6 +44,7 @@ function Missing() {
 const noOne = () => Promise.resolve(null);
 
 function Course({ course, signedIn }: { course: CourseDetail; signedIn: boolean }) {
+  useSubjectHere(course.subject);
   const mine = useCallback(() => learning.course(course.id), [course.id]);
   const { state, retry } = useLoad(signedIn ? mine : noOne);
   const enrolled = signedIn && state.status === "ready" ? state.data : null;
@@ -53,6 +56,7 @@ function Course({ course, signedIn }: { course: CourseDetail; signedIn: boolean 
     course.modules.flatMap((m) => m.lessons).map((l, i) => [l.id, i + 1] as const),
   );
   const facts = [
+    ["Môn", subjectLine(course)],
     ["Cấp học", course.educationLevel.name],
     ["Ngôn ngữ", course.language && LANGUAGES[course.language]],
     ["Độ khó", DIFFICULTIES[course.difficulty]],
@@ -68,12 +72,20 @@ function Course({ course, signedIn }: { course: CourseDetail; signedIn: boolean 
         <div>
           <PageHead
             title={course.title}
-            back={{ to: "/khoa-hoc", label: "Kệ khoá học" }}
+            back={{
+              to: `${subjectHome(course.subject)}/khoa-hoc`,
+              label: `Khoá học ${subjectName(course.subject)}`,
+            }}
             lead={course.summary}
           />
           <Enroll course={course} learningState={state} retry={retry} />
         </div>
-        <CourseCover image={course.cover} seed={course.slug} language={course.language} />
+        <CourseCover
+          image={course.cover}
+          seed={course.slug}
+          subject={course.subject}
+          language={course.language}
+        />
       </div>
 
       <div className="tq-hai-cot">

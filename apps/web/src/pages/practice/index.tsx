@@ -54,7 +54,13 @@ export function PracticePage() {
       <title>Luyện tập - ThayQuyt</title>
       <PageHead
         title="Luyện tập"
-        lead="Chọn một bài, viết code hoặc ghép khối Scratch, sửa tới khi đúng hết."
+        lead={
+          <>
+            Chọn một bài, viết code hoặc ghép khối Scratch, sửa tới khi đúng hết. Muốn luyện cả đề
+            thì sang <Link to="/tin-hoc/de-thi">Đề thi</Link>, muốn ôn lý thuyết thì làm{" "}
+            <Link to="/tin-hoc/trac-nghiem">Trắc nghiệm</Link>.
+          </>
+        }
         actions={tried && total !== null && <Mine tried={tried} total={total} />}
       />
       <div className="tq-luyen mt-5" data-thu={!path.open || undefined}>
@@ -141,7 +147,7 @@ function Mine({ tried, total }: { tried: TriedProblem[]; total: number }) {
           <span style={{ width: `${Math.min(100, (solved / Math.max(1, total)) * 100)}%` }} />
         </span>
       </div>
-      <ActionLink icon="bolt" to="/bai-nop?scope=mine">
+      <ActionLink icon="bolt" to="/tin-hoc/bai-nop?scope=mine">
         Bài em đã nộp
       </ActionLink>
     </section>
@@ -173,7 +179,7 @@ function List({
           <li key={slug}>
             {tried && <Status of={of} />}
             <div className="min-w-0">
-              <Link to={`/luyen-tap/${slug}`} className="tq-phu-dong wrap-anywhere">
+              <Link to={`/tin-hoc/luyen-tap/${slug}`} className="tq-phu-dong wrap-anywhere">
                 {title}
               </Link>
               {/* Hầu hết bài nhận C++ và Python, nên chỉ nhắc khi bài kén ngôn ngữ hoặc nhận Scratch. */}
@@ -235,7 +241,7 @@ function Nothing({ filtered }: { filtered: boolean }) {
     <Empty image={VERDICTS.WRONG_ANSWER.image}>
       {filtered ? (
         <p>
-          Không có bài nào khớp. <Link to="/luyen-tap">Bỏ hết bộ lọc</Link>
+          Không có bài nào khớp. <Link to="/tin-hoc/luyen-tap">Bỏ hết bộ lọc</Link>
         </p>
       ) : (
         <p>Chưa có bài nào. Thầy cô đang soạn những bài đầu tiên.</p>

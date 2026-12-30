@@ -5,6 +5,7 @@ import {
   MAX_REPLY_CHARS,
 } from "@thayquyt/contracts";
 import { BotQuyt, CodeLines, Icon, IconButton } from "@thayquyt/ui";
+import { FormulaText } from "./formula-text.tsx";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
@@ -104,7 +105,7 @@ function Panel({
   const [wide, setWide] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
-  const slug = /^\/luyen-tap\/([^/]+)$/.exec(pathname)?.[1];
+  const slug = /^\/tin-hoc\/luyen-tap\/([^/]+)$/.exec(pathname)?.[1];
   const problem = slug ? decodeURIComponent(slug) : undefined;
 
   useEffect(() => {
@@ -356,10 +357,12 @@ export function Reply({ text }: { text: string }) {
 
 const inline = (line: string): ReactNode[] =>
   line.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/).map((piece, i) => {
-    if (i % 2 === 0) return piece;
+    if (i % 2 === 0) return <FormulaText key={i}>{piece}</FormulaText>;
     return piece.startsWith("`") ? (
       <code key={i}>{piece.slice(1, -1)}</code>
     ) : (
-      <strong key={i}>{piece.slice(2, -2)}</strong>
+      <strong key={i}>
+        <FormulaText>{piece.slice(2, -2)}</FormulaText>
+      </strong>
     );
   });

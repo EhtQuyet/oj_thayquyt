@@ -5,6 +5,7 @@ import { codeLanguageSchema } from "./judge.ts";
 import { solutionSchema, statementSchema, testGroupSchema } from "./problems.ts";
 import { questionsSchema } from "./quizzes.ts";
 import { criterionSchema } from "./scratch.ts";
+import { DEFAULT_SUBJECT, subjectSchema } from "./subjects.ts";
 
 /** AI soạn nháp cho kho nội dung. Kết quả chỉ trả về màn soạn, chưa lưu ở đâu. */
 export const MAX_BRIEF = 2000;
@@ -23,8 +24,15 @@ const base = {
   title: text(120),
   level: draftLevelSchema,
 };
+/** Trắc nghiệm, khoá học và bài học soạn được cho mọi môn. Bài code và Scratch luôn là Tin học. */
+const subject = subjectSchema.default(DEFAULT_SUBJECT);
 export const draftBodySchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("quiz"), ...base, count: whole(1, MAX_DRAFT_QUESTIONS, "câu") }),
+  z.object({
+    kind: z.literal("quiz"),
+    ...base,
+    subject,
+    count: whole(1, MAX_DRAFT_QUESTIONS, "câu"),
+  }),
   z.object({
     kind: z.literal("problem"),
     ...base,
@@ -32,8 +40,13 @@ export const draftBodySchema = z.discriminatedUnion("kind", [
     language: codeLanguageSchema,
   }),
   z.object({ kind: z.literal("scratch"), ...base, difficulty: difficultySchema }),
-  z.object({ kind: z.literal("course"), ...base, modules: whole(1, MAX_DRAFT_MODULES, "chương") }),
-  z.object({ kind: z.literal("lesson"), ...base }),
+  z.object({
+    kind: z.literal("course"),
+    ...base,
+    subject,
+    modules: whole(1, MAX_DRAFT_MODULES, "chương"),
+  }),
+  z.object({ kind: z.literal("lesson"), ...base, subject }),
 ]);
 export type DraftBody = z.input<typeof draftBodySchema>;
 export type DraftRequest = z.output<typeof draftBodySchema>;

@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import { restoreSession } from "./lib/session.ts";
+import { loadSubjects } from "./lib/subjects.ts";
 import { routes } from "./routes.tsx";
 
 const levels = [
@@ -44,6 +45,7 @@ async function open(path: string, handlers: Record<string, Handler> = {}) {
   const all: Record<string, Handler> = {
     "POST /auth/refresh": () => fail(401, "UNAUTHENTICATED"),
     "GET /catalog/education-levels": () => ok(levels),
+    "GET /catalog/subjects": () => ok([]),
     "GET /auth/options": () => ok({ googleClientId: "ung-dung" }),
     ...handlers,
   };
@@ -57,6 +59,7 @@ async function open(path: string, handlers: Record<string, Handler> = {}) {
     return handler(init);
   });
   await restoreSession();
+  await loadSubjects();
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(<RouterProvider router={router} />);
   return router;

@@ -22,7 +22,7 @@ export function GuestHero() {
         </p>
         <p className="mt-7 flex flex-wrap items-center gap-3">
           <PrimaryLink to="/dang-ky">Tạo tài khoản</PrimaryLink>
-          <ActionLink icon="code" to="/luyen-tap">
+          <ActionLink icon="code" to="/tin-hoc/luyen-tap">
             Xem bài luyện tập
           </ActionLink>
         </p>

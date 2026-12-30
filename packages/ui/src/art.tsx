@@ -1,13 +1,13 @@
-import laptop from "./hinh/may-tinh.svg";
-import board from "./hinh/bang-lop.svg";
-import bell from "./hinh/chuong.svg";
-import books from "./hinh/chong-sach.svg";
-import cup from "./hinh/cup.svg";
-import flag from "./hinh/co-dich.svg";
-import blocks from "./hinh/khoi-ghep.svg";
-import basket from "./hinh/gio-qua.svg";
-import slip from "./hinh/phieu-cham.svg";
-import toolbox from "./hinh/hop-do.svg";
+import laptop from "./hinh/may-tinh.webp";
+import board from "./hinh/bang-lop.webp";
+import bell from "./hinh/chuong.webp";
+import books from "./hinh/chong-sach.webp";
+import cup from "./hinh/cup.webp";
+import flag from "./hinh/co-dich.webp";
+import blocks from "./hinh/khoi-ghep.webp";
+import basket from "./hinh/gio-qua.webp";
+import slip from "./hinh/phieu-cham.webp";
+import toolbox from "./hinh/hop-do.webp";
 import quyt from "./hinh/quyt-vui.svg";
 
 /** Hình của từng khu. Luôn đứng cạnh tên khu nên không cần đọc lên. */

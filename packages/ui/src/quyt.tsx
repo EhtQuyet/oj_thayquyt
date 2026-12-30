@@ -5,7 +5,7 @@ import green from "./hinh/quyt-la.svg";
 import purple from "./hinh/quyt-tim.svg";
 import blue from "./hinh/quyt-troi.svg";
 import yellow from "./hinh/quyt-vang.svg";
-import robot from "./hinh/quyt-bot.svg";
+import robot from "./hinh/quyt-bot.webp";
 import plain from "./hinh/quyt-nho.svg";
 
 /** Quả trơn không có mặt, dùng khi hình chỉ cỡ 16px. */
@@ -31,7 +31,7 @@ export function Quyt({
   return <img src={QUYTS[color].image} alt="" width={size} height={size} className="shrink-0" />;
 }
 
-/** Quả quýt đeo màn hình, đại diện cho bot hỏi đáp. Luôn đứng cạnh chữ nên hình không cần đọc lên. */
+/** Quả quýt đeo tai nghe, đại diện cho bot hỏi đáp. Luôn đứng cạnh chữ nên hình không cần đọc lên. */
 export function BotQuyt({ size = 32 }: { size?: 32 | 48 | 64 }) {
   return <img src={robot} alt="" width={size} height={size} className="shrink-0" />;
 }

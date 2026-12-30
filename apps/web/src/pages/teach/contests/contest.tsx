@@ -27,7 +27,7 @@ import { CopyNote } from "../copy.tsx";
 import { MomentField, useSection } from "../classes/parts.tsx";
 import { ProblemPicks } from "../classes/problem-picks.tsx";
 import { Similarity } from "../classes/similarity.tsx";
-import { Part, useEditor } from "../use-editor.tsx";
+import { EditBar, Part, useEditor } from "../use-editor.tsx";
 
 const REFRESH_MS = 15_000;
 
@@ -156,33 +156,18 @@ function SaveBar({ editor: { item, setItem, unsaved, errors, save } }: { editor:
             ? "Đã lưu, học sinh đang thấy bản này."
             : "Đủ rồi, mở được.";
   return (
-    <div className="tq-khung tq-thanh-soan px-4 sm:px-5">
+    <EditBar note={note} save={save} failure={failure}>
       {dialog}
-      <p role="status" className="min-w-0 flex-1 basis-60 py-2">
-        {note}
-      </p>
-      <div className="flex flex-wrap items-center gap-2 py-1">
+      {!live && (
         <Button
-          type="submit"
-          form={save.form}
-          title="Ctrl+S"
-          variant={unsaved ? "primary" : "secondary"}
-          disabled={!unsaved || save.busy}
+          variant={unsaved ? "secondary" : "primary"}
+          disabled={busy || unsaved || gaps.length > 0}
+          onClick={() => void publish()}
         >
-          {save.busy ? "Đang lưu" : "Lưu thay đổi"}
+          Mở contest
         </Button>
-        {!live && (
-          <Button
-            variant={unsaved ? "secondary" : "primary"}
-            disabled={busy || unsaved || gaps.length > 0}
-            onClick={() => void publish()}
-          >
-            Mở contest
-          </Button>
-        )}
-      </div>
-      <TaskFailure failure={save.failure ?? failure} />
-    </div>
+      )}
+    </EditBar>
   );
 }
 

@@ -185,7 +185,7 @@ test("soạn và mở: thiếu gì báo nấy, lớp được báo, người ngo
   );
   expect(notices[0]).toMatchObject({
     title: "Contest: Đấu trường mới",
-    link: `/contest/${id}`,
+    link: `/tin-hoc/contest/${id}`,
   });
   // Trước giờ: biết có mấy bài, chưa biết bài nào.
   const before = await see(khoi, id);

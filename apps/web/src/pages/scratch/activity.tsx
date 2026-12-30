@@ -40,7 +40,7 @@ export function ScratchActivityPage() {
 function Missing() {
   return (
     <NotHere title="Không có dự án này">
-      Có thể thầy cô đã cất nó đi. <Link to="/scratch">Chọn dự án khác</Link>
+      Có thể thầy cô đã cất nó đi. <Link to="/tin-hoc/scratch">Chọn dự án khác</Link>
     </NotHere>
   );
 }
@@ -97,7 +97,7 @@ function View({ activity }: { activity: ActivityDetail }) {
         back={
           origin
             ? { to: originUrl(origin), label: "Về bài giao" }
-            : { to: "/scratch", label: "Các dự án Scratch" }
+            : { to: "/tin-hoc/scratch", label: "Các dự án Scratch" }
         }
         lead={<p className="whitespace-pre-line wrap-anywhere">{goal}</p>}
       >

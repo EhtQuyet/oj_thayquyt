@@ -140,7 +140,7 @@ test("bình luận: chỉ hiện biệt danh, chặn cách liên lạc, tự g�
   const recent = recentCommentsResponseSchema.parse((await as(mai, "GET /comments/recent")).body);
   expect(recent.data[0]).toMatchObject({
     body: "Các em làm thử nhé",
-    place: { title: "Bài để bình luận", link: `/bang-tin/${postId}` },
+    place: { title: "Bài để bình luận", link: `/tin-hoc/bang-tin/${postId}` },
   });
   expect(recent.data.some((c) => c.id === mine.id)).toBe(false);
   for (let i = 0; i < COMMENTS_PER_MINUTE; i++) await say(teacher, `Câu ${i}`);

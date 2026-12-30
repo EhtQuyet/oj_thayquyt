@@ -42,10 +42,26 @@ export const educationLevels = pgTable("education_levels", {
 
 export const subjects = pgTable("subjects", {
   id: id(),
+  /** Không đổi sau khi tạo: mọi nội dung trỏ vào đây. */
   code: text("code").notNull().unique(),
   name: text("name").notNull(),
-  description: text("description"),
+  description: text("description").notNull().default(""),
+  slug: text("slug").notNull().unique(),
+  color: text("color").notNull().default("blue"),
+  icon: text("icon").notNull().default("book"),
+  mark: text("mark").notNull().default(""),
+  coverId: uuid("cover_id").references((): AnyPgColumn => mediaAssets.id),
+  sortOrder: integer("sort_order").notNull().default(0),
+  open: boolean("open").notNull().default(true),
 });
+
+const subjectColumn = () =>
+  text("subject")
+    .notNull()
+    .default("informatics")
+    .references(() => subjects.code);
+/** null: dùng chung cho cả cấp. */
+const gradeCheck = (column: AnyPgColumn) => sql`${column} between 1 and 12`;
 
 export const users = pgTable(
   "users",
@@ -253,6 +269,8 @@ export const courses = pgTable(
     educationLevelId: uuid("education_level_id")
       .notNull()
       .references(() => educationLevels.id),
+    subject: subjectColumn(),
+    grade: integer("grade"),
     language: text("language"),
     difficulty: text("difficulty").notNull(),
     status: text("status").notNull().default("draft"),
@@ -272,6 +290,7 @@ export const courses = pgTable(
   (t) => [
     index().on(t.createdBy),
     index().on(t.publishedVersionId),
+    check("courses_grade_check", gradeCheck(t.grade)),
     check("courses_status_check", sql`${t.status} in ('draft', 'review', 'published', 'archived')`),
     check("courses_language_check", sql`${t.language} in ('scratch', 'cpp', 'python')`),
     check(
@@ -297,6 +316,8 @@ export const courseVersions = pgTable(
     educationLevelId: uuid("education_level_id")
       .notNull()
       .references(() => educationLevels.id),
+    subject: subjectColumn(),
+    grade: integer("grade"),
     language: text("language"),
     difficulty: text("difficulty").notNull(),
     lessonCount: integer("lesson_count").notNull(),
@@ -310,7 +331,10 @@ export const courseVersions = pgTable(
       .references(() => users.id),
     createdAt: createdAt(),
   },
-  (t) => [unique().on(t.courseId, t.version)],
+  (t) => [
+    unique().on(t.courseId, t.version),
+    check("course_versions_grade_check", gradeCheck(t.grade)),
+  ],
 );
 
 /** Chương và bài bị xoá chỉ đánh dấu, vì bản đã xuất bản và tiến độ học vẫn trỏ tới. */
@@ -488,6 +512,7 @@ export const submissions = pgTable(
     assignmentItemId: uuid("assignment_item_id").references((): AnyPgColumn => assignmentItems.id),
     examAttemptId: uuid("exam_attempt_id").references((): AnyPgColumn => attempts.id),
     contestId: uuid("contest_id").references((): AnyPgColumn => contests.id),
+    trialId: uuid("trial_id").references((): AnyPgColumn => trials.id),
     languageCode: text("language_code").notNull(),
     sourceCode: text("source_code").notNull(),
     status: text("status").notNull().default("QUEUED"),
@@ -522,9 +547,12 @@ export const submissions = pgTable(
     index()
       .on(t.contestId)
       .where(sql`${t.contestId} is not null`),
+    index()
+      .on(t.trialId)
+      .where(sql`${t.trialId} is not null`),
     check(
       "submissions_context_check",
-      sql`num_nonnulls(${t.assignmentItemId}, ${t.examAttemptId}, ${t.contestId}) <= 1`,
+      sql`num_nonnulls(${t.assignmentItemId}, ${t.examAttemptId}, ${t.contestId}, ${t.trialId}) <= 1`,
     ),
     check("submissions_status_check", sql`${t.status} in ('QUEUED', 'RUNNING', 'FINAL')`),
     check(
@@ -669,6 +697,8 @@ export const classrooms = pgTable(
     id: id(),
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
+    subject: subjectColumn(),
+    grade: integer("grade"),
     teacherId: uuid("teacher_id")
       .notNull()
       .references(() => users.id),
@@ -679,6 +709,7 @@ export const classrooms = pgTable(
   },
   (t) => [
     index().on(t.teacherId),
+    check("classrooms_grade_check", gradeCheck(t.grade)),
     check("classrooms_status_check", sql`${t.status} in ('active', 'archived')`),
   ],
 );
@@ -763,21 +794,32 @@ export const attendance = pgTable(
 const revealCheck = (column: AnyPgColumn) => sql`${column} in ('submit', 'closed', 'never')`;
 
 /** Bộ câu hỏi của một giáo viên. Sửa thoải mái: mỗi lượt làm giữ bản chụp riêng. */
+const shareCheck = (column: AnyPgColumn) => sql`${column} in ('private', 'review', 'open')`;
+
 export const quizzes = pgTable(
   "quizzes",
   {
     id: id(),
     title: text("title").notNull(),
+    subject: subjectColumn(),
+    grade: integer("grade"),
     questionsJson: jsonb("questions_json").notNull().default([]),
     durationMinutes: integer("duration_minutes"),
     reveal: text("reveal").notNull().default("submit"),
+    /** Mở cho học sinh cả trang tự luyện hay chưa. */
+    share: text("share").notNull().default("private"),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => users.id),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index().on(t.createdBy), check("quizzes_reveal_check", revealCheck(t.reveal))],
+  (t) => [
+    index().on(t.createdBy),
+    check("quizzes_grade_check", gradeCheck(t.grade)),
+    check("quizzes_reveal_check", revealCheck(t.reveal)),
+    check("quizzes_share_check", shareCheck(t.share)),
+  ],
 );
 
 export const exams = pgTable(
@@ -915,6 +957,76 @@ export const contestParticipants = pgTable(
   ],
 );
 
+/** Đề thi các năm, ghép từ những bài code đang mở. */
+export const papers = pgTable(
+  "papers",
+  {
+    id: id(),
+    title: text("title").notNull(),
+    kind: text("kind").notNull(),
+    year: integer("year").notNull(),
+    /** Nơi ra đề, để trống được. */
+    place: text("place").notNull().default(""),
+    durationMinutes: integer("duration_minutes").notNull().default(150),
+    instructions: text("instructions").notNull().default(""),
+    status: text("status").notNull().default("draft"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index().on(t.year.desc()),
+    check(
+      "papers_kind_check",
+      sql`${t.kind} in ('thcs', 'chuyen', 'thpt', 'quocgia', 'tre', 'olympic', 'khac')`,
+    ),
+    check("papers_status_check", sql`${t.status} in ('draft', 'published')`),
+    check("papers_duration_check", sql`${t.durationMinutes} > 0`),
+  ],
+);
+
+export const paperProblems = pgTable(
+  "paper_problems",
+  {
+    paperId: uuid("paper_id")
+      .notNull()
+      .references(() => papers.id),
+    problemId: uuid("problem_id")
+      .notNull()
+      .references(() => problems.id),
+    points: integer("points").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.paperId, t.problemId] }), index().on(t.problemId)],
+);
+
+/** Lượt thi thử một đề. Mỗi người chỉ có một lượt còn giờ, API khoá dòng tài khoản để giữ luật này. */
+export const trials = pgTable(
+  "trials",
+  {
+    id: id(),
+    paperId: uuid("paper_id")
+      .notNull()
+      .references(() => papers.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    startedAt: at("started_at").notNull().defaultNow(),
+    deadlineAt: at("deadline_at").notNull(),
+    /** Lúc bấm kết thúc sớm. null mà đã qua hạn là hết giờ. */
+    finishedAt: at("finished_at"),
+    /** Bài và điểm lúc bắt đầu, để sửa đề sau đó không đổi kết quả cũ. */
+    problemsJson: jsonb("problems_json").$type<{ id: string; points: number }[]>().notNull(),
+  },
+  (t) => [
+    index().on(t.userId, t.startedAt.desc()),
+    index().on(t.paperId),
+    check("trials_time_check", sql`${t.deadlineAt} > ${t.startedAt}`),
+  ],
+);
+
 /** Rating thay đổi sau từng contest. Rating hiện tại là `after` của dòng mới nhất. */
 export const ratingChanges = pgTable(
   "rating_changes",
@@ -948,6 +1060,8 @@ export const attempts = pgTable(
       .references(() => users.id),
     assignmentItemId: uuid("assignment_item_id").references((): AnyPgColumn => assignmentItems.id),
     examId: uuid("exam_id").references(() => exams.id),
+    /** Tự luyện: làm thẳng một bộ câu hỏi đang mở, không qua bài giao. */
+    practiceQuizId: uuid("practice_quiz_id").references(() => quizzes.id),
     questionsJson: jsonb("questions_json").notNull(),
     answersJson: jsonb("answers_json").notNull().default({}),
     status: text("status").notNull().default("IN_PROGRESS"),
@@ -966,7 +1080,14 @@ export const attempts = pgTable(
       .where(sql`${t.status} = 'IN_PROGRESS'`),
     uniqueIndex("attempts_exam_unique").on(t.examId, t.userId),
     check("attempts_status_check", sql`${t.status} in ('IN_PROGRESS', 'SUBMITTED')`),
-    check("attempts_context_check", sql`num_nonnulls(${t.assignmentItemId}, ${t.examId}) = 1`),
+    index().on(t.practiceQuizId, t.userId),
+    uniqueIndex("attempts_practice_open_unique")
+      .on(t.practiceQuizId, t.userId)
+      .where(sql`${t.status} = 'IN_PROGRESS'`),
+    check(
+      "attempts_context_check",
+      sql`num_nonnulls(${t.assignmentItemId}, ${t.examId}, ${t.practiceQuizId}) = 1`,
+    ),
     check(
       "attempts_submitted_check",
       sql`(${t.status} = 'SUBMITTED') = (num_nonnulls(${t.submittedAt}, ${t.questionScore}) = 2)`,
@@ -1081,6 +1202,33 @@ export const mediaAssets = pgTable(
       "media_assets_purpose_check",
       sql`${t.purpose} in ('lesson_image', 'lesson_file', 'scratch', 'answer', 'avatar', 'course_cover')`,
     ),
+  ],
+);
+
+/** Tài liệu của từng môn: đề cương, đề thi, phiếu bài tập để tải về. */
+export const documents = pgTable(
+  "documents",
+  {
+    id: id(),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    subject: subjectColumn(),
+    grade: integer("grade"),
+    assetId: uuid("asset_id")
+      .notNull()
+      .references(() => mediaAssets.id),
+    share: text("share").notNull().default("private"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index().on(t.subject, t.share),
+    index().on(t.createdBy),
+    check("documents_grade_check", gradeCheck(t.grade)),
+    check("documents_share_check", shareCheck(t.share)),
   ],
 );
 

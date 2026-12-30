@@ -14,7 +14,7 @@ export function NewPasswordPage() {
     schema: changePasswordInputSchema,
     async send(input) {
       await changePassword(input);
-      await navigate(first ? "/hoc" : "/ho-so", { replace: true });
+      await navigate(first ? "/" : "/ho-so", { replace: true });
     },
   });
   if (session.status !== "user") return null;

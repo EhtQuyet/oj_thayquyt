@@ -21,6 +21,7 @@ const GROUPS: Record<string, string> = {
   assignment_grade: "Điểm bài giao",
   exam: "Kỳ thi",
   contest: "Contest",
+  paper: "Đề thi",
   post: "Bảng tin",
   assistant: "Bot hỏi đáp",
 };
@@ -50,6 +51,8 @@ const ACTIONS: Record<string, string> = {
   "classroom.remove_member": "Đưa học sinh ra khỏi lớp",
   "classroom.change_code": "Đổi mã lớp",
   "assignment.publish": "Giao bài",
+  "quiz.share": "Đổi quyền xem bộ trắc nghiệm",
+  "document.share": "Đổi quyền xem tài liệu",
   "assignment_grade.save": "Chấm bài giao",
   "exam.withdraw": "Đóng kỳ thi để sửa",
   "scratch_submission.review": "Chấm dự án",
@@ -58,6 +61,9 @@ const ACTIONS: Record<string, string> = {
   "contest.publish": "Mở contest",
   "contest.update": "Sửa contest đã mở",
   "contest.withdraw": "Đóng contest để sửa",
+  "subject.create": "Thêm môn học",
+  "subject.update": "Sửa môn học",
+  "subject.delete": "Xoá môn học",
   "assistant.save": "Đổi cấu hình bot",
   "assistant.remove_key": "Xoá khoá API của bot",
 };
@@ -94,6 +100,8 @@ const KEYS: Record<string, string> = {
 const VALUES: Record<string, string> = {
   ...ACCOUNT_STATUSES,
   draft: "Bản nháp",
+  private: "Chỉ người soạn thấy",
+  open: "Mở cho học sinh",
   review: "Chờ duyệt",
   published: "Đã mở",
   archived: "Đã cất",

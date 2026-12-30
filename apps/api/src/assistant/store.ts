@@ -12,6 +12,7 @@ import type { z } from "zod";
 import type { AuthUser } from "../auth/sessions.ts";
 import { audit, conflict } from "../classes/shared.ts";
 import { inContest } from "../contests/entry.ts";
+import { runningTrial } from "../papers/entry.ts";
 import { AppError } from "../errors.ts";
 import { openKey, sealKey } from "./key.ts";
 
@@ -173,7 +174,7 @@ export const settle = (
     )
     .where(mineToday(userId));
 
-/** Đang thi, đang trong giờ contest, hoặc đang làm trắc nghiệm có tính giờ. */
+/** Đang thi, đang thi thử, đang trong giờ contest, hoặc đang làm trắc nghiệm có tính giờ. */
 export async function inTest(db: Database, userId: string): Promise<boolean> {
   const busy = await db.$count(
     attempts,
@@ -184,7 +185,8 @@ export async function inTest(db: Database, userId: string): Promise<boolean> {
       sql`coalesce(${attempts.deadlineAt} > now(), true)`,
     ),
   );
-  return busy > 0 || (await inContest(db, userId));
+  if (busy > 0 || (await inContest(db, userId))) return true;
+  return (await runningTrial(db, userId)) !== null;
 }
 
 export async function assertNotInTest(db: Database, userId: string) {

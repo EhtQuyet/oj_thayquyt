@@ -154,7 +154,10 @@ export async function recentComments(
   return Promise.all(
     rows.map(async ({ postId, slug, title, ...row }) => ({
       ...(await toPublic(storage, row)),
-      place: { title, link: postId ? `/bang-tin/${postId}` : `/luyen-tap/${slug}?muc=binh-luan` },
+      place: {
+        title,
+        link: postId ? `/tin-hoc/bang-tin/${postId}` : `/tin-hoc/luyen-tap/${slug}?muc=binh-luan`,
+      },
     })),
   );
 }

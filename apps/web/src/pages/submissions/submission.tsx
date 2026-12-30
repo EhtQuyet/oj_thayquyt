@@ -43,7 +43,7 @@ function Missing() {
   return (
     <NotHere title="Không mở được bài nộp này">
       Đường dẫn bị gõ sai, hoặc đây là bài của người khác. Code chỉ người nộp và thầy cô phụ trách
-      xem được. <Link to="/bai-nop">Về danh sách bài nộp</Link>
+      xem được. <Link to="/tin-hoc/bai-nop">Về danh sách bài nộp</Link>
     </NotHere>
   );
 }
@@ -58,7 +58,7 @@ function View({ initial }: { initial: Submission }) {
       <title>{`Bài nộp: ${problem.title} - ThayQuyt`}</title>
       <PageHead
         title={problem.title}
-        back={{ to: "/bai-nop", label: "Bài nộp" }}
+        back={{ to: "/tin-hoc/bai-nop", label: "Bài nộp" }}
         lead={`${LANGUAGE_CODES[languageCode]}, nộp lúc ${submittedAt(at)}`}
       />
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -70,7 +70,7 @@ function View({ initial }: { initial: Submission }) {
           <SubmissionResult submission={submission} online={online} />
           <p className="mt-5">
             <Link
-              to={`/luyen-tap/${encodeURIComponent(problem.slug)}`}
+              to={`/tin-hoc/luyen-tap/${encodeURIComponent(problem.slug)}`}
               className="tq-nut"
               data-kieu="secondary"
             >

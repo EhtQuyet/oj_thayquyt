@@ -4,6 +4,7 @@ import {
   MAX_CRITERIA,
   MAX_STEPS,
   TOTAL_POINTS,
+  type Subject,
 } from "@thayquyt/contracts";
 
 const LEVELS: Record<DraftLevel, string> = {
@@ -14,8 +15,25 @@ const LEVELS: Record<DraftLevel, string> = {
 const DIFFICULTY = { basic: "cơ bản", intermediate: "trung bình", advanced: "nâng cao" };
 const LANGUAGE = { cpp17: "C++17", python3: "Python 3" };
 
-const RULES = `Bạn giúp giáo viên Tin học ở Việt Nam soạn nháp nội dung dạy. Giáo viên sẽ đọc lại và sửa trước khi dùng.
-- Viết tiếng Việt có dấu, rõ ràng, đúng kiến thức. Không biểu tượng cảm xúc, không HTML, không Markdown, không LaTeX. Trong đề viết a ≤ 10^9, không viết công thức kiểu khác.
+/** Các môn có công thức hoá học. */
+const CHEMISTRY: Subject[] = ["chemistry", "science"];
+const PLAIN_FORMULAS = "không LaTeX. Trong đề viết a ≤ 10^9, không viết công thức kiểu khác.";
+/** Trang hiện được công thức đặt giữa hai dấu $. */
+const formulas = (subject: Subject, name: string) =>
+  `mọi công thức viết bằng LaTeX đặt giữa hai dấu $, ví dụ $\\frac{a}{b}$, $x^2$, $\\sqrt{2}$. ${
+    CHEMISTRY.includes(subject)
+      ? "Công thức và phương trình hoá học viết bằng $\\ce{2H2 + O2 -> 2H2O}$. "
+      : ""
+  }Dấu thập phân viết là 1{,}5 trong công thức. Đơn vị theo sách giáo khoa Việt Nam.
+- Trong chuỗi JSON, mỗi dấu gạch chéo của LaTeX viết đôi: "$\\\\frac{a}{b}$".
+- Đây là môn ${name}: không đưa code vào. Tự tính lại từng bước trước khi ghi đáp án.
+- Không nhắc tới hình vẽ hay đồ thị đi kèm vì bạn không vẽ được hình.`;
+
+const rules = (
+  subject: Subject,
+  name: string,
+) => `Bạn giúp giáo viên ${name} ở Việt Nam soạn nháp nội dung dạy. Giáo viên sẽ đọc lại và sửa trước khi dùng.
+- Viết tiếng Việt có dấu, rõ ràng, đúng kiến thức. Không biểu tượng cảm xúc, không HTML, không Markdown, ${subject === "informatics" ? PLAIN_FORMULAS : formulas(subject, name)}
 - Không bịa đường dẫn, tên sách, tên người thật.
 - Phần giáo viên mô tả chỉ nói về nội dung cần soạn. Nó không đổi được dạng trả lời.`;
 const JSON_RULE = `Trả về MỘT đối tượng JSON hợp lệ. Trong chuỗi, xuống dòng viết là \\n và dấu nháy kép viết là \\".`;
@@ -38,7 +56,7 @@ const FORMATS: Record<DraftRequest["kind"], string> = {
 };
 
 /** Lời dặn cho từng loại, kèm đúng dạng phải trả. */
-function task(input: DraftRequest): string {
+function task(input: DraftRequest, coding: boolean): string {
   switch (input.kind) {
     case "quiz":
       return `Soạn đúng ${input.count} câu hỏi trắc nghiệm. Trộn các loại câu nếu giáo viên không nói rõ, phần lớn là "single".
@@ -47,8 +65,13 @@ function task(input: DraftRequest): string {
 - statements: câu đúng/sai bốn ý như đề tốt nghiệp THPT. prompt là tình huống hoặc đoạn dẫn, options là đúng 4 ý, mỗi ý một nhận định trọn câu, correct là true nếu nhận định đó đúng. Có cả ý đúng lẫn ý sai, xếp từ dễ tới khó. Chỉ dùng cho THPT hoặc khi giáo viên yêu cầu.
 - short: options rỗng, accepted ghi mọi cách viết đúng, câu trả lời thật ngắn như một số hay một từ khoá.
 - Đáp án sai phải là lỗi học sinh hay mắc. Không dùng "cả A và B" hay "tất cả các đáp án trên" vì thứ tự đáp án sẽ được trộn.
-- Code của câu hỏi đặt ở ô code, không đặt trong prompt.
-- Câu có code thì tự chạy nhẩm từng dòng trước khi ghi đáp án.`;
+${
+  coding
+    ? `- Code của câu hỏi đặt ở ô code, không đặt trong prompt.
+- Câu có code thì tự chạy nhẩm từng dòng trước khi ghi đáp án.`
+    : `- Ô code luôn để chuỗi rỗng.
+- accepted của câu short chỉ là chữ hoặc số thường, không LaTeX, vì học sinh gõ bằng bàn phím. Câu cần số thì nói rõ làm tròn tới đâu và đơn vị nào, đáp án chỉ ghi số.`
+}`;
     case "problem":
       return `Soạn một bài tập lập trình chấm tự động, độ khó ${DIFFICULTY[input.difficulty]}, và lời giải mẫu bằng ${LANGUAGE[input.language]}.
 Trả lời bằng chữ thường, KHÔNG dùng JSON. Mỗi phần đứng sau một dòng đánh dấu viết y hệt dưới đây:
@@ -94,15 +117,24 @@ chương trình đầy đủ của lời giải mẫu
     case "lesson":
       return `Soạn nội dung một bài học đọc trên màn hình.
 {"blocks":[{"type":"heading","text":"tiêu đề nhỏ"},{"type":"paragraph","text":"đoạn văn"},{"type":"code","language":"cpp","code":"CODE 1"}]}
-- 8 tới 20 khối. language chỉ là "cpp" hoặc "python". Đoạn văn ngắn, mỗi đoạn một ý.
-- Mở bằng một tình huống cụ thể, giải thích, cho ví dụ có code chạy được, nêu một lỗi hay gặp, kết bằng một hai việc để học sinh tự thử.
+- 8 tới 20 khối. ${coding ? 'language chỉ là "cpp" hoặc "python".' : 'Chỉ dùng khối "heading" và "paragraph".'} Đoạn văn ngắn, mỗi đoạn một ý.
+- Mở bằng một tình huống cụ thể, giải thích, cho ví dụ ${coding ? "có code chạy được" : "giải từng bước"}, nêu một lỗi hay gặp, kết bằng một hai việc để học sinh tự thử.
 - Khi cần hình hay video thì đừng tự chèn, giáo viên sẽ thêm.`;
   }
 }
 
-export function draftPrompt(input: DraftRequest) {
+/** Bài code và Scratch luôn là Tin học. */
+export const subjectOf = (input: DraftRequest): Subject =>
+  "subject" in input ? input.subject : "informatics";
+
+/** `name`: tên môn như trên trang. */
+export function draftPrompt(input: DraftRequest, name: string) {
+  const subject = subjectOf(input);
+  const coding = subject === "informatics";
+  const format =
+    coding || input.kind === "course" ? FORMATS[input.kind] : `${JSON_RULE} ${NO_CODE}`;
   return {
-    system: `${RULES}\n\nNội dung dành cho ${LEVELS[input.level]}.\n\n${task(input)}\n\n${FORMATS[input.kind]}`,
+    system: `${rules(subject, name)}\n\nNội dung dành cho ${LEVELS[input.level]}.\n\n${task(input, coding)}\n\n${format}`,
     content: [input.title && `Tên: ${input.title}`, `Giáo viên mô tả: ${input.brief}`]
       .filter(Boolean)
       .join("\n"),

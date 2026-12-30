@@ -51,7 +51,7 @@ function Lists({
         <Art name="cup" size={96} />
         <p className="min-w-0 flex-1 basis-56 text-lg">
           Chưa có contest nào. Khi thầy cô mở, em sẽ nhận thông báo.{" "}
-          <Link to="/luyen-tap">Luyện vài bài trong lúc chờ</Link>
+          <Link to="/tin-hoc/luyen-tap">Luyện vài bài trong lúc chờ</Link>
         </p>
       </div>
     );
@@ -121,7 +121,7 @@ function Nearest({
           {problemCount} bài, {SCORINGS[scoring].name.toLowerCase()}. {crowd(contest)}.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <Link to={`/contest/${id}`} className="tq-nut" data-kieu="primary">
+          <Link to={`/tin-hoc/contest/${id}`} className="tq-nut" data-kieu="primary">
             {shut ? "Xem thể lệ" : !joined ? "Ghi tên tham gia" : open ? "Vào thi" : "Xem thể lệ"}
           </Link>
           {shut && <p>Đã hết hạn ghi tên.</p>}
@@ -149,7 +149,11 @@ function Item({ contest, phase }: { contest: ContestSummary; phase: string }) {
   const shut = phase === "open" && !joined && !lateJoin;
   const action =
     phase === "over"
-      ? ({ icon: "trophy", text: "Xem bảng điểm", to: `/contest/${id}?muc=bang-diem` } as const)
+      ? ({
+          icon: "trophy",
+          text: "Xem bảng điểm",
+          to: `/tin-hoc/contest/${id}?muc=bang-diem`,
+        } as const)
       : ({
           icon: joined && phase === "open" ? "next" : "target",
           text: shut
@@ -159,7 +163,7 @@ function Item({ contest, phase }: { contest: ContestSummary; phase: string }) {
               : phase === "open"
                 ? "Vào thi"
                 : "Xem thể lệ",
-          to: `/contest/${id}`,
+          to: `/tin-hoc/contest/${id}`,
         } as const);
   return (
     <li className="grid items-center gap-x-6 gap-y-2 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_9rem_11rem]">

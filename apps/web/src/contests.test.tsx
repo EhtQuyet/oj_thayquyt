@@ -54,14 +54,14 @@ const running = (): Contest => ({
 });
 const student = { "POST /auth/refresh": () => session("student") };
 const show = (contest: Contest, query = "") =>
-  open(`/contest/${uid(20)}${query}`, {
+  open(`/tin-hoc/contest/${uid(20)}${query}`, {
     ...student,
     [`GET /contests/${uid(20)}`]: () => ok(contest),
   });
 
 test("danh sách contest: chia theo lúc diễn ra, việc cần làm đúng từng nhóm", async () => {
   const base = running();
-  await open("/contest", {
+  await open("/tin-hoc/contest", {
     ...student,
     "GET /contests": () =>
       ok({
@@ -76,15 +76,15 @@ test("danh sách contest: chia theo lúc diễn ra, việc cần làm đúng t�
   await screen.findByRole("region", { name: "Contest đang diễn ra" });
   expect(screen.getByRole("heading", { name: "Sắp tới" })).toBeDefined();
   const href = (name: RegExp) => screen.getByRole("link", { name }).getAttribute("href");
-  expect(href(/^Vào thi/)).toBe(`/contest/${uid(20)}`);
-  expect(href(/^Ghi tên/)).toBe(`/contest/${uid(31)}`);
-  expect(href(/^Xem bảng điểm/)).toBe(`/contest/${uid(32)}?muc=bang-diem`);
+  expect(href(/^Vào thi/)).toBe(`/tin-hoc/contest/${uid(20)}`);
+  expect(href(/^Ghi tên/)).toBe(`/tin-hoc/contest/${uid(31)}`);
+  expect(href(/^Xem bảng điểm/)).toBe(`/tin-hoc/contest/${uid(32)}?muc=bang-diem`);
 });
 
 test("đang thi: bài mở kèm ngữ cảnh contest, bảng điểm giấu tên bạn chưa chọn hiện", async () => {
   await show(running());
   const link = await screen.findByRole("link", { name: /^A.*Tổng hai số$/ });
-  expect(link.getAttribute("href")).toBe(`/luyen-tap/tong?contest=${uid(20)}`);
+  expect(link.getAttribute("href")).toBe(`/tin-hoc/luyen-tap/tong?contest=${uid(20)}`);
   expect(screen.getByText("2 trên 2")).toBeDefined();
 
   fireEvent.click(screen.getByRole("link", { name: "Bảng điểm" }));
@@ -111,7 +111,7 @@ test("trước giờ thi: ai ghi tên đã có trên bảng, chưa có hạng", 
 
 test("ghi tên: chưa ghi thì chưa có mục Bài thi, ghi xong thấy đề", async () => {
   const outside = { ...running(), joined: false, problems: null, mine: null };
-  await open(`/contest/${uid(20)}`, {
+  await open(`/tin-hoc/contest/${uid(20)}`, {
     ...student,
     [`GET /contests/${uid(20)}`]: () => ok(outside),
     [`POST /contests/${uid(20)}/join`]: () => ok(running()),
@@ -123,7 +123,7 @@ test("ghi tên: chưa ghi thì chưa có mục Bài thi, ghi xong thấy đề",
 });
 
 test("contest của lớp khác: nói không có, dẫn về danh sách", async () => {
-  await open(`/contest/${uid(20)}`, {
+  await open(`/tin-hoc/contest/${uid(20)}`, {
     ...student,
     [`GET /contests/${uid(20)}`]: () => fail(404, "NOT_FOUND"),
   });

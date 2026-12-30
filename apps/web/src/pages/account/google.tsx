@@ -29,7 +29,7 @@ export function GoogleReturnPage() {
       const { from, ...input } = reply;
       try {
         const created = await loginWithGoogle(input);
-        void navigate(created ? "/ho-so" : (from ?? "/hoc"), {
+        void navigate(created ? "/ho-so" : (from ?? "/"), {
           replace: true,
           state: created ? { justCreated: true } : undefined,
         });

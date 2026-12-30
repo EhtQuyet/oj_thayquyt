@@ -1,41 +1,89 @@
-import { type Quiz, quizSchema, type QuizSummary, type SaveQuizBody } from "@thayquyt/contracts";
+import {
+  type Quiz,
+  quizSchema,
+  type QuizSummary,
+  type saveQuizBodySchema,
+  type ShareAction,
+  type ShareStatus,
+  type Subject,
+} from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import { and, desc, eq, sql } from "drizzle-orm";
+
 import type { AuthUser } from "../auth/sessions.ts";
-import { conflict, copyTitle, notFound } from "./shared.ts";
+import type { FileStorage } from "@thayquyt/db/storage";
+import type { z } from "zod";
+import { assertQuestionImages, questionImages } from "../files/store.ts";
+import { nextShare, oneVisible, shareAfterEdit, visibleTo } from "../library/share.ts";
+import { readQuestions } from "./attempts.ts";
+import { audit, conflict, copyTitle, notFound } from "./shared.ts";
 
-const { assignmentItems, quizzes } = schema;
+const { assignmentItems, attempts, quizzes, users } = schema;
 
-/** Bộ câu hỏi có đáp án nên chỉ người soạn mở được, kể cả giáo viên khác cũng không. */
+/** Bộ câu hỏi có đáp án nên chỉ người soạn mở được. Người duyệt xem được bộ đã gửi để mở cho cả trang. */
 const own = (id: string, user: AuthUser) => and(eq(quizzes.id, id), eq(quizzes.createdBy, user.id));
 // Ghi rõ tên bảng: truy vấn một bảng thì drizzle bỏ tiền tố, và "id" sẽ trỏ nhầm sang bảng trong ngoặc.
 const usedCount = sql<number>`(select count(*)::int from ${assignmentItems} where ${assignmentItems}.quiz_id = ${quizzes}.id)`;
+
+export const questionCountOf = sql<number>`jsonb_array_length(${quizzes.questionsJson})`;
+export const pointsOf = sql<number>`(select coalesce(sum((q->>'points')::int), 0)::int from jsonb_array_elements(${quizzes.questionsJson}) q)`;
 
 export const listQuizzes = (db: Database, user: AuthUser): Promise<QuizSummary[]> =>
   db
     .select({
       id: quizzes.id,
       title: quizzes.title,
+      subject: sql<Subject>`${quizzes.subject}`,
+      grade: quizzes.grade,
       durationMinutes: quizzes.durationMinutes,
-      questionCount: sql<number>`jsonb_array_length(${quizzes.questionsJson})`,
-      points: sql<number>`(select coalesce(sum((q->>'points')::int), 0)::int from jsonb_array_elements(${quizzes.questionsJson}) q)`,
+      questionCount: questionCountOf,
+      points: pointsOf,
       usedCount,
+      share: sql<ShareStatus>`${quizzes.share}`,
+      own: sql<boolean>`${quizzes.createdBy} = ${user.id}`,
+      author: users.displayName,
     })
     .from(quizzes)
-    .where(eq(quizzes.createdBy, user.id))
-    .orderBy(desc(quizzes.updatedAt));
+    .innerJoin(users, eq(users.id, quizzes.createdBy))
+    .where(visibleTo(quizzes, user))
+    .orderBy(
+      desc(sql`${quizzes.share} = 'review' and ${quizzes.createdBy} <> ${user.id}`),
+      desc(quizzes.updatedAt),
+    );
 
-export async function loadQuiz(db: Database, id: string, user: AuthUser): Promise<Quiz> {
-  const [found] = await db.select({ quiz: quizzes, usedCount }).from(quizzes).where(own(id, user));
+export async function loadQuiz(
+  db: Database,
+  storage: FileStorage | null,
+  id: string,
+  user: AuthUser,
+): Promise<Quiz> {
+  const [found] = await db
+    .select({ quiz: quizzes, usedCount, author: users.displayName })
+    .from(quizzes)
+    .innerJoin(users, eq(users.id, quizzes.createdBy))
+    .where(oneVisible(quizzes, id, user));
   if (!found) throw notFound();
-  const { questionsJson: questions, ...quiz } = found.quiz;
-  return quizSchema.parse({ ...quiz, questions, usedCount: found.usedCount });
+  const { questionsJson, ...quiz } = found.quiz;
+  const questions = readQuestions(questionsJson);
+  const images = await questionImages(db, storage, questions);
+  return quizSchema.parse({
+    ...quiz,
+    questions,
+    images,
+    usedCount: found.usedCount,
+    own: quiz.createdBy === user.id,
+    author: found.author,
+  });
 }
 
-export async function createQuiz(db: Database, title: string, user: AuthUser): Promise<string> {
+export async function createQuiz(
+  db: Database,
+  values: { title: string; subject: Subject; grade: number | null },
+  user: AuthUser,
+): Promise<string> {
   const [created] = await db
     .insert(quizzes)
-    .values({ title, createdBy: user.id })
+    .values({ ...values, createdBy: user.id })
     .returning({ id: quizzes.id });
   if (!created) throw new Error("Không tạo được bộ câu hỏi");
   return created.id;
@@ -44,11 +92,13 @@ export async function createQuiz(db: Database, title: string, user: AuthUser): P
 export async function copyQuiz(db: Database, id: string, user: AuthUser): Promise<string> {
   const [found] = await db.select().from(quizzes).where(own(id, user));
   if (!found) throw notFound();
-  const { title, questionsJson, durationMinutes, reveal } = found;
+  const { title, subject, grade, questionsJson, durationMinutes, reveal } = found;
   const [made] = await db
     .insert(quizzes)
     .values({
       title: copyTitle(title),
+      subject,
+      grade,
       questionsJson,
       durationMinutes,
       reveal,
@@ -64,23 +114,52 @@ export function saveQuiz(
   db: Database,
   id: string,
   user: AuthUser,
-  {
-    questions,
-    ...rest
-  }: Omit<SaveQuizBody, "durationMinutes"> & { durationMinutes: number | null },
+  { questions, ...rest }: z.output<typeof saveQuizBodySchema>,
 ) {
   return db.transaction(async (tx) => {
-    const [found] = await tx.select({ usedCount }).from(quizzes).where(own(id, user));
+    const [found] = await tx
+      .select({ quiz: quizzes, usedCount })
+      .from(quizzes)
+      .where(oneVisible(quizzes, id, user));
     if (!found) throw notFound();
+    if (questions.length === 0 && found.quiz.share !== "private") {
+      throw conflict("QUIZ_IN_USE", "Bộ câu hỏi đang mở cho học sinh nên cần ít nhất một câu");
+    }
     if (questions.length === 0 && found.usedCount > 0) {
       throw conflict("QUIZ_IN_USE", "Bộ câu hỏi đang được giao nên cần ít nhất một câu");
     }
+    await assertQuestionImages(tx, questions, readQuestions(found.quiz.questionsJson), user.id);
     await tx
       .update(quizzes)
-      .set({ ...rest, questionsJson: questions })
+      .set({
+        ...rest,
+        questionsJson: questions,
+        share: shareAfterEdit(found.quiz.share, user),
+      })
       .where(eq(quizzes.id, id));
   });
 }
+
+/** Mở cho học sinh cả trang tự luyện, hoặc đóng lại. Lượt đang làm dở vẫn làm tiếp được. */
+export const shareQuiz = (db: Database, id: string, action: ShareAction, user: AuthUser) =>
+  db.transaction(async (tx) => {
+    const [quiz] = await tx
+      .select()
+      .from(quizzes)
+      .where(oneVisible(quizzes, id, user))
+      .for("update");
+    if (!quiz) throw notFound();
+    if (action === "open" && readQuestions(quiz.questionsJson).length === 0) {
+      throw conflict("QUIZ_EMPTY", "Bộ câu hỏi chưa có câu nào nên chưa mở được");
+    }
+    const share = nextShare(action, user);
+    await tx.update(quizzes).set({ share }).where(eq(quizzes.id, id));
+    await audit(tx, user, "quiz.share", id, {
+      before: { status: quiz.share },
+      after: { status: share, title: quiz.title },
+    });
+    return share;
+  });
 
 export function removeQuiz(db: Database, id: string, user: AuthUser) {
   return db.transaction(async (tx) => {
@@ -92,6 +171,12 @@ export function removeQuiz(db: Database, id: string, user: AuthUser) {
     if (!found) throw notFound();
     if ((await tx.$count(assignmentItems, eq(assignmentItems.quizId, id))) > 0) {
       throw conflict("QUIZ_IN_USE", "Bộ câu hỏi đang nằm trong một bài giao nên không xoá được");
+    }
+    if ((await tx.$count(attempts, eq(attempts.practiceQuizId, id))) > 0) {
+      throw conflict(
+        "QUIZ_IN_USE",
+        "Đã có học sinh luyện bộ này nên không xoá được. Đóng lại thì học sinh không thấy nữa.",
+      );
     }
     await tx.delete(quizzes).where(eq(quizzes.id, id));
   });

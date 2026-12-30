@@ -2,6 +2,7 @@ import { type CodeLanguage, codeLanguageSchema, type Solution } from "@thayquyt/
 import { Button, CodeLines } from "@thayquyt/ui";
 import { useState } from "react";
 import { FILE_NAMES, practice } from "../../lib/problems.ts";
+import { VideoFrame } from "../../video.tsx";
 
 type Shown = "closed" | "loading" | "early" | "error" | Solution;
 
@@ -52,6 +53,7 @@ export function SolutionView({ solution }: { solution: Solution }) {
   const language = picked && codes.includes(picked) ? picked : codes[0];
   return (
     <div className="grid gap-5">
+      {solution.video && <VideoFrame link={solution.video} title="Video chữa bài" />}
       {solution.text && <p className="tq-doc whitespace-pre-line wrap-anywhere">{solution.text}</p>}
       {language && (
         <div className="tq-dem tq-khung min-w-0">

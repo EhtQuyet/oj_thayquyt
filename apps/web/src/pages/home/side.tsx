@@ -31,7 +31,10 @@ export function ContestPanel() {
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
     .slice(0, SHOWN);
   return (
-    <Panel title="Contest" more={signedIn ? { to: "/contest", label: "Tất cả" } : undefined}>
+    <Panel
+      title="Contest"
+      more={signedIn ? { to: "/tin-hoc/contest", label: "Tất cả" } : undefined}
+    >
       {near.length === 0 ? (
         <p className="text-muc-nhat">Chưa có buổi thi nào sắp tới.</p>
       ) : (
@@ -43,7 +46,7 @@ export function ContestPanel() {
                 <p className={`text-sm font-semibold ${open ? "text-la" : "text-muc-nhat"}`}>
                   {open ? "Đang diễn ra" : waitText(contest.startsAt, now)}
                 </p>
-                <Link to={`/contest/${contest.id}`} className="tq-phu-dong wrap-anywhere">
+                <Link to={`/tin-hoc/contest/${contest.id}`} className="tq-phu-dong wrap-anywhere">
                   {contest.title}
                 </Link>
                 <p className="text-sm text-muc-nhat">{period(contest.startsAt, contest.endsAt)}</p>
@@ -83,7 +86,7 @@ export function TopPanel() {
     <Panel
       title="Bảng xếp hạng"
       more={{
-        to: `/thanh-tich/bang-xep-hang${kind === "rating" ? "?by=rating" : ""}`,
+        to: `/tin-hoc/thanh-tich/bang-xep-hang${kind === "rating" ? "?by=rating" : ""}`,
         label: "Cả bảng",
       }}
     >

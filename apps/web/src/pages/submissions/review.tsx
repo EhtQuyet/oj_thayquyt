@@ -31,7 +31,8 @@ export function ReviewView({
   const { student, problem, source, classroom, languageCode, sourceCode, compileOutput } =
     submission;
   const { status, verdict, score, groups, tests, executionTimeMs, memoryKb } = submission;
-  const others = (query: Record<string, string>) => `/bai-nop?${new URLSearchParams(query)}`;
+  const others = (query: Record<string, string>) =>
+    `/tin-hoc/bai-nop?${new URLSearchParams(query)}`;
   const code = readable(languageCode, sourceCode);
   const ran = verdict !== null && verdict !== "COMPILATION_ERROR" && verdict !== "SYSTEM_ERROR";
   return (
@@ -39,7 +40,7 @@ export function ReviewView({
       <title>{`${student.displayName}: ${problem.title} - ThayQuyt`}</title>
       <PageHead
         title={problem.title}
-        back={{ to: "/bai-nop", label: "Bài nộp" }}
+        back={{ to: "/tin-hoc/bai-nop", label: "Bài nộp" }}
         lead={`${student.displayName}, nộp lúc ${submittedAt(submission.submittedAt)}`}
       />
       <dl className="tq-khung tq-o-nho mt-5">

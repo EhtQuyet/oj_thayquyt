@@ -1,10 +1,17 @@
 import {
   createCourseInputSchema,
+  type Difficulty,
+  type EducationLevel,
   type Language,
   languageSchema,
+  type Subject,
+  gradesOf,
   type TeacherCourseSummary,
 } from "@thayquyt/contracts";
 import { Button, Chips, TextField } from "@thayquyt/ui";
+import { useTeachingSubject } from "../../lib/here.ts";
+import { subjectName, readSubject, subjectOptions, subjectLine } from "../../lib/subjects.ts";
+import { GradeField } from "../../subject-fields.tsx";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { CreateButton } from "../../create-button.tsx";
@@ -17,7 +24,7 @@ import { teaching } from "../../lib/teaching.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { useSubmit } from "../../lib/use-submit.ts";
 import { LoadView } from "../../load-view.tsx";
-import { FormFailure, LevelField } from "../account/parts.tsx";
+import { FormFailure } from "../account/parts.tsx";
 import { useCreateWithAi } from "./ai-draft.tsx";
 import { StatusLamp, StatusTabs } from "./launch.tsx";
 
@@ -55,18 +62,31 @@ export function TeachCoursesPage() {
   );
 }
 
-function Shelf({ courses }: { courses: TeacherCourseSummary[] }) {
+function Shelf({ courses: all }: { courses: TeacherCourseSummary[] }) {
+  const teaching = useTeachingSubject();
+  const courses = teaching ? all.filter((c) => c.subject === teaching) : all;
   const [params] = useSearchParams();
   const wanted = params.get("trang-thai");
   const { found, box } = useQuickFind(courses);
   const shown = wanted ? found.filter((c) => c.status === wanted) : found;
   return (
     <ListFrame cards tabs={<StatusTabs items={courses} wanted={wanted} />} tools={box}>
-      {shown.length === 0 && <p>Không có khoá nào khớp.</p>}
+      {shown.length === 0 && (
+        <p>
+          {teaching && courses.length === 0
+            ? `Chưa có khoá ${subjectName(teaching)} nào.`
+            : "Không có khoá nào khớp."}
+        </p>
+      )}
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {shown.map((course) => (
           <li key={course.id} className="tq-the">
-            <CourseCover image={course.cover} seed={course.slug} language={course.language} />
+            <CourseCover
+              image={course.cover}
+              seed={course.slug}
+              subject={course.subject}
+              language={course.language}
+            />
             <div className="flex flex-1 flex-col items-start gap-1.5 p-5">
               <StatusLamp status={course.status} />
               <h2 className="mt-1 text-lg wrap-anywhere">
@@ -78,7 +98,8 @@ function Shelf({ courses }: { courses: TeacherCourseSummary[] }) {
                 <p className="text-sm">Học sinh đang thấy bản {course.liveVersion}</p>
               )}
               <p className="mt-auto text-sm text-muc-nhat">
-                {course.educationLevel.name}, {course.author} soạn. {course.learnerCount} người học.
+                {subjectLine(course)}, {course.educationLevel.name}. {course.author} soạn.{" "}
+                {course.learnerCount} người học.
               </p>
             </div>
           </li>
@@ -89,16 +110,22 @@ function Shelf({ courses }: { courses: TeacherCourseSummary[] }) {
 }
 
 function NewCourse() {
+  const subject = useTeachingSubject() ?? "informatics";
   const navigate = useNavigate();
   const { state, retry } = useLoad(api.educationLevels);
-  const [cover, setCover] = useState<{ title: string; language: Language | null }>({
-    title: "",
-    language: "cpp",
-  });
+  const [cover, setCover] = useState<{
+    title: string;
+    subject: Subject;
+    language: Language | null;
+  }>({ title: "", subject, language: "cpp" });
   const { next, plain, aiButton } = useCreateWithAi();
   const { errors, failure, pending, onSubmit } = useSubmit({
     schema: createCourseInputSchema,
-    read: (values) => ({ ...values, language: values.language || null }),
+    read: (values) => ({
+      ...values,
+      grade: values.grade || null,
+      language: values.language || null,
+    }),
     async send(input) {
       const course = await teaching.createCourse(input);
       await navigate(next(`/soan/khoa/${course.id}`));
@@ -114,6 +141,7 @@ function NewCourse() {
         const data = new FormData(e.currentTarget);
         setCover({
           title: String(data.get("title")),
+          subject: readSubject(data.get("subject")) ?? "informatics",
           language: languageSchema.safeParse(data.get("language")).data ?? null,
         });
       }}
@@ -134,12 +162,12 @@ function NewCourse() {
             </Button>
           </div>
         ) : (
-          <LevelField
+          <CourseFacts
             levels={state.status === "ready" ? state.data : []}
-            error={errors.educationLevel && "Chọn một cấp học"}
+            initial={{ subject, grade: null, language: "cpp" }}
+            errors={errors}
           />
         )}
-        <LanguageAndDifficulty language="cpp" />
         {failure && <FormFailure>{failure.message}</FormFailure>}
         <div className="flex flex-wrap gap-3">
           <Button type="submit" disabled={pending} onClick={plain}>
@@ -150,7 +178,7 @@ function NewCourse() {
       </div>
       <div aria-hidden="true" className="max-lg:hidden">
         <div className="tq-khung overflow-clip">
-          <CourseCover image={null} seed="moi" language={cover.language} />
+          <CourseCover image={null} seed="moi" subject={cover.subject} language={cover.language} />
           <p className="p-4 font-semibold wrap-anywhere">{cover.title || "Tên khoá hiện ở đây"}</p>
         </div>
       </div>
@@ -158,26 +186,63 @@ function NewCourse() {
   );
 }
 
-export function LanguageAndDifficulty({
-  language = "",
-  difficulty = "basic",
+/** Môn, cấp, lớp, ngôn ngữ và độ khó. Các ô phụ thuộc nhau nên giữ chung một chỗ. */
+export function CourseFacts({
+  levels,
+  initial,
+  errors,
 }: {
-  language?: string;
-  difficulty?: string;
+  levels: Pick<EducationLevel, "code" | "name">[];
+  initial: {
+    subject: Subject;
+    level?: string;
+    grade: number | null;
+    language: Language | null;
+    difficulty?: Difficulty;
+  };
+  errors: Record<string, string | undefined>;
 }) {
+  const [subject, setSubject] = useState(initial.subject);
+  const [level, setLevel] = useState(initial.level ?? "");
+  const [grade, setGrade] = useState(initial.grade === null ? null : String(initial.grade));
   return (
     <>
       <Chips
-        name="language"
-        legend="Ngôn ngữ"
-        options={[...options(LANGUAGES), { value: "", label: "Không dùng code" }]}
-        defaultValue={language}
+        name="subject"
+        legend="Môn"
+        options={subjectOptions()}
+        value={subject}
+        onChange={(value) => setSubject(value as Subject)}
       />
+      <Chips
+        name="educationLevel"
+        legend="Cấp học"
+        options={levels.map((l) => ({ value: l.code, label: l.name }))}
+        value={level}
+        onChange={(value) => {
+          setLevel(value);
+          if (!gradesOf(value).includes(Number(grade))) setGrade(null);
+        }}
+        error={errors.educationLevel && "Chọn một cấp học"}
+      />
+      {level && (
+        <div className="max-w-60">
+          <GradeField value={grade} level={level} onChange={setGrade} error={errors.grade} />
+        </div>
+      )}
+      {subject === "informatics" && (
+        <Chips
+          name="language"
+          legend="Ngôn ngữ"
+          options={[...options(LANGUAGES), { value: "", label: "Không dùng code" }]}
+          defaultValue={initial.language ?? ""}
+        />
+      )}
       <Chips
         name="difficulty"
         legend="Độ khó"
         options={options(DIFFICULTIES)}
-        defaultValue={difficulty}
+        defaultValue={initial.difficulty ?? "basic"}
       />
     </>
   );

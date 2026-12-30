@@ -8,6 +8,7 @@ import type { JudgeGateway } from "./judge/gateway.ts";
 import type { RateLimiter } from "./rate-limit.ts";
 import { achievementService } from "./services/achievement.service.ts";
 import { adminService } from "./services/admin.service.ts";
+import { libraryService } from "./services/library.service.ts";
 import { assessmentService } from "./services/assessment.service.ts";
 import { assignmentService } from "./services/assignment.service.ts";
 import { assistantService } from "./services/assistant.service.ts";
@@ -25,6 +26,7 @@ import { meService } from "./services/me.service.ts";
 import { createTraffic } from "./monitoring/traffic.ts";
 import { monitoringService } from "./services/monitoring.service.ts";
 import { notificationService } from "./services/notification.service.ts";
+import { paperService } from "./services/paper.service.ts";
 import { problemsService } from "./services/problems.service.ts";
 import { scratchService } from "./services/scratch.service.ts";
 import { teachingService } from "./services/teaching.service.ts";
@@ -72,7 +74,9 @@ export function createApp(deps: Dependencies): ServiceBroker {
     classroomService,
     assignmentService,
     assessmentService,
+    libraryService,
     contestService,
+    paperService,
     communityService,
     notificationService,
     achievementService,

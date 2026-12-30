@@ -1,11 +1,14 @@
-import { Icon, type IconName } from "@thayquyt/ui";
+import { Button, Icon } from "@thayquyt/ui";
 import { Link, Navigate, Outlet, ScrollRestoration, useLocation, useMatches } from "react-router";
-import { AccountMenu, type AccountLink } from "./account-menu.tsx";
+import { type AccountLink, AccountMenu } from "./account-menu.tsx";
 import { Assistant } from "./assistant.tsx";
 import { DeskNav, deskHome, inDesk } from "./desk-nav.tsx";
-import { type Section, SECTIONS, sectionOf } from "./lib/khu.ts";
+import { useCurrentSubject } from "./lib/here.ts";
 import { useSession } from "./lib/session.ts";
+import { loadSubjects, useSubjects } from "./lib/subjects.ts";
 import { useUnread } from "./lib/unread.ts";
+import { Logo } from "./logo.tsx";
+import { MainMenu } from "./main-menu.tsx";
 import { SiteFooter } from "./site-footer.tsx";
 
 /** Bề rộng nội dung, khai trong `handle` của route. Trang ít cột thì co, bảng và khu làm việc thì giãn. */
@@ -22,12 +25,19 @@ export function PublicLayout() {
   const desk = inDesk(pathname);
   const width = usePageWidth();
   const session = useSession();
+  // Trang nào cũng cần tên và đường dẫn của môn nên đợi có danh sách mới dựng nội dung.
+  const subjects = useSubjects();
+  const subject = useCurrentSubject(pathname);
+  /** Trang quản lý của người dạy và quản trị; null với học sinh và khách. */
+  const deskAt = session.status === "user" ? deskHome(session.user.roles) : null;
   /** Thầy cô vừa cấp mật khẩu: đặt mật khẩu riêng xong mới đi tiếp. API cũng chặn như vậy. */
   const locked = session.status === "user" && session.user.mustChangePassword;
   return (
     <div
       className="tq-trang flex min-h-dvh flex-col"
       data-thi={pathname.startsWith("/lam-bai/") || undefined}
+      data-quan-ly={desk || undefined}
+      data-khong-menu={(!desk && !subject) || undefined}
     >
       <a
         href="#noi-dung"
@@ -38,14 +48,35 @@ export function PublicLayout() {
       <header className="tq-dau-trang">
         <nav aria-label="Chính" className="mx-auto w-full max-w-480">
           <Link
-            to="/"
-            className="inline-flex min-h-11 items-center gap-2 font-tieu text-xl font-bold text-muc no-underline"
+            to={desk ? (deskAt ?? "/") : "/"}
+            aria-label={desk ? "ThayQuyt, trang quản lý" : "ThayQuyt, trang chủ"}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5"
           >
-            <img src="/favicon.svg" alt="" width="32" height="32" />
-            ThayQuyt
+            {/* Vừa đủ chỗ cho menu trên máy tính nhỏ thì chỉ còn biểu tượng. */}
+            <Logo name={desk ? "max-sm:hidden" : subject ? "lg:max-[70rem]:hidden" : ""} />
           </Link>
-          <MainLinks />
-          <AccountLinks />
+          {desk ? (
+            <span className="border-l border-ke pl-3 font-semibold whitespace-nowrap text-muc-nhat max-sm:hidden">
+              Quản lý
+            </span>
+          ) : (
+            subject && (
+              <MainMenu
+                subject={subject}
+                signedIn={session.status === "user"}
+                inClass={session.status === "user" && deskAt === null}
+              />
+            )
+          )}
+          <AccountLinks
+            other={
+              desk
+                ? ["/", "Trang học tập", "book"]
+                : deskAt
+                  ? [deskAt, "Trang quản trị", "tools"]
+                  : null
+            }
+          />
         </nav>
       </header>
       <ScrollRestoration />
@@ -55,8 +86,17 @@ export function PublicLayout() {
           <div className={`mx-auto ${width}`}>
             {locked && pathname !== "/doi-mat-khau" ? (
               <Navigate to="/doi-mat-khau" replace />
-            ) : (
+            ) : subjects.status === "ready" ? (
               <Outlet />
+            ) : subjects.status === "loading" ? (
+              <div className="min-h-dvh" />
+            ) : (
+              <div role="alert" className="tq-khung mt-8 p-6">
+                <p className="mb-4">Chưa mở được trang. Kiểm tra mạng rồi thử lại.</p>
+                <Button variant="secondary" onClick={() => void loadSubjects()}>
+                  Tải lại
+                </Button>
+              </div>
             )}
           </div>
         </main>
@@ -70,68 +110,8 @@ export function PublicLayout() {
 const LINK =
   "inline-flex min-h-11 items-center whitespace-nowrap font-semibold no-underline hover:underline";
 
-/** Dưới 1024px nằm ở đáy màn hình. */
-function MainLinks() {
-  const session = useSession();
-  const { pathname } = useLocation();
-  const desk = session.status === "user" ? deskHome(session.user.roles) : null;
-  const face = (icon: IconName, label: string) => (
-    <>
-      <span>
-        <Icon name={icon} />
-      </span>
-      {label}
-    </>
-  );
-  const item = (section: Section, to: string, label: string, className = "") => (
-    <Link
-      to={to}
-      className={`tq-muc-chinh ${className}`}
-      // Trang con như bài nộp hay kỳ thi cũng làm sáng mục của khu mình.
-      aria-current={
-        pathname === to
-          ? "page"
-          : !inDesk(pathname) && sectionOf(pathname) === section
-            ? "true"
-            : undefined
-      }
-    >
-      {face(SECTIONS[section].icon, label)}
-    </Link>
-  );
-  return (
-    <div className="tq-menu">
-      {item("khoa-hoc", "/khoa-hoc", "Khoá học")}
-      {item("luyen-tap", "/luyen-tap", "Luyện tập")}
-      {/* Khách chưa xem được bài nộp. Trên điện thoại học sinh vào từ nút tên tài khoản. */}
-      {session.status === "user" &&
-        item("bai-nop", "/bai-nop", "Bài nộp", desk ? "" : "max-lg:hidden")}
-      {item("scratch", "/scratch", "Scratch")}
-      {/* Người dạy và quản trị không học ở đây: chỗ này nhường cho khu quản lý. */}
-      {session.status === "user" && !desk && (
-        <>
-          {item("dang-hoc", "/hoc", "Đang học")}
-          {item("lop", "/lop", "Lớp")}
-        </>
-      )}
-      {session.status === "user" && item("contest", "/contest", "Contest", "max-lg:hidden")}
-      {/* Thanh đáy trên điện thoại chỉ đủ năm mục: học sinh vào từ nút tên tài khoản. */}
-      {session.status === "user" &&
-        item("xep-hang", "/thanh-tich/bang-xep-hang", "Xếp hạng", "max-lg:hidden")}
-      {desk && (
-        <Link
-          to={desk}
-          className="tq-muc-chinh"
-          aria-current={inDesk(pathname) ? "true" : undefined}
-        >
-          {face("tools", "Quản lý")}
-        </Link>
-      )}
-    </div>
-  );
-}
-
-function AccountLinks() {
+/** `other`: lối sang nửa bên kia của trang, chỉ người dạy và quản trị có. */
+function AccountLinks({ other }: { other: AccountLink | null }) {
   const session = useSession();
   const unread = useUnread(
     session.status === "user" && !session.user.mustChangePassword ? session.user.id : null,
@@ -140,7 +120,7 @@ function AccountLinks() {
   if (session.status === "loading") return null;
   if (session.status !== "user") {
     return (
-      <div className="ml-auto flex items-center gap-x-2 sm:gap-x-5 lg:ml-0">
+      <div className="ml-auto flex items-center gap-x-2 sm:gap-x-5">
         <Link to="/dang-nhap" className={`${LINK} max-sm:text-sm`}>
           Đăng nhập
         </Link>
@@ -150,9 +130,9 @@ function AccountLinks() {
       </div>
     );
   }
-  const { displayName, roles } = session.user;
+  const { displayName } = session.user;
   return (
-    <div className="ml-auto flex min-w-0 items-center justify-end sm:gap-x-2 lg:ml-0">
+    <div className="ml-auto flex min-w-0 items-center justify-end gap-x-1 sm:gap-x-2">
       {!session.user.mustChangePassword && (
         <Assistant key={session.user.id} userId={session.user.id} />
       )}
@@ -170,16 +150,8 @@ function AccountLinks() {
         photo={session.user.avatar}
         links={[
           ["/ho-so", "Hồ sơ", "person"],
-          ["/contest", "Contest", "target"],
-          ["/thanh-tich", "Thành tích", "trophy"],
-          ["/thanh-tich/bang-xep-hang", "Bảng xếp hạng", "chart"],
-          ["/bai-nop?scope=mine", "Bài đã nộp", "code"],
-          ...(deskHome(roles)
-            ? ([
-                ["/hoc", "Khoá đang học", "flag"],
-                ["/lop", "Lớp đang tham gia", "people"],
-              ] as AccountLink[])
-            : []),
+          ["/", "Chọn môn học", "cards"],
+          ...(other ? [other] : []),
         ]}
       />
     </div>

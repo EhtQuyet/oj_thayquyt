@@ -1,11 +1,11 @@
 import type { BadgeCode } from "@thayquyt/contracts";
-import first from "./hinh/quyt-dau-mua.svg";
-import giant from "./hinh/quyt-khung.svg";
-import basket from "./hinh/gio-qua.svg";
-import stack from "./hinh/chong-sach.svg";
-import closed from "./hinh/gap-sach.svg";
-import blocks from "./hinh/khoi-ghep.svg";
-import open from "./hinh/mo-sach.svg";
+import first from "./hinh/huy-hieu-bo-dau.webp";
+import giant from "./hinh/huy-hieu-bo-khung.webp";
+import basket from "./hinh/huy-hieu-tho-san.webp";
+import stack from "./hinh/huy-hieu-cham-doc.webp";
+import closed from "./hinh/huy-hieu-tron-khoa.webp";
+import blocks from "./hinh/huy-hieu-nha-che-tao.webp";
+import open from "./hinh/huy-hieu-bai-dau.webp";
 
 const IMAGES: Record<BadgeCode, string> = {
   "bai-dau": open,
@@ -23,8 +23,8 @@ export function Medal({ code, earned }: { code: BadgeCode; earned: boolean }) {
     <img
       src={IMAGES[code]}
       alt=""
-      width="64"
-      height="64"
+      width="72"
+      height="72"
       className="tq-huy-hieu"
       data-chua={earned ? undefined : ""}
     />

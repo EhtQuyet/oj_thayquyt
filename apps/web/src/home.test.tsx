@@ -32,7 +32,7 @@ const problem = (slug: string, title: string) => ({
 const board = (rows: unknown[]) => () => ok({ since: null, rows, me: null });
 
 test("khách thấy năm kiểu lỗi: chọn kiểu nào hiện dòng sai của kiểu đó", async () => {
-  await open("/", {});
+  await open("/tin-hoc", {});
   expect(screen.getByRole("link", { name: "Tạo tài khoản" })).toBeDefined();
   expect(screen.queryByText("Dẫn đầu tuần này")).toBeNull();
   expect(screen.getByText("Lỗi nằm ở dòng 1")).toBeDefined();
@@ -42,7 +42,7 @@ test("khách thấy năm kiểu lỗi: chọn kiểu nào hiện dòng sai của
 });
 
 test("học sinh thấy bài tiếp theo, mục tiêu hôm nay và năm bạn dẫn đầu", async () => {
-  await open("/", {
+  await open("/tin-hoc", {
     "POST /auth/refresh": () => session("student"),
     "GET /me/assignments": () => ok([]),
     "GET /leaderboards": board([
@@ -87,6 +87,8 @@ test("học sinh thấy bài tiếp theo, mục tiêu hôm nay và năm bạn d�
           courseId: uid(20),
           slug: "cpp",
           title: "C++ cơ bản",
+          subject: "informatics",
+          grade: null,
           educationLevel: level,
           nextLessonId: uid(22),
           cover: null,
@@ -112,7 +114,7 @@ test("học sinh thấy bài tiếp theo, mục tiêu hôm nay và năm bạn d�
   expect(screen.getByRole("list", { name: "14 ngày gần đây" }).children).toHaveLength(14);
 
   expect(screen.getByRole("link", { name: "Làm bài này" }).getAttribute("href")).toBe(
-    "/luyen-tap/lap",
+    "/tin-hoc/luyen-tap/lap",
   );
   // Gợi ý thêm: bỏ bài đang được mời làm và bài đã giải.
   const more = within(await screen.findByRole("region", { name: "Bài nên thử" }));
@@ -131,10 +133,11 @@ test("học sinh thấy bài tiếp theo, mục tiêu hôm nay và năm bạn d�
 });
 
 test("giáo viên thấy việc đang chờ, dẫn vào khu quản lý có số ở từng mục", async () => {
-  const router = await open("/", {
+  const router = await open("/tin-hoc", {
     "POST /auth/refresh": () => session("teacher"),
     "GET /leaderboards": board([]),
-    "GET /teacher/desk": () => ok({ grading: 3, courses: 0, problems: 0, scratch: 0 }),
+    "GET /teacher/desk": () =>
+      ok({ grading: 3, courses: 0, problems: 0, scratch: 0, quizzes: 0, documents: 0 }),
     "GET /teacher/classes": () => ok([]),
   });
   expect(await screen.findByRole("link", { name: /3\s*dự án Scratch chờ chấm/ })).toBeDefined();
@@ -149,7 +152,7 @@ test("giáo viên thấy việc đang chờ, dẫn vào khu quản lý có số 
 });
 
 test("menu tài khoản: mở bằng tên, Escape thì đóng", async () => {
-  await open("/", {
+  await open("/tin-hoc", {
     "POST /auth/refresh": () => session("student"),
     "GET /me/assignments": () => ok([]),
     "GET /me/enrollments": () => ok([]),

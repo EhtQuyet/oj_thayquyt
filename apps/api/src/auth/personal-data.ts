@@ -20,11 +20,13 @@ const {
   courses,
   enrollments,
   exams,
+  quizzes,
   lessonProgress,
   lessons,
   mediaAssets,
   notifications,
   outboxEvents,
+  papers,
   postLikes,
   posts,
   problems,
@@ -36,6 +38,7 @@ const {
   submissions,
   submissionTestResults,
   teacherProfiles,
+  trials,
   userActionTokens,
   userRoles,
   users,
@@ -68,6 +71,7 @@ export async function personalData(db: Database, userId: string) {
     ratings,
     written,
     liked,
+    trialList,
   ] = await Promise.all([
     loadMe(db, null, userId),
     db
@@ -108,6 +112,7 @@ export async function personalData(db: Database, userId: string) {
         problem: problems.title,
         inExam: submissions.examAttemptId,
         contest: contests.title,
+        trialId: submissions.trialId,
         language: submissions.languageCode,
         submittedAt: submissions.submittedAt,
         verdict: submissions.verdict,
@@ -158,12 +163,14 @@ export async function personalData(db: Database, userId: string) {
     db
       .select({
         exam: exams.title,
+        practice: quizzes.title,
         startedAt: attempts.startedAt,
         submittedAt: attempts.submittedAt,
         answers: attempts.answersJson,
       })
       .from(attempts)
       .leftJoin(exams, eq(exams.id, attempts.examId))
+      .leftJoin(quizzes, eq(quizzes.id, attempts.practiceQuizId))
       .where(eq(attempts.userId, userId))
       .orderBy(asc(attempts.startedAt)),
     db
@@ -242,6 +249,18 @@ export async function personalData(db: Database, userId: string) {
       .innerJoin(posts, eq(posts.id, postLikes.postId))
       .where(eq(postLikes.userId, userId))
       .orderBy(asc(postLikes.createdAt)),
+    db
+      .select({
+        id: trials.id,
+        paper: papers.title,
+        startedAt: trials.startedAt,
+        deadlineAt: trials.deadlineAt,
+        finishedAt: trials.finishedAt,
+      })
+      .from(trials)
+      .innerJoin(papers, eq(papers.id, trials.paperId))
+      .where(eq(trials.userId, userId))
+      .orderBy(asc(trials.startedAt)),
   ]);
   const { id, email, displayName, roles, student } = me;
   return {
@@ -266,6 +285,7 @@ export async function personalData(db: Database, userId: string) {
     ratings,
     comments: written,
     likedPosts: liked,
+    trials: trialList,
   };
 }
 
@@ -287,6 +307,7 @@ export async function eraseUser(tx: Database, userId: string) {
     scratchSubmissions,
     ratingChanges,
     contestParticipants,
+    trials,
     postLikes,
     comments,
     attempts,

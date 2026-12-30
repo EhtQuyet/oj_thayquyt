@@ -45,7 +45,7 @@ const textItem = {
 const assignment: Assignment = {
   id: uid(72),
   title: "Tuần 1",
-  classroom,
+  classroom: { ...classroom, subject: "informatics" },
   opensAt: null,
   dueAt: inHours(24),
   open: true,
@@ -69,6 +69,8 @@ test("vào lớp bằng link có mã: mã điền sẵn, vào xong tới trang l
       ok({
         ...classroom,
         description: "",
+        subject: "informatics",
+        grade: null,
         teacher: "Cô An",
         schedules: [],
         assignments: [],
@@ -106,6 +108,8 @@ test("trang lớp: đang trong giờ học thì có nút vào phòng học", asy
       ok({
         ...classroom,
         description: "",
+        subject: "informatics",
+        grade: null,
         teacher: "Cô An",
         schedules: [
           { ...now, ...past, id: uid(75), attendance: "late" },
@@ -142,6 +146,8 @@ test("lịch hằng tuần và điểm danh: tạo nhiều buổi, chỉ cần b
     ok({
       ...classroom,
       description: "",
+      subject: "informatics",
+      grade: null,
       teacher: "Cô An",
       status: "active",
       memberCount: 2,
@@ -205,7 +211,9 @@ test("bài giao: mở bài code kèm đúng mục, trả lời tại chỗ, th�
     [`POST /assignment-items/${uid(22)}/submissions`]: () => ok(graded),
   });
   const door = await screen.findByRole("link", { name: "Làm bài" });
-  expect(door.getAttribute("href")).toBe(`/luyen-tap/tong-hai-so?giao=${uid(72)}&muc=${uid(21)}`);
+  expect(door.getAttribute("href")).toBe(
+    `/tin-hoc/luyen-tap/tong-hai-so?giao=${uid(72)}&muc=${uid(21)}`,
+  );
   press("Trả lời");
   type("Câu trả lời của em", "Là làm đi làm lại");
   press("Nộp");
@@ -248,6 +256,7 @@ const ATTEMPT = uid(76);
 const attempt = (change: Partial<Attempt> = {}): Attempt => ({
   id: ATTEMPT,
   kind: "exam",
+  subject: null,
   title: "Giữa kỳ",
   student: "Khôi",
   parentId: uid(77),
@@ -265,6 +274,7 @@ const attempt = (change: Partial<Attempt> = {}): Attempt => ({
     options: options.map(({ id, text }) => ({ id, text })),
     points,
   })),
+  images: {},
   answers: {},
   problems: [
     { slug: "tong-hai-so", title: "Tổng hai số", points: 10, submissionCount: 0, earned: null },
@@ -475,6 +485,8 @@ const given: TeacherAssignment = {
 const room = {
   ...classroom,
   description: "",
+  subject: "informatics",
+  grade: null,
   teacher: "Cô An",
   status: "active",
   memberCount: 2,
@@ -623,7 +635,13 @@ test("soạn trắc nghiệm: câu thiếu đáp án tự mở ra với lỗi; �
     title: "Vòng lặp",
     durationMinutes: null,
     reveal: "submit",
+    subject: "informatics",
+    grade: null,
+    images: {},
     usedCount: 0,
+    share: "private",
+    own: true,
+    author: "Cô An",
     questions: [],
   };
   const path = `/teacher/quizzes/${uid(79)}`;
@@ -664,7 +682,13 @@ test("soạn câu đúng/sai bốn ý: có sẵn bốn ý, chọn được nhi�
     title: "Mạng",
     durationMinutes: null,
     reveal: "submit",
+    subject: "informatics",
+    grade: null,
+    images: {},
     usedCount: 0,
+    share: "private",
+    own: true,
+    author: "Cô An",
     questions: [],
   };
   await open(`/soan/trac-nghiem/${uid(79)}`, {
@@ -694,7 +718,7 @@ test("soạn câu đúng/sai bốn ý: có sẵn bốn ý, chọn được nhi�
 });
 
 test("làm câu bốn ý: chọn đủ bốn ý mới tính là làm xong; kết quả nói rõ đúng mấy ý", async () => {
-  const all = { questions: [bonY], problems: [] };
+  const all = { images: {}, questions: [bonY], problems: [] };
   await open(`/lam-bai/${ATTEMPT}`, {
     "POST /auth/refresh": student,
     [`GET /attempts/${ATTEMPT}`]: () => ok(attempt(all)),
@@ -760,6 +784,8 @@ test("báo cáo lớp: nêu em cần giúp kèm lý do, chưa có điểm thì n
       ok({
         ...classroom,
         description: "",
+        subject: "informatics",
+        grade: null,
         teacher: "Cô An",
         status: "active",
         memberCount: 2,
@@ -826,7 +852,13 @@ test("AI soạn trắc nghiệm: nối vào bản nháp, chưa lưu gì, bỏ đ
     title: "Vòng lặp",
     durationMinutes: null,
     reveal: "submit",
+    subject: "informatics",
+    grade: null,
+    images: {},
     usedCount: 0,
+    share: "private",
+    own: true,
+    author: "Cô An",
     updatedAt: inHours(0),
     questions: [full[0]],
   };
@@ -856,6 +888,7 @@ test("AI soạn trắc nghiệm: nối vào bản nháp, chưa lưu gì, bỏ đ
     brief: "Câu hỏi đọc code về for",
     level: "lower",
     count: 5,
+    subject: "informatics",
   });
   expect(screen.getByText("Chưa lưu")).toBeTruthy();
   expect(screen.getAllByText("In ra gì?").length).toBeGreaterThan(0);

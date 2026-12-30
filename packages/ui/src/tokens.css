@@ -58,6 +58,7 @@
   --bo-nho: 5px; /* ô đánh dấu, thanh tiến độ */
   --bo-vua: 8px; /* nút, ô nhập, chip */
   --bo-lon: 12px; /* khung, hộp thoại */
+  --bo-the: 24px; /* thẻ môn ở trang chủ */
   --bo-trong: 11px; /* góc của phần màu nằm sát trong khung */
   --o-ly: 24px;
   --be-ngang: 100vw; /* bề ngang phần nội dung; khu quản lý trừ đi thanh bên */

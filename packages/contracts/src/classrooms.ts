@@ -3,6 +3,7 @@ import { examSummarySchema } from "./exams.ts";
 import { assignmentSummarySchema, teacherAssignmentSummarySchema } from "./assignments.ts";
 import { displayNameSchema, loginNameSchema } from "./auth.ts";
 import { httpsUrl, id, moment, text, whole } from "./fields.ts";
+import { newSubjectFields, subjectFields, subjectShown } from "./subjects.ts";
 
 export const JOINS_PER_10_MINUTES = 10;
 export const MAX_MEMBERS = 200;
@@ -12,12 +13,16 @@ export const JOIN_CODE_LETTERS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 export const JOIN_CODE_LENGTH = 8;
 
 const name = text(80).min(1, "Nhập tên lớp");
-export const createClassroomInputSchema = z.object({ name, description: text(500).default("") });
+export const createClassroomInputSchema = z.object({
+  name,
+  description: text(500).default(""),
+  ...newSubjectFields,
+});
 export type CreateClassroomInput = z.input<typeof createClassroomInputSchema>;
 export const classroomStatusSchema = z.enum(["active", "archived"]);
 export type ClassroomStatus = z.infer<typeof classroomStatusSchema>;
 export const updateClassroomBodySchema = z
-  .object({ name, description: text(500), status: classroomStatusSchema })
+  .object({ name, description: text(500), status: classroomStatusSchema, ...subjectFields })
   .partial();
 export type UpdateClassroomBody = z.input<typeof updateClassroomBodySchema>;
 export const updateClassroomInputSchema = updateClassroomBodySchema.extend({ id });
@@ -165,6 +170,7 @@ const classroomBase = z.object({
   id,
   name: z.string(),
   description: z.string(),
+  ...subjectShown,
   teacher: z.string(),
 });
 export const myClassroomSchema = classroomBase.extend({

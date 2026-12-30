@@ -17,10 +17,13 @@ import {
   type TeacherClassroom,
   type TeacherClassroomSummary,
   teacherClassroomSchema,
-  type UpdateClassroomBody,
+  type updateClassroomInputSchema,
+  type createClassroomInputSchema,
+  type Subject,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import { and, asc, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import type { z } from "zod";
 import type { AuthUser } from "../auth/sessions.ts";
 import { AppError } from "../errors.ts";
 import { classCells, itemsOf, listForStudent } from "./assignments.ts";
@@ -119,6 +122,8 @@ const joined = (db: Database) =>
       id: classrooms.id,
       name: classrooms.name,
       description: classrooms.description,
+      subject: sql<Subject>`${classrooms.subject}`,
+      grade: classrooms.grade,
       teacher: users.displayName,
     })
     .from(classrooms)
@@ -213,13 +218,15 @@ const taught = (db: Database) =>
     .from(classrooms)
     .innerJoin(users, eq(users.id, classrooms.teacherId));
 const toTaught = ({
-  classroom: { id, name, description, status },
+  classroom: { id, name, description, subject, grade, status },
   teacher,
   memberCount: size,
 }: Awaited<ReturnType<typeof taught>>[number]): TeacherClassroomSummary => ({
   id,
   name,
   description,
+  subject: subject as Subject,
+  grade,
   status: status as TeacherClassroomSummary["status"],
   teacher,
   memberCount: size,
@@ -296,7 +303,7 @@ export async function loadTeacherClassroom(
 export async function createClassroom(
   db: Database,
   user: AuthUser,
-  values: { name: string; description: string },
+  values: z.output<typeof createClassroomInputSchema>,
 ): Promise<string> {
   // Trùng mã gần như không xảy ra; nếu có thì thử mã khác thay vì báo lỗi.
   for (let i = 0; i < 5; i++) {
@@ -314,7 +321,7 @@ export function updateClassroom(
   db: Database,
   id: string,
   user: AuthUser,
-  change: UpdateClassroomBody,
+  change: Omit<z.output<typeof updateClassroomInputSchema>, "id">,
 ) {
   return db.transaction(async (tx) => {
     const before = await lockClassroom(tx, id, user);

@@ -8,6 +8,7 @@ import {
   type ProgressStatus,
   type SaveProgressBody,
   XP,
+  type Subject,
 } from "@thayquyt/contracts";
 import { awardXp, type Database, schema } from "@thayquyt/db";
 import type { FileStorage } from "@thayquyt/db/storage";
@@ -52,6 +53,7 @@ const liveCourses = (db: Database) =>
       courseId: courses.id,
       slug: courses.slug,
       title: courseVersions.title,
+      subject: sql<Subject>`${courseVersions.subject}`,
       language: sql<Language | null>`${courseVersions.language}`,
       coverKey: keyOf(courseVersions.coverId),
       educationLevel: { code: educationLevels.code, name: educationLevels.name },
@@ -132,6 +134,7 @@ export async function listEnrollments(
       courseId: courses.id,
       slug: courses.slug,
       title: courseVersions.title,
+      subject: sql<Subject>`${courseVersions.subject}`,
       language: sql<Language | null>`${courseVersions.language}`,
       coverKey: keyOf(courseVersions.coverId),
       educationLevel: { code: educationLevels.code, name: educationLevels.name },

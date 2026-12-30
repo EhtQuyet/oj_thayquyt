@@ -11,6 +11,8 @@ const room = {
   id: uid(21),
   name: "Lớp 4A",
   description: "",
+  subject: "informatics",
+  grade: null,
   teacher: "Cô An",
   status: "active",
   memberCount: 1,
@@ -89,14 +91,15 @@ test("mật khẩu tạm: trang nào cũng dẫn về chỗ đặt mật khẩu,
     "GET /me/classrooms": () => ok([]),
     "GET /me/assignments": () => ok([]),
     "GET /me/achievements": () => ok({ xp: 0, badges: [], recent: [] }),
+    "GET /catalog/subjects": () => ok([]),
   });
   expect(await screen.findByRole("heading", { name: "Chào Lê Hà" })).toBeDefined();
   expect(router.state.location.pathname).toBe("/doi-mat-khau");
-  expect(calls.map((c) => c.route)).toEqual(["POST /auth/refresh"]);
+  expect(calls.map((c) => c.route)).toEqual(["POST /auth/refresh", "GET /catalog/subjects"]);
   expect(screen.queryByLabelText("Mật khẩu đang dùng")).toBeNull();
   type("Mật khẩu mới", "con-meo-nho");
   press("Lưu và vào học");
-  await waitFor(() => expect(router.state.location.pathname).toBe("/hoc"));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/"));
   expect(calls.find((c) => c.route === "POST /me/password")?.body).toEqual({
     password: "con-meo-nho",
   });

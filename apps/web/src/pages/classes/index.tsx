@@ -1,5 +1,6 @@
 import { joinClassroomInputSchema, JOIN_CODE_LENGTH, type MyClassroom } from "@thayquyt/contracts";
 import { Button, Icon, TextField } from "@thayquyt/ui";
+import { subjectLine } from "../../lib/subjects.ts";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { classes } from "../../lib/classes.ts";
@@ -78,7 +79,7 @@ function List({ list }: { list: MyClassroom[] }) {
   const [now] = useState(() => Date.now());
   return (
     <ul className="grid gap-5 xl:grid-cols-2">
-      {list.map(({ id, name, teacher, nextSession }) => {
+      {list.map(({ id, name, subject, grade, teacher, nextSession }) => {
         const on = nextSession !== null && isOn(nextSession, now);
         return (
           <li key={id} className="tq-the">
@@ -92,7 +93,9 @@ function List({ list }: { list: MyClassroom[] }) {
                     {name}
                   </Link>
                 </h2>
-                <p className="text-muc-nhat">{teacher}</p>
+                <p className="text-muc-nhat">
+                  {subjectLine({ subject, grade })}, {teacher}
+                </p>
               </div>
             </div>
             <div className="mt-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-ke px-5 py-3">

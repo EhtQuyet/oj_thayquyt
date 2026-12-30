@@ -1,5 +1,6 @@
 import type { Classroom, MySession, Schedule } from "@thayquyt/contracts";
 import { Icon } from "@thayquyt/ui";
+import { subjectLine } from "../../lib/subjects.ts";
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ATTENDANCE } from "../../lib/class-labels.ts";
@@ -40,7 +41,11 @@ function View({ room }: { room: Classroom }) {
   return (
     <>
       <title>{`${name} - ThayQuyt`}</title>
-      <PageHead title={name} back={{ to: "/lop", label: "Lớp của em" }} lead={`${teacher} dạy.`}>
+      <PageHead
+        title={name}
+        back={{ to: "/lop", label: "Lớp của em" }}
+        lead={`${subjectLine(room)}, ${teacher} dạy.`}
+      >
         {description && (
           <p className="mt-2 max-w-prose whitespace-pre-line wrap-anywhere">{description}</p>
         )}

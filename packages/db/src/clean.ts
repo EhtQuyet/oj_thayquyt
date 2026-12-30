@@ -1,15 +1,21 @@
 import { and, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Database } from "./client.ts";
 import {
   assignmentAnswers,
+  attempts,
   courses,
   courseVersions,
+  documents,
+  exams,
   lessons,
   mediaAssets,
   outboxEvents,
   posts,
+  quizzes,
   refreshSessions,
   scratchSubmissions,
+  subjects,
   userActionTokens,
   users,
 } from "./schema.ts";
@@ -48,9 +54,9 @@ export const KEEP_UNUSED_FILE_DAYS = 7;
 /** Đánh dấu các tệp không còn bài nào dùng. */
 export async function markUnusedFiles(db: Database, now = new Date()) {
   const limit = new Date(now.getTime() - KEEP_UNUSED_FILE_DAYS * 86_400_000);
-  // Mã tệp trong bài học nằm giữa JSON. Mã là UUID nên tìm theo chữ không thể trúng nhầm.
-  const inJson = (table: typeof lessons | typeof courseVersions) =>
-    sql`exists (select 1 from ${table} where position(${mediaAssets.id}::text in ${table.contentJson}::text) > 0)`;
+  // Mã tệp trong bài học và câu hỏi nằm giữa JSON. Mã là UUID nên tìm theo chữ không thể trúng nhầm.
+  const inJson = (table: PgTable, column: AnyPgColumn) =>
+    sql`exists (select 1 from ${table} where position(${mediaAssets.id}::text in ${column}::text) > 0)`;
   await db
     .update(mediaAssets)
     .set({ removedAt: now })
@@ -60,12 +66,18 @@ export async function markUnusedFiles(db: Database, now = new Date()) {
         lt(mediaAssets.createdAt, limit),
         sql`not exists (select 1 from ${scratchSubmissions} where ${scratchSubmissions.assetId} = ${mediaAssets.id})`,
         sql`not exists (select 1 from ${assignmentAnswers} where ${assignmentAnswers.assetId} = ${mediaAssets.id})`,
+        sql`not exists (select 1 from ${documents} where ${documents.assetId} = ${mediaAssets.id})`,
         sql`not exists (select 1 from ${posts} where ${posts.imageId} = ${mediaAssets.id})`,
         sql`not exists (select 1 from ${users} where ${users.avatarId} = ${mediaAssets.id})`,
         sql`not exists (select 1 from ${courses} where ${courses.coverId} = ${mediaAssets.id})`,
+        sql`not exists (select 1 from ${subjects} where ${subjects.coverId} = ${mediaAssets.id})`,
         sql`not exists (select 1 from ${courseVersions} where ${courseVersions.coverId} = ${mediaAssets.id})`,
-        sql`not ${inJson(lessons)}`,
-        sql`not ${inJson(courseVersions)}`,
+        sql`not ${inJson(lessons, lessons.contentJson)}`,
+        sql`not ${inJson(courseVersions, courseVersions.contentJson)}`,
+        sql`not ${inJson(quizzes, quizzes.questionsJson)}`,
+        sql`not ${inJson(exams, exams.questionsJson)}`,
+        // Lượt đã làm giữ bản chụp riêng của đề.
+        sql`not ${inJson(attempts, attempts.questionsJson)}`,
       ),
     );
 }

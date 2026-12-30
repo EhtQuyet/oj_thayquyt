@@ -1,6 +1,7 @@
-import type { Language } from "@thayquyt/contracts";
+import { CODING_SUBJECT, type Language, type Subject } from "@thayquyt/contracts";
 import { Art, type ArtName } from "@thayquyt/ui";
 import { useState } from "react";
+import { subjectLook } from "./lib/subjects.ts";
 
 const MARKS: Record<Language, string> = {
   scratch: "khi bấm cờ",
@@ -34,23 +35,32 @@ export function SeedArt({ seed }: { seed: string }) {
 const coverArt = (seed: string, language: Language | null) => pick(seed, ARTS[language ?? "none"]);
 
 /**
- * Bìa của khoá học, khuôn 16:9: ảnh người soạn tải lên, không có thì hình mặc định theo ngôn ngữ.
+ * Bìa của khoá học, khuôn 16:9: ảnh người soạn tải lên, không có thì hình mặc định theo môn và ngôn ngữ.
  * Tên khoá luôn viết bên ngoài nên bìa không cần đọc lên.
  */
 export function CourseCover({
   image,
   seed,
+  subject,
   language,
 }: {
   image: string | null;
   /** Chữ cố định của khoá để chọn hình, thường là đường dẫn. */
   seed: string;
+  subject: Subject;
   language: Language | null;
 }) {
+  const mark =
+    subject !== CODING_SUBJECT ? subjectLook(subject).mark : language ? MARKS[language] : "tư duy";
   // Link ảnh có hạn: mở trang quá lâu thì quay về bìa mặc định.
   const [broken, setBroken] = useState<string | null>(null);
   return (
-    <div aria-hidden="true" className="tq-bia" data-ngon-ngu={language ?? undefined}>
+    <div
+      aria-hidden="true"
+      className="tq-bia"
+      data-ngon-ngu={language ?? undefined}
+      data-mau={subjectLook(subject).color}
+    >
       {image && image !== broken ? (
         <img
           src={image}
@@ -62,8 +72,8 @@ export function CourseCover({
         />
       ) : (
         <>
-          <Art name={coverArt(seed, language)} size={96} />
-          <span className="tq-bia-ma">{language ? MARKS[language] : "tư duy"}</span>
+          <Art name={coverArt(seed, language)} size={128} />
+          {mark && <span className="tq-bia-ma">{mark}</span>}
         </>
       )}
     </div>

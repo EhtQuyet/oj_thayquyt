@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { id, moment, text, whole } from "./fields.ts";
-import { durationSchema, questionsSchema, revealSchema } from "./quizzes.ts";
+import { durationSchema, questionImagesSchema, questionsSchema, revealSchema } from "./quizzes.ts";
+import { subjectSchema } from "./subjects.ts";
 
 export const MAX_EXAM_PROBLEMS = 10;
 
@@ -87,11 +88,12 @@ export const examRowSchema = z.object({
 export type ExamRow = z.infer<typeof examRowSchema>;
 export const teacherExamSchema = z.object({
   id,
-  classroom: z.object({ id, name: z.string() }),
+  classroom: z.object({ id, name: z.string(), subject: subjectSchema }),
   status: z.enum(["draft", "published"]),
   ...saveExamBodySchema.shape,
   problems: z.array(z.object({ id, title: z.string(), points: z.number().int() })),
   points: z.number().int(),
+  images: questionImagesSchema,
   rows: z.array(examRowSchema),
   serverNow: z.string(),
 });

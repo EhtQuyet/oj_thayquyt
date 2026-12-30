@@ -1,5 +1,14 @@
-import { fromLocalTime, type TeacherClassroom, toLocalTime } from "@thayquyt/contracts";
-import { Button, TextField } from "@thayquyt/ui";
+import {
+  DEFAULT_SUBJECT,
+  fromLocalTime,
+  type Subject,
+  subjectSchema,
+  type TeacherClassroom,
+  toLocalTime,
+} from "@thayquyt/contracts";
+import { Button, Chips, TextField } from "@thayquyt/ui";
+import { useTeachingSubject } from "../../../lib/here.ts";
+import { subjectOptions } from "../../../lib/subjects.ts";
 import type { ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { z } from "zod";
@@ -86,6 +95,7 @@ export function NewForm({
   action,
   max = 120,
   ai = false,
+  withSubject = false,
   create,
 }: {
   label: string;
@@ -94,16 +104,22 @@ export function NewForm({
   max?: number;
   /** Có thêm nút tạo rồi mở luôn khung AI. */
   ai?: boolean;
+  /** Hỏi luôn môn học. */
+  withSubject?: boolean;
   /** Tạo xong thì trả về đường dẫn cần mở. */
-  create: (title: string) => Promise<string>;
+  create: (title: string, subject: Subject) => Promise<string>;
 }) {
   const navigate = useNavigate();
+  const teaching = useTeachingSubject() ?? DEFAULT_SUBJECT;
   const { next, plain, aiButton } = useCreateWithAi();
   const { errors, failure, pending, onSubmit } = useSubmit({
     schema: z.object({
       title: z.string().trim().min(1, "Nhập tên").max(max, `Dài tối đa ${max} ký tự`),
+      subject: subjectSchema.default(teaching),
     }),
-    send: async ({ title }) => navigate(next(await create(title))),
+    async send({ title, subject }) {
+      await navigate(next(await create(title, subject)));
+    },
   });
   return (
     <form noValidate aria-label={action} className="grid gap-5" onSubmit={(e) => void onSubmit(e)}>
@@ -114,6 +130,9 @@ export function NewForm({
         maxLength={max}
         error={errors.title}
       />
+      {withSubject && (
+        <Chips name="subject" legend="Môn" options={subjectOptions()} defaultValue={teaching} />
+      )}
       {failure && <FormFailure>{failure.message}</FormFailure>}
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={pending} onClick={plain}>

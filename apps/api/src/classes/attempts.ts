@@ -14,7 +14,9 @@ import {
   totalPoints,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
-import { and, asc, count, desc, eq, inArray, lt, max, type SQL, sql } from "drizzle-orm";
+import type { FileStorage } from "@thayquyt/db/storage";
+import { and, asc, count, desc, eq, inArray, isNull, lt, max, type SQL, sql } from "drizzle-orm";
+import { questionImages } from "../files/store.ts";
 import type { AuthUser } from "../auth/sessions.ts";
 import { conflict, invalid, iso, managed, notFound, round } from "./shared.ts";
 
@@ -187,37 +189,54 @@ const contextRows = (db: Database) =>
       student: users.displayName,
       exam: { id: exams.id, title: exams.title, reveal: exams.reveal, endsAt: exams.endsAt },
       assignment: { id: assignments.id, dueAt: assignments.dueAt },
-      quiz: { title: quizzes.title, reveal: quizzes.reveal },
+      quiz: {
+        id: quizzes.id,
+        title: quizzes.title,
+        reveal: quizzes.reveal,
+        subject: quizzes.subject,
+      },
     })
     .from(attempts)
     .innerJoin(users, eq(users.id, attempts.userId))
     .leftJoin(exams, eq(exams.id, attempts.examId))
     .leftJoin(assignmentItems, eq(assignmentItems.id, attempts.assignmentItemId))
     .leftJoin(assignments, eq(assignments.id, assignmentItems.assignmentId))
-    .leftJoin(quizzes, eq(quizzes.id, assignmentItems.quizId))
-    .innerJoin(
+    .leftJoin(
+      quizzes,
+      eq(quizzes.id, sql`coalesce(${assignmentItems.quizId}, ${attempts.practiceQuizId})`),
+    )
+    // Lượt tự luyện không thuộc lớp nào.
+    .leftJoin(
       classrooms,
       eq(classrooms.id, sql`coalesce(${exams.classroomId}, ${assignments.classroomId})`),
     );
 
 type ContextRow = Awaited<ReturnType<typeof contextRows>>[number];
 
-async function toAttempt(db: Database, row: ContextRow, forTeacher: boolean): Promise<Attempt> {
+async function toAttempt(
+  db: Database,
+  storage: FileStorage | null,
+  row: ContextRow,
+  forTeacher: boolean,
+): Promise<Attempt> {
   const { attempt, exam, assignment, quiz, student } = row;
   const now = new Date();
   const questions = readQuestions(attempt.questionsJson);
   const list = exam ? await problemsOf(db, exam.id) : [];
   const code = await codeScores(db, list.length > 0 ? [attempt.id] : []);
-  const reveal = exam?.reveal ?? quiz?.reveal ?? "never";
+  const practice = attempt.practiceQuizId !== null;
+  // Tự luyện là để biết ngay mình sai đâu, dù bộ đó khi giao thì giấu điểm.
+  const reveal = practice ? "submit" : (exam?.reveal ?? quiz?.reveal ?? "never");
   const closesAt = exam ? exam.endsAt : (assignment?.dueAt ?? null);
   const submitted = attempt.status === "SUBMITTED";
   const visible = submitted && (forTeacher || isRevealed(reveal, closesAt, now));
   return attemptSchema.parse({
     id: attempt.id,
-    kind: exam ? "exam" : "quiz",
+    kind: exam ? "exam" : practice ? "practice" : "quiz",
+    subject: practice ? quiz?.subject : null,
     title: exam?.title ?? quiz?.title,
     student,
-    parentId: exam?.id ?? assignment?.id,
+    parentId: exam?.id ?? assignment?.id ?? quiz?.id,
     status: attempt.status,
     startedAt: attempt.startedAt.toISOString(),
     deadlineAt: iso(attempt.deadlineAt),
@@ -225,6 +244,7 @@ async function toAttempt(db: Database, row: ContextRow, forTeacher: boolean): Pr
     savedAt: iso(attempt.savedAt),
     serverNow: now.toISOString(),
     questions: questions.map(publicQuestion),
+    images: await questionImages(db, storage, questions),
     answers: attempt.answersJson,
     problems: list.map((p) => {
       const { best, judging, count: submissionCount } = code(attempt.id, p.id);
@@ -242,21 +262,28 @@ async function toAttempt(db: Database, row: ContextRow, forTeacher: boolean): Pr
   });
 }
 
-export async function loadAttempt(db: Database, id: string, userId: string): Promise<Attempt> {
+export async function loadAttempt(
+  db: Database,
+  storage: FileStorage | null,
+  id: string,
+  userId: string,
+): Promise<Attempt> {
   const mine = and(eq(attempts.id, id), eq(attempts.userId, userId));
   await closeExpired(db, mine);
   const [row] = await contextRows(db).where(mine);
   if (!row) throw notFound();
-  return toAttempt(db, row, false);
+  return toAttempt(db, storage, row, false);
 }
 
 /** Chỉ giáo viên của lớp chứa lượt làm này đọc được, kèm code đã nộp. */
 export async function loadTeacherAttempt(
   db: Database,
+  storage: FileStorage | null,
   id: string,
   user: AuthUser,
 ): Promise<TeacherAttempt> {
-  const where = and(eq(attempts.id, id), managed(user));
+  // Bài tự luyện là chuyện riêng của em, không ai xem hộ.
+  const where = and(eq(attempts.id, id), isNull(attempts.practiceQuizId), managed(user));
   const [allowed] = await contextRows(db).where(where);
   if (!allowed) throw notFound();
   await closeExpired(db, eq(attempts.id, id));
@@ -268,7 +295,7 @@ export async function loadTeacherAttempt(
     .where(eq(submissions.examAttemptId, id))
     .orderBy(desc(submissions.submittedAt));
   return teacherAttemptSchema.parse({
-    ...(await toAttempt(db, row ?? allowed, true)),
+    ...(await toAttempt(db, storage, row ?? allowed, true)),
     submissions: sent.map(({ submission: s, slug }) => ({
       id: s.id,
       submittedAt: s.submittedAt.toISOString(),

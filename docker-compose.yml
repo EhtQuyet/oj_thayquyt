@@ -36,6 +36,8 @@ services:
     environment:
       ROOT_ACCESS_KEY: thayquyt
       ROOT_SECRET_KEY: thayquyt_local
+      # Trang xem tài liệu đọc tệp thẳng từ kho.
+      VGW_CORS_ALLOW_ORIGIN: http://localhost:5173
     ports: ["127.0.0.1:9070:7070"]
     volumes: ["storage:/data"]
 volumes:

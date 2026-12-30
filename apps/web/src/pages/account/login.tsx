@@ -13,7 +13,7 @@ export function LoginPage() {
     send: login,
   });
 
-  if (session.status === "user") return <Navigate to={returnPath(state) ?? "/hoc"} replace />;
+  if (session.status === "user") return <Navigate to={returnPath(state) ?? "/"} replace />;
 
   return (
     <AccountPage

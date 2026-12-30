@@ -9,6 +9,7 @@ import {
   classroomResponseSchema,
   type CreateAccountsBody,
   type CreateClassroomInput,
+  type CreateQuizBody,
   newAccountResponseSchema,
   newAccountsResponseSchema,
   type ExamAction,
@@ -27,6 +28,8 @@ import {
   similarityResponseSchema,
   type SaveExamBody,
   type SaveQuizBody,
+  type ShareAction,
+  shareResponseSchema,
   type AddScheduleBody,
   attendanceResponseSchema,
   type CancelScope,
@@ -165,10 +168,12 @@ export const classDesk = {
     call("PUT", workPath(itemId, userId, "grades"), studentWorkResponseSchema, body),
 
   quizzes: () => call("GET", "/teacher/quizzes", quizListResponseSchema),
-  createQuiz: (title: string) => quiz("POST", "", { title }),
+  createQuiz: (body: CreateQuizBody) => quiz("POST", "", body),
   quiz: (id: string) => find(`/teacher/quizzes/${at(id)}`, quizResponseSchema),
   saveQuiz: (id: string, body: SaveQuizBody) => quiz("PUT", `/${id}`, body),
   copyQuiz: (id: string) => quiz("POST", `/${id}/copy`),
+  shareQuiz: (id: string, action: ShareAction) =>
+    call("POST", `/teacher/quizzes/${id}/share`, shareResponseSchema, { action }),
   removeQuiz: (id: string) => call("DELETE", `/teacher/quizzes/${id}`, quizListResponseSchema),
 
   createExam: (classId: string, title: string) =>

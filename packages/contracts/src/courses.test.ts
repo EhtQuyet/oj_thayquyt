@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { lessonContentSchema, youtubeId } from "./courses.ts";
+import { lessonContentSchema, youtubeId, youtubeLinkSchema } from "./courses.ts";
 
 test("đọc mã video từ các dạng liên kết YouTube, từ chối trang khác", () => {
   const id = "aqz-KE-bpKQ";
@@ -33,4 +33,19 @@ test("khối nội dung: giữ thụt đầu dòng của code, từ chối liên
   expect(ok({ type: "link", title: "x", url: "http://a.vn/x.pdf" }).success).toBe(false);
   expect(ok({ type: "link", title: "x", url: "https://a.vn/x.pdf" }).success).toBe(true);
   expect(ok({ type: "html", text: "<script>" }).success).toBe(false);
+});
+
+test("liên kết YouTube lưu về một dạng, giữ mốc giờ, lưu lại lần nữa không đổi", () => {
+  const cases = [
+    ["https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=125s", "https://youtu.be/dQw4w9WgXcQ?t=125"],
+    ["https://youtu.be/dQw4w9WgXcQ?si=abc&t=1m5s", "https://youtu.be/dQw4w9WgXcQ?t=65"],
+    ["https://www.youtube.com/embed/dQw4w9WgXcQ?start=3600", "https://youtu.be/dQw4w9WgXcQ?t=3600"],
+    ["https://youtu.be/dQw4w9WgXcQ?t=rac", "https://youtu.be/dQw4w9WgXcQ"],
+    ["dQw4w9WgXcQ", "https://youtu.be/dQw4w9WgXcQ"],
+  ];
+  for (const [raw, kept] of cases) {
+    expect(youtubeLinkSchema.parse(raw)).toBe(kept);
+    expect(youtubeLinkSchema.parse(kept)).toBe(kept);
+  }
+  expect(youtubeLinkSchema.safeParse("https://vimeo.com/1").success).toBe(false);
 });

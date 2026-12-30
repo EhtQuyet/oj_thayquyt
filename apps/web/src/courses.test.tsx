@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { calls, fail, level, ok, open, press, session, type, uid } from "./testing.tsx";
+import { calls, fail, level, ok, open, press, session, subjects, type, uid } from "./testing.tsx";
 
 afterEach(() => {
   cleanup();
@@ -12,6 +12,8 @@ const summary = {
   title: "Nhập môn C++",
   summary: "Viết chương trình đầu tiên",
   cover: null,
+  subject: "informatics",
+  grade: null,
   educationLevel: level,
   language: "cpp",
   difficulty: "basic",
@@ -23,6 +25,8 @@ const course = {
   slug: "nhap-mon-cpp",
   title: "Nhập môn C++",
   status: "draft",
+  subject: "informatics",
+  grade: null,
   educationLevel: level,
   author: "Cô An",
   liveVersion: null,
@@ -46,7 +50,7 @@ const lesson = {
   durationMinutes: 10,
   content: { blocks: [] },
   files: {},
-  course: { id: course.id, title: course.title },
+  course: { id: course.id, title: course.title, subject: "informatics" },
   editable: true,
 };
 
@@ -64,7 +68,7 @@ test("danh mục: tìm kiếm ghi vào địa chỉ trang, không thấy thì c�
   type("Tên khoá học", "xyz");
   type("Ngôn ngữ", "python");
   press("Tìm");
-  expect(await screen.findByRole("link", { name: "Bỏ hết bộ lọc" })).toBeDefined();
+  expect(await screen.findByRole("link", { name: "Xem tất cả khoá học" })).toBeDefined();
   expect(router.state.location.search).toBe("?q=xyz&language=python");
 });
 
@@ -158,6 +162,8 @@ const learningCourse = (a: string, b: string, next: string | null) => ({
   courseId: course.id,
   slug: course.slug,
   title: course.title,
+  subject: "informatics",
+  grade: null,
   educationLevel: level,
   nextLessonId: next,
   cover: null,
@@ -243,11 +249,13 @@ test("học bài: mở là nhớ chỗ, học xong sang bài kế, hết bài th
   expect(saved).toEqual(["1:in_progress", "1:completed", "2:in_progress", "2:completed"]);
 });
 
-test("trang đang học đưa khoá còn dở lên đầu; chưa có khoá nào thì chỉ sang danh mục", async () => {
+test("chọn môn rồi vào khu của môn: khoá còn dở đứng đầu", async () => {
   const enrollment = (title: string, next: string | null) => ({
     courseId: next ? course.id : uid(21),
     slug: title,
     title,
+    subject: "math",
+    grade: null,
     educationLevel: level,
     nextLessonId: next,
     cover: null,
@@ -263,15 +271,143 @@ test("trang đang học đưa khoá còn dở lên đầu; chưa có khoá nào 
   const handlers = {
     "POST /auth/refresh": () => session("student"),
     "GET /me/enrollments": () => ok(list),
+    "GET /me/assignments": () => ok([]),
+    "GET /catalog/courses?subject=math": () =>
+      ok([], { meta: { page: 1, pageSize: 12, total: 0 } }),
+    "GET /practice?subject=math": () => ok([]),
+    "GET /catalog/documents?subject=math": () => ok([]),
   };
-  await open("/hoc", handlers);
-  expect(await screen.findByRole("heading", { level: 1, name: "Khoá còn dở" })).toBeDefined();
-  const next = screen.getByRole("link", { name: "Học tiếp" });
-  expect(next.getAttribute("href")).toBe(`/hoc/${course.id}/${second}`);
+  const resume = `/hoc/${course.id}/${second}`;
+  // Trang chọn môn: mỗi môn một thẻ, dưới là các khoá còn dở.
+  const router = await open("/", handlers);
+  const go = within(await screen.findByRole("region", { name: "Học tiếp" }));
+  expect(go.getByRole("link", { name: "Khoá còn dở" }).getAttribute("href")).toBe(resume);
+  expect(go.queryByText("Khoá đã xong")).toBeNull();
+  const main = within(screen.getByRole("main"));
+  // Thẻ chỉ có tên môn, dòng giới thiệu nằm ở trang của môn.
+  expect(main.queryByText("Đại số, hình học")).toBeNull();
+  expect(main.getAllByText("Sắp có bài")).toHaveLength(2);
+  fireEvent.click(main.getByRole("link", { name: "Toán" }));
+
+  expect(await screen.findByRole("heading", { level: 1, name: "Toán" })).toBeDefined();
+  expect(router.state.location.pathname).toBe("/toan");
+  expect(await screen.findByRole("heading", { name: "Khoá còn dở" })).toBeDefined();
+  expect(screen.getByRole("link", { name: "Học tiếp" }).getAttribute("href")).toBe(resume);
   expect(screen.getByText("Đã xong cả 2 bài")).toBeDefined();
   cleanup();
 
   list = [];
-  await open("/hoc", handlers);
-  expect(await screen.findByRole("heading", { name: "Chưa vào khoá nào" })).toBeDefined();
+  await open("/toan", handlers);
+  expect(await screen.findByRole("heading", { level: 1, name: "Toán" })).toBeDefined();
+  expect(screen.queryByRole("link", { name: "Học tiếp" })).toBeNull();
+});
+
+test("đường dẫn cũ của Tin học chuyển vào khu của môn, môn không có thì báo không tìm thấy", async () => {
+  const router = await open("/luyen-tap?topic=loop", { "GET /problems?topic=loop": () => ok([]) });
+  await waitFor(() => expect(router.state.location.pathname).toBe("/tin-hoc/luyen-tap"));
+  expect(router.state.location.search).toBe("?topic=loop");
+  cleanup();
+  await open("/am-nhac", {});
+  expect(await screen.findByRole("link", { name: "Về trang chủ" })).toBeDefined();
+});
+
+test("menu tài khoản: học sinh chỉ có hồ sơ và chọn môn, quản trị có thêm trang quản trị", async () => {
+  const names = () => within(screen.getByRole("navigation", { name: "Chính" }));
+  const base = { "GET /me/enrollments": () => ok([]), "GET /me/assignments": () => ok([]) };
+  await open("/", { ...base, "POST /auth/refresh": () => session("student") });
+  press("Cô An");
+  expect(names().getByRole("link", { name: "Hồ sơ" })).toBeDefined();
+  expect(names().getAllByRole("link", { name: "Chọn môn học" })[0]?.getAttribute("href")).toBe("/");
+  expect(names().queryByRole("link", { name: "Trang quản trị" })).toBeNull();
+  cleanup();
+  await open("/", { ...base, "POST /auth/refresh": () => session("admin") });
+  press("Cô An");
+  expect(names().getByRole("link", { name: "Trang quản trị" }).getAttribute("href")).toBe(
+    "/quan-tri",
+  );
+});
+
+test("quản trị bật tắt môn ngay trong bảng, Tin học luôn mở", async () => {
+  await open("/quan-tri/mon-hoc", {
+    "POST /auth/refresh": () => session("admin"),
+    "PUT /admin/subjects/math": (body) =>
+      ok(subjects.map((s) => (s.subject === "math" ? { ...s, ...(body as object) } : s))),
+  });
+  const math = () => screen.getByRole("switch", { name: "Mở môn Toán" });
+  expect(
+    (await screen.findByRole("switch", { name: "Mở môn Tin học" })).hasAttribute("disabled"),
+  ).toBe(true);
+  expect(math().getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(math());
+  await waitFor(() => expect(math().getAttribute("aria-checked")).toBe("false"));
+  expect(calls.at(-1)?.body).toEqual({
+    name: "Toán",
+    slug: "toan",
+    summary: "Đại số, hình học",
+    color: "blue",
+    icon: "book",
+    mark: "",
+    open: false,
+  });
+  // Ẩn rồi thì hết lối vào khu của môn.
+  expect(screen.queryByRole("link", { name: "Xem: Toán" })).toBeNull();
+});
+
+test("quản trị thêm môn mới: đường dẫn tự gợi ý, lưu xong có trong danh sách", async () => {
+  const created = { ...subjects[3], subject: "music", name: "Âm nhạc", slug: "am-nhac" };
+  await open("/quan-tri/mon-hoc", {
+    "POST /auth/refresh": () => session("admin"),
+    "POST /admin/subjects": () => ok([...subjects, created]),
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Thêm môn" }));
+  type("Tên môn", "Âm nhạc");
+  expect(screen.getByLabelText<HTMLInputElement>("Đường dẫn").value).toBe("am-nhac");
+  fireEvent.click(
+    within(screen.getByRole("form", { name: "Môn mới" })).getByRole("button", { name: "Thêm môn" }),
+  );
+  expect(await screen.findByText("Âm nhạc")).toBeDefined();
+  expect(calls.find((c) => c.route === "POST /admin/subjects")?.body).toMatchObject({
+    name: "Âm nhạc",
+    slug: "am-nhac",
+  });
+});
+
+test("khu của Toán: menu riêng, luyện trắc nghiệm, khách được mời đăng nhập", async () => {
+  const quiz = {
+    id: uid(61),
+    title: "Phân số",
+    subject: "math",
+    grade: 6,
+    questionCount: 10,
+    points: 10,
+    durationMinutes: null,
+    mine: null,
+  };
+  const router = await open("/toan/luyen-tap", {
+    "GET /catalog/practice?subject=math": () => ok([quiz]),
+  });
+  expect(await screen.findByText("Phân số")).toBeDefined();
+  const menu = within(screen.getByRole("navigation", { name: "Chính" }));
+  expect(menu.queryByRole("link", { name: "Scratch" })).toBeNull();
+  expect(menu.getByRole("link", { name: "Tài liệu" }).getAttribute("href")).toBe("/toan/tai-lieu");
+  fireEvent.click(screen.getByRole("button", { name: "Làm bài: Phân số" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/dang-nhap"));
+  expect(router.state.location.state).toEqual({ from: "/toan/luyen-tap" });
+});
+
+test("trang quản lý không có menu học, chọn môn thì ẩn mục riêng của Tin học", async () => {
+  await open("/soan/tai-lieu", {
+    "POST /auth/refresh": () => session("teacher"),
+    "GET /teacher/documents": () => ok([]),
+  });
+  const side = within(await screen.findByRole("navigation", { name: "Quản lý" }));
+  expect(side.getByRole("link", { name: "Bài tập code" })).toBeDefined();
+  const top = within(screen.getByRole("navigation", { name: "Chính" }));
+  expect(top.queryByRole("link", { name: "Luyện tập" })).toBeNull();
+  press("Cô An");
+  expect(top.getByRole("link", { name: "Trang học tập" }).getAttribute("href")).toBe("/");
+  fireEvent.change(side.getByLabelText("Đang soạn môn"), { target: { value: "math" } });
+  expect(side.queryByRole("link", { name: "Bài tập code" })).toBeNull();
+  expect(side.getByRole("link", { name: "Trắc nghiệm" })).toBeDefined();
+  fireEvent.change(side.getByLabelText("Đang soạn môn"), { target: { value: "" } });
 });
