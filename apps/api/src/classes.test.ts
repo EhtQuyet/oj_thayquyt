@@ -1,5 +1,7 @@
 import {
   classReportResponseSchema,
+  questionReportResponseSchema,
+  slipsResponseSchema,
   type Answers,
   assignmentListResponseSchema,
   assignmentResponseSchema,
@@ -1051,6 +1053,134 @@ test("báo cáo lớp: đếm đúng bài thiếu, điểm, em cần giúp; ngư
   expect((await read()).students[1]).toMatchObject({ assigned: 0, missing: 0, help: [] });
   expect(await refused(other, url)).toEqual([404, "NOT_FOUND"]);
   expect(await refused(binh, url)).toEqual([403, "FORBIDDEN"]);
+});
+
+test("phân tích câu hỏi: tính lượt nộp đầu của từng em, đếm đáp án, gom câu hay sai thành bộ ôn", async () => {
+  const [binh, chi, dung] = [await signUp("Bình"), await signUp("Chi"), await signUp("Dũng")];
+  const { id: classId } = await newClass(binh, chi, dung);
+  const { id, items } = await assign(classId, [codeItem(), quizItem(await newQuiz())]);
+  const sit = async (who: Person, answers: Answers) =>
+    done(who, `POST /attempts/${await begin(who, items[1])}/submit`, { answers });
+  await sit(binh, { [Q[0]]: ["b"], [Q[2]]: ["xin  chào"] });
+  await sit(binh, right);
+  await sit(chi, { ...right, [Q[2]]: ["Xin chào"] });
+  await begin(dung, items[1]);
+
+  const url = `GET /teacher/assignments/${id}/questions`;
+  const reply = questionReportResponseSchema.parse(await done(teacher, url));
+  expect(reply.data.sets).toHaveLength(1);
+  const [set] = reply.data.sets;
+  expect(set).toMatchObject({ title: "Vòng lặp", taken: 2, members: 3 });
+  expect(set?.questions).toMatchObject([
+    { seen: 2, right: 1, blank: 0, percent: 50, picks: { a: 1, b: 1 }, missed: ["Bình"] },
+    { seen: 2, right: 1, blank: 1, picks: { a: 1, b: 1 }, missed: ["Bình"] },
+    { right: 0, percent: 0, written: [{ text: "xin chào", count: 2 }], missed: ["Bình", "Chi"] },
+  ]);
+
+  const review = `POST /teacher/assignments/${id}/review`;
+  const made = quizResponseSchema.parse(
+    await done(teacher, review, { title: "Ôn lại", questionIds: [Q[2], Q[0]] }),
+  ).data;
+  expect(made).toMatchObject({ title: "Ôn lại", share: "private", own: true });
+  expect(made.questions.map((q) => q.id)).toEqual([Q[2], Q[0]]);
+  const lost = { title: "Ôn lại", questionIds: [crypto.randomUUID()] };
+  expect(await refused(teacher, review, lost)).toEqual([422, "VALIDATION_ERROR"]);
+  for (const route of [url, review]) {
+    const body = route === review ? { title: "Ôn", questionIds: [Q[0]] } : undefined;
+    expect(await refused(other, route, body)).toEqual([404, "NOT_FOUND"]);
+    expect(await refused(binh, route, body)).toEqual([403, "FORBIDDEN"]);
+  }
+
+  const examId = await newExam(classId);
+  const sheet = await enter(chi, examId);
+  const examUrl = `GET /teacher/exams/${examId}/questions`;
+  const none = questionReportResponseSchema.parse(await done(teacher, examUrl)).data;
+  expect(none.sets).toMatchObject([{ taken: 0, questions: [] }]);
+  await done(chi, `POST /attempts/${sheet}/submit`, { answers: right });
+  const sat = questionReportResponseSchema.parse(await done(teacher, examUrl)).data;
+  expect(sat.sets[0]?.questions.map((q) => q.percent)).toEqual([100, 100, 100]);
+  expect(await refused(other, examUrl)).toEqual([404, "NOT_FOUND"]);
+});
+
+test("phiếu tháng: chỉ bài có hạn trong tháng, chỉ ra chủ đề yếu, nhận xét chỉ giáo viên của lớp ghi được", async () => {
+  const [binh, chi] = [await signUp("Bình"), await signUp("Chi")];
+  const { id: classId } = await newClass(binh, chi);
+  const { classroomMembers, classroomSchedules, attendance } = schema;
+  await api.db
+    .update(classroomMembers)
+    .set({ joinedAt: new Date("2026-01-01T00:00:00Z") })
+    .where(eq(classroomMembers.classroomId, classId));
+  const topic = "Vòng lặp";
+  const quizId = await newQuiz({ questions: questions.map((q) => ({ ...q, topic })) });
+  const inside = await assign(classId, [quizItem(quizId)], { title: "Trong tháng" });
+  const edge = await assign(classId, [codeItem()], { title: "Đầu tháng" });
+  const outside = await assign(classId, [codeItem()], { title: "Tháng sau" });
+  await done(binh, `POST /attempts/${await begin(binh, inside.items[0])}/submit`, {
+    answers: { [Q[0]]: ["a"] },
+  });
+  await solve(binh, 85, { assignmentItemId: edge.items[0] });
+  await setDue(inside.id, new Date("2026-03-10T00:00:00Z"));
+  // 00:30 ngày 1/3 và 00:30 ngày 1/4 theo giờ Việt Nam.
+  await setDue(edge.id, new Date("2026-02-28T17:30:00Z"));
+  await setDue(outside.id, new Date("2026-03-31T17:30:00Z"));
+  const [session] = await api.db
+    .insert(classroomSchedules)
+    .values({
+      classroomId: classId,
+      title: "Buổi 1",
+      startsAt: new Date("2026-03-05T01:00:00Z"),
+      endsAt: new Date("2026-03-05T02:00:00Z"),
+    })
+    .returning();
+  await api.db.insert(attendance).values({
+    scheduleId: session?.id ?? "",
+    userId: chi.id,
+    status: "excused",
+    markedBy: teacher.id,
+  });
+
+  const slips = `/teacher/classrooms/${classId}/slips`;
+  const read = async (month: string) =>
+    slipsResponseSchema.parse(await done(teacher, `GET ${slips}?month=${month}`)).data;
+  const march = await read("2026-03");
+  expect(march.classroom).toMatchObject({ name: "Tin 8A", teacher: "Cô An" });
+  expect(march.students).toMatchObject([
+    {
+      displayName: "Bình",
+      // 2 trên 10 và 85 trên 100.
+      assignmentScore: 5.3,
+      examScore: null,
+      work: [
+        { title: "Đầu tháng", status: "late", score: 8.5 },
+        { title: "Trong tháng", status: "late", score: 2 },
+      ],
+      weak: { questions: [topic], code: [] },
+      comment: "",
+    },
+    {
+      displayName: "Chi",
+      assignmentScore: null,
+      work: [{ status: "missing" }, { status: "missing" }],
+      attendance: { sessions: 1, present: 0, excused: 1, absent: 0 },
+      weak: { questions: [], code: [] },
+    },
+  ]);
+
+  const note = (who: Person) => `PUT ${slips}/${who.id}`;
+  const body = { month: "2026-03", comment: "Tiến bộ rõ." };
+  await done(teacher, note(binh), { ...body, comment: "Nháp" });
+  await done(teacher, note(binh), body);
+  expect((await read("2026-03")).students[0]?.comment).toBe("Tiến bộ rõ.");
+  expect((await read("2026-04")).students[0]?.comment).toBe("");
+  expect((await done(binh, "GET /me/data")).data.monthlyComments).toMatchObject([body]);
+  await done(teacher, note(binh), { ...body, comment: " " });
+  expect((await read("2026-03")).students[0]?.comment).toBe("");
+
+  expect(await refused(teacher, note(stranger), body)).toEqual([404, "NOT_FOUND"]);
+  expect(await refused(other, note(binh), body)).toEqual([404, "NOT_FOUND"]);
+  expect(await refused(other, `GET ${slips}?month=2026-03`)).toEqual([404, "NOT_FOUND"]);
+  expect(await refused(binh, `GET ${slips}?month=2026-03`)).toEqual([403, "FORBIDDEN"]);
+  expect(await refused(teacher, `GET ${slips}?month=2026-13`)).toEqual([422, "VALIDATION_ERROR"]);
 });
 
 test("lời giải: mở khi giải đúng hoặc hết hạn, không mở khi còn nhận bài hay chỉ giải đúng trong phòng thi", async () => {

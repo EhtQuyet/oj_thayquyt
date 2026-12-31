@@ -7,6 +7,7 @@ import { submittedAt } from "../../../lib/time.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { ListFrame } from "../../../list-frame.tsx";
 import { LoadView } from "../../../load-view.tsx";
+import { ActionLink } from "../../../primary-link.tsx";
 import { RowActions, RowLink } from "../../../row-actions.tsx";
 
 type Student = ClassReport["students"][number];
@@ -124,9 +125,14 @@ function View({ report }: { report: ClassReport }) {
         title="Từng em"
         count={students.length}
         tools={
-          <Button icon="download" variant="secondary" onClick={() => save(report)}>
-            Tải bảng Excel
-          </Button>
+          <>
+            <ActionLink icon="file" to={`/soan/lop/${report.classroom.id}/phieu-thang`}>
+              Phiếu gửi phụ huynh
+            </ActionLink>
+            <Button icon="download" variant="secondary" onClick={() => save(report)}>
+              Tải bảng Excel
+            </Button>
+          </>
         }
       >
         <div className="tq-bang" tabIndex={0} role="region" aria-label="Bảng từng em">

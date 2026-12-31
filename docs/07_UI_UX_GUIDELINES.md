@@ -234,6 +234,14 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Đổi vai trò thành admin thì hỏi lại; khoá tài khoản thì phải ghi lý do.
 - Nhật ký viết thành câu đọc được, không hiện JSON thô.
 
+### Câu hay sai
+
+Danh sách kẻ dòng, câu có phần điểm thấp đứng trước, giữ số câu của đề gốc. Số em đúng và phần trăm luôn có chữ cạnh thanh. Mở câu thì thấy số em chọn từng đáp án. Tên em chưa đúng chỉ giáo viên thấy.
+
+### Phiếu tháng
+
+Bản xem trên màn hình và bản in dùng chung một mẫu, viết cho phụ huynh đọc: điểm thang 10, không có mã kết quả chấm. Không so sánh em với bạn khác. Chưa có nhận xét thì chừa dòng kẻ để viết tay. Mỗi em sang một trang giấy mới.
+
 ### So code
 
 Mục "So code" chỉ có khi bài giao, kỳ thi hoặc contest có bài code. Câu đầu tiên nói giống nhau chưa chắc là chép. Mỗi cặp ghi rõ phần trăm bằng chữ, ai nộp trước, và có giống cả tên biến không. Mở cặp thì hai bài đứng cạnh nhau từ 1024px, xếp chồng ở màn hẹp hơn; dòng trùng có vạch bên trái chứ không chỉ đổi màu. Không dùng chữ "gian lận" hay "vi phạm".

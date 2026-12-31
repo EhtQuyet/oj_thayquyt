@@ -296,6 +296,8 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | POST | `/teacher/classrooms/:id/assignments` | Tạo bài giao nháp: `title` |
 | GET, PUT | `/teacher/assignments/:id` | Xem kèm bảng theo dõi, lưu cả bài |
 | GET | `/teacher/assignments/:id/similarity`, `/teacher/exams/:id/similarity`, `/teacher/contests/:id/similarity` | Các cặp code giống nhau từ 60%, mỗi bài tối đa 20 cặp, kèm code và số dòng trùng. 30 lượt mỗi phút |
+| GET | `/teacher/assignments/:id/questions`, `/teacher/exams/:id/questions` | Từng câu hỏi: số em gặp, đúng, bỏ trống, phần điểm trung bình, số em chọn mỗi đáp án, câu trả lời ngắn sai hay gặp, tên em chưa đúng. Chỉ tính lượt nộp đầu tiên của học sinh đang ở trong lớp |
+| POST | `/teacher/assignments/:id/review`, `/teacher/exams/:id/review` | Gom các câu `questionIds` thành một bộ trắc nghiệm riêng của người gọi, giữ mã câu. Trả bộ vừa tạo, 201 |
 | POST | `/teacher/assignments/:id/transition` | `action`: publish, archive |
 | POST | `/teacher/assignments/:id/copy`, `/teacher/exams/:id/copy` | Nhân bản thành nháp: `classroomId` là lớp nhận |
 | GET | `/teacher/assignment-items/:itemId/work/:userId` | Mọi lần nộp của một em cho một mục |
@@ -544,6 +546,8 @@ Không ai khoá hay đổi vai trò của chính mình (409 `OWN_ACCOUNT`), nên
 | Method | Endpoint | Vai trò | Mô tả |
 |---|---|---|---|
 | GET | `/teacher/classrooms/:id/report` | giáo viên của lớp, admin | Tiến độ từng em, từng bài giao, từng kỳ thi. `help` là lý do em cần giúp: `missing`, `low`, `quiet` |
+| GET | `/teacher/classrooms/:id/slips` | giáo viên của lớp, admin | `month` dạng `2026-12`. Phiếu tháng của từng em: điểm thang 10, từng bài, điểm danh, chủ đề cần ôn, nhận xét |
+| PUT | `/teacher/classrooms/:id/slips/:userId` | giáo viên của lớp, admin | Ghi nhận xét `comment` cho `month`. Gửi chuỗi rỗng thì xoá nhận xét |
 | GET | `/admin/report` | admin | `days` là 7, 30 hoặc 90. Số liệu kỳ này và kỳ liền trước, `daily` là từng ngày theo giờ Việt Nam. Chỉ có số đếm |
 
 ### Máy chấm

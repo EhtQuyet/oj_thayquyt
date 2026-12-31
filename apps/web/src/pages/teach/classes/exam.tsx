@@ -26,6 +26,7 @@ import { Part, useEditor } from "../use-editor.tsx";
 import { MomentField, useSection } from "./parts.tsx";
 import { ProblemPicks } from "./problem-picks.tsx";
 import { PrintWord } from "./print-word.tsx";
+import { QuestionReportPane } from "./question-report.tsx";
 import { QuestionsEditor, useQuestionImages } from "./questions.tsx";
 import { QuestionsPreview, RevealField, ShuffleField } from "./quiz.tsx";
 import { Similarity } from "./similarity.tsx";
@@ -49,7 +50,12 @@ export function TeachExamPage() {
   );
 }
 
-const SECTIONS = { "theo-doi": "Theo dõi", "so-code": "So code", "noi-dung": "Đề thi" };
+const SECTIONS = {
+  "theo-doi": "Theo dõi",
+  "cau-sai": "Câu hay sai",
+  "so-code": "So code",
+  "noi-dung": "Đề thi",
+};
 type Draft = Omit<SaveExamBody, "problems"> & {
   problems: (SaveExamBody["problems"][number] & { title?: string })[];
 };
@@ -63,7 +69,10 @@ function View({ initial }: { initial: TeacherExam }) {
   const { item: exam, setItem } = editor;
   const live = exam.status === "published";
   const { here, tabs } = useSection(SECTIONS, live ? "theo-doi" : "noi-dung", {
-    hidden: exam.problems.length > 0 ? [] : ["so-code"],
+    hidden: [
+      ...(live && exam.questions.length > 0 ? [] : (["cau-sai"] as const)),
+      ...(exam.problems.length > 0 ? [] : (["so-code"] as const)),
+    ],
   });
   return (
     <>
@@ -100,6 +109,8 @@ function View({ initial }: { initial: TeacherExam }) {
       )}
       {here === "theo-doi" ? (
         <Rows exam={exam} onChange={setItem} />
+      ) : here === "cau-sai" ? (
+        <QuestionReportPane kind="exams" id={exam.id} title={exam.title} />
       ) : here === "so-code" ? (
         <Similarity kind="exams" id={exam.id} />
       ) : live ? (

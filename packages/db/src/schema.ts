@@ -814,6 +814,31 @@ export const attendance = pgTable(
   ],
 );
 
+/** Nhận xét của giáo viên trên phiếu tháng gửi gia đình. Bỏ trống thì không có dòng. */
+export const slipComments = pgTable(
+  "slip_comments",
+  {
+    classroomId: uuid("classroom_id")
+      .notNull()
+      .references(() => classrooms.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    /** Theo giờ Việt Nam, dạng 2026-12. */
+    month: text("month").notNull(),
+    comment: text("comment").notNull(),
+    writtenBy: uuid("written_by")
+      .notNull()
+      .references(() => users.id),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.classroomId, t.userId, t.month] }),
+    index().on(t.userId),
+    check("slip_comments_month_check", sql`${t.month} ~ '^20[0-9]{2}-(0[1-9]|1[0-2])$'`),
+  ],
+);
+
 // ---- Trắc nghiệm và kỳ thi ----
 
 const revealCheck = (column: AnyPgColumn) => sql`${column} in ('submit', 'closed', 'never')`;

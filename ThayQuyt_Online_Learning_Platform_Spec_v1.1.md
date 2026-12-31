@@ -413,6 +413,8 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-07.13 Ngân hàng câu hỏi: mọi câu trong các bộ trắc nghiệm tự có mặt, tìm theo môn, lớp, chủ đề, mức độ (nhận biết, thông hiểu, vận dụng) và kiểu câu. Người soạn thấy câu trong bộ của mình và trong bộ đang mở cho mọi học sinh; bộ riêng của người khác thì không. Bốc đề theo từng dòng chủ đề, mức độ, số câu; thiếu câu thì nói rõ thiếu ở dòng nào. Đề bốc ra là một bộ mới, hoặc thêm vào bộ, kỳ thi đang soạn.
 - FR-07.14 AI gợi ý chủ đề và mức độ cho tối đa 20 câu một lượt, chỉ điền ô còn trống. Người soạn đọc lại và bấm Lưu thì mới ghi. Học sinh không thấy chủ đề và mức độ.
 - FR-07.15 In bộ trắc nghiệm hoặc kỳ thi ra Word với 1 tới 24 mã đề. Mỗi mã đảo câu và đáp án theo quy tắc FR-07.12, chia phần theo kiểu câu, số trang đếm riêng. Đáp án là một tệp khác, mỗi mã một cột. Đề chưa sửa thì in lại vẫn ra đúng các mã cũ. Công thức là Equation, sửa được trong Word. Tệp tạo ngay trên trình duyệt. Bài lập trình trong kỳ thi không in, hộp in nói rõ điều này.
+- FR-07.16 Câu hay sai: ở bài giao và kỳ thi có câu hỏi, giáo viên xem từng câu có mấy em đúng, mấy em chọn mỗi đáp án, em nào chưa đúng; câu sai nhiều đứng trước. Tính lượt nộp đầu tiên của mỗi em, chấm theo đúng bản đề em đó nhận. Chọn câu rồi bấm một nút để có bộ trắc nghiệm ôn lại, câu dưới 60% điểm chọn sẵn.
+- FR-07.17 Phiếu tháng cho phụ huynh: mỗi em một trang A4 gồm điểm, từng bài trong tháng, điểm danh, chủ đề cần ôn và nhận xét của giáo viên. Bài thuộc tháng có hạn nộp, không có hạn thì theo ngày giao. Chủ đề cần ôn là chủ đề có từ 2 câu hoặc 2 bài và được dưới 60% điểm. In cả lớp hoặc từng em; phần mềm không tự gửi cho ai.
 - FR-07.10 Trang lớp cho giao bài nhanh (tên, hạn, chọn bài từ kho) và theo dõi từng bài (còn bao lâu, mấy em nộp đủ, điểm trung bình) lẫn từng em.
 
 ### FR-08 Classroom and live meeting
@@ -997,6 +999,10 @@ PK `(classroom_id, user_id)`. Chỉ có học sinh, vì giáo viên nằm ở `c
 ### attendance
 `schedule_id, user_id, status, marked_by, updated_at`
 PK `(schedule_id, user_id)`. `status`: present, late, excused, absent. Chưa điểm danh thì không có dòng. Buổi đã huỷ không tính vào báo cáo.
+
+### slip_comments
+
+Nhận xét của giáo viên trên phiếu tháng gửi gia đình. Khoá chính `(classroom_id, user_id, month)`; `month` theo giờ Việt Nam, dạng `2026-12`. Cột `comment`, `written_by`, `updated_at`. Nhận xét trống thì không có dòng. Số liệu trên phiếu tính lại mỗi lần mở, không lưu. Có trong tệp dữ liệu cá nhân học sinh tải về, và bị xoá khi xoá tài khoản.
 
 ## 9. Gamification
 
@@ -1624,6 +1630,8 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | POST | `/teacher/classrooms/:id/assignments` | Tạo bài giao nháp: `title` |
 | GET, PUT | `/teacher/assignments/:id` | Xem kèm bảng theo dõi, lưu cả bài |
 | GET | `/teacher/assignments/:id/similarity`, `/teacher/exams/:id/similarity`, `/teacher/contests/:id/similarity` | Các cặp code giống nhau từ 60%, mỗi bài tối đa 20 cặp, kèm code và số dòng trùng. 30 lượt mỗi phút |
+| GET | `/teacher/assignments/:id/questions`, `/teacher/exams/:id/questions` | Từng câu hỏi: số em gặp, đúng, bỏ trống, phần điểm trung bình, số em chọn mỗi đáp án, câu trả lời ngắn sai hay gặp, tên em chưa đúng. Chỉ tính lượt nộp đầu tiên của học sinh đang ở trong lớp |
+| POST | `/teacher/assignments/:id/review`, `/teacher/exams/:id/review` | Gom các câu `questionIds` thành một bộ trắc nghiệm riêng của người gọi, giữ mã câu. Trả bộ vừa tạo, 201 |
 | POST | `/teacher/assignments/:id/transition` | `action`: publish, archive |
 | POST | `/teacher/assignments/:id/copy`, `/teacher/exams/:id/copy` | Nhân bản thành nháp: `classroomId` là lớp nhận |
 | GET | `/teacher/assignment-items/:itemId/work/:userId` | Mọi lần nộp của một em cho một mục |
@@ -1872,6 +1880,8 @@ Không ai khoá hay đổi vai trò của chính mình (409 `OWN_ACCOUNT`), nên
 | Method | Endpoint | Vai trò | Mô tả |
 |---|---|---|---|
 | GET | `/teacher/classrooms/:id/report` | giáo viên của lớp, admin | Tiến độ từng em, từng bài giao, từng kỳ thi. `help` là lý do em cần giúp: `missing`, `low`, `quiet` |
+| GET | `/teacher/classrooms/:id/slips` | giáo viên của lớp, admin | `month` dạng `2026-12`. Phiếu tháng của từng em: điểm thang 10, từng bài, điểm danh, chủ đề cần ôn, nhận xét |
+| PUT | `/teacher/classrooms/:id/slips/:userId` | giáo viên của lớp, admin | Ghi nhận xét `comment` cho `month`. Gửi chuỗi rỗng thì xoá nhận xét |
 | GET | `/admin/report` | admin | `days` là 7, 30 hoặc 90. Số liệu kỳ này và kỳ liền trước, `daily` là từng ngày theo giờ Việt Nam. Chỉ có số đếm |
 
 ### Máy chấm
@@ -2159,6 +2169,14 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 ### Admin accounts and audit
 - Đổi vai trò thành admin thì hỏi lại; khoá tài khoản thì phải ghi lý do.
 - Nhật ký viết thành câu đọc được, không hiện JSON thô.
+
+### Câu hay sai
+
+Danh sách kẻ dòng, câu có phần điểm thấp đứng trước, giữ số câu của đề gốc. Số em đúng và phần trăm luôn có chữ cạnh thanh. Mở câu thì thấy số em chọn từng đáp án. Tên em chưa đúng chỉ giáo viên thấy.
+
+### Phiếu tháng
+
+Bản xem trên màn hình và bản in dùng chung một mẫu, viết cho phụ huynh đọc: điểm thang 10, không có mã kết quả chấm. Không so sánh em với bạn khác. Chưa có nhận xét thì chừa dòng kẻ để viết tay. Mỗi em sang một trang giấy mới.
 
 ### So code
 
@@ -2943,7 +2961,7 @@ Nhận xét: các trang chấm bài trong nước mạnh về thi đấu nhưng 
 | 10 | Thi lại contest cũ, không tính rating | Contest đã qua thành kho luyện thi | Contest, cách xếp hạng | Vừa |
 | 11 | Bài "Tìm lỗi sai": sửa đoạn code có sẵn cho đúng | Hợp với em mới học | Máy chấm, trang làm bài | Vừa |
 | 12 | **Xong 25/12/2026.** Gắn video YouTube vào bài luyện tập | Em làm sai biết xem lại chỗ nào | Khối video của bài học | Vừa |
-| 13 | Phiếu kết quả hằng tháng cho phụ huynh | Phụ huynh nắm được việc học | Báo cáo lớp. Cần phiếu đồng ý trước | Vừa |
+| 13 | **Xong 31/12/2026.** Phiếu kết quả hằng tháng cho phụ huynh, giáo viên tự in hoặc gửi | Phụ huynh nắm được việc học | Báo cáo lớp. Gửi tự động thì cần phiếu đồng ý trước | Vừa |
 | 14 | **Xong 25/12/2026.** Đề thi theo loại và năm, có tiến độ từng đề | Học sinh đội tuyển luyện theo đề, không theo bài lẻ | Kho bài code | Vừa |
 | 15 | **Xong 25/12/2026.** Thi thử một đề vào lúc bất kỳ, có tính giờ | Tập phân bổ thời gian trước khi thi thật | Cách chấm của contest | Vừa |
 | 16 | **Xong 30/12/2026.** Thêm Toán, Vật lí, Hoá học: trang chọn môn, khu riêng từng môn, trắc nghiệm tự luyện, kho tài liệu, công thức | Không chỉ học lập trình | Khoá học, trắc nghiệm, lớp | Lớn |
@@ -2952,6 +2970,7 @@ Nhận xét: các trang chấm bài trong nước mạnh về thi đấu nhưng 
 | 19 | **Xong 31/12/2026.** Đảo câu và đáp án cho từng học sinh | Thi ở phòng máy, ngồi cạnh khó nhìn bài nhau | Bộ trắc nghiệm, kỳ thi | Nhỏ |
 | 20 | **Xong 31/12/2026.** Ngân hàng câu hỏi: gắn chủ đề, mức độ, bốc đề theo ma trận | Ra đề nhanh, dùng lại câu cũ | Bộ trắc nghiệm, AI soạn nháp | Vừa |
 | 21 | **Xong 31/12/2026.** In đề ra Word nhiều mã, kèm bảng đáp án | Kiểm tra trên giấy ở lớp không có máy | Đảo đề, nhập đề từ Word | Vừa |
+| 22 | **Xong 31/12/2026.** Câu hay sai của bài giao và kỳ thi, tạo bài ôn bằng một nút | Biết cả lớp hổng chỗ nào để dạy lại | Lượt làm trắc nghiệm, kỳ thi | Nhỏ |
 
 Công là ước lượng tương đối: nhỏ là sửa trong một hai phần có sẵn, vừa là thêm bảng và trang mới, lớn là nhiều phần cùng đổi.
 

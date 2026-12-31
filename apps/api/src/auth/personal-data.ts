@@ -36,6 +36,7 @@ const {
   refreshSessions,
   scratchActivities,
   scratchSubmissions,
+  slipComments,
   studentProfiles,
   submissions,
   submissionTestResults,
@@ -75,6 +76,7 @@ export async function personalData(db: Database, userId: string) {
     liked,
     trialList,
     reviewList,
+    slipList,
   ] = await Promise.all([
     loadMe(db, null, userId),
     db
@@ -277,6 +279,16 @@ export async function personalData(db: Database, userId: string) {
       .innerJoin(attempts, eq(attempts.id, questionReviews.attemptId))
       .where(eq(questionReviews.userId, userId))
       .orderBy(asc(questionReviews.answeredAt)),
+    db
+      .select({
+        classroom: classrooms.name,
+        month: slipComments.month,
+        comment: slipComments.comment,
+      })
+      .from(slipComments)
+      .innerJoin(classrooms, eq(classrooms.id, slipComments.classroomId))
+      .where(eq(slipComments.userId, userId))
+      .orderBy(asc(slipComments.month)),
   ]);
   const { id, email, displayName, roles, student } = me;
   return {
@@ -303,6 +315,7 @@ export async function personalData(db: Database, userId: string) {
     likedPosts: liked,
     trials: trialList,
     questionReviews: reviewList,
+    monthlyComments: slipList,
   };
 }
 
@@ -330,6 +343,7 @@ export async function eraseUser(tx: Database, userId: string) {
     questionReviews,
     attempts,
     attendance,
+    slipComments,
     assignmentAnswers,
     assignmentGrades,
     assistantUsage,

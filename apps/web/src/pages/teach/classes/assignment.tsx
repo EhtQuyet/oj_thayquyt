@@ -27,6 +27,7 @@ import { type Errors, Part, removeAt, replaceAt, useEditor } from "../use-editor
 import { CopyNote } from "../copy.tsx";
 import { LibraryPicker, PICK_LABELS } from "./library.tsx";
 import { MomentField, useSection } from "./parts.tsx";
+import { QuestionReportPane } from "./question-report.tsx";
 import { Similarity } from "./similarity.tsx";
 import { WorkPanel } from "./work-panel.tsx";
 
@@ -49,7 +50,12 @@ export function TeachAssignmentPage() {
   );
 }
 
-const SECTIONS = { "theo-doi": "Theo dõi", "so-code": "So code", "noi-dung": "Nội dung" };
+const SECTIONS = {
+  "theo-doi": "Theo dõi",
+  "cau-sai": "Câu hay sai",
+  "so-code": "So code",
+  "noi-dung": "Nội dung",
+};
 
 /** Mục đang soạn: mục mới chưa có mã, và giữ thêm tên để hiện. */
 type DraftItem = SaveAssignmentBody["items"][number] & Partial<Pick<TeacherItem, "title" | "used">>;
@@ -62,11 +68,15 @@ function View({ initial }: { initial: TeacherAssignment }) {
     send: (content) => classDesk.saveAssignment(initial.id, content),
   });
   const { item: assignment, setItem } = editor;
+  const has = (type: ItemType) => assignment.items.some((i) => i.type === type);
   const { here, tabs } = useSection(
     SECTIONS,
     initial.status === "draft" ? "noi-dung" : "theo-doi",
     {
-      hidden: assignment.items.some((i) => i.type === "problem") ? [] : ["so-code"],
+      hidden: [
+        ...(initial.status !== "draft" && has("quiz") ? [] : (["cau-sai"] as const)),
+        ...(has("problem") ? [] : (["so-code"] as const)),
+      ],
     },
   );
   const { classroom, status } = assignment;
@@ -91,6 +101,8 @@ function View({ initial }: { initial: TeacherAssignment }) {
       )}
       {here === "theo-doi" ? (
         <Track assignment={assignment} onChange={setItem} />
+      ) : here === "cau-sai" ? (
+        <QuestionReportPane kind="assignments" id={assignment.id} title={assignment.title} />
       ) : here === "so-code" ? (
         <Similarity kind="assignments" id={assignment.id} />
       ) : (
@@ -218,7 +230,7 @@ function Track({
   const seeing = itemId !== null && userId !== null;
   return (
     <div
-      className={`grid items-start gap-x-6 gap-y-4 ${seeing ? "lg:grid-cols-[minmax(0,1fr)_29rem]" : ""}`}
+      className={`grid items-start gap-x-6 gap-y-4 *:min-w-0 ${seeing ? "lg:grid-cols-[minmax(0,1fr)_29rem]" : ""}`}
     >
       <ListFrame
         title={waiting.length > 0 ? `${waiting.length} bài chờ chấm` : "Bài của từng em"}

@@ -69,6 +69,7 @@ import { TeachAttemptPage } from "./pages/teach/classes/attempt.tsx";
 import { TeachClassroomPage } from "./pages/teach/classes/classroom.tsx";
 import { TeachExamPage } from "./pages/teach/classes/exam.tsx";
 import { TeachClassesPage } from "./pages/teach/classes/index.tsx";
+import { MonthlySlipsPage } from "./pages/teach/classes/monthly.tsx";
 import { TeachQuizPage } from "./pages/teach/classes/quiz.tsx";
 import { TeachQuizzesPage } from "./pages/teach/classes/quizzes.tsx";
 import { TeachContestPage } from "./pages/teach/contests/contest.tsx";
@@ -227,6 +228,7 @@ export const routes: RouteObject[] = [
                   { path: "scratch/:id", element: <TeachScratchPage /> },
                   { path: "lop", element: <TeachClassesPage /> },
                   { path: "lop/:id", element: <TeachClassroomPage /> },
+                  { path: "lop/:id/phieu-thang", element: <MonthlySlipsPage /> },
                   { path: "lop/:id/tai-khoan", element: <NewAccountsPage /> },
                   { path: "bai-giao/:id", element: <TeachAssignmentPage /> },
                   { path: "tai-lieu", element: <TeachDocumentsPage /> },

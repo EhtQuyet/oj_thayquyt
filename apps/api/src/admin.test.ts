@@ -376,6 +376,7 @@ test("bảng nào giữ dữ liệu của một người thì eraseUser phải x
     "rating_changes",
     "refresh_sessions",
     "scratch_submissions",
+    "slip_comments",
     "student_profiles",
     "submissions",
     "teacher_profiles",

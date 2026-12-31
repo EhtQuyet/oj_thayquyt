@@ -285,6 +285,10 @@ PK `(classroom_id, user_id)`. Chỉ có học sinh, vì giáo viên nằm ở `c
 `schedule_id, user_id, status, marked_by, updated_at`
 PK `(schedule_id, user_id)`. `status`: present, late, excused, absent. Chưa điểm danh thì không có dòng. Buổi đã huỷ không tính vào báo cáo.
 
+### slip_comments
+
+Nhận xét của giáo viên trên phiếu tháng gửi gia đình. Khoá chính `(classroom_id, user_id, month)`; `month` theo giờ Việt Nam, dạng `2026-12`. Cột `comment`, `written_by`, `updated_at`. Nhận xét trống thì không có dòng. Số liệu trên phiếu tính lại mỗi lần mở, không lưu. Có trong tệp dữ liệu cá nhân học sinh tải về, và bị xoá khi xoá tài khoản.
+
 ## 9. Gamification
 
 ### xp_transactions

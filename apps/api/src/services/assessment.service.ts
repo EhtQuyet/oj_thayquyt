@@ -7,6 +7,7 @@ import {
   examTransitionInputSchema,
   idInputSchema,
   quizFromBankBodySchema,
+  reviewQuizInputSchema,
   saveAnswersInputSchema,
   saveExamInputSchema,
   saveQuizInputSchema,
@@ -37,6 +38,7 @@ import {
   saveQuiz,
   shareQuiz,
 } from "../classes/quizzes.ts";
+import { questionReport, reviewQuiz } from "../classes/question-report.ts";
 import { AUTHORS } from "../courses/workflow.ts";
 import { CLASS_ROLES } from "../classes/shared.ts";
 import { COMPARES_PER_MINUTE, examSimilarity } from "../classes/similarity.ts";
@@ -220,6 +222,25 @@ export function assessmentService(deps: Dependencies): ServiceSchema {
         access: CLASS_ROLES,
         input: idInputSchema,
         handler: ({ input, user }) => showExam(input.id, user),
+      }),
+
+      /** Cả lớp làm từng câu thế nào, và gom câu hay sai thành bộ ôn. */
+      examQuestions: defineAction({
+        access: CLASS_ROLES,
+        input: idInputSchema,
+        handler: async ({ input, user }) => ({
+          data: await questionReport(db, storage, "exam", input.id, user),
+        }),
+      }),
+
+      examReview: defineAction({
+        access: CLASS_ROLES,
+        input: reviewQuizInputSchema,
+        async handler({ input: { id, ...body }, user, meta }) {
+          const made = await reviewQuiz(db, "exam", id, user, body);
+          meta.$statusCode = 201;
+          return { data: await loadQuiz(db, storage, made, user) };
+        },
       }),
 
       examSimilarity: defineAction({

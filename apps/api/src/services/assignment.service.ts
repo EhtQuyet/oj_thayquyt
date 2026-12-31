@@ -7,6 +7,7 @@ import {
   gradeInputSchema,
   idInputSchema,
   libraryQuerySchema,
+  reviewQuizInputSchema,
   saveAssignmentInputSchema,
   workInputSchema,
 } from "@thayquyt/contracts";
@@ -30,6 +31,8 @@ import {
   startQuiz,
   submitAnswer,
 } from "../classes/assignments.ts";
+import { questionReport, reviewQuiz } from "../classes/question-report.ts";
+import { loadQuiz } from "../classes/quizzes.ts";
 import { CLASS_ROLES } from "../classes/shared.ts";
 import { assignmentSimilarity, COMPARES_PER_MINUTE } from "../classes/similarity.ts";
 import { enforceLimit } from "../rate-limit.ts";
@@ -111,6 +114,25 @@ export function assignmentService(deps: Dependencies): ServiceSchema {
         access: CLASS_ROLES,
         input: idInputSchema,
         handler: ({ input, user }) => show(input.id, user),
+      }),
+
+      /** Cả lớp làm từng câu thế nào, và gom câu hay sai thành bộ ôn. */
+      questions: defineAction({
+        access: CLASS_ROLES,
+        input: idInputSchema,
+        handler: async ({ input, user }) => ({
+          data: await questionReport(db, storage, "assignment", input.id, user),
+        }),
+      }),
+
+      review: defineAction({
+        access: CLASS_ROLES,
+        input: reviewQuizInputSchema,
+        async handler({ input: { id, ...body }, user, meta }) {
+          const made = await reviewQuiz(db, "assignment", id, user, body);
+          meta.$statusCode = 201;
+          return { data: await loadQuiz(db, storage, made, user) };
+        },
       }),
 
       similarity: defineAction({

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ApiRequestError } from "./lib/api.ts";
 
-const messageOf = (error: unknown) =>
+export const messageOf = (error: unknown) =>
   error instanceof ApiRequestError ? error.message : "Chưa gửi được. Kiểm tra mạng rồi thử lại.";
 
 /** Chạy lần lượt từng thao tác, chặn bấm chồng và giữ lỗi của lần gần nhất. */

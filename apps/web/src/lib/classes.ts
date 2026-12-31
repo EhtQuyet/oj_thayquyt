@@ -21,7 +21,9 @@ import {
   myClassroomsResponseSchema,
   notificationsResponseSchema,
   quizListResponseSchema,
+  questionReportResponseSchema,
   quizResponseSchema,
+  type ReviewQuizBody,
   type RoleCode,
   type SaveAssignmentBody,
   savedResponseSchema,
@@ -35,6 +37,9 @@ import {
   type CancelScope,
   type SaveAttendanceBody,
   type ScheduleBody,
+  type SlipCommentBody,
+  slipCommentResponseSchema,
+  slipsResponseSchema,
   startedResponseSchema,
   studentWorkResponseSchema,
   teacherAssignmentResponseSchema,
@@ -103,6 +108,7 @@ export const notices = {
     }),
 };
 
+export type QuestionsOf = "assignments" | "exams";
 export type SimilarityOf = "assignments" | "exams" | "contests";
 
 const room = (method: Method, path: string, body?: unknown) =>
@@ -122,6 +128,10 @@ export const classDesk = {
   get: (id: string) => find(`/teacher/classrooms/${at(id)}`, teacherClassroomResponseSchema),
   report: (id: string) =>
     call("GET", `/teacher/classrooms/${at(id)}/report`, classReportResponseSchema),
+  slips: (id: string, month: string) =>
+    find(`/teacher/classrooms/${at(id)}/slips?month=${at(month)}`, slipsResponseSchema),
+  saveSlipComment: (id: string, userId: string, body: SlipCommentBody) =>
+    call("PUT", `/teacher/classrooms/${id}/slips/${userId}`, slipCommentResponseSchema, body),
   update: (id: string, body: UpdateClassroomBody) => room("PATCH", `/classrooms/${id}`, body),
   changeCode: (id: string) => room("POST", `/classrooms/${id}/join-code`),
   addMember: (id: string, email: string) => room("POST", `/classrooms/${id}/members`, { email }),
@@ -162,6 +172,10 @@ export const classDesk = {
     assignment("POST", `/assignments/${id}/copy`, { classroomId }),
   similarity: (of: SimilarityOf, id: string) =>
     call("GET", `/teacher/${of}/${at(id)}/similarity`, similarityResponseSchema),
+  questionReport: (of: QuestionsOf, id: string) =>
+    call("GET", `/teacher/${of}/${at(id)}/questions`, questionReportResponseSchema),
+  reviewQuiz: (of: QuestionsOf, id: string, body: ReviewQuizBody) =>
+    call("POST", `/teacher/${of}/${id}/review`, quizResponseSchema, body),
   work: (itemId: string, userId: string) =>
     find(workPath(itemId, userId, "work"), studentWorkResponseSchema),
   grade: (itemId: string, userId: string, body: GradeBody) =>

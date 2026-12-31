@@ -31,7 +31,7 @@ Nhận xét: các trang chấm bài trong nước mạnh về thi đấu nhưng 
 | 10 | Thi lại contest cũ, không tính rating | Contest đã qua thành kho luyện thi | Contest, cách xếp hạng | Vừa |
 | 11 | Bài "Tìm lỗi sai": sửa đoạn code có sẵn cho đúng | Hợp với em mới học | Máy chấm, trang làm bài | Vừa |
 | 12 | **Xong 25/12/2026.** Gắn video YouTube vào bài luyện tập | Em làm sai biết xem lại chỗ nào | Khối video của bài học | Vừa |
-| 13 | Phiếu kết quả hằng tháng cho phụ huynh | Phụ huynh nắm được việc học | Báo cáo lớp. Cần phiếu đồng ý trước | Vừa |
+| 13 | **Xong 31/12/2026.** Phiếu kết quả hằng tháng cho phụ huynh, giáo viên tự in hoặc gửi | Phụ huynh nắm được việc học | Báo cáo lớp. Gửi tự động thì cần phiếu đồng ý trước | Vừa |
 | 14 | **Xong 25/12/2026.** Đề thi theo loại và năm, có tiến độ từng đề | Học sinh đội tuyển luyện theo đề, không theo bài lẻ | Kho bài code | Vừa |
 | 15 | **Xong 25/12/2026.** Thi thử một đề vào lúc bất kỳ, có tính giờ | Tập phân bổ thời gian trước khi thi thật | Cách chấm của contest | Vừa |
 | 16 | **Xong 30/12/2026.** Thêm Toán, Vật lí, Hoá học: trang chọn môn, khu riêng từng môn, trắc nghiệm tự luyện, kho tài liệu, công thức | Không chỉ học lập trình | Khoá học, trắc nghiệm, lớp | Lớn |
@@ -40,6 +40,7 @@ Nhận xét: các trang chấm bài trong nước mạnh về thi đấu nhưng 
 | 19 | **Xong 31/12/2026.** Đảo câu và đáp án cho từng học sinh | Thi ở phòng máy, ngồi cạnh khó nhìn bài nhau | Bộ trắc nghiệm, kỳ thi | Nhỏ |
 | 20 | **Xong 31/12/2026.** Ngân hàng câu hỏi: gắn chủ đề, mức độ, bốc đề theo ma trận | Ra đề nhanh, dùng lại câu cũ | Bộ trắc nghiệm, AI soạn nháp | Vừa |
 | 21 | **Xong 31/12/2026.** In đề ra Word nhiều mã, kèm bảng đáp án | Kiểm tra trên giấy ở lớp không có máy | Đảo đề, nhập đề từ Word | Vừa |
+| 22 | **Xong 31/12/2026.** Câu hay sai của bài giao và kỳ thi, tạo bài ôn bằng một nút | Biết cả lớp hổng chỗ nào để dạy lại | Lượt làm trắc nghiệm, kỳ thi | Nhỏ |
 
 Công là ước lượng tương đối: nhỏ là sửa trong một hai phần có sẵn, vừa là thêm bảng và trang mới, lớn là nhiều phần cùng đổi.
 

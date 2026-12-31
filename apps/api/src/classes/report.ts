@@ -26,19 +26,18 @@ const {
 } = schema;
 const DAY_MS = 86_400_000;
 
-const average = (values: number[]) =>
+export const average = (values: number[]) =>
   values.length > 0 ? Math.round(values.reduce((sum, v) => sum + v, 0) / values.length) : null;
 
-/** Tổng hợp cả lớp. Chỉ dùng việc các em làm trong lớp này, nên không lộ việc tự học ở nơi khác. */
-export async function classReport(
-  db: Database,
-  id: string,
-  user: AuthUser,
-  now = new Date(),
-): Promise<ClassReport> {
+/**
+ * Mọi việc của cả lớp, tính sẵn theo từng em. Báo cáo lớp và phiếu tháng cùng lấy từ đây nên không
+ * lệch nhau. Chỉ có việc các em làm trong lớp này, không lộ việc tự học ở nơi khác.
+ */
+export async function gatherWork(db: Database, id: string, user: AuthUser, now: Date) {
   const [classroom] = await db
-    .select({ id: classrooms.id, name: classrooms.name })
+    .select({ id: classrooms.id, name: classrooms.name, teacher: users.displayName })
     .from(classrooms)
+    .innerJoin(users, eq(users.id, classrooms.teacherId))
     .where(and(eq(classrooms.id, id), managed(user)));
   if (!classroom) throw notFound();
   const [members, given, held] = await Promise.all([
@@ -71,7 +70,11 @@ export async function classReport(
       .orderBy(desc(exams.startsAt)),
   ]);
   const marks = await db
-    .select({ userId: attendance.userId, status: attendance.status })
+    .select({
+      userId: attendance.userId,
+      status: attendance.status,
+      startsAt: classroomSchedules.startsAt,
+    })
     .from(attendance)
     .innerJoin(classroomSchedules, eq(classroomSchedules.id, attendance.scheduleId))
     .where(and(eq(classroomSchedules.classroomId, id), eq(classroomSchedules.status, "scheduled")));
@@ -118,12 +121,13 @@ export async function classReport(
           full,
           missing: overdue && !full,
           late: work.late,
+          started: work.done > 0,
           percent: settled ? ((work.score ?? 0) / points) * 100 : null,
           sent,
         },
       ];
     });
-    return { row, cells };
+    return { row, items: own, cells };
   });
 
   const tests = held.map((exam) => {
@@ -134,11 +138,28 @@ export async function classReport(
       if (!sheet && exam.endsAt !== null && exam.endsAt < m.joinedAt) return [];
       const percent =
         sheet?.score != null && total > 0 ? Math.min(100, (sheet.score / total) * 100) : null;
-      return [{ userId: m.id, sheet, missed: closed && !sheet, percent }];
+      return [
+        {
+          userId: m.id,
+          sheet,
+          submitted: sheet?.submitted ?? false,
+          missed: closed && !sheet,
+          percent,
+        },
+      ];
     });
     return { exam, cells };
   });
+  return { classroom, members, homework, tests, marks, entries };
+}
 
+export async function classReport(
+  db: Database,
+  id: string,
+  user: AuthUser,
+  now = new Date(),
+): Promise<ClassReport> {
+  const { classroom, members, homework, tests, marks } = await gatherWork(db, id, user, now);
   return classReportSchema.parse({
     classroom,
     createdAt: now.toISOString(),
@@ -208,7 +229,7 @@ export async function classReport(
 
 /** Điểm mọi lượt thi của nhiều kỳ thi, đọc một lần. Lượt chưa nộp hoặc còn bài đang chấm thì chưa có điểm. */
 async function examSheets(db: Database, examIds: string[]) {
-  const sheets = new Map<string, { at: Date; score: number | null }>();
+  const sheets = new Map<string, { at: Date; submitted: boolean; score: number | null }>();
   const parts =
     examIds.length > 0
       ? await db
@@ -243,6 +264,7 @@ async function examSheets(db: Database, examIds: string[]) {
       const { score, judging } = attemptScore(row, partsOf(row.examId ?? ""), code);
       sheets.set(`${row.examId}:${row.userId}`, {
         at: row.submittedAt ?? row.startedAt,
+        submitted: row.submittedAt !== null,
         score: row.submittedAt && !judging ? score : null,
       });
     }
