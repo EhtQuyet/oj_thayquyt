@@ -17,7 +17,7 @@
     "@thayquyt/scratch": "workspace:*"
   },
   "scripts": {
-    "dev": "node --watch --env-file-if-exists=../../.env src/main.ts",
+    "dev": "node --watch-path=src --watch-path=../../packages/contracts/src --watch-path=../../packages/db/src --watch-path=../../packages/scratch/src src/dev.ts",
     "start": "node dist/main.js",
     "prototype": "node --env-file-if-exists=../../.env src/prototype.ts",
     "build": "node ../../tools/build-node.mjs",

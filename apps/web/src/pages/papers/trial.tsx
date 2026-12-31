@@ -8,7 +8,7 @@ import { period, span } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
-import { BackLink } from "../../page-head.tsx";
+import { PageHead } from "../../page-head.tsx";
 import { ActionLink } from "../../primary-link.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
 import { useLeft } from "../attempt/clock.tsx";
@@ -52,62 +52,62 @@ function View({ initial, load }: { initial: LiveTrial; load: () => Promise<LiveT
   return (
     <>
       <title>{`Thi thử ${paper.title} - ThayQuyt`}</title>
-      <div className="mt-5">
-        {paper.open ? (
-          <BackLink to={`/tin-hoc/de-thi/${paper.id}`} label={paper.title} />
-        ) : (
-          <BackLink to="/tin-hoc/de-thi" label="Các đề thi" />
-        )}
-      </div>
-      <section
-        aria-labelledby="ten-de"
-        className="tq-khung tq-dem tq-cho-thi mt-2 items-center lg:grid-cols-[minmax(0,1fr)_auto]"
-      >
-        <div className="min-w-0">
-          <h1 id="ten-de" className="text-3xl wrap-anywhere">
-            {running ? "Đang thi thử" : "Kết quả thi thử"}
-          </h1>
-          <p className="mt-1 wrap-anywhere">{paper.title}</p>
-          {endedAt && <p className="text-muc-nhat">{period(startedAt, endedAt)}</p>}
-          <dl className="tq-khung tq-o-nho mt-4 max-w-xl max-sm:[&>div]:basis-20 max-sm:[&>div]:px-3">
-            <div>
-              <dt>Điểm</dt>
-              <dd>
-                {num(score)} trên {total}
-              </dd>
-            </div>
-            <div>
-              <dt>Bài đúng hết</dt>
-              <dd>
-                {solved} trên {problems.length}
-              </dd>
-            </div>
-            {endedAt && (
-              <div>
-                <dt>Đã làm trong</dt>
-                <dd>
-                  {Date.parse(endedAt) - Date.parse(startedAt) < 60_000
-                    ? "Dưới 1 phút"
-                    : span(startedAt, endedAt)}
-                </dd>
-              </div>
-            )}
-          </dl>
-        </div>
-        {running ? (
-          <RunningSide
-            trial={trial}
-            onChange={setValue}
-            onEnd={() => void setTimeout(() => void refresh(), SETTLE_MS)}
-          />
-        ) : (
-          paper.open && (
-            <ActionLink icon="paper" to={`/tin-hoc/de-thi/${paper.id}`}>
-              Xem đề và thi lại
-            </ActionLink>
+      <PageHead
+        icon="paper"
+        title={running ? "Đang thi thử" : "Kết quả thi thử"}
+        back={
+          paper.open
+            ? { to: `/tin-hoc/de-thi/${paper.id}`, label: "Về đề thi" }
+            : { to: "/tin-hoc/de-thi", label: "Các đề thi" }
+        }
+        lead={
+          <>
+            <p className="font-medium text-muc wrap-anywhere">{paper.title}</p>
+            {endedAt && <p>{period(startedAt, endedAt)}</p>}
+          </>
+        }
+        actions={
+          running ? (
+            <RunningSide
+              trial={trial}
+              onChange={setValue}
+              onEnd={() => void setTimeout(() => void refresh(), SETTLE_MS)}
+            />
+          ) : (
+            paper.open && (
+              <ActionLink icon="paper" to={`/tin-hoc/de-thi/${paper.id}`}>
+                Xem đề và thi lại
+              </ActionLink>
+            )
           )
-        )}
-      </section>
+        }
+      />
+      <div className="tq-khung-ds px-4 py-3.5 sm:px-5">
+        <dl className="tq-so-lieu">
+          <div>
+            <dt>Điểm</dt>
+            <dd>
+              {num(score)} trên {total}
+            </dd>
+          </div>
+          <div>
+            <dt>Bài đúng hết</dt>
+            <dd>
+              {solved} trên {problems.length}
+            </dd>
+          </div>
+          {endedAt && (
+            <div>
+              <dt>Đã làm trong</dt>
+              <dd>
+                {Date.parse(endedAt) - Date.parse(startedAt) < 60_000
+                  ? "Dưới 1 phút"
+                  : span(startedAt, endedAt)}
+              </dd>
+            </div>
+          )}
+        </dl>
+      </div>
       {running && instructions && (
         <p className="tq-doc mt-5 max-w-prose whitespace-pre-line wrap-anywhere">{instructions}</p>
       )}
@@ -157,7 +157,7 @@ function RunningSide({
     if (yes) await run(async () => onChange(await papers.finish(id)));
   }
   return (
-    <div className="grid w-full gap-4 lg:w-md">
+    <div className="grid gap-3">
       {dialog}
       <CountTiles left={left} ending>
         {left <= 0 ? "Hết giờ" : "Còn"}

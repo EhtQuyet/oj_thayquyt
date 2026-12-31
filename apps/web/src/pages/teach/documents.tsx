@@ -22,7 +22,7 @@ import { SubjectFields } from "../../subject-fields.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
 import { FormFailure } from "../account/parts.tsx";
 import { FirstOne } from "./first-one.tsx";
-import { ShareLamp, useShareSteps } from "./share.tsx";
+import { ShareLamp, usePublisher, useShareSteps } from "./share.tsx";
 
 export function TeachDocumentsPage() {
   const { state, retry } = useLoad(documentDesk.list);
@@ -176,11 +176,18 @@ function DocumentForm({
     grade: initial?.grade ? String(initial.grade) : null,
   });
   const [file, setFile] = useState(initial?.file ?? null);
+  const publisher = usePublisher();
+  const [openNow, setOpenNow] = useState(true);
   const { errors, failure, pending, onSubmit } = useSubmit({
     schema: createDocumentInputSchema,
     read: (values) => ({ ...values, ...about, title, fileId: file?.id ?? "" }),
-    send: async (body) =>
-      onDone(initial ? await documentDesk.save(initial.id, body) : await documentDesk.create(body)),
+    send: async (body) => {
+      if (initial) return onDone(await documentDesk.save(initial.id, body));
+      const list = await documentDesk.create(body);
+      const made = list.find((d) => d.file.id === body.fileId);
+      // Tài liệu đã lưu rồi: mở chưa được thì danh sách vẫn ghi "Chỉ mình bạn", bấm mở lại ở đó.
+      onDone(openNow && made ? await documentDesk.share(made.id, "open").catch(() => list) : list);
+    },
   });
   return (
     <form
@@ -224,6 +231,17 @@ function DocumentForm({
         onChange={(change) => setAbout({ ...about, ...change })}
         error={errors.grade}
       />
+      {!initial && (
+        <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
+          <input
+            type="checkbox"
+            className="size-5 accent-chinh"
+            checked={openNow}
+            onChange={(e) => setOpenNow(e.target.checked)}
+          />
+          {publisher ? "Mở cho học sinh xem ngay" : "Gửi duyệt ngay để mở cho học sinh"}
+        </label>
+      )}
       {failure && <FormFailure>{failure.message}</FormFailure>}
       <div>
         <Button type="submit" disabled={pending}>

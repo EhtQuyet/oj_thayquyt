@@ -1,9 +1,9 @@
-import { isComplete, totalPoints } from "@thayquyt/contracts";
+import { CODING_SUBJECT, isComplete, totalPoints } from "@thayquyt/contracts";
 import { ActionIcon, Button, useConfirm } from "@thayquyt/ui";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { classes, type LiveAttempt } from "../../lib/classes.ts";
-import { useSubjectHere } from "../../lib/here.ts";
+import { useMenuHere, useSubjectHere } from "../../lib/here.ts";
 import { clockAt } from "../../lib/time.ts";
 import { type SaveState, useAttempt } from "../../lib/use-attempt.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -11,6 +11,8 @@ import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
 import { Clock } from "./clock.tsx";
 import { AnswerInput, QuestionHead } from "./question.tsx";
+import { PageHead } from "../../page-head.tsx";
+import { quizPath } from "../../lib/subjects.ts";
 import { Panel } from "../../panel.tsx";
 import { RowActions, RowLink } from "../../row-actions.tsx";
 import { ActionLink } from "../../primary-link.tsx";
@@ -40,6 +42,7 @@ export function AttemptPage() {
 function View({ initial }: { initial: LiveAttempt }) {
   const [attempt, setAttempt] = useState(initial);
   useSubjectHere(initial.subject);
+  useMenuHere(initial.kind === "practice" ? quizPath(initial.subject ?? CODING_SUBJECT) : "/lop");
   if (attempt.status === "SUBMITTED") {
     return <AttemptResult attempt={attempt} onRefresh={setAttempt} />;
   }
@@ -121,20 +124,19 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
     <div data-khoi="thpt">
       <title>{`${title} - Đang làm bài`}</title>
       {dialog}
-      <div className="pt-4 pb-3">
-        <h1 className="text-2xl wrap-anywhere sm:text-3xl">{title}</h1>
-        <p className="mt-1 text-muc-nhat">
-          {[
-            questions.length > 0 ? `${questions.length} câu hỏi` : "",
-            problems.length > 0 ? `${problems.length} bài code` : "",
-            `${totalPoints([...questions, ...problems])} điểm`,
-          ]
-            .filter(Boolean)
-            .join(", ")}
-        </p>
-      </div>
-      <div className="tq-khung sticky top-0 z-10 px-3 py-2 sm:px-5">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+      <PageHead
+        icon={kind === "exam" ? "paper" : "quiz"}
+        title={title}
+        lead={[
+          questions.length > 0 ? `${questions.length} câu hỏi` : "",
+          problems.length > 0 ? `${problems.length} bài code` : "",
+          `${totalPoints([...questions, ...problems])} điểm`,
+        ]
+          .filter(Boolean)
+          .join(", ")}
+      />
+      <div className="tq-khung-ds sticky top-0 z-10 px-4 py-2.5 sm:px-5">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
           {deadlineAt ? (
             <Clock deadlineAt={deadlineAt} skew={skew} onEnd={() => setOver(true)} />
           ) : (
@@ -142,13 +144,16 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
           )}
           <p
             role="status"
-            className={`order-last w-full sm:order-none sm:w-auto ${saved.status === "waiting" ? "text-but-do" : "text-muc-nhat"}`}
+            className={`order-last flex w-full items-center gap-2 text-sm sm:order-none sm:w-auto sm:flex-1 sm:border-l sm:border-ke sm:pl-6 ${saved.status === "waiting" ? "text-but-do" : "text-muc-nhat"}`}
           >
+            {saved.status === "saved" && !over && <ActionIcon name="check" size={18} />}
             {over ? "Đã hết giờ, đang nộp bài" : SAVED[saved.status](saved)}
           </p>
-          <Button disabled={submitting || over} onClick={() => void hand()}>
-            {submitting ? "Đang nộp" : "Nộp bài"}
-          </Button>
+          <div className="ml-auto">
+            <Button disabled={submitting || over} onClick={() => void hand()}>
+              {submitting ? "Đang nộp" : "Nộp bài"}
+            </Button>
+          </div>
         </div>
         {failure && (
           <p role="alert" className="text-but-do">

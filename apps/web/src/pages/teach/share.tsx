@@ -14,12 +14,18 @@ export function ShareLamp({ share }: { share: ShareStatus }) {
   return <Lamp den={den}>{text}</Lamp>;
 }
 
+/** Người duyệt thì mở được luôn, giáo viên phải gửi duyệt. */
+export function usePublisher() {
+  const session = useSession();
+  return (
+    session.status === "user" &&
+    session.user.roles.some((r) => r === "admin" || r === "content_editor")
+  );
+}
+
 /** Các bước đi được từ trạng thái này. Giáo viên gửi duyệt, người duyệt thì mở luôn. */
 export function useShareSteps() {
-  const session = useSession();
-  const publisher =
-    session.status === "user" &&
-    session.user.roles.some((r) => r === "admin" || r === "content_editor");
+  const publisher = usePublisher();
   return ({ share, own }: { share: ShareStatus; own: boolean }) => {
     const steps: { action: ShareAction; label: string }[] = [];
     if (share !== "open" && (publisher || share === "private")) {

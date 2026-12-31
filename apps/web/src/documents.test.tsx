@@ -1,6 +1,6 @@
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { ok, open, press, session } from "./testing.tsx";
+import { calls, ok, open, press, session } from "./testing.tsx";
 
 const mount = vi.hoisted(() => vi.fn());
 vi.mock("./file-view/pdf.ts", () => ({ mountPdf: mount }));
@@ -67,4 +67,33 @@ test("người soạn xem được tài liệu chưa mở cho học sinh", async
   await open(`/soan/tai-lieu/${pdf.id}`, desk);
   expect(await screen.findByRole("heading", { level: 1, name: pdf.title })).toBeDefined();
   expect(screen.getByRole("region", { name: `Xem ${pdf.title}` })).toBeDefined();
+});
+
+test("thêm tài liệu thì gửi mở cho học sinh luôn, mở hỏng vẫn giữ tài liệu vừa thêm", async () => {
+  const made = { ...pdf, share: "private", own: true, author: "Cô An" };
+  let share = () => ok([{ ...made, share: "review" }]);
+  const desk = {
+    "POST /auth/refresh": () => session("teacher"),
+    "GET /teacher/documents": () => ok([]),
+    "POST /uploads?purpose=lesson_file&name=cong-thuc.pdf": () => ok(pdf.file),
+    "POST /teacher/documents": () => ok([made]),
+    [`POST /teacher/documents/${pdf.id}/share`]: () => share(),
+  };
+  const add = async () => {
+    await open("/soan/tai-lieu", desk);
+    fireEvent.change(await screen.findByLabelText("Chọn tệp"), {
+      target: { files: [new File(["%PDF-1"], "cong-thuc.pdf")] },
+    });
+    await screen.findByText("Đổi tệp khác");
+    expect(screen.getByLabelText<HTMLInputElement>(/^Gửi duyệt ngay/).checked).toBe(true);
+    press("Thêm tài liệu");
+  };
+  await add();
+  expect(await screen.findByText("Chờ duyệt")).toBeDefined();
+  expect(calls.at(-1)?.body).toEqual({ action: "open" });
+  cleanup();
+
+  share = () => new Response(null, { status: 502 });
+  await add();
+  expect(await screen.findByText("Chỉ mình bạn")).toBeDefined();
 });

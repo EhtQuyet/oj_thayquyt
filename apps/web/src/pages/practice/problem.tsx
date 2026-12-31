@@ -21,7 +21,15 @@ import {
   starter,
 } from "../../lib/code-draft.ts";
 import { type Outcome, type Program, useBench, useJudgeOnline } from "../../lib/judging.ts";
-import { isTesting, ORIGIN_BACK, originBody, originUrl, useOrigin } from "../../lib/origin.ts";
+import { useMenuHere } from "../../lib/here.ts";
+import {
+  isTesting,
+  ORIGIN_BACK,
+  originBody,
+  originMenu,
+  originUrl,
+  useOrigin,
+} from "../../lib/origin.ts";
 import { FILE_NAMES, practice, seconds } from "../../lib/problems.ts";
 import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -66,6 +74,7 @@ function Workspace({ problem }: { problem: ProblemDetail }) {
   const session = useSession();
   const online = useJudgeOnline();
   const origin = useOrigin();
+  useMenuHere(originMenu(origin));
   const { outcome, sending, pending, send } = useBench(problem.id, originBody(origin));
   /** Phần kết quả đang nói về việc gì, và ở màn rộng có đang mở không. */
   const [bench, setBench] = useState<{ kind: Outcome["kind"]; open: boolean }>({

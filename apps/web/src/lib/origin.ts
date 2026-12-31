@@ -28,6 +28,12 @@ export function originUrl(origin: NonNullable<Origin>) {
   if (origin.kind === "trial") return `/tin-hoc/thi-thu/${origin.trialId}`;
   return `/bai-giao/${origin.assignmentId}`;
 }
+/** Mục trên menu của nơi giao bài; tự luyện thì theo đường dẫn. */
+export function originMenu(origin: Origin): string | null {
+  if (!origin) return null;
+  if (origin.kind === "contest") return "/tin-hoc/contest";
+  return origin.kind === "trial" ? "/tin-hoc/de-thi" : "/lop";
+}
 export const ORIGIN_BACK: Record<NonNullable<Origin>["kind"], string> = {
   assignment: "Về bài giao",
   exam: "Về bài thi",

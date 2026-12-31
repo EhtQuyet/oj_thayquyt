@@ -2,6 +2,7 @@ import { CODING_SUBJECT, cppPath, errorNotebookPath, type Subject } from "@thayq
 import { Icon, MenuIcon, type MenuIconName } from "@thayquyt/ui";
 import { useId } from "react";
 import { Link, useLocation } from "react-router";
+import { useMenuPath } from "./lib/here.ts";
 import { quizPath, reviewPath, subjectHome } from "./lib/subjects.ts";
 import { usePopover } from "./lib/use-popover.ts";
 
@@ -88,9 +89,10 @@ function MainLink({
 /** Nút mở ra vài mục: thả xuống trên máy tính, bật lên từ thanh đáy trên điện thoại. */
 function MenuGroup({ label, icon, items, className }: Group & { className: string }) {
   const { pathname } = useLocation();
+  const at = useMenuPath();
   const { open, setOpen, box, button } = usePopover();
   const id = useId();
-  const current = currentOf(items, pathname);
+  const current = currentOf(items, at);
   return (
     <div ref={box} className={`tq-nhom-menu ${className}`}>
       <button
@@ -137,7 +139,8 @@ export function MainMenu({
   /** Người dạy không học trong lớp nào nên không cần mục Lớp. */
   inClass: boolean;
 }) {
-  const { pathname, key } = useLocation();
+  const { key } = useLocation();
+  const at = useMenuPath();
   const base = subjectHome(subject);
   const home: Item = { to: base, label: "Trang chủ", icon: "home" };
   const courses: Item = {
@@ -157,7 +160,7 @@ export function MainMenu({
 
   if (subject !== CODING_SUBJECT) {
     const items = [courses, quizzes, documents, ...classes];
-    const current = currentOf(items, pathname);
+    const current = currentOf(items, at);
     return (
       <div className="tq-menu">
         <MainLink item={home} current={false} />
@@ -200,7 +203,7 @@ export function MainMenu({
       ],
     },
   ];
-  const current = currentOf(wide, pathname);
+  const current = currentOf(wide, at);
   return (
     // Chuyển trang thì nhóm đang mở tự đóng.
     <div className="tq-menu" key={key}>

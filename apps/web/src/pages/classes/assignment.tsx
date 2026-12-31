@@ -77,7 +77,11 @@ function View({ initial }: { initial: Assignment }) {
   return (
     <>
       <title>{`${title} - ThayQuyt`}</title>
-      <PageHead title={title} back={{ to: `/lop/${classroom.id}`, label: classroom.name }}>
+      <PageHead
+        icon="people"
+        title={title}
+        back={{ to: `/lop/${classroom.id}`, label: classroom.name }}
+      >
         {instructions && (
           <p className="mt-1 max-w-prose whitespace-pre-line wrap-anywhere">{instructions}</p>
         )}

@@ -57,11 +57,11 @@ export function Clock({
   return (
     <div className="flex items-center gap-2.5">
       <ActionIcon name="clock" size={24} />
-      <span>{over ? "Hết giờ" : label}</span>
+      <span className="text-muc-nhat">{over ? "Hết giờ" : label}</span>
       <span
         role="timer"
         aria-label="Thời gian còn lại"
-        className={`rounded-md border border-muc px-3 py-1.5 font-ma text-lg font-medium ${near ? "bg-muc text-giay" : "bg-giay"}`}
+        className={`rounded-md px-3 py-1 font-ma text-xl font-semibold tabular-nums ${near ? "bg-muc text-giay" : "bg-chinh-nhat text-chinh-dam"}`}
       >
         {countdown(left)}
       </span>

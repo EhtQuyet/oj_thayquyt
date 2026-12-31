@@ -42,6 +42,7 @@ function View({ room }: { room: Classroom }) {
     <>
       <title>{`${name} - ThayQuyt`}</title>
       <PageHead
+        icon="people"
         title={name}
         back={{ to: "/lop", label: "Lớp của em" }}
         lead={`${subjectLine(room)}, ${teacher} dạy.`}

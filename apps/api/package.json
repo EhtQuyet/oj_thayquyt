@@ -24,7 +24,7 @@
     "@types/nodemailer": "^8.0.2"
   },
   "scripts": {
-    "dev": "node --watch --env-file-if-exists=../../.env src/main.ts",
+    "dev": "node --watch-path=src --watch-path=../../packages/contracts/src --watch-path=../../packages/db/src --watch-path=../../packages/scratch/src src/dev.ts",
     "start": "node dist/main.js",
     "mail:thu": "node --env-file-if-exists=../../.env src/mail-check.ts",
     "load": "node src/load/main.ts",

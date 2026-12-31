@@ -11,7 +11,7 @@ import { moment, submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
-import { BackLink } from "../../page-head.tsx";
+import { PageHead } from "../../page-head.tsx";
 import { Panel } from "../../panel.tsx";
 import { PrimaryLink } from "../../primary-link.tsx";
 import { Ring } from "../../ring.tsx";
@@ -52,38 +52,35 @@ function View({ paper, onTurn }: { paper: PaperDetail; onTurn: () => void }) {
   return (
     <>
       <title>{`${title} - ThayQuyt`}</title>
-      <div className="mt-5">
-        <BackLink to="/tin-hoc/de-thi" label="Các đề thi" />
-      </div>
+      <PageHead
+        icon="paper"
+        title={title}
+        back={{ to: "/tin-hoc/de-thi", label: "Các đề thi" }}
+        lead={
+          <>
+            <p className="font-medium text-muc">
+              {PAPER_KINDS[kind]}, năm {year}
+              {place && `. ${place}`}
+            </p>
+            <p>
+              {problems.length} bài, {total} điểm, làm trong {duration(durationMinutes)}.
+            </p>
+          </>
+        }
+        actions={<Start paper={paper} />}
+      >
+        {mine && (
+          <div className="max-w-sm">
+            <p className="text-sm font-semibold">
+              Em đã giải đúng {mine.solved} trên {problems.length} bài
+            </p>
+            <Bar part={mine.solved / Math.max(1, problems.length)} />
+          </div>
+        )}
+      </PageHead>
       {running && running.paperId !== paper.id && (
         <Running trial={running} serverNow={paper.serverNow} onEnd={onTurn} />
       )}
-      <section
-        aria-labelledby="ten-de"
-        className="tq-khung tq-cho-thi mt-2 items-center lg:grid-cols-[minmax(0,1fr)_21rem]"
-      >
-        <div className="min-w-0">
-          <h1 id="ten-de" className="text-3xl wrap-anywhere">
-            {title}
-          </h1>
-          <p className="mt-1 text-muc-nhat">
-            {PAPER_KINDS[kind]}, năm {year}
-            {place && `. ${place}`}
-          </p>
-          <p>
-            {problems.length} bài, {total} điểm, làm trong {duration(durationMinutes)}.
-          </p>
-          {mine && (
-            <div className="mt-4 max-w-sm">
-              <p className="text-sm font-semibold">
-                Em đã giải đúng {mine.solved} trên {problems.length} bài
-              </p>
-              <Bar part={mine.solved / Math.max(1, problems.length)} />
-            </div>
-          )}
-        </div>
-        <Start paper={paper} />
-      </section>
       <div className="tq-hai-cot">
         <div>
           {instructions && (
@@ -125,7 +122,7 @@ function Start({
     playerCount > 0 ? `${playerCount} bạn đã thi thử đề này.` : "Chưa ai thi thử đề này.";
   if (!mine) {
     return (
-      <div className="grid justify-items-start gap-3">
+      <div className="grid max-w-84 justify-items-start gap-2">
         <Link to="/dang-nhap" state={{ from: pathname }} className="tq-nut" data-kieu="primary">
           Đăng nhập để thi thử
         </Link>
@@ -135,7 +132,7 @@ function Start({
   }
   if (running?.paperId === id) {
     return (
-      <div className="grid justify-items-start gap-3">
+      <div className="grid max-w-84 justify-items-start gap-2">
         <PrimaryLink to={`/tin-hoc/thi-thu/${running.id}`}>Vào thi tiếp</PrimaryLink>
         <p className="text-sm text-muc-nhat">
           Em đang thi đề này, hết giờ lúc {moment(running.deadlineAt)}.
@@ -156,7 +153,7 @@ function Start({
     });
   }
   return (
-    <div className="grid justify-items-start gap-3">
+    <div className="grid max-w-84 justify-items-start gap-2">
       {dialog}
       <Button disabled={busy || running !== null} onClick={() => void start()}>
         <span className="flex items-center gap-2">
@@ -212,7 +209,7 @@ function Problems({ paper: { problems, mine, running, id } }: { paper: PaperDeta
                 <div className="flex items-center justify-between gap-3 sm:contents">
                   <DifficultyMark difficulty={p.difficulty} />
                   <RowActions>
-                    <RowLink to={to} icon="code" about={p.title}>
+                    <RowLink main to={to} about={p.title}>
                       {inside ? "Làm bài" : "Luyện bài"}
                     </RowLink>
                   </RowActions>

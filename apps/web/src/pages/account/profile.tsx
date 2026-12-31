@@ -34,6 +34,7 @@ export function ProfilePage() {
   return (
     <div data-khoi={user.student?.educationLevel.code ?? "nghe"}>
       <PageHead
+        icon="person"
         title="Hồ sơ"
         lead={
           <>

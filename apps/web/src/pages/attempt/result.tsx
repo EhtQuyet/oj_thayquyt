@@ -45,6 +45,7 @@ export function AttemptResult({
     <>
       <title>{`Bài đã nộp: ${title} - ThayQuyt`}</title>
       <PageHead
+        icon={kind === "exam" ? "paper" : "quiz"}
         title={title}
         back={back}
         lead={at && `Đã nhận bài lúc ${submittedAt(at)}.`}

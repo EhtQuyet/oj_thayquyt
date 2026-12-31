@@ -52,7 +52,7 @@ export function ProblemRows({ rows, action }: { rows: Row[]; action: string }) {
               {lamp ? <Lamp den={lamp.den}>{lamp.text}</Lamp> : <span className="max-sm:hidden" />}
               {to && (
                 <RowActions>
-                  <RowLink to={to} icon="code" about={title}>
+                  <RowLink main to={to} about={title}>
                     {action}
                   </RowLink>
                 </RowActions>

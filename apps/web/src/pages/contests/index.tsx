@@ -113,7 +113,7 @@ function Nearest({
   return (
     <section
       aria-label={open ? "Contest đang diễn ra" : "Contest gần nhất"}
-      className="tq-khung tq-dem tq-cho-thi mt-5 items-center lg:grid-cols-[minmax(0,1fr)_auto]"
+      className="tq-khung-ds tq-cho-thi items-center lg:grid-cols-[minmax(0,1fr)_auto]"
     >
       <div className="min-w-0">
         <h2 className="text-2xl wrap-anywhere">{title}</h2>
@@ -136,11 +136,9 @@ function Nearest({
           )}
         </div>
       </div>
-      <div className="w-full lg:w-md">
-        <CountTiles left={left} ending={open}>
-          {open ? "Đang diễn ra, còn" : "Bắt đầu sau"}
-        </CountTiles>
-      </div>
+      <CountTiles left={left} ending={open}>
+        {open ? "Đang diễn ra, còn" : "Bắt đầu sau"}
+      </CountTiles>
     </section>
   );
 }

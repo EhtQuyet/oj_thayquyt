@@ -291,7 +291,7 @@ const SAVE = `PUT /attempts/${ATTEMPT}/answers`;
 test("làm bài: tự lưu câu vừa sửa, nhắc câu trống trước khi nộp, nộp xong hiện lời giải", async () => {
   await open(`/lam-bai/${ATTEMPT}`, {
     "POST /auth/refresh": student,
-    [`GET /attempts/${ATTEMPT}`]: () => ok(attempt()),
+    [`GET /attempts/${ATTEMPT}`]: () => ok(attempt({ subject: "informatics" })),
     [SAVE]: () => ok({ savedAt: "2026-12-23T02:41:07.000Z" }),
     [`POST /attempts/${ATTEMPT}/submit`]: () =>
       ok(
@@ -302,6 +302,9 @@ test("làm bài: tự lưu câu vừa sửa, nhắc câu trống trước khi n�
       ),
   });
   fireEvent.click(await screen.findByRole("radio", { name: "while" }));
+  // Phòng làm bài nằm ngoài đường dẫn của mọi mục, menu vẫn sáng đúng chỗ.
+  const lit = screen.getAllByRole("link", { name: "Lớp" });
+  expect(lit.some((a) => a.getAttribute("aria-current") === "true")).toBe(true);
   expect(await screen.findByText("Đã lưu 09:41:07", {}, { timeout: 3000 })).toBeTruthy();
   expect(sent(SAVE)).toEqual([{ answers: { [Q[0]]: ["b"] } }]);
   expect(screen.getByRole("link", { name: "Câu 1, đã làm" })).toBeTruthy();

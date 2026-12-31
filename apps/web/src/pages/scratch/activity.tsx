@@ -8,7 +8,8 @@ import { Button, Chips, TextAreaField, TextField } from "@thayquyt/ui";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { FilePick } from "../../file-pick.tsx";
-import { type Origin, originBody, originUrl, useOrigin } from "../../lib/origin.ts";
+import { useMenuHere } from "../../lib/here.ts";
+import { type Origin, originBody, originMenu, originUrl, useOrigin } from "../../lib/origin.ts";
 import { scratch } from "../../lib/scratch.ts";
 import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -49,6 +50,7 @@ function View({ activity }: { activity: ActivityDetail }) {
   const { id, slug, title, goal, difficulty, steps, criteria } = activity;
   const [params] = useSearchParams();
   const origin = useOrigin();
+  useMenuHere(originMenu(origin));
   const itemId = origin?.kind === "assignment" ? origin.itemId : null;
   /** Đường tới một bước, giữ nguyên phần bài giao trên URL. */
   const stepUrl = (step: number | typeof HAND_IN) => {
@@ -93,6 +95,7 @@ function View({ activity }: { activity: ActivityDetail }) {
     <>
       <title>{`${title} - Scratch - ThayQuyt`}</title>
       <PageHead
+        icon="block"
         title={title}
         back={
           origin

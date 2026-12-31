@@ -58,6 +58,7 @@ function View({ initial }: { initial: Submission }) {
     <>
       <title>{`Bài nộp: ${problem.title} - ThayQuyt`}</title>
       <PageHead
+        icon="bolt"
         title={problem.title}
         back={{ to: "/tin-hoc/bai-nop", label: "Bài nộp" }}
         lead={`${LANGUAGE_CODES[languageCode]}, nộp lúc ${submittedAt(at)}`}

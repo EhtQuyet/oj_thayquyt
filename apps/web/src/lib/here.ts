@@ -1,5 +1,6 @@
 import { CODING_SUBJECT, type Subject } from "@thayquyt/contracts";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
+import { useLocation } from "react-router";
 import { CODING_HOME, readSubject, subjectBySlug } from "./subjects.ts";
 
 /** Một môn được nhớ trên máy này. Trình duyệt chặn lưu thì chỉ nhớ tới lúc đóng trang. */
@@ -62,6 +63,36 @@ export function useCurrentSubject(path: string): Subject | null {
     if (own) learning.set(own);
   }, [own]);
   return own ?? (OUTSIDE.includes(path) ? null : last);
+}
+
+let menu: { path: string; item: string } | null = null;
+const menuListeners = new Set<() => void>();
+const setMenu = (next: typeof menu) => {
+  menu = next;
+  for (const notify of menuListeners) notify();
+};
+
+/** Trang không nằm dưới đường dẫn của mục nào, như phòng làm bài, cho biết mình thuộc mục nào. */
+export function useMenuHere(item: string | null) {
+  const { pathname: path } = useLocation();
+  useLayoutEffect(() => {
+    if (!item) return;
+    setMenu({ path, item });
+    return () => setMenu(null);
+  }, [path, item]);
+}
+
+/** Đường dẫn dùng để tìm mục đang mở trên menu. */
+export function useMenuPath(): string {
+  const { pathname } = useLocation();
+  const here = useSyncExternalStore(
+    (notify) => {
+      menuListeners.add(notify);
+      return () => void menuListeners.delete(notify);
+    },
+    () => menu,
+  );
+  return here?.path === pathname ? here.item : pathname;
 }
 
 /** Trang của một khoá hay bài làm cho biết mình thuộc môn nào, để menu đổi theo. */

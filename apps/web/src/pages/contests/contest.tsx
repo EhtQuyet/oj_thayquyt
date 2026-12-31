@@ -1,6 +1,6 @@
 import { MAX_BOARD_ROWS } from "@thayquyt/contracts";
 import { ActionIcon, Button } from "@thayquyt/ui";
-import { type ReactNode, useCallback } from "react";
+import { useCallback } from "react";
 import { Link, useParams } from "react-router";
 import { Lamp } from "../../lamp.tsx";
 import { num } from "../../lib/class-labels.ts";
@@ -10,7 +10,7 @@ import { useLoad } from "../../lib/use-load.ts";
 import { ListFrame } from "../../list-frame.tsx";
 import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
-import { BackLink } from "../../page-head.tsx";
+import { PageHead } from "../../page-head.tsx";
 import { Panel } from "../../panel.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
 import { useLeft, useServerNow } from "../attempt/clock.tsx";
@@ -64,14 +64,15 @@ function View({ initial }: { initial: LiveContest }) {
   return (
     <>
       <title>{`${contest.title} - ThayQuyt`}</title>
-      <div className="mt-5">
-        <BackLink to="/tin-hoc/contest" label="Các contest" />
+      <Head contest={contest} phase={phase} onEnd={settle} />
+      <div className="tq-khung-ds px-4 sm:px-5">
+        <div className="py-3.5">
+          <Standing contest={contest} phase={phase} onChange={setValue} />
+        </div>
+        {phase !== "soon" && <div className="*:mt-0">{tabs}</div>}
       </div>
-      <Hero contest={contest} phase={phase} onEnd={settle}>
-        <Standing contest={contest} phase={phase} onChange={setValue} />
-      </Hero>
       {phase === "soon" ? (
-        <div className="tq-hai-cot">
+        <div className="tq-hai-cot mt-4">
           <div className="*:mt-0">
             <Rules contest={contest} />
             {contest.rows.length > 0 && <BoardTab contest={contest} running={false} />}
@@ -82,7 +83,6 @@ function View({ initial }: { initial: LiveContest }) {
         </div>
       ) : (
         <>
-          <div className="tq-khung mt-4 px-4 *:mt-0 *:border-t-0 sm:px-5">{tabs}</div>
           {here === "bang-diem" ? (
             <BoardTab contest={contest} running={running} />
           ) : (
@@ -106,47 +106,45 @@ function View({ initial }: { initial: LiveContest }) {
   );
 }
 
-/** Đầu trang của mọi lúc: tên, giờ thi, em đang đứng ở đâu; đồng hồ bên phải. */
-function Hero({
+/** Đầu trang của mọi lúc: tên, giờ thi; đồng hồ bên phải. */
+function Head({
   contest,
   phase,
   onEnd,
-  children,
 }: {
   contest: LiveContest;
   phase: string;
   onEnd: () => void;
-  children: ReactNode;
 }) {
   const { title, startsAt, endsAt, problemCount, scoring, participantCount } = contest;
   return (
-    <section
-      aria-labelledby="ten-contest"
-      className="tq-khung tq-dem tq-cho-thi mt-2 items-center lg:grid-cols-[minmax(0,1fr)_auto]"
-    >
-      <div className="min-w-0">
-        <h1 id="ten-contest" className="text-3xl wrap-anywhere">
-          {title}
-        </h1>
-        <p className="mt-1">{period(startsAt, endsAt)}</p>
-        <p className="text-muc-nhat">
-          {problemCount} bài, {SCORINGS[scoring].name.toLowerCase()}, {participantCount} thí sinh.
-        </p>
-        <div className="mt-4">{children}</div>
-      </div>
-      {phase === "over" ? (
-        <Lamp>Đã kết thúc</Lamp>
-      ) : (
-        // Đổi giai đoạn thì đếm lại từ đầu, để tới mốc mới lại báo một lần.
-        <Counting
-          key={phase}
-          to={phase === "soon" ? startsAt : endsAt}
-          skew={contest.skew}
-          ending={phase === "open"}
-          onEnd={onEnd}
-        />
-      )}
-    </section>
+    <PageHead
+      icon="target"
+      title={title}
+      back={{ to: "/tin-hoc/contest", label: "Các contest" }}
+      lead={
+        <>
+          <p className="font-medium text-muc">{period(startsAt, endsAt)}</p>
+          <p>
+            {problemCount} bài, {SCORINGS[scoring].name.toLowerCase()}, {participantCount} thí sinh.
+          </p>
+        </>
+      }
+      actions={
+        phase === "over" ? (
+          <Lamp>Đã kết thúc</Lamp>
+        ) : (
+          // Đổi giai đoạn thì đếm lại từ đầu, để tới mốc mới lại báo một lần.
+          <Counting
+            key={phase}
+            to={phase === "soon" ? startsAt : endsAt}
+            skew={contest.skew}
+            ending={phase === "open"}
+            onEnd={onEnd}
+          />
+        )
+      }
+    />
   );
 }
 
@@ -163,17 +161,15 @@ function Counting({
 }) {
   const left = useLeft(to, skew, onEnd);
   return (
-    <div className="w-full lg:w-md">
-      <CountTiles left={left} ending={ending}>
-        {ending
-          ? left <= 0
-            ? "Hết giờ"
-            : "Còn"
-          : left <= 0
-            ? "Tới giờ rồi, đang mở đề"
-            : "Bắt đầu sau"}
-      </CountTiles>
-    </div>
+    <CountTiles left={left} ending={ending}>
+      {ending
+        ? left <= 0
+          ? "Hết giờ"
+          : "Còn"
+        : left <= 0
+          ? "Tới giờ rồi, đang mở đề"
+          : "Bắt đầu sau"}
+    </CountTiles>
   );
 }
 
@@ -280,7 +276,7 @@ function Standing({
   }
   const tie = mine.score > 0 ? tieText(scoring, mine.penalty) : "";
   return (
-    <dl className="tq-khung tq-o-nho max-w-xl max-sm:[&>div]:basis-20 max-sm:[&>div]:px-3">
+    <dl className="tq-so-lieu">
       <div>
         <dt>Kết quả của em</dt>
         <dd>{scoreText(scoring, mine.score)}</dd>

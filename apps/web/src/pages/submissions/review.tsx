@@ -39,6 +39,7 @@ export function ReviewView({
     <>
       <title>{`${student.displayName}: ${problem.title} - ThayQuyt`}</title>
       <PageHead
+        icon="bolt"
         title={problem.title}
         back={{ to: "/tin-hoc/bai-nop", label: "Bài nộp" }}
         lead={`${student.displayName}, nộp lúc ${submittedAt(submission.submittedAt)}`}

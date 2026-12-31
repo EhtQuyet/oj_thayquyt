@@ -33,6 +33,7 @@ export function DocumentPage({ subject }: { subject: Subject }) {
     <One {...useLoad(load)}>
       {(doc) => (
         <PageHead
+          icon="file"
           title={doc.title}
           back={{
             to: `${subjectHome(subject)}/tai-lieu`,
