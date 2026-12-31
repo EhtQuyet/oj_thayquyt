@@ -7,7 +7,7 @@ const DAY = 86_400_000;
 const VN = 7 * 3_600_000;
 
 /** Những việc tính vào chuỗi ngày, mục tiêu ngày và nhiệm vụ. Mỗi việc một dòng trong sổ. */
-export const TASK_SOURCES = ["lesson", "problem", "scratch"] as const;
+export const TASK_SOURCES = ["lesson", "problem", "scratch", "quiz"] as const;
 
 export type MissionPeriod = "week" | "month";
 /** Làm đủ `need` việc trong tuần hay tháng thì được thưởng `xp`, mỗi mốc một lần. */
@@ -41,7 +41,7 @@ export function periodStart(period: MissionPeriod, day: string): string {
 
 interface Award {
   userId: string;
-  source: "lesson" | "course" | "problem" | "scratch";
+  source: "lesson" | "course" | "problem" | "scratch" | "quiz" | "quiz_more";
   sourceId: string;
   points: number;
   /** Tên bài, để em đọc lại sổ điểm vẫn hiểu. */
@@ -63,7 +63,8 @@ export async function awardXp(tx: Database, { source, ...award }: Award): Promis
     })
     .onConflictDoNothing({ target: xpTransactions.idempotencyKey })
     .returning({ id: xpTransactions.id });
-  if (added.length > 0 && source !== "course") await rewardMissions(tx, award.userId, new Date());
+  if (added.length > 0 && TASK_SOURCES.some((task) => task === source))
+    await rewardMissions(tx, award.userId, new Date());
 }
 
 /** Tới mốc nhiệm vụ thì cộng thưởng luôn, em không phải nhớ bấm nhận. */

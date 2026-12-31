@@ -344,7 +344,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-03.5 Học sinh xem lịch sử học và kết quả quiz.
 - FR-03.6 Học sinh có thể đánh dấu bài học hoàn thành nếu điều kiện cho phép; không dựa hoàn toàn vào thời gian mở trang.
 - FR-03.7 Mỗi môn có khu riêng với menu riêng: trang chủ, khoá học, luyện tập, tài liệu. Mọi thứ về lập trình nằm trong khu Tin học (`/tin-hoc`): bài tập code, Scratch, đề thi, contest, bài nộp, xếp hạng. Đường dẫn cũ tự chuyển vào đó.
-- FR-03.8 Học sinh tự luyện các bộ trắc nghiệm đang mở của môn, làm lại bao nhiêu lần cũng được, nộp xong thấy điểm và lời giải ngay. Khách xem được danh sách, muốn làm thì đăng nhập. Chưa tính XP.
+- FR-03.8 Học sinh tự luyện các bộ trắc nghiệm đang mở của môn, làm lại bao nhiêu lần cũng được, nộp xong thấy điểm và lời giải ngay. Khách xem được danh sách, muốn làm thì đăng nhập. Mỗi câu được 2 XP ở lần đầu làm đúng; làm lại không được thêm cho câu đã tính.
 - FR-03.9 Ai cũng xem và tải được tài liệu đang mở của môn (pdf, docx, pptx, xlsx, sb3, tối đa 10 MB). PDF và Word xem ngay trên trang, mỗi tài liệu một đường dẫn riêng; loại khác thì tải về.
 
 ### FR-04 Content authoring
@@ -407,6 +407,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-07.7 Người soạn chọn lúc học sinh xem được điểm và đáp án: nộp xong, sau hạn, hoặc không bao giờ.
 - FR-07.8 Sửa bộ câu hỏi không làm đổi lượt đang làm hoặc đã nộp.
 - FR-07.9 Trang kết quả có điểm, số câu đúng, chưa đúng, bỏ trống, thời gian làm, lưới câu và bộ lọc. Giáo viên xem bài của học sinh bằng đúng bản này.
+- FR-07.11 Nhập câu hỏi có sẵn vào bộ trắc nghiệm hoặc kỳ thi: chọn tệp .docx, .xlsx hoặc dán đề. Phần mềm tách câu, nhận đáp án từ chữ gạch chân, tô nền, chữ đỏ, dòng "Đáp án" hoặc bảng đáp án cuối đề; đọc được công thức Equation và hình. Câu nào không chắc thì nêu lý do chứ không đoán. Người soạn soát, chọn câu cần lấy rồi mới thêm vào bản nháp chưa lưu. Tệp được đọc ngay trên trình duyệt, chỉ hình của các câu được chọn mới tải lên. Công thức MathType phải gõ lại.
 - FR-07.10 Trang lớp cho giao bài nhanh (tên, hạn, chọn bài từ kho) và theo dõi từng bài (còn bao lâu, mấy em nộp đủ, điểm trung bình) lẫn từng em.
 
 ### FR-08 Classroom and live meeting
@@ -454,7 +455,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-10.5 Người dùng có thể chọn nickname/avatar công khai.
 - FR-10.6 Mặc định có tên trên leaderboard, học sinh tắt được trong hồ sơ. Leaderboard hiện nickname, chưa đặt thì hiện tên hiển thị, kèm cấp học, XP, rating, số bài đúng và chuỗi ngày.
 - FR-10.7 Bài làm trong kỳ thi không cộng XP, vì điểm tăng lên sẽ lộ kết quả trước giờ công bố.
-- FR-10.8 Mục tiêu mỗi ngày: em tự chọn 1, 2, 3 hay 5 việc. Một việc là học xong một bài, giải đúng một bài code hoặc đạt một dự án Scratch. Trang chủ hiện 14 ngày gần nhất.
+- FR-10.8 Mục tiêu mỗi ngày: em tự chọn 1, 2, 3 hay 5 việc. Một việc là học xong một bài, giải đúng một bài code, đạt một dự án Scratch, hoặc đúng từ nửa số câu của một bộ trắc nghiệm tự luyện (mỗi bộ tính một lần). Trang chủ hiện 14 ngày gần nhất.
 - FR-10.9 Chuỗi ngày: số ngày liền nhau có ít nhất một việc. Hôm nay chưa làm thì chuỗi vẫn còn tới hết ngày. Nghỉ thì đếm lại từ đầu, kỷ lục giữ nguyên. Không gửi thông báo hay email giục giữ chuỗi.
 - FR-10.10 Nhiệm vụ tuần và tháng có các mốc theo số việc. Tới mốc thì XP tự cộng, mỗi mốc một lần.
 - FR-10.11 Rating tính từ contest, bắt đầu ở 1200, có sáu bậc. Chỉ tính người có nộp bài, sau khi contest hết giờ và chấm xong. Leaderboard xếp được theo rating; chỉ em nào bật hiện công khai mới có tên.
@@ -987,7 +988,7 @@ PK `(schedule_id, user_id)`. `status`: present, late, excused, absent. Chưa đi
 ### xp_transactions
 `id, user_id, source_type, source_id, difficulty, points, reason, idempotency_key UNIQUE, created_at`
 XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa lịch sử tùy tiện.
-`source_type`: lesson, course, problem, scratch, mission, adjustment. `idempotency_key` là `source_type:user_id:source_id` nên mỗi việc chỉ được cộng một lần. `reason` là tên bài lúc được điểm, hoặc lý do điều chỉnh. Ghi trong cùng transaction với việc được cộng điểm. Migration `0011` cộng bù cho bài làm trước khi có bảng này.
+`source_type`: lesson, course, problem, scratch, quiz, quiz_more, mission, adjustment. Với trắc nghiệm, `source_id` là lượt làm: `quiz` là lượt đầu tiên đúng từ nửa bộ, được tính là một việc; `quiz_more` là các câu đúng thêm ở lượt khác. `idempotency_key` là `source_type:user_id:source_id` nên mỗi việc chỉ được cộng một lần. `reason` là tên bài lúc được điểm, hoặc lý do điều chỉnh. Ghi trong cùng transaction với việc được cộng điểm. Migration `0011` cộng bù cho bài làm trước khi có bảng này.
 
 | Việc | XP |
 |---|---|
@@ -995,8 +996,12 @@ XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa
 | Học hết một khoá | 30 |
 | Giải đúng bài code: basic, intermediate, advanced | 20, 40, 60 |
 | Dự án Scratch được từ 50 điểm: basic, intermediate, advanced | 20, 40, 60 |
+| Đúng một câu trắc nghiệm tự luyện, lần đầu | 2 |
 
 Mức điểm và điều kiện huy hiệu nằm ở `packages/contracts/src/achievements.ts`. Bản đầu tính huy hiệu và bảng xếp hạng thẳng từ ledger, nên bốn bảng dưới đây **chưa tạo**; chỉ cần khi có mùa giải hoặc khi truy vấn trực tiếp không còn đủ nhanh.
+
+### question_awards
+`user_id, question_id, created_at`, khoá chính `(user_id, question_id)`. Câu trắc nghiệm em đã được cộng XP, để làm lại không được cộng nữa. Bộ nhân bản giữ nguyên mã câu nên cũng không cộng lại.
 
 ### rating_changes
 Mỗi dòng là rating của một thí sinh trước và sau một contest, kèm hạng và số người nộp bài. Ghi một lần bởi việc chạy nền mỗi phút, sau khi contest hết giờ và không còn bài chờ chấm; `contests.rated_at` đánh dấu đã tính. Rating hiện tại là dòng mới nhất. Cách tính ở `apps/api/src/progress/rating.ts`, các bậc ở `packages/contracts/src/progress.ts`.
@@ -1573,7 +1578,7 @@ Trắc nghiệm được giao và kỳ thi dùng chung một loại lượt làm
 | POST | `/assignment-items/:id/attempts` | Bắt đầu, hoặc quay lại lượt trắc nghiệm đang mở |
 | GET | `/exams/:id` | Thông tin trước khi vào thi: giờ, số câu, tổng điểm; không có câu hỏi |
 | POST | `/exams/:id/attempts` | Vào thi, bắt đầu tính giờ; gọi lại trả về lượt cũ |
-| GET | `/attempts/:id` | Đề, câu trả lời đã lưu, `deadlineAt`, `serverNow`; có `result` khi đã công bố |
+| GET | `/attempts/:id` | Đề, câu trả lời đã lưu, `deadlineAt`, `serverNow`; có `result` khi đã công bố. `result.xp` là XP lượt này mang lại, chỉ khác 0 khi tự luyện |
 | PUT | `/attempts/:id/answers` | Tự lưu: `answers` theo mã câu hỏi, chỉ cần gửi câu vừa đổi |
 | POST | `/attempts/:id/submit` | Nộp, kèm các câu chưa kịp lưu; gọi lặp vẫn trả thành công |
 
@@ -2028,6 +2033,10 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Dưới đó là thanh các phần, luôn ở trong tầm mắt cùng nút lưu. Mỗi lúc mở một phần. Mỗi thẻ có đèn: xanh là đủ, trống là còn thiếu, đỏ là có ô cần sửa. Lưu hỏng thì tự mở phần có ô sai.
 - Chỉ một nút chính mỗi lúc: chưa lưu thì là nút lưu, lưu rồi thì là nút xuất bản.
 - Cột phải có hai thẻ: "Học sinh thấy" và "Soạn với AI". Màn hẹp thì cột này xuống dưới, mở AI thì khung AI lên trên.
+
+### Nhập đề có sẵn
+- Nút "Nhập từ Word, Excel" nằm cùng nhóm Thêm câu hỏi. Tách xong phải qua bước soát: đáp án đúng màu xanh, chỗ cần xem lại ghi chữ đỏ ngay dưới câu, lọc riêng được các câu đó.
+- Thêm xong thì đưa tới đúng chỗ các câu mới bắt đầu, có nút bỏ lại cả nhóm. Không tự lưu.
 
 ### Soạn với AI
 - Khung AI là máy nền tối có quả quýt bot, đèn trạng thái và số lượt còn lại. Màu vàng `--ai` và dấu "AI" chỉ dùng cho việc của AI.

@@ -371,6 +371,7 @@ test("bảng nào giữ dữ liệu của một người thì eraseUser phải x
     "lesson_progress",
     "notifications",
     "post_likes",
+    "question_awards",
     "rating_changes",
     "refresh_sessions",
     "scratch_submissions",

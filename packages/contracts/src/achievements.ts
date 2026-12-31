@@ -7,7 +7,16 @@ import { id, text } from "./fields.ts";
 
 const byDifficulty: Record<Difficulty, number> = { basic: 20, intermediate: 40, advanced: 60 };
 /** Mỗi việc chỉ được điểm một lần, nên làm lại nhiều lần không cày được. */
-export const XP = { lesson: 5, course: 30, problem: byDifficulty, scratch: byDifficulty };
+export const XP = {
+  lesson: 5,
+  course: 30,
+  problem: byDifficulty,
+  scratch: byDifficulty,
+  /** Mỗi câu trắc nghiệm tự luyện, ở lần đầu em làm đúng câu đó. */
+  question: 2,
+};
+/** Lượt đầu tiên đúng từ phần này của bộ trở lên thì tính là xong một việc. */
+export const QUIZ_PASS = 0.5;
 /** Dự án Scratch từ mức điểm này trở lên mới được XP. */
 export const SCRATCH_PASS = 50;
 
@@ -16,6 +25,9 @@ export const xpSourceSchema = z.enum([
   "course",
   "problem",
   "scratch",
+  "quiz",
+  // Các câu đúng thêm nhưng không tính là một việc: lượt chưa đủ nửa bộ, hoặc làm lại.
+  "quiz_more",
   "mission",
   "adjustment",
 ]);

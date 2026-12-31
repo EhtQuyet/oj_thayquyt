@@ -65,7 +65,7 @@ export function LeaderboardPage() {
         lead={
           by === "rating"
             ? "Rating đổi sau mỗi contest: thắng bạn mạnh hơn thì tăng nhiều."
-            : "Học xong bài, giải đúng bài code, làm dự án Scratch là có XP."
+            : "Học xong bài, giải đúng bài code, làm trắc nghiệm hay dự án Scratch là có XP."
         }
       />
       <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3">
@@ -262,6 +262,11 @@ const range = ({ basic, advanced }: typeof XP.problem) => `${basic} tới ${adva
 const WAYS = [
   { to: "/tin-hoc/luyen-tap", label: "Giải một bài code", points: range(XP.problem) },
   { to: "/tin-hoc/scratch", label: "Làm một dự án Scratch", points: range(XP.scratch) },
+  {
+    to: "/tin-hoc/trac-nghiem",
+    label: "Đúng một câu trắc nghiệm",
+    points: `${XP.question} XP`,
+  },
   { to: "/khoa-hoc", label: "Học xong một bài", points: `${XP.lesson} XP` },
 ];
 

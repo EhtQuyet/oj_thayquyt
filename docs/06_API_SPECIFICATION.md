@@ -265,7 +265,7 @@ Trắc nghiệm được giao và kỳ thi dùng chung một loại lượt làm
 | POST | `/assignment-items/:id/attempts` | Bắt đầu, hoặc quay lại lượt trắc nghiệm đang mở |
 | GET | `/exams/:id` | Thông tin trước khi vào thi: giờ, số câu, tổng điểm; không có câu hỏi |
 | POST | `/exams/:id/attempts` | Vào thi, bắt đầu tính giờ; gọi lại trả về lượt cũ |
-| GET | `/attempts/:id` | Đề, câu trả lời đã lưu, `deadlineAt`, `serverNow`; có `result` khi đã công bố |
+| GET | `/attempts/:id` | Đề, câu trả lời đã lưu, `deadlineAt`, `serverNow`; có `result` khi đã công bố. `result.xp` là XP lượt này mang lại, chỉ khác 0 khi tự luyện |
 | PUT | `/attempts/:id/answers` | Tự lưu: `answers` theo mã câu hỏi, chỉ cần gửi câu vừa đổi |
 | POST | `/attempts/:id/submit` | Nộp, kèm các câu chưa kịp lưu; gọi lặp vẫn trả thành công |
 

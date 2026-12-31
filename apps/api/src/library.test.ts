@@ -105,7 +105,7 @@ test("giáo viên gửi duyệt, người duyệt mở, học sinh luyện bao n
 
   const sent = await done(student, `POST /attempts/${id}/submit`, { answers: { [Q]: ["a"] } });
   // Bộ này khi giao thì giấu điểm, nhưng tự luyện thì luôn cho xem.
-  expect(sent.result).toMatchObject({ score: 2, total: 2 });
+  expect(sent.result).toMatchObject({ score: 2, total: 2, xp: 2 });
   const again = await done(student, start);
   expect(again.id).not.toBe(id);
   await done(student, `POST /attempts/${again.id}/submit`, { answers: {} });
@@ -115,6 +115,12 @@ test("giáo viên gửi duyệt, người duyệt mở, học sinh luyện bao n
     best: 100,
     count: 2,
   });
+  // Làm lại đúng câu cũ thì không được cộng nữa.
+  const third = await done(student, start);
+  const same = await done(student, `POST /attempts/${third.id}/submit`, {
+    answers: { [Q]: ["a"] },
+  });
+  expect(same.result.xp).toBe(0);
   // Bài tự luyện là của riêng em.
   expect((await send(teacher, `GET /teacher/attempts/${id}`)).status).toBe(404);
   expect((await send(editor, `GET /attempts/${id}`)).status).toBe(404);
@@ -228,4 +234,65 @@ test("môn học động: chỉ admin thêm, sửa, xếp; môn có bài thì ch
   await done(admin, "DELETE /admin/subjects/civics");
   const left = await done(null, "GET /catalog/subjects");
   expect(left.some((s: { subject: string }) => s.subject === "civics")).toBe(false);
+});
+
+test("trắc nghiệm tự luyện: mỗi câu cộng XP một lần, mỗi bộ tính là một việc một lần", async () => {
+  const em = await signUp();
+  const ids = [0, 1, 2, 3, 4].map(() => crypto.randomUUID());
+  const quiz = await quizOf(
+    editor,
+    "Năm câu",
+    ids.map((id) => ({ ...question, id })),
+  );
+  await done(editor, `POST /teacher/quizzes/${quiz.id}/share`, { action: "open" });
+  /** Làm một lượt, đúng `right` câu đầu, các câu còn lại chọn sai. */
+  const play = async (quizId: string, right: number) => {
+    const { id } = await done(em, `POST /practice/${quizId}/attempts`);
+    const answers = Object.fromEntries(ids.map((q, i) => [q, [i < right ? "a" : "b"]]));
+    return (await done(em, `POST /attempts/${id}/submit`, { answers })).result.xp;
+  };
+  const ledger = async () =>
+    (
+      await api.db
+        .select()
+        .from(schema.xpTransactions)
+        .where(eq(schema.xpTransactions.userId, em.id))
+    ).map((x) => [x.sourceType, x.points, x.reason]);
+  const today = async () => (await done(em, "GET /me/progress")).days.at(-1).count;
+
+  expect(await play(quiz.id, 0)).toBe(0);
+  expect(await play(quiz.id, 2)).toBe(4);
+  expect(await today()).toBe(0);
+  expect(await play(quiz.id, 3)).toBe(2);
+  expect(await today()).toBe(1);
+  expect(await play(quiz.id, 5)).toBe(4);
+  expect(await play(quiz.id, 5)).toBe(0);
+  expect(await today()).toBe(1);
+  expect(await ledger()).toEqual([
+    ["quiz_more", 4, "Năm câu"],
+    ["quiz", 2, "Năm câu"],
+    ["quiz_more", 4, "Năm câu"],
+  ]);
+
+  // Bộ nhân bản giữ mã câu nên không kiếm thêm được.
+  const copy = await done(editor, `POST /teacher/quizzes/${quiz.id}/copy`);
+  await done(editor, `POST /teacher/quizzes/${copy.id}/share`, { action: "open" });
+  expect(await play(copy.id, 5)).toBe(0);
+});
+
+test("lượt tự luyện hết giờ mà quên nộp vẫn được tính XP phần đã lưu", async () => {
+  const em = await signUp();
+  const id = crypto.randomUUID();
+  const quiz = await quizOf(editor, "Quên nộp", [{ ...question, id }]);
+  await done(editor, `POST /teacher/quizzes/${quiz.id}/share`, { action: "open" });
+  const attempt = await done(em, `POST /practice/${quiz.id}/attempts`);
+  await done(em, `PUT /attempts/${attempt.id}/answers`, { answers: { [id]: ["a"] } });
+  await api.db
+    .update(schema.attempts)
+    .set({ deadlineAt: new Date(Date.now() - 3_600_000) })
+    .where(eq(schema.attempts.id, attempt.id));
+  // Mở hai nơi cùng lúc cũng chỉ cộng một lần.
+  const seen = await Promise.all([1, 2].map(() => done(em, `GET /attempts/${attempt.id}`)));
+  expect(seen.map((a) => a.status)).toEqual(["SUBMITTED", "SUBMITTED"]);
+  expect((await done(em, "GET /me/achievements")).total).toBe(2);
 });

@@ -9,7 +9,7 @@ export interface TextPiece {
  * Dấu $ mở phải dính liền công thức, dấu $ đóng không đứng trước chữ số, nên "giá 5$ và 10$" vẫn là
  * chữ thường. Viết \$ khi cần đúng dấu $.
  */
-const FORMULA =
+export const FORMULA =
   /\\\$|\$\$([^$]+)\$\$|\$(?![\s$])((?:\\.|[^$\\\n])*?(?:\\.|[^$\\\s]))\$(?!\d)|(\\ce\{(?:[^{}\n]|\{[^{}\n]*\})*\})/g;
 
 export function splitFormulas(source: string): TextPiece[] {

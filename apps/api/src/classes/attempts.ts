@@ -5,15 +5,18 @@ import {
   attemptSchema,
   earnedPoints,
   GRACE_SECONDS,
+  isCorrect,
   publicQuestion,
   type Question,
+  QUIZ_PASS,
   questionsSchema,
   type Reveal,
   type TeacherAttempt,
   teacherAttemptSchema,
   totalPoints,
+  XP,
 } from "@thayquyt/contracts";
-import { type Database, schema } from "@thayquyt/db";
+import { awardXp, type Database, schema } from "@thayquyt/db";
 import type { FileStorage } from "@thayquyt/db/storage";
 import { and, asc, count, desc, eq, inArray, isNull, lt, max, type SQL, sql } from "drizzle-orm";
 import { questionImages } from "../files/store.ts";
@@ -29,9 +32,11 @@ const {
   exams,
   problems,
   problemVersions,
+  questionAwards,
   quizzes,
   submissions,
   users,
+  xpTransactions,
 } = schema;
 type Row = typeof attempts.$inferSelect;
 
@@ -48,21 +53,65 @@ export async function closeExpired(db: Database, where: SQL | undefined) {
   const cutoff = new Date(Date.now() - GRACE_MS);
   const expired = and(where, eq(attempts.status, "IN_PROGRESS"), lt(attempts.deadlineAt, cutoff));
   const rows = await db.select().from(attempts).where(expired);
-  for (const row of rows) await finish(db, row, row.deadlineAt ?? cutoff);
+  for (const row of rows) {
+    await db.transaction((tx) => finish(tx, row, row.deadlineAt ?? cutoff));
+  }
 }
 
-const finish = (tx: Database, row: Row, submittedAt: Date) =>
-  tx
+async function finish(tx: Database, row: Row, submittedAt: Date) {
+  const questions = readQuestions(row.questionsJson);
+  const answers = answersSchema.parse(row.answersJson);
+  const closed = await tx
     .update(attempts)
-    .set({
-      status: "SUBMITTED",
-      submittedAt,
-      questionScore: earnedPoints(
-        readQuestions(row.questionsJson),
-        answersSchema.parse(row.answersJson),
+    .set({ status: "SUBMITTED", submittedAt, questionScore: earnedPoints(questions, answers) })
+    .where(and(eq(attempts.id, row.id), eq(attempts.status, "IN_PROGRESS")))
+    .returning({ id: attempts.id });
+  if (closed.length > 0 && row.practiceQuizId) {
+    await awardPractice(tx, row, row.practiceQuizId, questions, answers);
+  }
+}
+
+/** Cộng XP cho những câu em làm đúng lần đầu. Mỗi bộ chỉ tính là một việc đúng một lần. */
+async function awardPractice(
+  tx: Database,
+  { id, userId }: Row,
+  quizId: string,
+  questions: Question[],
+  answers: Answers,
+) {
+  const right = questions.filter((q) => isCorrect(q, answers[q.id]));
+  if (right.length === 0) return;
+  const fresh = await tx
+    .insert(questionAwards)
+    .values(right.map((q) => ({ userId, questionId: q.id })))
+    .onConflictDoNothing()
+    .returning({ id: questionAwards.questionId });
+  if (fresh.length === 0) return;
+  const [quiz] = await tx
+    .select({ title: quizzes.title })
+    .from(quizzes)
+    .where(eq(quizzes.id, quizId));
+  const counted = await tx
+    .select({ id: xpTransactions.id })
+    .from(xpTransactions)
+    .innerJoin(attempts, eq(attempts.id, xpTransactions.sourceId))
+    .where(
+      and(
+        eq(xpTransactions.userId, userId),
+        eq(xpTransactions.sourceType, "quiz"),
+        eq(attempts.practiceQuizId, quizId),
       ),
-    })
-    .where(and(eq(attempts.id, row.id), eq(attempts.status, "IN_PROGRESS")));
+    )
+    .limit(1);
+  const task = counted.length === 0 && right.length >= questions.length * QUIZ_PASS;
+  await awardXp(tx, {
+    userId,
+    source: task ? "quiz" : "quiz_more",
+    sourceId: id,
+    points: fresh.length * XP.question,
+    reason: quiz?.title ?? "Trắc nghiệm",
+  });
+}
 
 /** Chỉ nhận câu có trong đề và mã đáp án có trong câu đó. */
 function checkAnswers(questions: Question[], answers: Answers) {
@@ -230,6 +279,19 @@ async function toAttempt(
   const closesAt = exam ? exam.endsAt : (assignment?.dueAt ?? null);
   const submitted = attempt.status === "SUBMITTED";
   const visible = submitted && (forTeacher || isRevealed(reveal, closesAt, now));
+  const [award] =
+    practice && visible
+      ? await db
+          .select({ points: xpTransactions.points })
+          .from(xpTransactions)
+          .where(
+            and(
+              eq(xpTransactions.userId, attempt.userId),
+              eq(xpTransactions.sourceId, attempt.id),
+              inArray(xpTransactions.sourceType, ["quiz", "quiz_more"]),
+            ),
+          )
+      : [];
   return attemptSchema.parse({
     id: attempt.id,
     kind: exam ? "exam" : practice ? "practice" : "quiz",
@@ -256,6 +318,7 @@ async function toAttempt(
       ? {
           ...attemptScore(attempt, list, code),
           total: totalPoints(questions) + totalPoints(list),
+          xp: award?.points ?? 0,
           questions,
         }
       : null,

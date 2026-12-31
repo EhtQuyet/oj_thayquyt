@@ -276,6 +276,8 @@ export const attemptSchema = z.object({
       total: z.number(),
       /** Còn bài code đang chờ máy chấm nên điểm có thể tăng. */
       judging: z.boolean(),
+      /** XP được cộng nhờ lượt này, chỉ có khi tự luyện. */
+      xp: z.number().int(),
       questions: z.array(questionSchema),
     })
     .nullable(),

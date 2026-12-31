@@ -6,6 +6,7 @@ import { library } from "../../lib/library.ts";
 import { quizPath } from "../../lib/subjects.ts";
 import { TaskFailure, useTask } from "../../task.tsx";
 import { flushSync } from "react-dom";
+import { xpText } from "../../lib/achievements.ts";
 import { num } from "../../lib/class-labels.ts";
 import { classes, type LiveAttempt } from "../../lib/classes.ts";
 import { duration } from "../../lib/course-labels.ts";
@@ -83,7 +84,7 @@ function Again({ quizId }: { quizId: string }) {
 
 type Result = NonNullable<Attempt["result"]>;
 
-function Score({ result: { score, total, judging } }: { result: Result }) {
+function Score({ result: { score, total, judging, xp } }: { result: Result }) {
   const share = total > 0 ? Math.min(1, Math.max(0, score / total)) : 0;
   return (
     <div className="flex items-center gap-4">
@@ -96,6 +97,9 @@ function Score({ result: { score, total, judging } }: { result: Result }) {
       </svg>
       <p aria-live="polite" className="font-tieu text-2xl font-bold">
         {num(score)} trên {num(total)} điểm
+        {xp > 0 && (
+          <span className="block text-base font-semibold text-quyt-toi">+{xpText(xp)}</span>
+        )}
         {judging && (
           <span className="block text-base font-normal">
             Máy còn đang chấm code nên điểm có thể tăng.

@@ -229,6 +229,7 @@ function EntryRow({ entry: { source, points, reason, createdAt } }: { entry: XpE
 }
 
 const RULES = [
+  { what: "Đúng một câu trắc nghiệm tự luyện, tính ở lần đầu làm đúng", points: `${XP.question}` },
   { what: "Học xong một bài trong khoá", points: `${XP.lesson}` },
   { what: "Học hết một khoá", points: `${XP.course}` },
   {

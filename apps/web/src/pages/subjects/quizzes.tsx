@@ -1,4 +1,4 @@
-import type { PracticeQuiz, Subject } from "@thayquyt/contracts";
+import { type PracticeQuiz, type Subject, XP } from "@thayquyt/contracts";
 import { VERDICTS } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -28,7 +28,7 @@ export function QuizzesPage({ subject }: { subject: Subject }) {
       <title>{`${title} - ThayQuyt`}</title>
       <PageHead
         title={title}
-        lead="Nộp xong biết điểm và lời giải ngay. Làm lại bao nhiêu lần cũng được."
+        lead={`Nộp xong biết điểm và lời giải ngay. Mỗi câu làm đúng lần đầu được ${XP.question} XP.`}
       />
       <div className="mt-5">
         <LoadView state={state} retry={retry} what="các bài luyện">

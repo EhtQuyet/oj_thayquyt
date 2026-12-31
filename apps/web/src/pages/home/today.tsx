@@ -243,7 +243,7 @@ export function Goal({ initial }: { initial: Progress }) {
         <p className="text-sm text-muc-nhat">
           {reached
             ? `Em đã làm ${today} việc. Muốn làm thêm thì cứ làm.`
-            : "Học xong một bài hay giải đúng một bài code là một việc."}
+            : "Học xong một bài, giải đúng một bài code hay đúng từ nửa bộ trắc nghiệm là một việc."}
         </p>
         <Fortnight days={days} goal={goal} />
         <TaskFailure failure={failure} />

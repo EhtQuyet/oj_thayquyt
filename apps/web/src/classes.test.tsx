@@ -296,7 +296,7 @@ test("làm bài: tự lưu câu vừa sửa, nhắc câu trống trước khi n�
       ok(
         submitted({
           answers: { [Q[0]]: ["b"] },
-          result: { score: 0, total: 15, judging: false, questions: full },
+          result: { score: 0, total: 15, judging: false, xp: 0, questions: full },
         }),
       ),
   });
@@ -678,6 +678,58 @@ test("soạn trắc nghiệm: câu thiếu đáp án tự mở ra với lỗi; �
   ]);
 });
 
+test("nhập đề có sẵn: dán vào, soát, bỏ câu không lấy, thêm vào cuối bộ rồi bỏ lại được", async () => {
+  const path = `/teacher/quizzes/${uid(79)}`;
+  const quiz = {
+    id: uid(79),
+    title: "Số học",
+    durationMinutes: null,
+    reveal: "submit",
+    subject: "math",
+    grade: 6,
+    images: {},
+    usedCount: 0,
+    share: "private",
+    own: true,
+    author: "Cô An",
+    questions: [],
+  };
+  await open(`/soan/trac-nghiem/${uid(79)}`, {
+    "POST /auth/refresh": teacher,
+    [`GET ${path}`]: () => ok(quiz),
+    [`PUT ${path}`]: () => ok(quiz),
+  });
+  const start = async () => fireEvent.click(await screen.findByText("Nhập từ Word, Excel"));
+  await start();
+  const paste = "Hoặc dán đề vào đây";
+  type(paste, "Không có câu nào");
+  press("Tách câu hỏi");
+  expect(screen.getByRole("alert").textContent).toContain("Không thấy câu hỏi nào");
+  type(paste, "Câu 1. Một?\nA. x\nB. y\nĐáp án: B\nCâu 2. Hai?\nA. x\nB. y\nCâu 3. Ba?\nĐáp án: 3");
+  press("Tách câu hỏi");
+  expect(screen.getByText("Chưa có đáp án đúng")).toBeTruthy();
+  fireEvent.click(screen.getByLabelText("1 câu cần xem lại"));
+  fireEvent.click(screen.getByLabelText("Lấy câu 2"));
+  press("Thêm 2 câu vào bài");
+  await screen.findByText(/Vừa thêm 2 câu/);
+  press("Lưu bài");
+  await waitFor(() => expect(sent(`PUT ${path}`)).toHaveLength(1));
+  expect(sent(`PUT ${path}`)).toEqual([
+    expect.objectContaining({
+      questions: [
+        expect.objectContaining({ prompt: "Một?", type: "single" }),
+        expect.objectContaining({ prompt: "Ba?", type: "short", accepted: ["3"] }),
+      ],
+    }),
+  ]);
+  await start();
+  type(paste, "Câu 1. Thừa?\nĐáp án: 1");
+  press("Tách câu hỏi");
+  press("Thêm 1 câu vào bài");
+  press("Bỏ các câu này");
+  expect(screen.queryByText("Thừa?")).toBeNull();
+});
+
 const bonY: Attempt["questions"][number] = {
   id: Q[0],
   type: "statements",
@@ -744,6 +796,7 @@ test("làm câu bốn ý: chọn đủ bốn ý mới tính là làm xong; kết
             score: 0.5,
             total: 1,
             judging: false,
+            xp: 4,
             questions: [
               {
                 ...bonY,
@@ -771,6 +824,7 @@ test("làm câu bốn ý: chọn đủ bốn ý mới tính là làm xong; kết
   fireEvent.click(within(await screen.findByRole("dialog", { hidden: true })).getByText("Nộp bài"));
   expect(await screen.findByText(/Đúng 3 ý/)).toBeTruthy();
   expect(screen.getByRole("link", { name: /Câu 1, đúng một phần/ })).toBeTruthy();
+  expect(screen.getByText("+4 XP")).toBeTruthy();
 });
 
 test("báo cáo lớp: nêu em cần giúp kèm lý do, chưa có điểm thì nói chưa có", async () => {

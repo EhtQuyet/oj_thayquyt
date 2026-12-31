@@ -1311,7 +1311,7 @@ export const xpTransactions = pgTable(
       .notNull()
       .references(() => users.id),
     sourceType: text("source_type").notNull(),
-    /** Mã bài học, khoá, bài tập hoặc bài Scratch. Rỗng khi điều chỉnh tay. */
+    /** Mã bài học, khoá, bài tập, bài Scratch hoặc lượt làm trắc nghiệm. Rỗng khi điều chỉnh tay. */
     sourceId: uuid("source_id"),
     /** Độ khó lúc được điểm, chỉ có ở bài tập và bài Scratch. */
     difficulty: text("difficulty"),
@@ -1326,10 +1326,26 @@ export const xpTransactions = pgTable(
     index().on(t.createdAt),
     check(
       "xp_transactions_source_check",
-      sql`${t.sourceType} in ('lesson', 'course', 'problem', 'scratch', 'mission', 'adjustment')`,
+      sql`${t.sourceType} in ('lesson', 'course', 'problem', 'scratch', 'quiz', 'quiz_more', 'mission', 'adjustment')`,
     ),
     check("xp_transactions_points_check", sql`${t.points} <> 0`),
   ],
+);
+
+/**
+ * Câu trắc nghiệm em đã được cộng XP. Mỗi câu một lần, kể cả khi làm lại hay gặp lại ở bộ nhân bản,
+ * vì bản sao giữ nguyên mã câu. Câu nằm trong JSON của bộ nên không có khoá ngoại.
+ */
+export const questionAwards = pgTable(
+  "question_awards",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    questionId: uuid("question_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.questionId] })],
 );
 
 // ---- Bảng tin và bình luận ----

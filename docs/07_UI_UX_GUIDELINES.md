@@ -130,6 +130,10 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Chỉ một nút chính mỗi lúc: chưa lưu thì là nút lưu, lưu rồi thì là nút xuất bản.
 - Cột phải có hai thẻ: "Học sinh thấy" và "Soạn với AI". Màn hẹp thì cột này xuống dưới, mở AI thì khung AI lên trên.
 
+### Nhập đề có sẵn
+- Nút "Nhập từ Word, Excel" nằm cùng nhóm Thêm câu hỏi. Tách xong phải qua bước soát: đáp án đúng màu xanh, chỗ cần xem lại ghi chữ đỏ ngay dưới câu, lọc riêng được các câu đó.
+- Thêm xong thì đưa tới đúng chỗ các câu mới bắt đầu, có nút bỏ lại cả nhóm. Không tự lưu.
+
 ### Soạn với AI
 - Khung AI là máy nền tối có quả quýt bot, đèn trạng thái và số lượt còn lại. Màu vàng `--ai` và dấu "AI" chỉ dùng cho việc của AI.
 - Lúc chờ hiện số giây thật và những phần AI sẽ viết, không vẽ tiến độ giả.

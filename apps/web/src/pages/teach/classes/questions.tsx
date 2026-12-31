@@ -13,7 +13,8 @@ import { FormulaBar } from "../../../formula-bar.tsx";
 import { FormulaText } from "../../../formula-text.tsx";
 import { ImagePick } from "../../../image-pick.tsx";
 import { AnswerInput, QuestionHead } from "../../attempt/question.tsx";
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { ImportedNote, ImportQuestions } from "./import-questions.tsx";
 import { QUESTION_TYPES } from "../../../lib/class-labels.ts";
 import { options as toOptions } from "../../../lib/course-labels.ts";
 import { type Errors, Part, removeAt, replaceAt } from "../use-editor.tsx";
@@ -67,6 +68,9 @@ function retype(question: DraftQuestion, type: QuestionType): DraftQuestion {
   };
 }
 
+/** Thêm xong thì đưa tới đúng chỗ các câu mới bắt đầu. */
+const intoView = (row: HTMLLIElement | null) => row?.scrollIntoView({ block: "start" });
+
 /** Soạn câu hỏi, dùng chung cho bộ trắc nghiệm và kỳ thi. Mỗi lúc mở một câu cho gọn. */
 export function QuestionsEditor({
   questions,
@@ -84,13 +88,14 @@ export function QuestionsEditor({
   /** Trang không có cột xem thử thì hiện ngay dưới câu đang soạn. */
   inlinePreview?: boolean;
   /** Tải ảnh xong. Nối vào bản mới nhất vì thầy cô có thể đã gõ tiếp trong lúc chờ. */
-  onImage: (questionId: string, file: FileRef) => void;
+  onImage: (questionId: string, file: FileRef, alt?: string) => void;
   errors: Errors;
   onChange: (questions: DraftQuestion[]) => void;
   /** Vừa mở một câu ra sửa. */
   onOpen?: (id: string) => void;
 }) {
   const [openId, setOpenId] = useState<string | null>(questions[0]?.id ?? null);
+  const [imported, setImported] = useState<{ ids: string[]; lostImages: number } | null>(null);
   const total = questions.reduce((sum, q) => sum + (Number(q.points) || 0), 0);
   const show = (id: string | null) => {
     setOpenId(id);
@@ -119,67 +124,81 @@ export function QuestionsEditor({
           // Câu có lỗi thì tự mở, để ô cần sửa không bị giấu.
           const open = q.id === openId || wrong;
           return (
-            <li key={q.id} className="tq-cau-soan" data-mo={open || undefined}>
-              <div className="flex flex-wrap items-center gap-x-2">
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  className="flex min-h-14 min-w-0 flex-1 basis-56 cursor-pointer items-center gap-3 py-2 text-left"
-                  onClick={() => show(q.id === openId ? null : q.id)}
-                >
-                  <span className="tq-so-de shrink-0">
-                    <span className="sr-only">Câu </span>
-                    {i + 1}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">
-                      <FormulaText>{q.prompt.split("\n")[0] || "Chưa có câu hỏi"}</FormulaText>
-                    </span>
-                    <span className="block text-sm text-muc-nhat">
-                      {QUESTION_TYPES[q.type]}, {q.points} điểm
-                      {wrong && <span className="text-but-do">, cần sửa</span>}
-                    </span>
-                  </span>
-                </button>
-                <span className={`flex shrink-0 ${open ? "" : "max-sm:hidden"}`}>
-                  <IconButton
-                    icon="up"
-                    label={`Đưa câu ${i + 1} lên`}
-                    disabled={i === 0}
-                    onClick={() => move(i, i - 1)}
+            <Fragment key={q.id}>
+              {q.id === imported?.ids.find((id) => questions.some((o) => o.id === id)) && (
+                <li ref={intoView} className="scroll-mt-40">
+                  <ImportedNote
+                    {...imported}
+                    onUndo={() => {
+                      onChange(questions.filter((o) => !imported.ids.includes(o.id)));
+                      setImported(null);
+                    }}
+                    onClose={() => setImported(null)}
                   />
-                  <IconButton
-                    icon="down"
-                    label={`Đưa câu ${i + 1} xuống`}
-                    disabled={i === questions.length - 1}
-                    onClick={() => move(i, i + 1)}
-                  />
-                  <IconButton
-                    icon="trash"
-                    label={`Bỏ câu ${i + 1}`}
-                    onClick={() => onChange(removeAt(questions, i))}
-                  />
-                </span>
-              </div>
-              {open && (
-                <FormulaBar subject={subject}>
-                  <OneQuestion
-                    at={`questions.${i}`}
-                    question={q}
-                    coding={subject === "informatics"}
-                    onImage={(file) => onImage(q.id, file)}
-                    errors={errors}
-                    onChange={(next) => onChange(questions.map((o, j) => (j === i ? next : o)))}
-                  />
-                  {inlinePreview && (
-                    <div className="mb-5 border-t border-ke pt-4">
-                      <p className="mb-3 text-sm text-muc-nhat">Học sinh thấy</p>
-                      <QuestionPreview number={i + 1} question={q} images={images} />
-                    </div>
-                  )}
-                </FormulaBar>
+                </li>
               )}
-            </li>
+              <li className="tq-cau-soan" data-mo={open || undefined}>
+                <div className="flex flex-wrap items-center gap-x-2">
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    className="flex min-h-14 min-w-0 flex-1 basis-56 cursor-pointer items-center gap-3 py-2 text-left"
+                    onClick={() => show(q.id === openId ? null : q.id)}
+                  >
+                    <span className="tq-so-de shrink-0">
+                      <span className="sr-only">Câu </span>
+                      {i + 1}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">
+                        <FormulaText>{q.prompt.split("\n")[0] || "Chưa có câu hỏi"}</FormulaText>
+                      </span>
+                      <span className="block text-sm text-muc-nhat">
+                        {QUESTION_TYPES[q.type]}, {q.points} điểm
+                        {wrong && <span className="text-but-do">, cần sửa</span>}
+                      </span>
+                    </span>
+                  </button>
+                  <span className={`flex shrink-0 ${open ? "" : "max-sm:hidden"}`}>
+                    <IconButton
+                      icon="up"
+                      label={`Đưa câu ${i + 1} lên`}
+                      disabled={i === 0}
+                      onClick={() => move(i, i - 1)}
+                    />
+                    <IconButton
+                      icon="down"
+                      label={`Đưa câu ${i + 1} xuống`}
+                      disabled={i === questions.length - 1}
+                      onClick={() => move(i, i + 1)}
+                    />
+                    <IconButton
+                      icon="trash"
+                      label={`Bỏ câu ${i + 1}`}
+                      onClick={() => onChange(removeAt(questions, i))}
+                    />
+                  </span>
+                </div>
+                {open && (
+                  <FormulaBar subject={subject}>
+                    <OneQuestion
+                      at={`questions.${i}`}
+                      question={q}
+                      coding={subject === "informatics"}
+                      onImage={(file) => onImage(q.id, file)}
+                      errors={errors}
+                      onChange={(next) => onChange(questions.map((o, j) => (j === i ? next : o)))}
+                    />
+                    {inlinePreview && (
+                      <div className="mb-5 border-t border-ke pt-4">
+                        <p className="mb-3 text-sm text-muc-nhat">Học sinh thấy</p>
+                        <QuestionPreview number={i + 1} question={q} images={images} />
+                      </div>
+                    )}
+                  </FormulaBar>
+                )}
+              </li>
+            </Fragment>
           );
         })}
       </ol>
@@ -200,6 +219,16 @@ export function QuestionsEditor({
                 {o.label}
               </Button>
             ))}
+            <ImportQuestions
+              room={MAX_QUESTIONS - questions.length}
+              onAdd={(more) => {
+                onChange([...questions, ...more]);
+                show(null);
+                if (more[0]) onOpen?.(more[0].id);
+              }}
+              onImage={onImage}
+              onDone={setImported}
+            />
           </div>
         </div>
       )}
@@ -501,11 +530,11 @@ export function useQuestionImages(
   const [added, setAdded] = useState<QuestionImages>({});
   return {
     images: { ...saved, ...added },
-    onImage(questionId: string, { id: fileId, url }: FileRef) {
+    onImage(questionId: string, { id: fileId, url }: FileRef, alt = "") {
       setAdded((all) => ({ ...all, [fileId]: url }));
       update(({ questions }) => ({
         questions: questions.map((q) =>
-          q.id === questionId ? { ...q, image: { fileId, alt: q.image?.alt ?? "" } } : q,
+          q.id === questionId ? { ...q, image: { fileId, alt: q.image?.alt ?? alt } } : q,
         ),
       }));
     },
