@@ -42,6 +42,15 @@
   --ve-troi: #e6f2ff;
   --ve-co: #cfeab4;
 
+  /* Thế giới game: bảng gỗ màu kem, nút cam vàng có cạnh dưới dày. Chữ luôn là --muc. */
+  --game-kem: #fff6e3;
+  --game-kem-dam: #ffe6b5;
+  --game-vien: #d8a657;
+  --game-go: #8a4b12; /* chữ và viền đậm trên nền kem */
+  --game-nut: #ffb224;
+  --game-nut-canh: #c26f00;
+  --game-co: #2f7d32; /* cỏ, nền dưới bản đồ */
+
   /* Kết quả chấm: luôn đi cùng tên và hình */
   --kq-accepted: var(--la);
   --kq-wrong-answer: var(--but-do);

@@ -3,10 +3,11 @@ import type { AuthUser } from "../auth/sessions.ts";
 import { AppError } from "../errors.ts";
 
 export const AUTHORS = ["teacher", "content_editor", "admin"] satisfies RoleCode[];
-const PUBLISHERS: string[] = ["content_editor", "admin"] satisfies RoleCode[];
+export const PUBLISHERS = ["content_editor", "admin"] satisfies RoleCode[];
 
 /** Người duyệt thấy và sửa được mọi khoá. Giáo viên chỉ làm việc trên khoá của mình. */
-export const isPublisher = (user: AuthUser) => user.roles.some((r) => PUBLISHERS.includes(r));
+export const isPublisher = (user: AuthUser) =>
+  user.roles.some((r) => PUBLISHERS.some((p) => p === r));
 
 export const NEXT_STATUS: Record<CourseAction, CourseStatus> = {
   submit: "review",

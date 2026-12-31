@@ -66,6 +66,11 @@ export const masteryPath = (code: Subject) => `${subjectHome(code)}/ban-do`;
 /** Trò chơi tiểu học của môn. */
 export const gamesPath = (code: Subject) => `${subjectHome(code)}/tro-choi`;
 
+/** Game "Hành trình chinh phục kiến thức" là một thế giới riêng, không nằm trong khu của môn nào. */
+export const WORLD_PATH = "/hanh-trinh";
+/** Các chặng của một môn trong game. */
+export const journeyPath = (code: Subject) => `${WORLD_PATH}${subjectHome(code)}`;
+
 type Counts = Pick<SubjectInfo, "courses" | "problems" | "practice" | "documents">;
 const exercises = (c: Counts) => c.problems + c.practice;
 export const isEmpty = (c: Counts) => c.courses + exercises(c) + c.documents === 0;

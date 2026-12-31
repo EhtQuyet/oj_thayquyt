@@ -17,7 +17,7 @@ import {
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import type { FileStorage } from "@thayquyt/db/storage";
-import { and, asc, desc, eq, inArray, like, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import type { AuthUser } from "../auth/sessions.ts";
 import { containing } from "../courses/text.ts";
 import { type Asset, ownFile, refOrNull } from "../files/store.ts";
@@ -38,6 +38,8 @@ import {
   toDate,
   when,
 } from "./shared.ts";
+import { missingOf } from "../journey/studio.ts";
+import { playable } from "../journey/runs.ts";
 import { type Entries, loadEntries, sumWork, toWork } from "./work.ts";
 
 const {
@@ -48,6 +50,8 @@ const {
   attempts,
   classroomMembers,
   classrooms,
+  journeyChapters,
+  journeyLevels,
   mediaAssets,
   problems,
   problemVersions,
@@ -67,6 +71,9 @@ const firstLine = (prompt: string) => {
   return line.length > TITLE_LENGTH ? `${line.slice(0, TITLE_LENGTH)}...` : line;
 };
 
+const chapterName = ({ title, grade }: { title: string; grade: number }) =>
+  `Hành trình ${title} lớp ${grade}`;
+
 /** Các mục kèm tên và đường dẫn của bài gốc, theo đúng thứ tự giáo viên xếp. */
 export async function itemsOf(db: Database, assignmentIds: string[]) {
   if (assignmentIds.length === 0) return [];
@@ -78,6 +85,12 @@ export async function itemsOf(db: Database, assignmentIds: string[]) {
       activity: { slug: scratchActivities.slug, title: scratchActivities.title },
       activityLive: { title: scratchActivityVersions.title },
       quiz: { title: quizzes.title, reveal: quizzes.reveal },
+      chapter: {
+        id: journeyChapters.id,
+        title: journeyChapters.title,
+        grade: journeyChapters.grade,
+        subject: sql<Subject>`${journeyChapters.subject}`,
+      },
     })
     .from(assignmentItems)
     .leftJoin(problems, eq(problems.id, assignmentItems.problemId))
@@ -88,16 +101,22 @@ export async function itemsOf(db: Database, assignmentIds: string[]) {
       eq(scratchActivityVersions.id, scratchActivities.publishedVersionId),
     )
     .leftJoin(quizzes, eq(quizzes.id, assignmentItems.quizId))
+    .leftJoin(journeyChapters, eq(journeyChapters.id, assignmentItems.journeyId))
     .where(inArray(assignmentItems.assignmentId, assignmentIds))
     .orderBy(asc(assignmentItems.sortOrder), asc(assignmentItems.id));
-  return rows.map(({ item, problem, problemLive, activity, activityLive, quiz }) => {
+  return rows.map(({ item, problem, problemLive, activity, activityLive, quiz, chapter }) => {
     const source = problem ?? activity;
     const live = problemLive ?? activityLive;
     return {
       ...item,
       type: item.itemType as ItemType,
-      refId: item.problemId ?? item.activityId ?? item.quizId,
-      title: live?.title ?? source?.title ?? quiz?.title ?? firstLine(item.prompt),
+      refId: refOf(item),
+      title:
+        live?.title ??
+        source?.title ??
+        quiz?.title ??
+        (chapter ? chapterName(chapter) : firstLine(item.prompt)),
+      journey: chapter && { id: chapter.id, subject: chapter.subject },
       /** Bài đã cất thì không còn trang để mở. */
       slug: source && live ? source.slug : null,
       reveal: quiz?.reveal ?? null,
@@ -256,6 +275,7 @@ export async function loadForStudent(
               prompt: item.prompt,
               points: item.points,
               slug: item.slug,
+              journey: item.journey,
               work: studentWork(row, item, entries, userId),
               attemptId: item.type === "quiz" ? (last?.id ?? null) : null,
               answer: answer
@@ -526,12 +546,61 @@ export async function createAssignment(
   return created.id;
 }
 
-const REF_COLUMN = { problem: "problemId", scratch: "activityId", quiz: "quizId" } as const;
+const REF_COLUMN = {
+  problem: "problemId",
+  scratch: "activityId",
+  quiz: "quizId",
+  journey: "journeyId",
+} as const;
 
 /** Bài lấy từ kho phải đang mở; bộ trắc nghiệm phải là của chính người giao. */
 async function assertAssignable(tx: Database, type: LibraryType, refId: string, user: AuthUser) {
   const found = await libraryRows(tx, type, user, refId);
   return found.length > 0;
+}
+
+/** Chặng của mình hoặc chặng đang mở cho cả trang, và đã đủ câu để chơi. */
+async function chapterRows(
+  db: Database,
+  user: AuthUser,
+  id: string | undefined,
+  q: string,
+  limit: number,
+): Promise<LibraryEntry[]> {
+  const chapters = await db
+    .select()
+    .from(journeyChapters)
+    .where(
+      and(
+        or(eq(journeyChapters.createdBy, user.id), eq(journeyChapters.share, "open")),
+        id ? eq(journeyChapters.id, id) : undefined,
+        q ? sql`strpos(lower(${journeyChapters.title}), lower(${q})) > 0` : undefined,
+      ),
+    )
+    .orderBy(desc(journeyChapters.updatedAt))
+    .limit(limit);
+  if (chapters.length === 0) return [];
+  const levels = await db
+    .select({ level: journeyLevels, questionsJson: quizzes.questionsJson })
+    .from(journeyLevels)
+    .leftJoin(quizzes, eq(quizzes.id, journeyLevels.quizId))
+    .where(
+      inArray(
+        journeyLevels.chapterId,
+        chapters.map((c) => c.id),
+      ),
+    )
+    .orderBy(asc(journeyLevels.position));
+  const ready = (chapterId: string) =>
+    missingOf(
+      levels
+        .filter(({ level }) => level.chapterId === chapterId)
+        .map(({ level, questionsJson }) => ({
+          ...level,
+          quiz: questionsJson === null ? null : { count: playable(questionsJson).length },
+        })),
+    ).length === 0;
+  return chapters.filter((c) => ready(c.id)).map((c) => ({ id: c.id, title: chapterName(c) }));
 }
 
 function libraryRows(
@@ -542,6 +611,7 @@ function libraryRows(
   q = "",
 ): Promise<LibraryEntry[]> {
   const LIMIT = 20;
+  if (type === "journey") return chapterRows(db, user, id, q, LIMIT);
   if (type === "problem") {
     return db
       .select({ id: problems.id, title: problemVersions.title })
@@ -644,7 +714,7 @@ export function saveAssignment(
       .where(eq(assignments.id, id));
   });
 }
-const refOf = (item: ItemRow) => item.problemId ?? item.activityId ?? item.quizId;
+const refOf = (item: ItemRow) => item.problemId ?? item.activityId ?? item.quizId ?? item.journeyId;
 
 /** Chép các mục và luật nộp thành bản nháp. Giờ mở, hạn nộp và bài làm không đi theo. */
 export function copyAssignment(db: Database, id: string, classroomId: string, user: AuthUser) {

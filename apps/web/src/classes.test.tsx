@@ -38,6 +38,7 @@ const item = {
   prompt: "",
   points: 10,
   slug: "tong-hai-so",
+  journey: null,
   work,
   attemptId: null,
   answer: null,

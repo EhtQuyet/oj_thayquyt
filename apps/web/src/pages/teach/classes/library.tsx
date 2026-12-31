@@ -12,6 +12,10 @@ export const PICK_LABELS: Record<LibraryType, { label: string; empty: string }> 
     label: "Tìm bộ trắc nghiệm của bạn",
     empty: "Không có bộ nào khớp. Bộ câu hỏi cần có ít nhất một câu.",
   },
+  journey: {
+    label: "Tìm chặng hành trình",
+    empty: "Không có chặng nào khớp. Chặng phải đủ ải và đủ câu hỏi thì mới giao được.",
+  },
 };
 
 /** Tìm trong kho rồi bấm để thêm. Nằm trong form đang soạn nên không phải là một form riêng. */

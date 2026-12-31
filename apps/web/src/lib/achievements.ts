@@ -49,6 +49,7 @@ export const SOURCES: Record<XpSource, string> = {
   scratch: "Dự án Scratch đạt",
   quiz: "Làm xong trắc nghiệm",
   quiz_more: "Đúng thêm câu trắc nghiệm",
+  journey: "Qua một ải hành trình",
   mission: "Đạt mốc nhiệm vụ",
   adjustment: "Quản trị viên điều chỉnh",
 };
@@ -65,5 +66,10 @@ export const BADGE_TEXTS: Record<BadgeCode, { name: string; how: string; unit: s
     name: "Nhà chế tạo",
     how: `Có 3 dự án Scratch được từ ${SCRATCH_PASS} điểm`,
     unit: "dự án",
+  },
+  "giu-tinh-the": {
+    name: "Người giữ tinh thể",
+    how: "Thắng một Thần Hộ Môn trong hành trình",
+    unit: "tinh thể",
   },
 };

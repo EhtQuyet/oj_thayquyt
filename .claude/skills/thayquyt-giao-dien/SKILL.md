@@ -72,7 +72,9 @@ Nhấn bằng cỡ hoặc độ đậm (500, 600). Không viết hoa toàn bộ,
 
 **Hình khối.** Viền 1px; 2px chỉ cho thứ đang chọn. Góc bo theo ba nấc: `rounded-sm` 5px, `rounded-md` 8px, `rounded-lg` 12px. Nút và thẻ phẳng: viền mảnh, không cạnh dày, không nhấc lên khi rê chuột. Bóng mờ chỉ cho thứ nổi trên trang (nút bot, khung hỏi đáp). Không gradient. Chữ và bảng luôn nằm trên khung trắng, không nằm trần trên nền trang. Danh sách là **một** khung `.tq-ds` với các dòng kẻ bên trong, cả dòng bấm được nhờ `.tq-phu-dong`; đừng bọc từng dòng thành khung riêng. Thứ có hình (khoá học, lớp, dự án) thì dùng thẻ `.tq-the`.
 
-**Đầu trang.** Trang nào, kể cả trang con và trang chơi, cũng mở đầu bằng `PageHead` có hình hoặc `DeskHead`. Không để đường về, tên trang và một dòng chữ xám xếp chồng thả trên nền: góc trái dính ba dòng chữ, cả dải bên phải trống, trông như trang chưa làm xong (chủ dự án đã chê đúng lỗi này ở trang trò chơi). Câu dưới tên trang phải nói được việc cần làm, không chỉ lặp một nhãn như "Lớp 5". Ô chọn của trang nằm cùng khung, bên phải.
+**Đầu trang.** Trang nào, kể cả trang con và trang chơi, cũng mở đầu bằng `PageHead` có hình hoặc `DeskHead`. Không để đường về, tên trang và một dòng chữ xám xếp chồng thả trên nền: góc trái dính ba dòng chữ, cả dải bên phải trống, trông như trang chưa làm xong (chủ dự án đã chê đúng lỗi này ở trang trò chơi). Câu dưới tên trang phải nói được việc cần làm, không chỉ lặp một nhãn như "Lớp 5". Ô chọn của trang nằm cùng khung, bên phải. Ngoại lệ duy nhất là game Hành trình (`/hanh-trinh`): phủ kín cửa sổ, mọi màn dùng `GameBar` trong `pages/game/screen.tsx`.
+
+**Một lớp.** Ảnh cảnh là một phần của bố cục, có chỗ riêng; chữ nằm ở mặt trắng liền khối bên cạnh hoặc bên dưới. Đừng trải ảnh làm nền rồi thả nhiều khung trắng, nhân vật, ảnh khác lên trên: các khối đè nhau, mắt không biết nhìn đâu (chủ dự án đã chê đúng lỗi này ở màn chặng của game). Riêng màn vượt ải của game: tách đôi cảnh và câu hỏi thì thành bài kiểm tra có hình minh hoạ, nên ở đó đúng một bảng kem nằm trong cảnh, nhân vật có mặt đất riêng bên dưới và phản ứng theo câu trả lời. Game dùng màu `--game-*`, không dùng nút xanh.
 
 **Bề rộng trang.** Khai trong `handle` của route: `GON` cho trang một cột, mặc định cho trang có thẻ, `RONG` cho bảng và khu làm việc. Menu trên cố định; dưới 1024px menu chính nằm ở đáy.
 
@@ -80,7 +82,7 @@ Nhấn bằng cỡ hoặc độ đậm (500, 600). Không viết hoa toàn bộ,
 
 **Minh hoạ.** Đồ vật (`Art`), huy hiệu (`Medal`), icon môn (`SubjectIcon`), icon menu và nút (`MenuIcon`, `ActionIcon`), quả quýt (`Quyt`, `VERDICTS`) là ảnh `.webp` thầy vẽ, viền xanh đen, bóng nhẹ; cần hình mới thì nhờ thầy, đừng tự vẽ. Không emoji, không ảnh 3D, không tự sinh ảnh.
 
-**Chuyển động.** Ngắn, `ease-out`. Chỉ khi có nguyên nhân, dưới 400ms, một lần. Tôn trọng `prefers-reduced-motion`. Không tự phát âm thanh.
+**Chuyển động.** Ngắn, `ease-out`. Chỉ khi có nguyên nhân, dưới 400ms, một lần. Tôn trọng `prefers-reduced-motion`. Không tự phát âm thanh, trừ tiếng đáp lại thao tác trong game Hành trình.
 
 ## Chỗ khác design.md
 

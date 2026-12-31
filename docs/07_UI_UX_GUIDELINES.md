@@ -131,6 +131,18 @@ Từ 1024px, lộ trình chủ đề là cột bên trái, mỗi chủ đề m�
 - Thẻ hai màu: xanh là câu hỏi, cam là đáp án, nên em luôn biết mình tìm loại nào. Lật lệch thì bấm lại được ngay một trong hai thẻ còn mở.
 - Nhân vật, cảnh nền, ảnh bìa, món hàng, khối và cây quýt là ảnh chủ dự án thiết kế (`packages/ui/src/hinh/game`, gọi qua `GAME_ART`). Hình phẳng, góc, mảnh xếp và tờ tiền vẽ bằng code (token `--ve-*`) để số đo và mệnh giá luôn đúng. Chữ và số không nằm trong ảnh. Quýt đứng cạnh câu gợi ý khi em chọn nhầm, và ra mừng khi đúng ngay từ 7 phần 10.
 
+### Hành trình
+- Game là một thế giới riêng, không nằm trong môn nào. Lối vào duy nhất là khung cạnh lời chào ở màn chọn môn; trong khu môn học không có dải mời hay mục menu. Bấm "Vào game" thì game phủ kín cửa sổ trình duyệt, không tự chiếm cả màn hình thiết bị; muốn vậy thì bấm nút phóng to ở thanh trên. Ra khỏi game bằng "Thoát game" hoặc nút quay lại đều trả về cửa sổ thường.
+- Khung game (`pages/game/screen.tsx`): thanh trên có lối về, tên màn (màn mở đầu là logo của game), ảnh đại diện, XP, sao, xu (bản đồ thế giới thêm tinh thể), nút âm thanh, nút toàn màn hình, nút thoát ở góc phải. Không có menu, chân trang, chuông và bot. Bảng và nút của game dùng bộ màu `--game-*`: bảng kem bo góc có cạnh dưới dày, nút chính cam vàng, bấm thì lún; không dùng nút xanh của trang học. Mỗi màn nhiều nhất một bảng nằm trên cảnh, nhân vật đứng trên mặt đất của cảnh, bảng không đè lên nhân vật. Ngoại lệ là biển tên trên bản đồ và thẻ tên ải ngay dưới mốc.
+- `/hanh-trinh/:môn`: từ 1024px, bản đồ con đường của vùng (`ROAD_ART`, khung 3:1) chạy hết bề ngang, mốc đặt theo `ROAD_SPOTS`, thẻ dưới mốc chỉ có tên ải và số sao. Mốc có số thứ tự; ải đang tới có vòng sáng và nhún nhẹ; Thần Hộ Môn chưa mở thì tối đi và có ổ khoá nhỏ. Vừa qua ải mà về bản đồ thì Quýt đi từ ải đó tới ải mới. Dưới bản đồ là một bảng kem trên nền cỏ: tên chặng, số sao, tinh thể ở giữa; ải nên đi tiếp và một nút chính ở bên phải; Quýt và Thần Hộ Môn đứng hai đầu. Màn hẹp: dải cảnh, bảng thông tin, rồi danh sách ải xếp dọc. Ải khoá không phải liên kết và nói rõ qua ải nào thì mở. Ải đã qua mà đang chơi lại dở không giành chỗ của ải mới.
+- `/hanh-trinh/:môn/:ải`: cảnh phủ kín, bảng câu hỏi ở trên, dưới đất là hàng phiến đá dẫn tới cổng; màn hẹp thì dải đất lên trên, bảng ở dưới. Mỗi câu xong Quýt bước thêm một phiến và cổng sáng thêm một tinh thể. Đúng: Quýt nhảy, có tiếng và lời giải ngắn. Sai: Quýt nghĩ, hiện gợi ý và cho thử lại, không mất gì đã có. Thần Hộ Môn đứng thay cổng ở cảnh đấu trường. Qua ải: cổng mở và sáng, Quýt đi vào, sao hiện từng ngôi rồi tới XP và xu; thắng Thần Hộ Môn thì được trao tinh thể, có pháo giấy một lần và huy hiệu nếu vừa đạt. Máy đặt giảm chuyển động thì mọi thứ đứng yên ở trạng thái cuối. Không đồng hồ, không mạng.
+- Môn có nhiều chặng thì một hàng nút chọn chặng nằm đầu bảng thông tin, vuốt ngang được ở màn hẹp.
+- `/hanh-trinh`: bản đồ sáu vùng phủ kín màn hình, biển tên đặt theo phần trăm trên ảnh; màn hẹp thì kéo để xem và mở ra ở đúng vùng em đang đi. Bấm biển tên thì hiện danh sách chặng của vùng, góc dưới luôn có chặng nên đi tiếp. Mỗi vùng có cảnh, Thần Hộ Môn và tinh thể riêng (`REGION_ART`); tinh thể chưa có thì xám.
+- Tiếng trong game (`lib/game-sound.ts`) tạo bằng nốt nhạc ngay trên máy: bấm, đúng, sai, gặp Thần Hộ Môn, qua ải, tinh thể, từng ngôi sao. Mặc định bật, chỉ kêu sau khi em bấm, tắt được và nhớ trên máy. Tiếng báo sai trầm và mềm. Tiếng chỉ đi kèm, mọi kết quả đều có chữ và hình.
+- Chặng chưa mở có dải báo cho người soạn bài, kèm nút sang trang soạn.
+- `/soan/hanh-trinh`: danh sách và trang dựng chặng. Thiếu gì để giao hay mở thì ghi thành danh sách ngay cạnh nút, không đợi bấm mới báo lỗi.
+- Tab "Hành trình" ở trang bài giao: bảng học sinh theo ải, ô là số sao; dưới là câu hay sai ngay lần đầu.
+
 ### Trang lớp của giáo viên
 - "Cần chú ý" đứng đầu, mỗi dòng có nút đi thẳng tới việc. Sau đó là bảng bài đang giao, rồi bảng từng em; lọc được các em thiếu bài quá hạn. Bấm một ô là mở bài của em đó.
 
@@ -283,7 +295,7 @@ Mục "So code" chỉ có khi bài giao, kỳ thi hoặc contest có bài code. 
 - Vùng chạm đủ rộng.
 - Điều hướng bàn phím.
 - Alt text cho ảnh.
-- Không tự phát video/âm thanh.
+- Không tự phát video/âm thanh. Riêng game Hành trình có tiếng đáp lại khi em bấm.
 - Hạn chế gamification gây áp lực hoặc khuyến khích học quá mức.
 - Cho phép ẩn ranking công khai.
 - Nội dung và thông báo phù hợp lứa tuổi.

@@ -12,6 +12,7 @@ export const ITEM_TYPES: Record<ItemType, string> = {
   problem: "Bài code",
   scratch: "Dự án Scratch",
   quiz: "Trắc nghiệm",
+  journey: "Hành trình",
   text: "Viết câu trả lời",
   url: "Nộp liên kết",
   file: "Nộp tệp",

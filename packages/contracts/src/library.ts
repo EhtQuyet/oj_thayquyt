@@ -55,6 +55,7 @@ export const RESERVED_SLUGS = [
   "doi-mat-khau",
   "du-an",
   "giao-dien",
+  "hanh-trinh",
   "ho-so",
   "hoc",
   "khoa-hoc",

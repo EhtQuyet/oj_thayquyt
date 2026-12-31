@@ -28,6 +28,8 @@ export const xpSourceSchema = z.enum([
   "quiz",
   // Các câu đúng thêm nhưng không tính là một việc: lượt chưa đủ nửa bộ, hoặc làm lại.
   "quiz_more",
+  // Lần đầu qua một ải trong hành trình.
+  "journey",
   "mission",
   "adjustment",
 ]);
@@ -41,6 +43,7 @@ export const badgeCodeSchema = z.enum([
   "tho-san",
   "bo-khung",
   "nha-che-tao",
+  "giu-tinh-the",
 ]);
 export type BadgeCode = z.infer<typeof badgeCodeSchema>;
 
@@ -59,6 +62,8 @@ export const BADGES: Record<BadgeCode, BadgeRule> = {
   "tho-san": { source: "problem", need: 10 },
   "bo-khung": { source: "problem", need: 1, difficulty: "advanced" },
   "nha-che-tao": { source: "scratch", need: 3 },
+  // Trong hành trình chỉ Thần Hộ Môn là việc nâng cao.
+  "giu-tinh-the": { source: "journey", need: 1, difficulty: "advanced" },
 };
 
 export const xpEntrySchema = z.object({

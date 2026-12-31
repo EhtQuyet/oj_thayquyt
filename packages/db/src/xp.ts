@@ -41,7 +41,7 @@ export function periodStart(period: MissionPeriod, day: string): string {
 
 interface Award {
   userId: string;
-  source: "lesson" | "course" | "problem" | "scratch" | "quiz" | "quiz_more";
+  source: "lesson" | "course" | "problem" | "scratch" | "quiz" | "quiz_more" | "journey";
   sourceId: string;
   points: number;
   /** Tên bài, để em đọc lại sổ điểm vẫn hiểu. */
@@ -51,9 +51,9 @@ interface Award {
 
 /**
  * Cộng điểm cho một việc, đúng một lần dù gọi lại bao nhiêu lần. Gọi trong cùng transaction với việc
- * được cộng điểm. Cả API và máy chấm đều dùng hàm này; client không có đường nào tự cộng.
+ * được cộng điểm. Trả về true khi lần này có cộng. Cả API và máy chấm đều dùng hàm này; client không có đường nào tự cộng.
  */
-export async function awardXp(tx: Database, { source, ...award }: Award): Promise<void> {
+export async function awardXp(tx: Database, { source, ...award }: Award): Promise<boolean> {
   const added = await tx
     .insert(xpTransactions)
     .values({
@@ -63,8 +63,10 @@ export async function awardXp(tx: Database, { source, ...award }: Award): Promis
     })
     .onConflictDoNothing({ target: xpTransactions.idempotencyKey })
     .returning({ id: xpTransactions.id });
-  if (added.length > 0 && TASK_SOURCES.some((task) => task === source))
+  if (added.length === 0) return false;
+  if (TASK_SOURCES.some((task) => task === source))
     await rewardMissions(tx, award.userId, new Date());
+  return true;
 }
 
 /** Tới mốc nhiệm vụ thì cộng thưởng luôn, em không phải nhớ bấm nhận. */

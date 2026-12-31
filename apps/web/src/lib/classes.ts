@@ -16,6 +16,7 @@ import {
   examLobbyResponseSchema,
   type GradeBody,
   joinedResponseSchema,
+  journeyReportResponseSchema,
   libraryResponseSchema,
   type LibraryType,
   myClassroomsResponseSchema,
@@ -172,6 +173,8 @@ export const classDesk = {
     find(`/teacher/assignments/${at(id)}`, teacherAssignmentResponseSchema),
   saveAssignment: (id: string, body: SaveAssignmentBody) =>
     assignment("PUT", `/assignments/${id}`, body),
+  journeyReport: async (itemId: string) =>
+    call("GET", `/teacher/assignment-items/${at(itemId)}/journey`, journeyReportResponseSchema),
   moveAssignment: (id: string, action: AssignmentAction) =>
     assignment("POST", `/assignments/${id}/transition`, { action }),
   copyAssignment: (id: string, classroomId: string) =>

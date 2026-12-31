@@ -33,6 +33,7 @@ const KINDS: Record<string, string> = {
   document: "Tài liệu",
   subject: "Môn học",
   comment: "Bình luận",
+  journey: "Hành trình",
 };
 const VERBS: Record<string, string> = {
   submit: "Gửi duyệt",

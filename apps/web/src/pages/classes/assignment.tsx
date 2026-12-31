@@ -11,6 +11,7 @@ import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Lamp } from "../../lamp.tsx";
 import { FileLink, FilePick } from "../../file-pick.tsx";
+import { journeyPath } from "../../lib/subjects.ts";
 import { ITEM_TYPES, num, workLabel } from "../../lib/class-labels.ts";
 import { classes } from "../../lib/classes.ts";
 import { moment, submittedAt } from "../../lib/time.ts";
@@ -161,11 +162,12 @@ function Item(props: ItemProps) {
   const { den, text } = workLabel(work, points);
   const written = type === "text" || type === "url" || type === "file";
   const [open, setOpen] = useState(main);
-  const spent = !canSend && assignment.open && work.state !== "doing";
+  const trip = type === "journey";
+  const spent = !trip && !canSend && assignment.open && work.state !== "doing";
   const facts = [
     written ? "" : ITEM_TYPES[type],
     `${points} điểm`,
-    assignment.maxAttempts !== null && work.attempts > 0
+    !trip && assignment.maxAttempts !== null && work.attempts > 0
       ? `đã nộp ${work.attempts} trên ${assignment.maxAttempts} lần`
       : "",
     spent ? "hết lượt nộp" : "",
@@ -240,6 +242,19 @@ function Doors({ item, assignment, canSend, main }: ItemProps) {
   const { busy, failure, run } = useTask();
   const { type, slug, work, attemptId } = item;
   const kind = main ? "primary" : "secondary";
+  if (item.journey) {
+    const { id, subject } = item.journey;
+    return (
+      <Link
+        to={`${journeyPath(subject)}?chang=${id}`}
+        className="tq-nut gap-2"
+        data-kieu={work.state === "done" ? "secondary" : kind}
+      >
+        {!main && <ActionIcon name="signpost" />}
+        {work.state === "none" ? "Lên đường" : work.state === "doing" ? "Đi tiếp" : "Mở chặng"}
+      </Link>
+    );
+  }
   if (type === "quiz") {
     const doing = work.state === "doing";
     const begin = () =>

@@ -11,6 +11,7 @@ import {
 } from "../../lib/subjects.ts";
 import { ActionLink, PrimaryLink } from "../../primary-link.tsx";
 import { SubjectCover } from "../../subject-cover.tsx";
+import { GamePortal } from "../game/portal.tsx";
 import { SubjectIcon } from "../../subject-icon.tsx";
 
 // Trang chủ có phần mở đầu riêng, không dùng đầu trang chung. soi-bo-qua: h1
@@ -35,25 +36,26 @@ export function SubjectsPage() {
   return (
     <>
       <title>ThayQuyt - Chọn môn học</title>
-      <div className="tq-khung-chon">
-        <div>
-          <p>{name ? `${greeting}, ${name}!` : "Chào mừng em tới ThayQuyt!"}</p>
-          <h1>{name ? "Hôm nay học môn nào?" : "Em muốn học môn nào?"}</h1>
-          <p>Mỗi môn có khoá học, bài luyện chấm ngay và tài liệu riêng. Tất cả đều miễn phí.</p>
-          {session.status === "guest" && (
-            <div className="mt-5 flex flex-wrap gap-3">
-              <PrimaryLink to="/dang-ky">Tạo tài khoản</PrimaryLink>
-              <ActionLink icon="book" to="/khoa-hoc">
-                Xem mọi khoá học
-              </ActionLink>
-            </div>
-          )}
+      <div className="tq-mo-dau">
+        <div className="tq-khung-chon">
+          <div>
+            <p>{name ? `${greeting}, ${name}!` : "Chào mừng em tới ThayQuyt!"}</p>
+            <h1>{name ? "Hôm nay học môn nào?" : "Em muốn học môn nào?"}</h1>
+            <p>Mỗi môn có khoá học, bài luyện chấm ngay và tài liệu riêng. Tất cả đều miễn phí.</p>
+            {session.status === "guest" && (
+              <div className="mt-5 flex flex-wrap gap-3">
+                <PrimaryLink to="/dang-ky">Tạo tài khoản</PrimaryLink>
+                <ActionLink icon="book" to="/khoa-hoc">
+                  Xem mọi khoá học
+                </ActionLink>
+              </div>
+            )}
+          </div>
+          <div aria-hidden="true">
+            <Art name="bot" size={192} />
+          </div>
         </div>
-        <div aria-hidden="true">
-          <Art name="books" size={128} />
-          <Art name="bot" size={192} />
-          <Art name="laptop" size={128} />
-        </div>
+        <GamePortal />
       </div>
       <ul className="tq-cac-mon">
         {openSubjects().map((info) => (

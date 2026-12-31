@@ -111,13 +111,14 @@ function Entries({ work: { type, entries } }: { work: StudentWork }) {
               onClick={() => setOpenId(e.id)}
             >
               <span className="min-w-0 flex-1">
-                Lần {entries.length - i}, {submittedAt(e.submittedAt)}
+                {type === "journey" ? "Qua ải gần nhất" : `Lần ${entries.length - i}`},{" "}
+                {submittedAt(e.submittedAt)}
                 {e.late && " (trễ)"}
               </span>
               {type === "problem" ? (
                 <VerdictLamp verdict={e.verdict} />
               ) : (
-                (type === "quiz" || type === "scratch") && <span>{entryScore(e)}</span>
+                ["quiz", "scratch", "journey"].includes(type) && <span>{entryScore(e)}</span>
               )}
             </button>
           </li>
@@ -135,6 +136,15 @@ function Content({ type, entry }: { type: StudentWork["type"]; entry: WorkEntry 
       <p className="mt-3">
         <ActionLink icon="quiz" to={`/soan/luot/${id}`}>
           Xem từng câu của lần này
+        </ActionLink>
+      </p>
+    );
+  }
+  if (type === "journey") {
+    return (
+      <p className="mt-3">
+        <ActionLink icon="signpost" to="?muc=hanh-trinh">
+          Xem số sao từng ải
         </ActionLink>
       </p>
     );

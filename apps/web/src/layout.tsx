@@ -1,10 +1,12 @@
 import { Button, MenuIcon } from "@thayquyt/ui";
+import { useEffect } from "react";
 import { Link, Navigate, Outlet, ScrollRestoration, useLocation, useMatches } from "react-router";
 import { type AccountLink, AccountMenu } from "./account-menu.tsx";
 import { Assistant } from "./assistant.tsx";
 import { Backdrop } from "./backdrop.tsx";
 import { DeskNav, deskHome, inDesk } from "./desk-nav.tsx";
 import { IntroTicker } from "./intro-ticker.tsx";
+import { leaveFullScreen } from "./lib/full-screen.ts";
 import { useCurrentSubject } from "./lib/here.ts";
 import { useSession } from "./lib/session.ts";
 import { isAuthor } from "./lib/teaching.ts";
@@ -37,6 +39,8 @@ export function PublicLayout() {
   const deskAt = session.status === "user" ? deskHome(session.user.roles) : null;
   /** Thầy cô vừa cấp mật khẩu: đặt mật khẩu riêng xong mới đi tiếp. API cũng chặn như vậy. */
   const locked = session.status === "user" && session.user.mustChangePassword;
+  // Từ game ra, bằng nút thoát hay nút quay lại của trình duyệt, thì trở về cửa sổ thường.
+  useEffect(leaveFullScreen, []);
   return (
     <div
       className="tq-trang flex min-h-dvh flex-col"

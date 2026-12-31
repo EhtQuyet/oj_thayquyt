@@ -1,0 +1,1 @@
+ALTER TABLE "journey_chapters" DROP COLUMN "open";

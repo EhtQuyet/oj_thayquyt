@@ -9,6 +9,7 @@ export * from "./confirm.tsx";
 export * from "./dialog.tsx";
 export * from "./field.tsx";
 export * from "./game-art.ts";
+export * from "./journey-art.ts";
 export * from "./health-bar.tsx";
 export * from "./icon.tsx";
 export * from "./lesson-path.tsx";

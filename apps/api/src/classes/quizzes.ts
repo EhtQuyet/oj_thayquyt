@@ -8,22 +8,28 @@ import {
   type Subject,
 } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, or, sql } from "drizzle-orm";
 
 import type { AuthUser } from "../auth/sessions.ts";
+import { isPublisher } from "../courses/workflow.ts";
 import type { FileStorage } from "@thayquyt/db/storage";
 import type { z } from "zod";
 import { assertQuestionImages, questionImages } from "../files/store.ts";
 import { nextShare, oneVisible, shareAfterEdit, visibleTo } from "../library/share.ts";
+import { inReviewedJourney, reviewAgain } from "../journey/studio.ts";
 import { readQuestions } from "./attempts.ts";
 import { audit, conflict, copyTitle, notFound } from "./shared.ts";
 
-const { assignmentItems, attempts, quizzes, users } = schema;
+const { assignmentItems, attempts, journeyLevels, quizzes, users } = schema;
 
 /** Bộ câu hỏi có đáp án nên chỉ người soạn mở được. Người duyệt xem được bộ đã gửi để mở cho cả trang. */
 const own = (id: string, user: AuthUser) => and(eq(quizzes.id, id), eq(quizzes.createdBy, user.id));
 // Ghi rõ tên bảng: truy vấn một bảng thì drizzle bỏ tiền tố, và "id" sẽ trỏ nhầm sang bảng trong ngoặc.
 const usedCount = sql<number>`(select count(*)::int from ${assignmentItems} where ${assignmentItems}.quiz_id = ${quizzes}.id)`;
+
+/** Bộ của mình, bộ đã gửi duyệt, và bộ của một chặng hành trình người duyệt đang đọc. */
+const editable = (id: string, user: AuthUser) =>
+  or(oneVisible(quizzes, id, user), and(eq(quizzes.id, id), inReviewedJourney(user)));
 
 export const questionCountOf = sql<number>`jsonb_array_length(${quizzes.questionsJson})`;
 export const pointsOf = sql<number>`(select coalesce(sum((q->>'points')::numeric), 0)::float8 from jsonb_array_elements(${quizzes.questionsJson}) q)`;
@@ -61,7 +67,7 @@ export async function loadQuiz(
     .select({ quiz: quizzes, usedCount, author: users.displayName })
     .from(quizzes)
     .innerJoin(users, eq(users.id, quizzes.createdBy))
-    .where(oneVisible(quizzes, id, user));
+    .where(editable(id, user));
   if (!found) throw notFound();
   const { questionsJson, ...quiz } = found.quiz;
   const questions = readQuestions(questionsJson);
@@ -121,7 +127,7 @@ export function saveQuiz(
     const [found] = await tx
       .select({ quiz: quizzes, usedCount })
       .from(quizzes)
-      .where(oneVisible(quizzes, id, user));
+      .where(editable(id, user));
     if (!found) throw notFound();
     if (questions.length === 0 && found.quiz.share !== "private") {
       throw conflict("QUIZ_IN_USE", "Bộ câu hỏi đang mở cho học sinh nên cần ít nhất một câu");
@@ -138,6 +144,7 @@ export function saveQuiz(
         share: shareAfterEdit(found.quiz.share, user),
       })
       .where(eq(quizzes.id, id));
+    if (!isPublisher(user)) await reviewAgain(tx, id);
   });
 }
 
@@ -177,6 +184,12 @@ export function removeQuiz(db: Database, id: string, user: AuthUser) {
       throw conflict(
         "QUIZ_IN_USE",
         "Đã có học sinh luyện bộ này nên không xoá được. Đóng lại thì học sinh không thấy nữa.",
+      );
+    }
+    if ((await tx.$count(journeyLevels, eq(journeyLevels.quizId, id))) > 0) {
+      throw conflict(
+        "QUIZ_IN_USE",
+        "Bộ này là câu hỏi của một ải trong hành trình, xoá thì ải trống",
       );
     }
     await tx.delete(quizzes).where(eq(quizzes.id, id));

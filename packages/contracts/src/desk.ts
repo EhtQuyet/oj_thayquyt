@@ -10,6 +10,7 @@ export const deskSchema = z.object({
   scratch: z.number().int(),
   quizzes: z.number().int(),
   documents: z.number().int(),
+  journeys: z.number().int().default(0),
 });
 export type Desk = z.infer<typeof deskSchema>;
 export const deskResponseSchema = z.object({ data: deskSchema });

@@ -56,7 +56,9 @@ export function AccountMenu({
           {name.trim().split(/\s+/).at(-1)}
         </span>
         <span className="max-w-48 truncate max-2xl:hidden">{name}</span>
-        <Icon name="open" />
+        <span className="grid max-[25rem]:hidden">
+          <Icon name="open" />
+        </span>
       </button>
       {open && (
         <div

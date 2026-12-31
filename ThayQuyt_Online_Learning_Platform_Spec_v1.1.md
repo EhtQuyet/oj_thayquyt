@@ -426,6 +426,11 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-07.26 Lần chọn đầu tiên của mỗi câu, ở mọi trò trừ "Lật thẻ", được tính vào bản đồ kiến thức của riêng em, mỗi chủ đề chỉ lấy 10 câu chơi gần nhất. "Lật thẻ" không tính vì lật sai thường do quên chỗ, không phải do chưa biết.
 - FR-07.27 Vườn quýt: mỗi bài học, bài luyện, bài tập, dự án hoặc ván chơi làm xong là một lần tưới, 10 lần thì cây chín quả. Mỗi ngày tính tối đa 3 ván chơi. Nghỉ học cây không héo.
 - FR-07.10 Trang lớp cho giao bài nhanh (tên, hạn, chọn bài từ kho) và theo dõi từng bài (còn bao lâu, mấy em nộp đủ, điểm trung bình) lẫn từng em.
+- FR-07.28 Hành trình: mỗi chặng là vài ải nối nhau rồi tới Thần Hộ Môn. Mỗi ải 5 câu từ một bộ trắc nghiệm. Sai lần đầu thì có gợi ý và làm lại; sai nữa hoặc xem lời giải thì câu đó quay lại ở cuối ải với bộ số khác, nên qua ải nghĩa là câu nào em cũng tự làm đúng. Không mạng, không tính giờ, rời đi giữa chừng vẫn chơi tiếp được.
+- FR-07.29 Qua ải được 1 sao, đúng ngay lần đầu từ 80% được 2 sao, đúng hết được 3 sao; sao không giảm. Lần đầu qua ải được 20 XP, Thần Hộ Môn 50 XP. Mỗi sao mới được 10 xu, tinh thể đầu tiên của chặng được 50 xu; chơi lại mà không hơn sao cũ thì không thêm. Xu chưa có chỗ tiêu. Ải mở lần lượt, qua hết các ải thì mới gặp Thần Hộ Môn. Thắng Thần Hộ Môn lần đầu được huy hiệu "Người giữ tinh thể". Kết quả lần đầu của từng câu tính vào bản đồ kiến thức.
+- FR-07.30 Giáo viên tự dựng chặng: từ 3 tới 8 ải, ải cuối là Thần Hộ Môn, mỗi ải một bộ trắc nghiệm từ 5 câu. Chặng dùng riêng cho lớp thì giao ngay, muốn mở cho mọi học sinh thì gửi duyệt. Có thể cho vào ải theo thứ tự hoặc tự chọn.
+- FR-07.31 Giao chặng trong bài giao của lớp: điểm theo số ải đã qua, thắng Thần Hộ Môn là đủ điểm; lượt chơi trước khi giao cũng được tính. Giáo viên xem số sao từng ải của từng em và câu cả lớp hay sai. Câu em sai lần đầu vào phần Ôn lại câu sai.
+- FR-07.32 Hành trình là game riêng, mở từ màn chọn môn và phủ kín cửa sổ trình duyệt, luôn có nút thoát và nút tắt tiếng. Bản đồ thế giới có sáu vùng, mỗi vùng là một nhóm môn. Thắng Thần Hộ Môn của một chặng được một tinh thể.
 
 ### FR-08 Classroom and live meeting
 - FR-08.1 Giáo viên tạo lớp, mời học sinh bằng mã/link hoặc thêm trực tiếp.
@@ -942,8 +947,9 @@ PK `(exam_id, problem_id)`. Chỉ nhận bài đang xuất bản.
 - `question_score` chỉ là điểm phần câu hỏi, kiểu `numeric(7,2)` vì câu bốn ý có điểm lẻ. Điểm bài code tính từ `submissions.exam_attempt_id`, lấy lần cao nhất.
 
 ### question_reviews
-`user_id, question_id, attempt_id, subject, step, due_on nullable, answered_at nullable, created_at`
+`user_id, question_id, attempt_id nullable, journey_run_id nullable, subject, step, due_on nullable, answered_at nullable, created_at`
 PK `(user_id, question_id)`. Lịch ôn các câu từng làm sai.
+- Câu lấy từ `attempt_id` hoặc từ lượt hành trình ở `journey_run_id`.
 - `step` 0 tới 3 là số lần đúng liền. `due_on` là ngày gặp lại, null khi đã nhớ.
 - Câu sai được gom lúc em mở phần ôn, chỉ từ lượt đã được xem đáp án, nên không cần tác vụ nền.
 - Nội dung lấy theo bản mới nhất của bộ câu hỏi khi bộ còn mở hoặc còn được giao, không thì lấy bản chụp ở `attempt_id`. Người soạn bỏ câu thì câu thôi được ôn.
@@ -954,14 +960,28 @@ PK `(user_id, question_id)`. Lịch ôn các câu từng làm sai.
 - `items_json` giữ câu hỏi như lúc phát ra để máy chủ chấm lại; `answers_json` là lần chọn đầu tiên của từng câu.
 - Ván bỏ dở quá một ngày bị xoá khi em bắt đầu ván mới. Vườn quýt không có bảng riêng, tính từ `xp_transactions` và bảng này.
 
+### journey_chapters
+`id, subject, grade, title, summary, free_order, share, created_by, created_at, updated_at`
+Một chặng của hành trình, ví dụ Phân số lớp 6. `free_order` true thì mọi ải mở sẵn. `share`: private, review, open, cùng nghĩa với kho nội dung. Chặng private chỉ người soạn và học sinh của lớp được giao thấy.
+
+### journey_levels
+`id, chapter_id, position, kind, title, goal, quiz_id`
+`kind`: normal, boss. Unique `(chapter_id, position)`. Câu hỏi của ải là bộ trắc nghiệm ở `quiz_id`; Thần Hộ Môn để null thì trộn câu của các ải trong chặng. Bộ đó để riêng tư vẫn dùng được và không xoá được khi ải còn trỏ tới.
+
+### journey_runs
+`id, user_id, level_id, questions_json, state_json, stars nullable, started_at, finished_at nullable`
+- Mỗi em có tối đa một lượt đang dở cho một ải (unique một phần khi `finished_at` null). `stars` 1 tới 3, có khi và chỉ khi đã xong.
+- `questions_json` là 5 câu đã bốc số và đảo đáp án. `state_json` giữ thứ tự câu còn lại, số lần sai, câu nào đúng ngay lần đầu, nhật ký trả lời và `coins` là xu được ở lượt đó. Số xu của em là tổng `coins` các lượt đã xong.
+- Sao của ải là số lớn nhất trong các lượt đã xong, không lưu riêng.
+
 ### assignments
 `id, classroom_id, title, instructions, opens_at nullable, due_at nullable, late_policy, max_attempts nullable, scoring_policy, status, published_at, created_by, created_at, updated_at`
 - `late_policy`: block, accept. `scoring_policy`: best, last. `status`: draft, published, archived.
 - Mới giao cho lớp. Giao theo khoá học (`course_id`) làm sau: lớp cho biết ai phải làm và ai được chấm, còn khoá học công khai thì chưa có người chấm rõ ràng.
 
 ### assignment_items
-`id, assignment_id, item_type, problem_id nullable, activity_id nullable, quiz_id nullable, prompt, points, sort_order`
-`item_type`: problem, scratch, quiz, text, url, file. CHECK: đúng khoá ngoại tương ứng với loại.
+`id, assignment_id, item_type, problem_id nullable, activity_id nullable, quiz_id nullable, journey_id nullable, prompt, points, sort_order`
+`item_type`: problem, scratch, quiz, journey, text, url, file. CHECK: đúng khoá ngoại tương ứng với loại.
 
 ### assignment_answers
 `id, assignment_item_id, user_id, content, asset_id nullable, submitted_at`
@@ -1026,7 +1046,7 @@ Nhận xét của giáo viên trên phiếu tháng gửi gia đình. Khoá chín
 ### xp_transactions
 `id, user_id, source_type, source_id, difficulty, points, reason, idempotency_key UNIQUE, created_at`
 XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa lịch sử tùy tiện.
-`source_type`: lesson, course, problem, scratch, quiz, quiz_more, mission, adjustment. Với trắc nghiệm, `source_id` là lượt làm: `quiz` là lượt đầu tiên đúng từ nửa bộ, được tính là một việc; `quiz_more` là các câu đúng thêm ở lượt khác. `idempotency_key` là `source_type:user_id:source_id` nên mỗi việc chỉ được cộng một lần. `reason` là tên bài lúc được điểm, hoặc lý do điều chỉnh. Ghi trong cùng transaction với việc được cộng điểm. Migration `0011` cộng bù cho bài làm trước khi có bảng này.
+`source_type`: lesson, course, problem, scratch, quiz, quiz_more, journey, mission, adjustment. Với `journey`, `source_id` là ải nên chơi lại không được cộng thêm. Với trắc nghiệm, `source_id` là lượt làm: `quiz` là lượt đầu tiên đúng từ nửa bộ, được tính là một việc; `quiz_more` là các câu đúng thêm ở lượt khác. `idempotency_key` là `source_type:user_id:source_id` nên mỗi việc chỉ được cộng một lần. `reason` là tên bài lúc được điểm, hoặc lý do điều chỉnh. Ghi trong cùng transaction với việc được cộng điểm. Migration `0011` cộng bù cho bài làm trước khi có bảng này.
 
 | Việc | XP |
 |---|---|
@@ -1456,6 +1476,12 @@ Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TB
 | GET | `/me/games` | Trò chơi tiểu học của môn `subject`: `grade` nên mở sẵn, `topics` là chủ đề chơi được của từng trò theo lớp, và `garden` |
 | POST | `/me/games` | Bắt đầu một ván: `game` (`catch`, `pairs`, `frog`, `shop`, `tiles`), `subject`, `grade`, `topic` (null là trộn). Trả câu kèm đáp án vì game báo đúng sai ngay. Tối đa 60 ván một giờ; chưa có câu thì 409 `GAME_EMPTY` |
 | POST | `/me/games/:id/finish` | Xong ván: `answers` là lần chọn đầu tiên theo mã câu, máy chủ chấm lại. Gửi lại không đổi kết quả. Trả `right`, `watered`, `garden`. Thiếu câu thì 400 `GAME_UNFINISHED` |
+| GET | `/me/journey` | Hành trình của môn `subject`: các chặng, mỗi ải có `stars`, `locked`, `resume`. Chặng chưa mở chỉ trả cho người soạn bài |
+| POST | `/me/journey/levels/:id/runs` | Vào một ải; đang dở thì trả lại đúng lượt đó. Câu không kèm đáp án. Ải chưa tới lượt trả 409 `JOURNEY_LOCKED`, chưa có câu trả 409 `JOURNEY_EMPTY`. Tối đa 60 lần một giờ |
+| GET | `/me/journey/runs/:id` | Đọc lại một lượt, có `result` khi đã xong: `stars`, `firstTry`, `xp`, `coins`, `badge` (huy hiệu vừa mở), `next` |
+| POST | `/me/journey/runs/:id/answers` | Trả lời câu đang hỏi: `turn` và `answer` (mảng rỗng là xin xem lời giải). Trả `correct`, `solution` (null khi còn được thử lại) và `run`. `turn` cũ trả 409 `JOURNEY_MOVED`. Tối đa 400 lần một giờ |
+| GET | `/me/journey/wallet` | Số trên thanh game: `xp`, `stars`, `coins` |
+| GET | `/me/journey/world` | Bản đồ thế giới: các chặng em thấy ở mọi môn, số ải đã qua, đã thắng Thần Hộ Môn chưa. `open` là false với chặng chưa mở, chỉ người soạn bài nhận được |
 | GET | `/me/enrollments` | Khóa đã vào học kèm tiến độ từng bài, mới học gần đây đứng đầu |
 | GET | `/me/cpp-path` | Học sinh: `placement` (điểm đánh giá đầu vào, `reviewTopic`), `solved` (bài sắp xếp và tìm kiếm giải đúng bằng C++), `finishedTrials` |
 | PUT | `/me/cpp-path/placement` | Học sinh gửi `answers` (năm số từ 0 tới 3); máy chủ chấm và lưu lần gần nhất |
@@ -1658,6 +1684,10 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | PUT | `/teacher/assignment-items/:itemId/grades/:userId` | Chấm: `score` (null là dùng điểm tự chấm), `feedback` |
 | GET, POST | `/teacher/quizzes` | Bộ trắc nghiệm của mình, tạo mới |
 | GET, PUT, DELETE | `/teacher/quizzes/:id` | Xem, lưu, xoá bộ chưa giao |
+| GET, POST | `/teacher/journey` | Các chặng của mình; quản trị viên và biên tập viên thấy thêm chặng gửi duyệt và đang mở. Tạo mới cần `title`, `subject`, `grade` |
+| GET, PUT, DELETE | `/teacher/journey/:id` | Xem kèm `missing` (còn thiếu gì để giao hoặc mở), lưu cả chặng tối đa 8 ải, xoá chặng chưa giao. Ải đã có người chơi thì không bỏ được: 409 `LEVEL_IN_USE`. Chặng đang dùng mà lưu thiếu trả 409 `NOT_READY` |
+| POST | `/teacher/journey/:id/share` | `action` như các kho nội dung khác |
+| GET | `/teacher/assignment-items/:id/journey` | Báo cáo chặng đã giao: số sao từng ải của từng em, các câu hay sai ngay lần đầu |
 | POST | `/teacher/quizzes/:id/copy` | Nhân bản bộ của mình |
 | POST | `/teacher/quizzes/:id/share` | `action`: open (giáo viên thì thành chờ duyệt, người duyệt thì mở luôn), close |
 | GET | `/teacher/questions` | Ngân hàng câu hỏi. Lọc `subject` (bắt buộc), `grade`, `topic`, `level`, `type`, `q`, `mine`, `untagged`, `page`. Kèm số câu của từng chủ đề |
@@ -2090,6 +2120,18 @@ Từ 1024px, lộ trình chủ đề là cột bên trái, mỗi chủ đề m�
 - Thẻ hai màu: xanh là câu hỏi, cam là đáp án, nên em luôn biết mình tìm loại nào. Lật lệch thì bấm lại được ngay một trong hai thẻ còn mở.
 - Nhân vật, cảnh nền, ảnh bìa, món hàng, khối và cây quýt là ảnh chủ dự án thiết kế (`packages/ui/src/hinh/game`, gọi qua `GAME_ART`). Hình phẳng, góc, mảnh xếp và tờ tiền vẽ bằng code (token `--ve-*`) để số đo và mệnh giá luôn đúng. Chữ và số không nằm trong ảnh. Quýt đứng cạnh câu gợi ý khi em chọn nhầm, và ra mừng khi đúng ngay từ 7 phần 10.
 
+### Hành trình
+- Game là một thế giới riêng, không nằm trong môn nào. Lối vào duy nhất là khung cạnh lời chào ở màn chọn môn; trong khu môn học không có dải mời hay mục menu. Bấm "Vào game" thì game phủ kín cửa sổ trình duyệt, không tự chiếm cả màn hình thiết bị; muốn vậy thì bấm nút phóng to ở thanh trên. Ra khỏi game bằng "Thoát game" hoặc nút quay lại đều trả về cửa sổ thường.
+- Khung game (`pages/game/screen.tsx`): thanh trên có lối về, tên màn (màn mở đầu là logo của game), ảnh đại diện, XP, sao, xu (bản đồ thế giới thêm tinh thể), nút âm thanh, nút toàn màn hình, nút thoát ở góc phải. Không có menu, chân trang, chuông và bot. Bảng và nút của game dùng bộ màu `--game-*`: bảng kem bo góc có cạnh dưới dày, nút chính cam vàng, bấm thì lún; không dùng nút xanh của trang học. Mỗi màn nhiều nhất một bảng nằm trên cảnh, nhân vật đứng trên mặt đất của cảnh, bảng không đè lên nhân vật. Ngoại lệ là biển tên trên bản đồ và thẻ tên ải ngay dưới mốc.
+- `/hanh-trinh/:môn`: từ 1024px, bản đồ con đường của vùng (`ROAD_ART`, khung 3:1) chạy hết bề ngang, mốc đặt theo `ROAD_SPOTS`, thẻ dưới mốc chỉ có tên ải và số sao. Mốc có số thứ tự; ải đang tới có vòng sáng và nhún nhẹ; Thần Hộ Môn chưa mở thì tối đi và có ổ khoá nhỏ. Vừa qua ải mà về bản đồ thì Quýt đi từ ải đó tới ải mới. Dưới bản đồ là một bảng kem trên nền cỏ: tên chặng, số sao, tinh thể ở giữa; ải nên đi tiếp và một nút chính ở bên phải; Quýt và Thần Hộ Môn đứng hai đầu. Màn hẹp: dải cảnh, bảng thông tin, rồi danh sách ải xếp dọc. Ải khoá không phải liên kết và nói rõ qua ải nào thì mở. Ải đã qua mà đang chơi lại dở không giành chỗ của ải mới.
+- `/hanh-trinh/:môn/:ải`: cảnh phủ kín, bảng câu hỏi ở trên, dưới đất là hàng phiến đá dẫn tới cổng; màn hẹp thì dải đất lên trên, bảng ở dưới. Mỗi câu xong Quýt bước thêm một phiến và cổng sáng thêm một tinh thể. Đúng: Quýt nhảy, có tiếng và lời giải ngắn. Sai: Quýt nghĩ, hiện gợi ý và cho thử lại, không mất gì đã có. Thần Hộ Môn đứng thay cổng ở cảnh đấu trường. Qua ải: cổng mở và sáng, Quýt đi vào, sao hiện từng ngôi rồi tới XP và xu; thắng Thần Hộ Môn thì được trao tinh thể, có pháo giấy một lần và huy hiệu nếu vừa đạt. Máy đặt giảm chuyển động thì mọi thứ đứng yên ở trạng thái cuối. Không đồng hồ, không mạng.
+- Môn có nhiều chặng thì một hàng nút chọn chặng nằm đầu bảng thông tin, vuốt ngang được ở màn hẹp.
+- `/hanh-trinh`: bản đồ sáu vùng phủ kín màn hình, biển tên đặt theo phần trăm trên ảnh; màn hẹp thì kéo để xem và mở ra ở đúng vùng em đang đi. Bấm biển tên thì hiện danh sách chặng của vùng, góc dưới luôn có chặng nên đi tiếp. Mỗi vùng có cảnh, Thần Hộ Môn và tinh thể riêng (`REGION_ART`); tinh thể chưa có thì xám.
+- Tiếng trong game (`lib/game-sound.ts`) tạo bằng nốt nhạc ngay trên máy: bấm, đúng, sai, gặp Thần Hộ Môn, qua ải, tinh thể, từng ngôi sao. Mặc định bật, chỉ kêu sau khi em bấm, tắt được và nhớ trên máy. Tiếng báo sai trầm và mềm. Tiếng chỉ đi kèm, mọi kết quả đều có chữ và hình.
+- Chặng chưa mở có dải báo cho người soạn bài, kèm nút sang trang soạn.
+- `/soan/hanh-trinh`: danh sách và trang dựng chặng. Thiếu gì để giao hay mở thì ghi thành danh sách ngay cạnh nút, không đợi bấm mới báo lỗi.
+- Tab "Hành trình" ở trang bài giao: bảng học sinh theo ải, ô là số sao; dưới là câu hay sai ngay lần đầu.
+
 ### Trang lớp của giáo viên
 - "Cần chú ý" đứng đầu, mỗi dòng có nút đi thẳng tới việc. Sau đó là bảng bài đang giao, rồi bảng từng em; lọc được các em thiếu bài quá hạn. Bấm một ô là mở bài của em đó.
 
@@ -2242,7 +2284,7 @@ Mục "So code" chỉ có khi bài giao, kỳ thi hoặc contest có bài code. 
 - Vùng chạm đủ rộng.
 - Điều hướng bàn phím.
 - Alt text cho ảnh.
-- Không tự phát video/âm thanh.
+- Không tự phát video/âm thanh. Riêng game Hành trình có tiếng đáp lại khi em bấm.
 - Hạn chế gamification gây áp lực hoặc khuyến khích học quá mức.
 - Cho phép ẩn ranking công khai.
 - Nội dung và thông báo phù hợp lứa tuổi.
@@ -3055,6 +3097,8 @@ Khảo sát ngày 31/12/2026. Chủ dự án chốt làm cả tám mục; đã l
 T8 mới có bộ luyện tập: 18 bộ, 274 câu cho lớp 1 tới 5 và 10 tới 12. Chưa có khoá học và tài liệu cho các lớp này. Câu hỏi cần giáo viên Toán đọc lại.
 
 Game cho tiểu học: đã làm cả sáu mục đề xuất: "Hái quýt", "Lật thẻ tìm cặp", "Vườn quýt", "Ếch qua cầu", "Cửa hàng của Quýt" và "Xếp hình" (31/12/2026).
+
+"Hành trình chinh phục kiến thức": đã làm bản đầy đủ (31/12/2026), gồm trang dựng chặng, bản đồ thế giới và tinh thể, giao cho lớp kèm báo cáo, câu sai vào phần ôn lại, 10 chặng cho 7 môn. Chưa làm: chỗ tiêu xu, câu chọn vùng trên ảnh, câu nghe âm thanh. Từ 31/12/2026 game đứng riêng ở màn chọn môn, phủ kín cửa sổ trình duyệt, có tiếng hiệu ứng. Hướng tiếp theo: nhạc nền, cấp của nhân vật tính từ sao và tinh thể, nuôi thú cưng. Câu hỏi cần giáo viên từng môn đọc lại trước khi mở.
 
 T1 và T2 đi trước vì T3, T5 và T6 đều dựa vào cách chấm đó.
 

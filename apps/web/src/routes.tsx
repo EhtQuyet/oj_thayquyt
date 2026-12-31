@@ -23,6 +23,12 @@ import { QuizzesPage } from "./pages/subjects/quizzes.tsx";
 import { MasteryPage } from "./pages/subjects/mastery.tsx";
 import { GamesPage } from "./pages/subjects/games/index.tsx";
 import { PlayPage } from "./pages/subjects/games/play.tsx";
+import { TeachJourneyPage } from "./pages/teach/journey/chapter.tsx";
+import { TeachJourneysPage } from "./pages/teach/journey/index.tsx";
+import { JourneyPlayPage } from "./pages/game/play.tsx";
+import { JourneyPage } from "./pages/game/region.tsx";
+import { GameWorld, InSubject } from "./pages/game/screen.tsx";
+import { WorldPage } from "./pages/game/world.tsx";
 import { ReviewPage } from "./pages/subjects/review.tsx";
 import { TeachDocumentsPage } from "./pages/teach/documents.tsx";
 import { MovedToCoding, SubjectArea } from "./pages/subjects/area.tsx";
@@ -161,7 +167,25 @@ const moved: RouteObject[] = [
   "thanh-tich",
 ].map((path) => ({ path: `${path}/*`, element: <MovedToCoding /> }));
 
+/** Game chiếm cả màn hình nên đứng ngoài khung của trang học. */
+const game: RouteObject = {
+  path: "hanh-trinh",
+  element: <GameWorld />,
+  errorElement: <CrashPage />,
+  children: [
+    {
+      element: <RequireUser />,
+      children: [
+        { index: true, element: <WorldPage /> },
+        { path: ":mon", element: <InSubject page={JourneyPage} /> },
+        { path: ":mon/:ai", element: <InSubject page={JourneyPlayPage} /> },
+      ],
+    },
+  ],
+};
+
 export const routes: RouteObject[] = [
+  game,
   {
     element: <PublicLayout />,
     errorElement: <CrashPage />,
@@ -245,6 +269,8 @@ export const routes: RouteObject[] = [
                   { path: "ngan-hang", element: <BankPage /> },
                   { path: "trac-nghiem", element: <TeachQuizzesPage /> },
                   { path: "trac-nghiem/:id", element: <TeachQuizPage /> },
+                  { path: "hanh-trinh", element: <TeachJourneysPage /> },
+                  { path: "hanh-trinh/:id", element: <TeachJourneyPage /> },
                   { path: "ky-thi/:id", element: <TeachExamPage /> },
                   { path: "luot/:id", element: <TeachAttemptPage /> },
                   { path: "cham", element: <GradingListPage /> },

@@ -21,6 +21,8 @@ const {
   enrollments,
   exams,
   gameRounds,
+  journeyLevels,
+  journeyRuns,
   questionAwards,
   questionReviews,
   quizzes,
@@ -79,6 +81,7 @@ export async function personalData(db: Database, userId: string) {
     reviewList,
     slipList,
     gameList,
+    journeyList,
   ] = await Promise.all([
     loadMe(db, null, userId),
     db
@@ -309,6 +312,19 @@ export async function personalData(db: Database, userId: string) {
       .from(gameRounds)
       .where(eq(gameRounds.userId, userId))
       .orderBy(asc(gameRounds.startedAt)),
+    db
+      .select({
+        level: journeyLevels.title,
+        questions: journeyRuns.questionsJson,
+        progress: journeyRuns.stateJson,
+        stars: journeyRuns.stars,
+        startedAt: journeyRuns.startedAt,
+        finishedAt: journeyRuns.finishedAt,
+      })
+      .from(journeyRuns)
+      .innerJoin(journeyLevels, eq(journeyLevels.id, journeyRuns.levelId))
+      .where(eq(journeyRuns.userId, userId))
+      .orderBy(asc(journeyRuns.startedAt)),
   ]);
   const { id, email, displayName, roles, student } = me;
   return {
@@ -337,6 +353,7 @@ export async function personalData(db: Database, userId: string) {
     questionReviews: reviewList,
     monthlyComments: slipList,
     games: gameList,
+    journey: journeyList,
   };
 }
 
@@ -363,6 +380,7 @@ export async function eraseUser(tx: Database, userId: string) {
     comments,
     questionReviews,
     gameRounds,
+    journeyRuns,
     attempts,
     attendance,
     slipComments,

@@ -407,8 +407,15 @@ export function EssayInput({
 }
 
 /** Các gợi ý của người soạn, mở lần lượt từng cái. */
-export function Hints({ hints }: { hints: string[] }) {
-  const [shown, setShown] = useState(0);
+export function Hints({
+  hints,
+  first = 0,
+}: {
+  hints: string[];
+  /** Số gợi ý mở sẵn. */
+  first?: number;
+}) {
+  const [shown, setShown] = useState(first);
   return (
     <div className="mt-4 grid gap-2">
       {shown > 0 && (

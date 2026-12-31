@@ -17,6 +17,7 @@ import { type Database, schema } from "@thayquyt/db";
 import { and, asc, desc, eq, isNotNull, or, sql } from "drizzle-orm";
 import type { AuthUser } from "../auth/sessions.ts";
 import { playedItems } from "../games/rounds.ts";
+import { journeyMarks } from "../journey/runs.ts";
 import { closeExpired, isRevealed, readQuestions } from "./attempts.ts";
 import { activeMembers, managed, notFound } from "./shared.ts";
 
@@ -134,8 +135,9 @@ export async function myMastery(
 ): Promise<Mastery> {
   const mine = eq(attempts.userId, userId);
   await closeExpired(db, mine);
-  const [played, rows, open] = await Promise.all([
+  const [played, passed, rows, open] = await Promise.all([
     playedItems(db, userId, subject),
+    journeyMarks(db, userId, subject),
     sheetRows(db)
       .where(
         and(
@@ -159,7 +161,9 @@ export async function myMastery(
   // Bài chưa công bố thì chưa được để lộ em làm đúng hay sai qua đường này.
   const now = new Date();
   const seen = rows.filter((r) => r.practice || isRevealed(r.reveal, r.closesAt ?? r.dueAt, now));
-  const done = tally(seen.map(toSheet), topicsNow(open), gameMarks(played));
+  const alone = gameMarks(played);
+  for (const { id, topic, right } of passed) alone.set(id, { topic, share: right ? 1 : 0 });
+  const done = tally(seen.map(toSheet), topicsNow(open), alone);
   const quizTopics = open.map(({ questionsJson, ...quiz }) => {
     const names = new Map<string, { name: string; count: number }>();
     for (const { topic } of readQuestions(questionsJson)) {
@@ -180,7 +184,7 @@ export async function myMastery(
   const grade =
     (wanted !== undefined && grades.includes(wanted)
       ? wanted
-      : (latestGrade ?? played.at(-1)?.grade ?? firstOpen)) ??
+      : (latestGrade ?? passed.at(-1)?.grade ?? played.at(-1)?.grade ?? firstOpen)) ??
     grades[0] ??
     null;
 

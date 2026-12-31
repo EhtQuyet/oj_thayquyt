@@ -217,8 +217,9 @@ PK `(exam_id, problem_id)`. Chỉ nhận bài đang xuất bản.
 - `question_score` chỉ là điểm phần câu hỏi, kiểu `numeric(7,2)` vì câu bốn ý có điểm lẻ. Điểm bài code tính từ `submissions.exam_attempt_id`, lấy lần cao nhất.
 
 ### question_reviews
-`user_id, question_id, attempt_id, subject, step, due_on nullable, answered_at nullable, created_at`
+`user_id, question_id, attempt_id nullable, journey_run_id nullable, subject, step, due_on nullable, answered_at nullable, created_at`
 PK `(user_id, question_id)`. Lịch ôn các câu từng làm sai.
+- Câu lấy từ `attempt_id` hoặc từ lượt hành trình ở `journey_run_id`.
 - `step` 0 tới 3 là số lần đúng liền. `due_on` là ngày gặp lại, null khi đã nhớ.
 - Câu sai được gom lúc em mở phần ôn, chỉ từ lượt đã được xem đáp án, nên không cần tác vụ nền.
 - Nội dung lấy theo bản mới nhất của bộ câu hỏi khi bộ còn mở hoặc còn được giao, không thì lấy bản chụp ở `attempt_id`. Người soạn bỏ câu thì câu thôi được ôn.
@@ -229,14 +230,28 @@ PK `(user_id, question_id)`. Lịch ôn các câu từng làm sai.
 - `items_json` giữ câu hỏi như lúc phát ra để máy chủ chấm lại; `answers_json` là lần chọn đầu tiên của từng câu.
 - Ván bỏ dở quá một ngày bị xoá khi em bắt đầu ván mới. Vườn quýt không có bảng riêng, tính từ `xp_transactions` và bảng này.
 
+### journey_chapters
+`id, subject, grade, title, summary, free_order, share, created_by, created_at, updated_at`
+Một chặng của hành trình, ví dụ Phân số lớp 6. `free_order` true thì mọi ải mở sẵn. `share`: private, review, open, cùng nghĩa với kho nội dung. Chặng private chỉ người soạn và học sinh của lớp được giao thấy.
+
+### journey_levels
+`id, chapter_id, position, kind, title, goal, quiz_id`
+`kind`: normal, boss. Unique `(chapter_id, position)`. Câu hỏi của ải là bộ trắc nghiệm ở `quiz_id`; Thần Hộ Môn để null thì trộn câu của các ải trong chặng. Bộ đó để riêng tư vẫn dùng được và không xoá được khi ải còn trỏ tới.
+
+### journey_runs
+`id, user_id, level_id, questions_json, state_json, stars nullable, started_at, finished_at nullable`
+- Mỗi em có tối đa một lượt đang dở cho một ải (unique một phần khi `finished_at` null). `stars` 1 tới 3, có khi và chỉ khi đã xong.
+- `questions_json` là 5 câu đã bốc số và đảo đáp án. `state_json` giữ thứ tự câu còn lại, số lần sai, câu nào đúng ngay lần đầu, nhật ký trả lời và `coins` là xu được ở lượt đó. Số xu của em là tổng `coins` các lượt đã xong.
+- Sao của ải là số lớn nhất trong các lượt đã xong, không lưu riêng.
+
 ### assignments
 `id, classroom_id, title, instructions, opens_at nullable, due_at nullable, late_policy, max_attempts nullable, scoring_policy, status, published_at, created_by, created_at, updated_at`
 - `late_policy`: block, accept. `scoring_policy`: best, last. `status`: draft, published, archived.
 - Mới giao cho lớp. Giao theo khoá học (`course_id`) làm sau: lớp cho biết ai phải làm và ai được chấm, còn khoá học công khai thì chưa có người chấm rõ ràng.
 
 ### assignment_items
-`id, assignment_id, item_type, problem_id nullable, activity_id nullable, quiz_id nullable, prompt, points, sort_order`
-`item_type`: problem, scratch, quiz, text, url, file. CHECK: đúng khoá ngoại tương ứng với loại.
+`id, assignment_id, item_type, problem_id nullable, activity_id nullable, quiz_id nullable, journey_id nullable, prompt, points, sort_order`
+`item_type`: problem, scratch, quiz, journey, text, url, file. CHECK: đúng khoá ngoại tương ứng với loại.
 
 ### assignment_answers
 `id, assignment_item_id, user_id, content, asset_id nullable, submitted_at`
@@ -301,7 +316,7 @@ Nhận xét của giáo viên trên phiếu tháng gửi gia đình. Khoá chín
 ### xp_transactions
 `id, user_id, source_type, source_id, difficulty, points, reason, idempotency_key UNIQUE, created_at`
 XP là ledger bất biến; điều chỉnh bằng transaction bù, không sửa lịch sử tùy tiện.
-`source_type`: lesson, course, problem, scratch, quiz, quiz_more, mission, adjustment. Với trắc nghiệm, `source_id` là lượt làm: `quiz` là lượt đầu tiên đúng từ nửa bộ, được tính là một việc; `quiz_more` là các câu đúng thêm ở lượt khác. `idempotency_key` là `source_type:user_id:source_id` nên mỗi việc chỉ được cộng một lần. `reason` là tên bài lúc được điểm, hoặc lý do điều chỉnh. Ghi trong cùng transaction với việc được cộng điểm. Migration `0011` cộng bù cho bài làm trước khi có bảng này.
+`source_type`: lesson, course, problem, scratch, quiz, quiz_more, journey, mission, adjustment. Với `journey`, `source_id` là ải nên chơi lại không được cộng thêm. Với trắc nghiệm, `source_id` là lượt làm: `quiz` là lượt đầu tiên đúng từ nửa bộ, được tính là một việc; `quiz_more` là các câu đúng thêm ở lượt khác. `idempotency_key` là `source_type:user_id:source_id` nên mỗi việc chỉ được cộng một lần. `reason` là tên bài lúc được điểm, hoặc lý do điều chỉnh. Ghi trong cùng transaction với việc được cộng điểm. Migration `0011` cộng bù cho bài làm trước khi có bảng này.
 
 | Việc | XP |
 |---|---|

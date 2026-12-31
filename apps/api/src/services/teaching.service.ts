@@ -32,7 +32,7 @@ import { assertLessonFiles, ownFile } from "../files/store.ts";
 import { gradable } from "../scratch/submissions.ts";
 
 const { auditLogs, courseModules, courses, educationLevels, lessons, problems } = schema;
-const { documents, quizzes, scratchActivities, scratchSubmissions } = schema;
+const { documents, journeyChapters, quizzes, scratchActivities, scratchSubmissions } = schema;
 const MAX_MODULES = 30;
 const MAX_LESSONS = 50;
 
@@ -67,9 +67,10 @@ export function teachingService(deps: Dependencies): ServiceSchema {
           const inReview = async (
             table: typeof courses | typeof problems | typeof scratchActivities,
           ) => (isPublisher(user) ? db.$count(table, eq(table.status, "review")) : 0);
-          const asked = async (table: typeof quizzes | typeof documents) =>
-            isPublisher(user) ? db.$count(table, eq(table.share, "review")) : 0;
-          const [[waiting], ofCourses, ofProblems, ofScratch, ofQuizzes, ofDocuments] =
+          const asked = async (
+            table: typeof quizzes | typeof documents | typeof journeyChapters,
+          ) => (isPublisher(user) ? db.$count(table, eq(table.share, "review")) : 0);
+          const [[waiting], ofCourses, ofProblems, ofScratch, ofQuizzes, ofDocuments, ofJourneys] =
             await Promise.all([
               db
                 .select({ total: count() })
@@ -84,6 +85,7 @@ export function teachingService(deps: Dependencies): ServiceSchema {
               inReview(scratchActivities),
               asked(quizzes),
               asked(documents),
+              asked(journeyChapters),
             ]);
           return {
             data: {
@@ -93,6 +95,7 @@ export function teachingService(deps: Dependencies): ServiceSchema {
               scratch: ofScratch,
               quizzes: ofQuizzes,
               documents: ofDocuments,
+              journeys: ofJourneys,
             },
           };
         },

@@ -43,3 +43,4 @@ export * from "./subjects.ts";
 export * from "./cpp-path.ts";
 export * from "./error-notebook.ts";
 export * from "./games.ts";
+export * from "./journey.ts";

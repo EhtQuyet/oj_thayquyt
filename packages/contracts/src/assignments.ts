@@ -8,10 +8,18 @@ import { attemptSchema } from "./quizzes.ts";
 export const MAX_ITEMS = 20;
 export const ANSWERS_PER_MINUTE = 10;
 
-export const itemTypeSchema = z.enum(["problem", "scratch", "quiz", "text", "url", "file"]);
+export const itemTypeSchema = z.enum([
+  "problem",
+  "scratch",
+  "quiz",
+  "journey",
+  "text",
+  "url",
+  "file",
+]);
 export type ItemType = z.infer<typeof itemTypeSchema>;
 /** Mục lấy từ kho; các loại còn lại chỉ có đề do giáo viên gõ. */
-export const LIBRARY_TYPES = ["problem", "scratch", "quiz"] as const;
+export const LIBRARY_TYPES = ["problem", "scratch", "quiz", "journey"] as const;
 export type LibraryType = (typeof LIBRARY_TYPES)[number];
 export const isLibraryType = (type: ItemType): type is LibraryType =>
   (LIBRARY_TYPES as readonly string[]).includes(type);
@@ -122,6 +130,8 @@ export const assignmentItemSchema = z.object({
   points: z.number().int(),
   /** Đường dẫn của bài code hoặc Scratch; null khi bài đã được cất. */
   slug: z.string().nullable(),
+  /** Chặng hành trình được giao. */
+  journey: z.object({ id, subject: subjectSchema }).nullable().default(null),
   work: workSchema,
   /** Lượt trắc nghiệm gần nhất. */
   attemptId: id.nullable(),

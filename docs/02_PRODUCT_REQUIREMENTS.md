@@ -139,6 +139,11 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-07.26 Lần chọn đầu tiên của mỗi câu, ở mọi trò trừ "Lật thẻ", được tính vào bản đồ kiến thức của riêng em, mỗi chủ đề chỉ lấy 10 câu chơi gần nhất. "Lật thẻ" không tính vì lật sai thường do quên chỗ, không phải do chưa biết.
 - FR-07.27 Vườn quýt: mỗi bài học, bài luyện, bài tập, dự án hoặc ván chơi làm xong là một lần tưới, 10 lần thì cây chín quả. Mỗi ngày tính tối đa 3 ván chơi. Nghỉ học cây không héo.
 - FR-07.10 Trang lớp cho giao bài nhanh (tên, hạn, chọn bài từ kho) và theo dõi từng bài (còn bao lâu, mấy em nộp đủ, điểm trung bình) lẫn từng em.
+- FR-07.28 Hành trình: mỗi chặng là vài ải nối nhau rồi tới Thần Hộ Môn. Mỗi ải 5 câu từ một bộ trắc nghiệm. Sai lần đầu thì có gợi ý và làm lại; sai nữa hoặc xem lời giải thì câu đó quay lại ở cuối ải với bộ số khác, nên qua ải nghĩa là câu nào em cũng tự làm đúng. Không mạng, không tính giờ, rời đi giữa chừng vẫn chơi tiếp được.
+- FR-07.29 Qua ải được 1 sao, đúng ngay lần đầu từ 80% được 2 sao, đúng hết được 3 sao; sao không giảm. Lần đầu qua ải được 20 XP, Thần Hộ Môn 50 XP. Mỗi sao mới được 10 xu, tinh thể đầu tiên của chặng được 50 xu; chơi lại mà không hơn sao cũ thì không thêm. Xu chưa có chỗ tiêu. Ải mở lần lượt, qua hết các ải thì mới gặp Thần Hộ Môn. Thắng Thần Hộ Môn lần đầu được huy hiệu "Người giữ tinh thể". Kết quả lần đầu của từng câu tính vào bản đồ kiến thức.
+- FR-07.30 Giáo viên tự dựng chặng: từ 3 tới 8 ải, ải cuối là Thần Hộ Môn, mỗi ải một bộ trắc nghiệm từ 5 câu. Chặng dùng riêng cho lớp thì giao ngay, muốn mở cho mọi học sinh thì gửi duyệt. Có thể cho vào ải theo thứ tự hoặc tự chọn.
+- FR-07.31 Giao chặng trong bài giao của lớp: điểm theo số ải đã qua, thắng Thần Hộ Môn là đủ điểm; lượt chơi trước khi giao cũng được tính. Giáo viên xem số sao từng ải của từng em và câu cả lớp hay sai. Câu em sai lần đầu vào phần Ôn lại câu sai.
+- FR-07.32 Hành trình là game riêng, mở từ màn chọn môn và phủ kín cửa sổ trình duyệt, luôn có nút thoát và nút tắt tiếng. Bản đồ thế giới có sáu vùng, mỗi vùng là một nhóm môn. Thắng Thần Hộ Môn của một chặng được một tinh thể.
 
 ### FR-08 Classroom and live meeting
 - FR-08.1 Giáo viên tạo lớp, mời học sinh bằng mã/link hoặc thêm trực tiếp.

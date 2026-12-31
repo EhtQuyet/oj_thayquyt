@@ -25,6 +25,7 @@ import { TaskFailure, useTask } from "../../../task.tsx";
 import { dueText } from "../../classes/parts.tsx";
 import { type Errors, Part, removeAt, replaceAt, useEditor } from "../use-editor.tsx";
 import { CopyNote } from "../copy.tsx";
+import { JourneyReportPane } from "./journey-report.tsx";
 import { LibraryPicker, PICK_LABELS } from "./library.tsx";
 import { MomentField, useSection } from "./parts.tsx";
 import { QuestionReportPane } from "./question-report.tsx";
@@ -52,6 +53,7 @@ export function TeachAssignmentPage() {
 
 const SECTIONS = {
   "theo-doi": "Theo dõi",
+  "hanh-trinh": "Hành trình",
   "cau-sai": "Câu hay sai",
   "so-code": "So code",
   "noi-dung": "Nội dung",
@@ -75,6 +77,7 @@ function View({ initial }: { initial: TeacherAssignment }) {
     {
       hidden: [
         ...(initial.status !== "draft" && has("quiz") ? [] : (["cau-sai"] as const)),
+        ...(initial.status !== "draft" && has("journey") ? [] : (["hanh-trinh"] as const)),
         ...(has("problem") ? [] : (["so-code"] as const)),
       ],
     },
@@ -101,6 +104,10 @@ function View({ initial }: { initial: TeacherAssignment }) {
       )}
       {here === "theo-doi" ? (
         <Track assignment={assignment} onChange={setItem} />
+      ) : here === "hanh-trinh" ? (
+        assignment.items
+          .filter((i) => i.type === "journey")
+          .map((i) => <JourneyReportPane key={i.id} itemId={i.id} />)
       ) : here === "cau-sai" ? (
         <QuestionReportPane kind="assignments" id={assignment.id} title={assignment.title} />
       ) : here === "so-code" ? (

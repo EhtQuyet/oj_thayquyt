@@ -1,9 +1,19 @@
 import {
+  type AnswerJourneyBody,
   type CreateDocumentBody,
   documentListResponseSchema,
   finishedGameResponseSchema,
   gameRoundResponseSchema,
   gamesResponseSchema,
+  journeyAnsweredResponseSchema,
+  journeyResponseSchema,
+  journeyRunResponseSchema,
+  journeySummariesResponseSchema,
+  journeyWalletResponseSchema,
+  journeyWorldResponseSchema,
+  teacherJourneyResponseSchema,
+  type CreateJourneyBody,
+  type SaveJourneyBody,
   masteryResponseSchema,
   practiceListResponseSchema,
   questionReviewResponseSchema,
@@ -11,6 +21,7 @@ import {
   type SaveDocumentBody,
   type ShareAction,
   type StartGameBody,
+  shareResponseSchema,
   startedResponseSchema,
   type Subject,
   subjectsResponseSchema,
@@ -18,7 +29,7 @@ import {
   type SubjectBody,
   teacherDocumentsResponseSchema,
 } from "@thayquyt/contracts";
-import { type Method, request } from "./api.ts";
+import { type Method, orNull, request } from "./api.ts";
 import { authorized } from "./session.ts";
 
 const desk = async (method: Method, path = "", body?: unknown) =>
@@ -72,6 +83,65 @@ export const games = {
       await authorized(`/me/games/${id}/finish`, finishedGameResponseSchema, {
         method: "POST",
         body: { answers },
+      })
+    ).data,
+};
+
+export const journey = {
+  list: async (subject: Subject) =>
+    (
+      await authorized(`/me/journey?subject=${subject}`, journeyResponseSchema, {
+        method: "GET",
+      })
+    ).data,
+  /** Vào ải: phát lượt mới, hoặc trả lại lượt đang dở. */
+  start: async (levelId: string) =>
+    (
+      await authorized(`/me/journey/levels/${levelId}/runs`, journeyRunResponseSchema, {
+        method: "POST",
+      })
+    ).data,
+  read: async (runId: string) =>
+    (
+      await authorized(`/me/journey/runs/${runId}`, journeyRunResponseSchema, {
+        method: "GET",
+      })
+    ).data,
+  answer: async (runId: string, body: AnswerJourneyBody) =>
+    (
+      await authorized(`/me/journey/runs/${runId}/answers`, journeyAnsweredResponseSchema, {
+        method: "POST",
+        body,
+      })
+    ).data,
+  /** Tóm tắt mọi chặng ở mọi môn. */
+  world: async () =>
+    (await authorized("/me/journey/world", journeyWorldResponseSchema, { method: "GET" })).data,
+  wallet: async () =>
+    (await authorized("/me/journey/wallet", journeyWalletResponseSchema, { method: "GET" })).data,
+};
+
+const oneChapter = async (method: Method, path: string, body?: unknown) =>
+  (await authorized(`/teacher/journey${path}`, teacherJourneyResponseSchema, { method, body }))
+    .data;
+/** Khu dựng chặng của giáo viên. */
+export const journeyDesk = {
+  list: async () =>
+    (await authorized("/teacher/journey", journeySummariesResponseSchema, { method: "GET" })).data,
+  create: (body: CreateJourneyBody) => oneChapter("POST", "", body),
+  read: (id: string) => orNull(oneChapter("GET", `/${encodeURIComponent(id)}`)),
+  save: (id: string, body: SaveJourneyBody) => oneChapter("PUT", `/${id}`, body),
+  share: async (id: string, action: ShareAction) =>
+    (
+      await authorized(`/teacher/journey/${id}/share`, shareResponseSchema, {
+        method: "POST",
+        body: { action },
+      })
+    ).data,
+  remove: async (id: string) =>
+    (
+      await authorized(`/teacher/journey/${id}`, journeySummariesResponseSchema, {
+        method: "DELETE",
       })
     ).data,
 };

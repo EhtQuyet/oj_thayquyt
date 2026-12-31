@@ -1204,6 +1204,7 @@ export const assignmentItems = pgTable(
     problemId: uuid("problem_id").references(() => problems.id),
     activityId: uuid("activity_id").references(() => scratchActivities.id),
     quizId: uuid("quiz_id").references(() => quizzes.id),
+    journeyId: uuid("journey_id").references((): AnyPgColumn => journeyChapters.id),
     prompt: text("prompt").notNull(),
     points: integer("points").notNull(),
     sortOrder: integer("sort_order").notNull(),
@@ -1211,15 +1212,17 @@ export const assignmentItems = pgTable(
   (t) => [
     index().on(t.assignmentId),
     index().on(t.quizId),
+    index().on(t.journeyId),
     check(
       "assignment_items_type_check",
       sql`case ${t.itemType}
-        when 'problem' then ${t.problemId} is not null and num_nonnulls(${t.activityId}, ${t.quizId}) = 0
-        when 'scratch' then ${t.activityId} is not null and num_nonnulls(${t.problemId}, ${t.quizId}) = 0
-        when 'quiz' then ${t.quizId} is not null and num_nonnulls(${t.problemId}, ${t.activityId}) = 0
-        when 'text' then num_nonnulls(${t.problemId}, ${t.activityId}, ${t.quizId}) = 0
-        when 'url' then num_nonnulls(${t.problemId}, ${t.activityId}, ${t.quizId}) = 0
-        when 'file' then num_nonnulls(${t.problemId}, ${t.activityId}, ${t.quizId}) = 0
+        when 'problem' then ${t.problemId} is not null and num_nonnulls(${t.activityId}, ${t.quizId}, ${t.journeyId}) = 0
+        when 'scratch' then ${t.activityId} is not null and num_nonnulls(${t.problemId}, ${t.quizId}, ${t.journeyId}) = 0
+        when 'quiz' then ${t.quizId} is not null and num_nonnulls(${t.problemId}, ${t.activityId}, ${t.journeyId}) = 0
+        when 'journey' then ${t.journeyId} is not null and num_nonnulls(${t.problemId}, ${t.activityId}, ${t.quizId}) = 0
+        when 'text' then num_nonnulls(${t.problemId}, ${t.activityId}, ${t.quizId}, ${t.journeyId}) = 0
+        when 'url' then num_nonnulls(${t.problemId}, ${t.activityId}, ${t.quizId}, ${t.journeyId}) = 0
+        when 'file' then num_nonnulls(${t.problemId}, ${t.activityId}, ${t.quizId}, ${t.journeyId}) = 0
         else false end`,
     ),
   ],
@@ -1366,7 +1369,7 @@ export const xpTransactions = pgTable(
     index().on(t.createdAt),
     check(
       "xp_transactions_source_check",
-      sql`${t.sourceType} in ('lesson', 'course', 'problem', 'scratch', 'quiz', 'quiz_more', 'mission', 'adjustment')`,
+      sql`${t.sourceType} in ('lesson', 'course', 'problem', 'scratch', 'quiz', 'quiz_more', 'journey', 'mission', 'adjustment')`,
     ),
     check("xp_transactions_points_check", sql`${t.points} <> 0`),
   ],
@@ -1399,9 +1402,9 @@ export const questionReviews = pgTable(
       .notNull()
       .references(() => users.id),
     questionId: uuid("question_id").notNull(),
-    attemptId: uuid("attempt_id")
-      .notNull()
-      .references(() => attempts.id),
+    /** Câu sai ở một bài trắc nghiệm, hoặc ở một ải hành trình. */
+    attemptId: uuid("attempt_id").references(() => attempts.id),
+    journeyRunId: uuid("journey_run_id").references((): AnyPgColumn => journeyRuns.id),
     subject: subjectColumn(),
     step: integer("step").notNull().default(0),
     dueOn: date("due_on"),
@@ -1413,6 +1416,8 @@ export const questionReviews = pgTable(
     primaryKey({ columns: [t.userId, t.questionId] }),
     index().on(t.userId, t.subject, t.dueOn),
     index().on(t.attemptId),
+    index().on(t.journeyRunId),
+    check("question_reviews_from_check", sql`num_nonnulls(${t.attemptId}, ${t.journeyRunId}) = 1`),
     check("question_reviews_step_check", sql`${t.step} between 0 and 3`),
     check("question_reviews_due_check", sql`(${t.step} = 3) = (${t.dueOn} is null)`),
   ],
@@ -1442,6 +1447,88 @@ export const gameRounds = pgTable(
     index().on(t.userId, t.finishedAt),
     check("game_rounds_game_check", sql`${t.game} in ('catch', 'pairs', 'frog', 'shop', 'tiles')`),
     check("game_rounds_grade_check", sql`${t.grade} between 1 and 5`),
+  ],
+);
+
+// ---- Hành trình chinh phục kiến thức ----
+
+/** Một chặng đường của một lớp, ví dụ Phân số lớp 6. */
+export const journeyChapters = pgTable(
+  "journey_chapters",
+  {
+    id: id(),
+    subject: subjectColumn(),
+    grade: integer("grade").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull().default(""),
+    /** Mọi ải mở sẵn, em chọn ải nào trước cũng được. */
+    freeOrder: boolean("free_order").notNull().default(false),
+    /** Mở cho cả trang hay chưa. Chặng riêng của giáo viên thì chỉ lớp được giao thấy. */
+    share: text("share").notNull().default("private"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index().on(t.subject, t.share),
+    index().on(t.createdBy),
+    check("journey_chapters_grade_check", gradeCheck(t.grade)),
+    check("journey_chapters_share_check", shareCheck(t.share)),
+  ],
+);
+
+/** Một ải. Câu hỏi nằm ở một bộ trắc nghiệm, nên soạn và sửa bằng đúng công cụ sẵn có. */
+export const journeyLevels = pgTable(
+  "journey_levels",
+  {
+    id: id(),
+    chapterId: uuid("chapter_id")
+      .notNull()
+      .references(() => journeyChapters.id),
+    position: integer("position").notNull(),
+    kind: text("kind").notNull().default("normal"),
+    title: text("title").notNull(),
+    goal: text("goal").notNull().default(""),
+    /** null: Thần Hộ Môn trộn câu của các ải khác trong chặng. */
+    quizId: uuid("quiz_id").references(() => quizzes.id),
+  },
+  (t) => [
+    uniqueIndex().on(t.chapterId, t.position),
+    index().on(t.quizId),
+    check("journey_levels_kind_check", sql`${t.kind} in ('normal', 'boss')`),
+    check("journey_levels_quiz_check", sql`${t.kind} = 'boss' or ${t.quizId} is not null`),
+  ],
+);
+
+/** Một lượt vượt ải. Giữ bản chụp câu hỏi, và chỗ đang dở để hôm sau chơi tiếp. */
+export const journeyRuns = pgTable(
+  "journey_runs",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    levelId: uuid("level_id")
+      .notNull()
+      .references(() => journeyLevels.id),
+    questionsJson: jsonb("questions_json").notNull(),
+    stateJson: jsonb("state_json").notNull(),
+    stars: integer("stars"),
+    startedAt: at("started_at").notNull().defaultNow(),
+    finishedAt: at("finished_at"),
+  },
+  (t) => [
+    index().on(t.userId, t.levelId),
+    index().on(t.levelId),
+    uniqueIndex("journey_runs_open_unique")
+      .on(t.userId, t.levelId)
+      .where(sql`${t.finishedAt} is null`),
+    check(
+      "journey_runs_finished_check",
+      sql`(${t.finishedAt} is null) = (${t.stars} is null) and ${t.stars} between 1 and 3`,
+    ),
   ],
 );
 

@@ -19,12 +19,22 @@ import {
 import { addDays, type Database, dayOf, schema } from "@thayquyt/db";
 import type { FileStorage } from "@thayquyt/db/storage";
 import { and, asc, eq, inArray, isNull, lt, lte, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { checkAnswers, closeExpired, isRevealed, readQuestions } from "../classes/attempts.ts";
 import { conflict, notFound } from "../classes/shared.ts";
 import { questionImages } from "../files/store.ts";
 
-const { assignmentItems, assignments, attempts, classrooms, exams, questionReviews, quizzes } =
-  schema;
+const {
+  assignmentItems,
+  assignments,
+  attempts,
+  classrooms,
+  exams,
+  journeyLevels,
+  journeyRuns,
+  questionReviews,
+  quizzes,
+} = schema;
 
 /**
  * Đưa các câu sai của những bài đã công bố đáp án vào phần ôn lại, mỗi lượt làm đúng một lần. Gọi lúc
@@ -73,7 +83,7 @@ async function collectMistakes(db: Database, userId: string) {
       );
       if (wrong.length === 0) return;
       const dueOn = addDays(dayOf(answeredAt), REVIEW_DAYS[0]);
-      const again = { attemptId: id, subject, step: 0, dueOn, answeredAt };
+      const again = { attemptId: id, journeyRunId: null, subject, step: 0, dueOn, answeredAt };
       await tx
         .insert(questionReviews)
         .values(wrong.map((q) => ({ userId, questionId: q.id, ...again })))
@@ -87,23 +97,28 @@ async function collectMistakes(db: Database, userId: string) {
   }
 }
 
-const inQuestions = (json: typeof attempts.questionsJson | typeof quizzes.questionsJson) =>
+const inQuestions = (json: AnyPgColumn) =>
   sql<unknown>`(select q from jsonb_array_elements(${json}) q where q->>'id' = ${questionReviews.questionId}::text)`;
 const cards = (db: Database) =>
   db
     .select({
       review: questionReviews,
-      snapshot: inQuestions(attempts.questionsJson),
+      snapshot: sql<unknown>`coalesce(${inQuestions(attempts.questionsJson)}, ${inQuestions(journeyRuns.questionsJson)})`,
       latest: inQuestions(quizzes.questionsJson),
       /** Bộ còn đang dùng thì theo bản mới nhất, vì người soạn có thể đã sửa đáp án sai. */
-      live: sql<boolean>`coalesce(${quizzes.share} = 'open' or exists (select 1 from ${assignmentItems} i where i.quiz_id = ${quizzes.id}), false)`,
+      live: sql<boolean>`coalesce(${quizzes.share} = 'open' or exists (select 1 from ${assignmentItems} i where i.quiz_id = ${quizzes.id}) or exists (select 1 from ${journeyLevels} l where l.quiz_id = ${quizzes.id}), false)`,
     })
     .from(questionReviews)
-    .innerJoin(attempts, eq(attempts.id, questionReviews.attemptId))
+    .leftJoin(attempts, eq(attempts.id, questionReviews.attemptId))
+    .leftJoin(journeyRuns, eq(journeyRuns.id, questionReviews.journeyRunId))
+    .leftJoin(journeyLevels, eq(journeyLevels.id, journeyRuns.levelId))
     .leftJoin(assignmentItems, eq(assignmentItems.id, attempts.assignmentItemId))
     .leftJoin(
       quizzes,
-      eq(quizzes.id, sql`coalesce(${assignmentItems.quizId}, ${attempts.practiceQuizId})`),
+      eq(
+        quizzes.id,
+        sql`coalesce(${assignmentItems.quizId}, ${attempts.practiceQuizId}, ${journeyLevels.quizId})`,
+      ),
     );
 type Card = Awaited<ReturnType<typeof cards>>[number];
 /** null khi người soạn đã bỏ câu này khỏi bộ. */

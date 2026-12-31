@@ -1,5 +1,9 @@
 import {
+  answerJourneyInputSchema,
   answerReviewInputSchema,
+  journeyQuerySchema,
+  createJourneyInputSchema,
+  saveJourneyInputSchema,
   createDocumentInputSchema,
   finishGameInputSchema,
   gamesQuerySchema,
@@ -18,6 +22,7 @@ import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
 import type { AuthUser } from "../auth/sessions.ts";
+import { CLASS_ROLES } from "../classes/shared.ts";
 import { AUTHORS } from "../courses/workflow.ts";
 import {
   createDocument,
@@ -28,6 +33,23 @@ import {
   shareDocument,
 } from "../library/documents.ts";
 import { finishGame, listGames, startGame } from "../games/rounds.ts";
+import {
+  answerJourney,
+  listJourney,
+  journeyWallet,
+  journeyWorld,
+  readJourney,
+  startJourney,
+} from "../journey/runs.ts";
+import {
+  createChapter,
+  journeyReport,
+  listChapters,
+  loadChapter,
+  removeChapter,
+  saveChapter,
+  shareChapter,
+} from "../journey/studio.ts";
 import { enforceLimit } from "../rate-limit.ts";
 import { listPractice, startPractice } from "../library/practice.ts";
 import { answerReview, loadReview } from "../library/reviews.ts";
@@ -40,6 +62,9 @@ import {
 } from "../library/subjects.ts";
 
 const GAMES_PER_HOUR = 60;
+const JOURNEY_PER_HOUR = 60;
+/** Đủ cho em làm nhanh, chặn máy dò đáp án. */
+const ANSWERS_PER_HOUR = 400;
 
 /** Khu của từng môn: bộ tự luyện và tài liệu. */
 export function libraryService(deps: Dependencies): ServiceSchema {
@@ -150,6 +175,103 @@ export function libraryService(deps: Dependencies): ServiceSchema {
         handler: async ({ input, user }) => ({
           data: await finishGame(db, user.id, input.id, input.answers),
         }),
+      }),
+
+      /** Hành trình của môn: các chặng, sao và chỗ đang dở của em. */
+      journey: defineAction({
+        access: "user",
+        input: journeyQuerySchema,
+        handler: async ({ input, user }) => ({ data: await listJourney(db, user, input.subject) }),
+      }),
+
+      startJourney: defineAction({
+        access: "user",
+        input: idInputSchema,
+        async handler({ input, user }) {
+          await enforceLimit(limiter, `journey:${user.id}`, JOURNEY_PER_HOUR, 3600);
+          return { data: await startJourney(db, storage, user, input.id) };
+        },
+      }),
+
+      journeyRun: defineAction({
+        access: "user",
+        input: idInputSchema,
+        handler: async ({ input, user }) => ({
+          data: await readJourney(db, storage, user, input.id),
+        }),
+      }),
+
+      answerJourney: defineAction({
+        access: "user",
+        input: answerJourneyInputSchema,
+        async handler({ input: { id, ...body }, user }) {
+          await enforceLimit(limiter, `journey-answer:${user.id}`, ANSWERS_PER_HOUR, 3600);
+          return { data: await answerJourney(db, storage, user, id, body) };
+        },
+      }),
+
+      /** Bản đồ thế giới và bộ tinh thể: tóm tắt mọi chặng ở mọi môn. */
+      journeyWorld: defineAction({
+        access: "user",
+        handler: async ({ user }) => ({ data: await journeyWorld(db, user) }),
+      }),
+
+      journeyWallet: defineAction({
+        access: "user",
+        handler: async ({ user }) => ({ data: await journeyWallet(db, user) }),
+      }),
+
+      journeyDesk: defineAction({
+        access: AUTHORS,
+        handler: async ({ user }) => ({ data: await listChapters(db, user) }),
+      }),
+
+      createJourney: defineAction({
+        access: AUTHORS,
+        input: createJourneyInputSchema,
+        async handler({ input, user, meta }) {
+          const id = await createChapter(db, input, user);
+          meta.$statusCode = 201;
+          return { data: await loadChapter(db, id, user) };
+        },
+      }),
+
+      journeyChapter: defineAction({
+        access: AUTHORS,
+        input: idInputSchema,
+        handler: async ({ input, user }) => ({ data: await loadChapter(db, input.id, user) }),
+      }),
+
+      saveJourney: defineAction({
+        access: AUTHORS,
+        input: saveJourneyInputSchema,
+        async handler({ input: { id, ...content }, user }) {
+          await saveChapter(db, id, content, user);
+          return { data: await loadChapter(db, id, user) };
+        },
+      }),
+
+      shareJourney: defineAction({
+        access: AUTHORS,
+        input: shareInputSchema,
+        handler: async ({ input, user }) => ({
+          data: { share: await shareChapter(db, input.id, input.action, user) },
+        }),
+      }),
+
+      removeJourney: defineAction({
+        access: AUTHORS,
+        input: idInputSchema,
+        async handler({ input, user }) {
+          await removeChapter(db, input.id, user);
+          return { data: await listChapters(db, user) };
+        },
+      }),
+
+      journeyReport: defineAction({
+        access: CLASS_ROLES,
+        input: idInputSchema,
+        handler: async ({ input, user }) => ({ data: await journeyReport(db, input.id, user) }),
       }),
 
       documents: defineAction({
