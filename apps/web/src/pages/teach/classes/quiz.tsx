@@ -1,4 +1,6 @@
 import {
+  canShuffleOptions,
+  canShuffleQuestions,
   MAX_DRAFT_QUESTIONS,
   MAX_QUESTIONS,
   type QuestionImages,
@@ -76,10 +78,51 @@ export function RevealField({
   );
 }
 
+const numbers = (list: number[]) =>
+  list.length > 5 ? `${list.length} câu` : `câu ${list.join(", ")}`;
+
+/** Đảo đề, và nói rõ chỗ nào phần mềm giữ nguyên để người soạn không bất ngờ. */
+export function ShuffleField({
+  value,
+  questions,
+  onChange,
+}: {
+  value: boolean;
+  questions: DraftQuestion[];
+  onChange: (value: boolean) => void;
+}) {
+  const kept = questions.flatMap((q, i) =>
+    (q.type === "single" || q.type === "multiple") && !canShuffleOptions(q) ? [i + 1] : [],
+  );
+  return (
+    <div>
+      <Chips
+        name="shuffle"
+        legend="Thứ tự câu và đáp án"
+        options={[
+          { value: "khong", label: "Theo đúng đề" },
+          { value: "dao", label: "Đảo cho từng em" },
+        ]}
+        value={value ? "dao" : "khong"}
+        onChange={(v) => onChange(v === "dao")}
+      />
+      {value && (
+        <p className="mt-2 text-sm text-muc-nhat">
+          Bạn chấm và xem bài theo đề gốc. Câu bốn ý và câu trả lời ngắn vẫn nằm ở phần riêng.
+          {!canShuffleQuestions(questions) &&
+            " Thứ tự câu giữ nguyên, vì đề có câu gọi câu khác theo số."}
+          {kept.length > 0 &&
+            ` Đáp án của ${numbers(kept)} giữ nguyên, vì có chỗ nhắc tới đáp án A, B, C hoặc “tất cả đều đúng”.`}
+        </p>
+      )}
+    </div>
+  );
+}
+
 type Section = "cau-hoi" | "cach-lam";
 const FIELDS: Record<Section, string[]> = {
   "cau-hoi": ["questions"],
-  "cach-lam": ["title", "subject", "grade", "durationMinutes", "reveal"],
+  "cach-lam": ["title", "subject", "grade", "durationMinutes", "reveal", "shuffle"],
 };
 
 /** Đưa câu đang sửa ra trước mắt ở cột bên, không làm cuộn trang. */
@@ -248,6 +291,11 @@ function Editor({ initial }: { initial: Quiz }) {
                   value={content.reveal}
                   closed="Sau hạn nộp"
                   onChange={(reveal) => edit({ reveal })}
+                />
+                <ShuffleField
+                  value={content.shuffle ?? false}
+                  questions={content.questions}
+                  onChange={(shuffle) => edit({ shuffle })}
                 />
               </Part>
             ),

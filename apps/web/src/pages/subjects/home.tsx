@@ -30,6 +30,7 @@ import { Homework } from "../learn/homework.tsx";
 import { SubjectIcon } from "../../subject-icon.tsx";
 import { DocumentRows } from "./documents.tsx";
 import { QuizRows } from "./quizzes.tsx";
+import { ReviewStrip } from "./review-strip.tsx";
 
 const none = () => Promise.resolve<Enrollment[]>([]);
 const SHOWN = 5;
@@ -58,6 +59,7 @@ export function SubjectHomePage({ subject }: { subject: Subject }) {
         lead={counts && [counts.summary, countText(counts)].filter(Boolean).join(". ")}
       />
       {current && <Current course={current} />}
+      {user && <ReviewStrip subject={subject} onlyDue />}
       {counts && isEmpty(counts) && (
         <NoContent subject={subject} author={isAuthor(user?.roles ?? [])} />
       )}

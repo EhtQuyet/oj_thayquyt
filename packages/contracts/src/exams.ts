@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { id, moment, text, whole } from "./fields.ts";
-import { durationSchema, questionImagesSchema, questionsSchema, revealSchema } from "./quizzes.ts";
+import {
+  durationSchema,
+  questionImagesSchema,
+  questionsSchema,
+  revealSchema,
+  shuffleSchema,
+} from "./quizzes.ts";
 import { subjectSchema } from "./subjects.ts";
 
 export const MAX_EXAM_PROBLEMS = 10;
@@ -22,6 +28,7 @@ export const saveExamBodySchema = z
     endsAt: moment.nullable(),
     durationMinutes: durationSchema,
     reveal: revealSchema,
+    shuffle: shuffleSchema,
     questions: questionsSchema,
     problems: pickedProblemsSchema,
   })
@@ -70,6 +77,7 @@ export const examLobbySchema = examSummarySchema.extend({
   problemCount: z.number().int(),
   points: z.number().int(),
   reveal: revealSchema,
+  shuffle: z.boolean(),
   serverNow: z.string(),
 });
 export type ExamLobby = z.infer<typeof examLobbySchema>;

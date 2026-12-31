@@ -58,6 +58,8 @@ export const subjectHome = (code: Subject) =>
 export const quizPath = (code: Subject) =>
   `${subjectHome(code)}/${code === CODING_SUBJECT ? "trac-nghiem" : "luyen-tap"}`;
 
+export const reviewPath = (code: Subject) => `${subjectHome(code)}/on-cau-sai`;
+
 type Counts = Pick<SubjectInfo, "courses" | "problems" | "practice" | "documents">;
 const exercises = (c: Counts) => c.problems + c.practice;
 export const isEmpty = (c: Counts) => c.courses + exercises(c) + c.documents === 0;

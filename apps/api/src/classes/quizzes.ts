@@ -92,7 +92,7 @@ export async function createQuiz(
 export async function copyQuiz(db: Database, id: string, user: AuthUser): Promise<string> {
   const [found] = await db.select().from(quizzes).where(own(id, user));
   if (!found) throw notFound();
-  const { title, subject, grade, questionsJson, durationMinutes, reveal } = found;
+  const { title, subject, grade, questionsJson, durationMinutes, reveal, shuffle } = found;
   const [made] = await db
     .insert(quizzes)
     .values({
@@ -102,6 +102,7 @@ export async function copyQuiz(db: Database, id: string, user: AuthUser): Promis
       questionsJson,
       durationMinutes,
       reveal,
+      shuffle,
       createdBy: user.id,
     })
     .returning({ id: quizzes.id });

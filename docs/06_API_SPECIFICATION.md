@@ -100,6 +100,8 @@ Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TB
 |---|---|---|
 | POST | `/practice/:id/attempts` | Bắt đầu hoặc làm tiếp một bộ trắc nghiệm tự luyện, trả `id` lượt làm |
 | POST | `/courses/:courseId/enroll` | Vào học; gọi lặp không tạo thêm lượt. 201 lần đầu, 200 các lần sau |
+| GET | `/me/reviews` | Các câu làm sai tới hạn ôn của môn `subject`: `items` (tối đa 10, không kèm đáp án), `due`, `waiting`, `known`, `nextOn` |
+| POST | `/me/reviews/:id` | Trả lời một câu ôn: `answer` (mảng rỗng là không nhớ). Trả `correct`, `step`, `dueOn` và câu kèm lời giải. Câu chưa tới hạn trả 409 `REVIEW_NOT_DUE` |
 | GET | `/me/enrollments` | Khóa đã vào học kèm tiến độ từng bài, mới học gần đây đứng đầu |
 | GET | `/me/cpp-path` | Học sinh: `placement` (điểm đánh giá đầu vào, `reviewTopic`), `solved` (bài sắp xếp và tìm kiếm giải đúng bằng C++), `finishedTrials` |
 | PUT | `/me/cpp-path/placement` | Học sinh gửi `answers` (năm số từ 0 tới 3); máy chủ chấm và lưu lần gần nhất |
@@ -308,7 +310,7 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | POST | `/teacher/classrooms/:id/exams` | Tạo kỳ thi nháp: `title` |
 | GET, PUT | `/teacher/exams/:id` | Xem kèm tình hình từng em, lưu đề |
 | POST | `/teacher/exams/:id/transition` | `action`: publish, withdraw |
-| GET | `/teacher/attempts/:id` | Bài làm của một em kèm đáp án và code đã nộp |
+| GET | `/teacher/attempts/:id` | Bài làm của một em kèm đáp án và code đã nộp, theo thứ tự gốc. Đề có đảo thì `numbers` cho biết mỗi câu là câu số mấy trên đề của em |
 
 Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_OPEN`, `EXAM_CLOSED`, `ASSIGNMENT_CLOSED`, `NO_ATTEMPTS_LEFT`, `QUIZ_EMPTY`, `NOT_READY`, `ASSIGNMENT_LOCKED`, `EXAM_LOCKED`, `ITEM_IN_USE`, `QUIZ_IN_USE`, `EXAM_IN_USE`, `CLASS_ARCHIVED`.
 

@@ -15,7 +15,14 @@ import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type { AuthUser } from "../auth/sessions.ts";
 import { AppError } from "../errors.ts";
 import { assertQuestionImages, questionImages } from "../files/store.ts";
-import { attemptScore, closeExpired, codeScores, problemsOf, readQuestions } from "./attempts.ts";
+import {
+  attemptScore,
+  closeExpired,
+  codeScores,
+  problemsOf,
+  readQuestions,
+  startSheet,
+} from "./attempts.ts";
 import {
   assertOpenClass,
   audit,
@@ -99,7 +106,7 @@ export function startExam(db: Database, id: string, userId: string): Promise<str
     const find = () => tx.select({ id: attempts.id }).from(attempts).where(mine);
     const [old] = await find();
     if (old) return old.id;
-    const { startsAt, endsAt, durationMinutes, questionsJson } = found.exam;
+    const { startsAt, endsAt, durationMinutes } = found.exam;
     const startedAt = new Date();
     if (!startsAt || !endsAt || startedAt < startsAt) {
       throw conflict("EXAM_NOT_OPEN", "Chưa tới giờ mở kỳ thi");
@@ -111,7 +118,7 @@ export function startExam(db: Database, id: string, userId: string): Promise<str
       .values({
         userId,
         examId: id,
-        questionsJson,
+        ...startSheet(found.exam),
         startedAt,
         deadlineAt: new Date(Math.min(ownLimit, endsAt.getTime())),
       })
@@ -160,7 +167,7 @@ export async function createExam(
 export function copyExam(db: Database, id: string, classroomId: string, user: AuthUser) {
   return db.transaction(async (tx) => {
     const { exam } = await lockExam(tx, id, user);
-    const { title, instructions, durationMinutes, questionsJson, reveal } = exam;
+    const { title, instructions, durationMinutes, questionsJson, reveal, shuffle } = exam;
     await assertOpenClass(tx, classroomId, user);
     const [made] = await tx
       .insert(exams)
@@ -171,6 +178,7 @@ export function copyExam(db: Database, id: string, classroomId: string, user: Au
         durationMinutes,
         questionsJson,
         reveal,
+        shuffle,
         createdBy: user.id,
       })
       .returning({ id: exams.id });

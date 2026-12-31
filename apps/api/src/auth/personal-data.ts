@@ -21,6 +21,7 @@ const {
   enrollments,
   exams,
   questionAwards,
+  questionReviews,
   quizzes,
   lessonProgress,
   lessons,
@@ -73,6 +74,7 @@ export async function personalData(db: Database, userId: string) {
     written,
     liked,
     trialList,
+    reviewList,
   ] = await Promise.all([
     loadMe(db, null, userId),
     db
@@ -263,6 +265,18 @@ export async function personalData(db: Database, userId: string) {
       .innerJoin(papers, eq(papers.id, trials.paperId))
       .where(eq(trials.userId, userId))
       .orderBy(asc(trials.startedAt)),
+    db
+      .select({
+        question: sql<string>`(select q->>'prompt' from jsonb_array_elements(${attempts.questionsJson}) q where q->>'id' = ${questionReviews.questionId}::text)`,
+        subject: questionReviews.subject,
+        rightInARow: questionReviews.step,
+        dueOn: questionReviews.dueOn,
+        answeredAt: questionReviews.answeredAt,
+      })
+      .from(questionReviews)
+      .innerJoin(attempts, eq(attempts.id, questionReviews.attemptId))
+      .where(eq(questionReviews.userId, userId))
+      .orderBy(asc(questionReviews.answeredAt)),
   ]);
   const { id, email, displayName, roles, student } = me;
   return {
@@ -288,6 +302,7 @@ export async function personalData(db: Database, userId: string) {
     comments: written,
     likedPosts: liked,
     trials: trialList,
+    questionReviews: reviewList,
   };
 }
 
@@ -312,6 +327,7 @@ export async function eraseUser(tx: Database, userId: string) {
     trials,
     postLikes,
     comments,
+    questionReviews,
     attempts,
     attendance,
     assignmentAnswers,

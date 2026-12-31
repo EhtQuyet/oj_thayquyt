@@ -274,6 +274,7 @@ const attempt = (change: Partial<Attempt> = {}): Attempt => ({
     options: options.map(({ id, text }) => ({ id, text })),
     points,
   })),
+  numbers: null,
   images: {},
   answers: {},
   problems: [
@@ -402,6 +403,7 @@ test("trang vào thi: chưa tới giờ thì chưa có nút, đang mở thì và
     problemCount: 1,
     points: 15,
     reveal: "closed",
+    shuffle: false,
     serverNow: inHours(0),
   };
   await open(`/thi/${uid(77)}`, {
@@ -738,6 +740,43 @@ const bonY: Attempt["questions"][number] = {
   options: ["a", "b", "c", "d"].map((id) => ({ id, text: `Nhận định ${id}` })),
   points: 1,
 };
+
+test("đảo đề: nói rõ câu nào giữ nguyên đáp án, lưu kèm bộ câu hỏi", async () => {
+  const pick = (n: number, last: string) => ({
+    ...(full[0] as (typeof full)[number]),
+    id: uid(n),
+    type: "single" as const,
+    options: ["Một", "Hai", last].map((text, i) => ({ id: String(i), text, correct: i === 0 })),
+    explanation: "",
+  });
+  const quiz = {
+    id: uid(79),
+    title: "Số học",
+    durationMinutes: null,
+    reveal: "submit",
+    subject: "math",
+    grade: 6,
+    images: {},
+    usedCount: 0,
+    share: "private",
+    own: true,
+    author: "Cô An",
+    questions: [pick(41, "Ba"), pick(42, "Tất cả đều đúng")],
+  };
+  const path = `/teacher/quizzes/${uid(79)}`;
+  await open(`/soan/trac-nghiem/${uid(79)}`, {
+    "POST /auth/refresh": teacher,
+    [`GET ${path}`]: () => ok(quiz),
+    [`PUT ${path}`]: () => ok({ ...quiz, shuffle: true }),
+  });
+  fireEvent.click(await screen.findByRole("tab", { name: /Cách làm/ }));
+  fireEvent.click(screen.getByRole("radio", { name: "Đảo cho từng em" }));
+  expect(screen.getByText(/Đáp án của câu 2 giữ nguyên/)).toBeTruthy();
+  press("Lưu bài");
+  await waitFor(() =>
+    expect(calls.find((c) => c.route === `PUT ${path}`)?.body).toMatchObject({ shuffle: true }),
+  );
+});
 
 test("soạn câu đúng/sai bốn ý: có sẵn bốn ý, chọn được nhiều ý đúng, lưu hỏng thì mở đúng phần", async () => {
   const path = `/teacher/quizzes/${uid(79)}`;

@@ -181,12 +181,13 @@ PK `(submission_id, step)`, `source` (`ai`, `guide`), `text`, `created_at`. Gợ
 
 ## 7. Assessment and exams
 
-Câu hỏi nằm trong JSON của bộ trắc nghiệm hoặc kỳ thi, chưa có ngân hàng câu hỏi dùng chung. Lý do: mỗi lượt làm phải giữ nguyên đề như lúc bắt đầu, kể cả khi giáo viên sửa sau đó, nên đằng nào cũng cần bản chụp; tách bảng câu hỏi lúc này chỉ thêm bước ghép. Khi cần chọn lại câu cũ, trộn đề hay thống kê theo câu thì thêm bảng ngân hàng.
+Câu hỏi nằm trong JSON của bộ trắc nghiệm hoặc kỳ thi, chưa có ngân hàng câu hỏi dùng chung. Lý do: mỗi lượt làm phải giữ nguyên đề như lúc bắt đầu, kể cả khi giáo viên sửa sau đó, nên đằng nào cũng cần bản chụp; tách bảng câu hỏi lúc này chỉ thêm bước ghép. Đảo đề không cần bảng này vì thứ tự nằm ở lượt làm. Khi cần chọn lại câu cũ hay thống kê theo câu thì thêm bảng ngân hàng.
 
 Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation`. `type`: single, multiple, true_false, statements, short. Câu `statements` có đúng bốn `options`, `correct` cho biết ý đó đúng hay sai. API bỏ `correct`, `accepted` và `explanation` khi trả đề cho người đang làm.
 
 ### quizzes
-`id, title, subject, grade nullable, questions_json, duration_minutes nullable, reveal, share, created_by, created_at, updated_at`
+`id, title, subject, grade nullable, questions_json, duration_minutes nullable, reveal, shuffle, share, created_by, created_at, updated_at`
+`shuffle`: đảo câu và đáp án cho từng lượt làm, mặc định false.
 `share`: private (chỉ người tạo và admin thấy), review (chờ duyệt, người duyệt thấy), open (mọi học sinh tự luyện được). `reveal` là lúc học sinh xem được điểm và đáp án: submit (nộp xong), closed (sau hạn), never.
 
 ### documents
@@ -194,7 +195,7 @@ Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], ac
 Tài liệu để tải ở trang của từng môn. `share` như `quizzes`. Tệp nằm ở `media_assets`; xoá tài liệu thì tệp được dọn sau.
 
 ### exams
-`id, classroom_id, title, instructions, starts_at, ends_at, duration_minutes, questions_json, reveal, status, created_by, created_at, updated_at`
+`id, classroom_id, title, instructions, starts_at, ends_at, duration_minutes, questions_json, reveal, shuffle, status, created_by, created_at, updated_at`
 - Mỗi kỳ thi thuộc một lớp, thành viên lớp là người được thi, nên không có bảng `exam_participants`. Thi nhiều lớp hoặc phải đăng ký trước: TBD.
 - `status`: draft, published. Đã mở thì không sửa được đề; rút về nháp được khi chưa em nào vào thi.
 
@@ -203,14 +204,23 @@ Tài liệu để tải ở trang của từng môn. `share` như `quizzes`. T�
 PK `(exam_id, problem_id)`. Chỉ nhận bài đang xuất bản.
 
 ### attempts
-`id, user_id, assignment_item_id nullable, exam_id nullable, practice_quiz_id nullable, questions_json, answers_json, status, started_at, deadline_at nullable, saved_at, submitted_at, question_score`
+`id, user_id, assignment_item_id nullable, exam_id nullable, practice_quiz_id nullable, questions_json, order_json nullable, answers_json, status, started_at, deadline_at nullable, saved_at, submitted_at, question_score, collected_at nullable`
 - Dùng chung cho trắc nghiệm được giao, kỳ thi và tự luyện, vì cách tính giờ, tự lưu, nộp và công bố giống hệt nhau. CHECK: đúng một trong `assignment_item_id`, `exam_id`, `practice_quiz_id`.
 - `questions_json` là bản chụp đề lúc bắt đầu. `answers_json` là câu trả lời theo mã câu hỏi.
+- `questions_json` luôn theo thứ tự gốc. `order_json` là thứ tự em này thấy, chốt lúc bắt đầu, null khi không đảo.
+- `collected_at`: lúc câu sai của lượt này đã được đưa vào `question_reviews`.
 - `status`: IN_PROGRESS, SUBMITTED. `submitted_at` và `question_score` có đủ khi và chỉ khi SUBMITTED (CHECK).
 - Unique `(exam_id, user_id)`: mỗi em thi một lượt. Trắc nghiệm chỉ có một lượt đang mở cho mỗi mục, tự luyện cũng vậy với mỗi bộ.
 - `deadline_at` chốt lúc bắt đầu: giờ bắt đầu cộng thời gian làm, không quá giờ đóng.
 - Quá giờ mà chưa nộp thì lượt làm được chốt bằng phần đã lưu ở lần đọc kế tiếp, không cần tác vụ nền.
 - `question_score` chỉ là điểm phần câu hỏi, kiểu `numeric(7,2)` vì câu bốn ý có điểm lẻ. Điểm bài code tính từ `submissions.exam_attempt_id`, lấy lần cao nhất.
+
+### question_reviews
+`user_id, question_id, attempt_id, subject, step, due_on nullable, answered_at nullable, created_at`
+PK `(user_id, question_id)`. Lịch ôn các câu từng làm sai.
+- `step` 0 tới 3 là số lần đúng liền. `due_on` là ngày gặp lại, null khi đã nhớ.
+- Câu sai được gom lúc em mở phần ôn, chỉ từ lượt đã được xem đáp án, nên không cần tác vụ nền.
+- Nội dung lấy theo bản mới nhất của bộ câu hỏi khi bộ còn mở hoặc còn được giao, không thì lấy bản chụp ở `attempt_id`. Người soạn bỏ câu thì câu thôi được ôn.
 
 ### assignments
 `id, classroom_id, title, instructions, opens_at nullable, due_at nullable, late_policy, max_attempts nullable, scoring_policy, status, published_at, created_by, created_at, updated_at`

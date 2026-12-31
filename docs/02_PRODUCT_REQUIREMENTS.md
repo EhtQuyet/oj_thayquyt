@@ -58,6 +58,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-03.6 Học sinh có thể đánh dấu bài học hoàn thành nếu điều kiện cho phép; không dựa hoàn toàn vào thời gian mở trang.
 - FR-03.7 Mỗi môn có khu riêng với menu riêng: trang chủ, khoá học, luyện tập, tài liệu. Mọi thứ về lập trình nằm trong khu Tin học (`/tin-hoc`): bài tập code, Scratch, đề thi, contest, bài nộp, xếp hạng. Đường dẫn cũ tự chuyển vào đó.
 - FR-03.8 Học sinh tự luyện các bộ trắc nghiệm đang mở của môn, làm lại bao nhiêu lần cũng được, nộp xong thấy điểm và lời giải ngay. Khách xem được danh sách, muốn làm thì đăng nhập. Mỗi câu được 2 XP ở lần đầu làm đúng; làm lại không được thêm cho câu đã tính.
+- FR-03.10 Câu trắc nghiệm làm sai (tự luyện, bài giao, kỳ thi) tự vào phần ôn của môn. Câu quay lại sau 1 ngày; đúng thì giãn ra 3 rồi 7 ngày, đúng ba lần liền là đã nhớ; sai hoặc không nhớ thì về đầu. Mỗi lượt 10 câu, trả lời xong thấy lời giải ngay. Chỉ lấy câu từ lượt đã được xem đáp án, bỏ qua lượt nộp giấy trắng. Ôn không được XP.
 - FR-03.9 Ai cũng xem và tải được tài liệu đang mở của môn (pdf, docx, pptx, xlsx, sb3, tối đa 10 MB). PDF và Word xem ngay trên trang, mỗi tài liệu một đường dẫn riêng; loại khác thì tải về.
 
 ### FR-04 Content authoring
@@ -121,6 +122,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-07.8 Sửa bộ câu hỏi không làm đổi lượt đang làm hoặc đã nộp.
 - FR-07.9 Trang kết quả có điểm, số câu đúng, chưa đúng, bỏ trống, thời gian làm, lưới câu và bộ lọc. Giáo viên xem bài của học sinh bằng đúng bản này.
 - FR-07.11 Nhập câu hỏi có sẵn vào bộ trắc nghiệm hoặc kỳ thi: chọn tệp .docx, .xlsx hoặc dán đề. Phần mềm tách câu, nhận đáp án từ chữ gạch chân, tô nền, chữ đỏ, dòng "Đáp án" hoặc bảng đáp án cuối đề; đọc được công thức Equation và hình. Câu nào không chắc thì nêu lý do chứ không đoán. Người soạn soát, chọn câu cần lấy rồi mới thêm vào bản nháp chưa lưu. Tệp được đọc ngay trên trình duyệt, chỉ hình của các câu được chọn mới tải lên. Công thức MathType phải gõ lại.
+- FR-07.12 Đảo đề: người soạn bật cho từng bộ trắc nghiệm hoặc kỳ thi, mặc định tắt. Mỗi lượt làm một thứ tự câu và đáp án riêng. Trắc nghiệm, câu bốn ý và câu trả lời ngắn vẫn ở phần riêng. Đáp án nhắc tới A, B, C hoặc "tất cả đều đúng" thì giữ nguyên; đề có câu gọi câu khác theo số thì giữ thứ tự câu. Giáo viên xem bài theo đề gốc, kèm số câu trên đề của em.
 - FR-07.10 Trang lớp cho giao bài nhanh (tên, hạn, chọn bài từ kho) và theo dõi từng bài (còn bao lâu, mấy em nộp đủ, điểm trung bình) lẫn từng em.
 
 ### FR-08 Classroom and live meeting

@@ -15,6 +15,7 @@ import { LoadView } from "../../load-view.tsx";
 import { PageHead } from "../../page-head.tsx";
 import { RowActions, RowButton, RowLink } from "../../row-actions.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
+import { ReviewStrip } from "./review-strip.tsx";
 
 /** Các bộ trắc nghiệm mở cho mọi học sinh tự luyện. */
 export function QuizzesPage({ subject }: { subject: Subject }) {
@@ -30,6 +31,7 @@ export function QuizzesPage({ subject }: { subject: Subject }) {
         title={title}
         lead={`Nộp xong biết điểm và lời giải ngay. Mỗi câu làm đúng lần đầu được ${XP.question} XP.`}
       />
+      {signedIn && <ReviewStrip subject={subject} />}
       <div className="mt-5">
         <LoadView state={state} retry={retry} what="các bài luyện">
           {(list) =>

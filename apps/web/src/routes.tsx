@@ -20,6 +20,7 @@ import { DocumentsPage } from "./pages/subjects/documents.tsx";
 import { SubjectHomePage } from "./pages/subjects/home.tsx";
 import { SubjectsPage } from "./pages/subjects/index.tsx";
 import { QuizzesPage } from "./pages/subjects/quizzes.tsx";
+import { ReviewPage } from "./pages/subjects/review.tsx";
 import { TeachDocumentsPage } from "./pages/teach/documents.tsx";
 import { MovedToCoding, SubjectArea } from "./pages/subjects/area.tsx";
 import { LearnPage } from "./pages/learn/lesson.tsx";
@@ -108,6 +109,7 @@ const coding: RouteObject = {
         { path: "bai-nop", element: <SubmissionsPage /> },
         { path: "bai-nop/:id", element: <SubmissionPage /> },
         { path: "so-tay-loi-sai", element: <ErrorNotebookPage /> },
+        { path: "on-cau-sai", element: <ReviewPage subject={CODING_SUBJECT} /> },
         { path: "du-an", handle: GON, element: <MyProjectsPage /> },
         { path: "contest", element: <ContestsPage /> },
         { path: "contest/:id", element: <ContestPage /> },
@@ -126,6 +128,10 @@ const others: RouteObject = {
     { index: true, element: <SubjectArea page={SubjectHomePage} /> },
     { path: "khoa-hoc", element: <SubjectArea page={CatalogPage} /> },
     { path: "luyen-tap", element: <SubjectArea page={QuizzesPage} /> },
+    {
+      element: <RequireUser />,
+      children: [{ path: "on-cau-sai", element: <SubjectArea page={ReviewPage} /> }],
+    },
     { path: "tai-lieu", element: <SubjectArea page={DocumentsPage} /> },
     { path: "tai-lieu/:id", element: <SubjectArea page={DocumentPage} /> },
   ],

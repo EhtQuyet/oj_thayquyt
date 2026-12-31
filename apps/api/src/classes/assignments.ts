@@ -21,7 +21,7 @@ import { and, asc, desc, eq, inArray, like, sql } from "drizzle-orm";
 import type { AuthUser } from "../auth/sessions.ts";
 import { containing } from "../courses/text.ts";
 import { type Asset, ownFile, refOrNull } from "../files/store.ts";
-import { closeExpired, isRevealed, readQuestions } from "./attempts.ts";
+import { closeExpired, isRevealed, readQuestions, startSheet } from "./attempts.ts";
 import {
   activeMembers,
   assertOpenClass,
@@ -416,7 +416,7 @@ export async function startQuiz(db: Database, itemId: string, userId: string): P
       .values({
         userId,
         assignmentItemId: itemId,
-        questionsJson: quiz.questionsJson,
+        ...startSheet(quiz),
         startedAt,
         deadlineAt: limits.length > 0 ? new Date(Math.min(...limits)) : null,
       })

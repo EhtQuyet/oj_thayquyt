@@ -1331,8 +1331,8 @@
       content: "";
     }
   }
-  /* Chín mục trên một hàng: màn chưa đủ rộng thì bỏ hình, giữ chữ. */
-  @media (64rem <= width < 90rem) {
+  /* Mười mục trên một hàng: màn chưa đủ rộng thì bỏ hình, giữ chữ. */
+  @media (64rem <= width < 115rem) {
     .tq-muc-chinh > span {
       display: none;
     }
@@ -1959,6 +1959,10 @@
     border-color: var(--chinh-dam);
     background: var(--chinh-dam);
     color: var(--giay);
+  }
+  .tq-so-cau[aria-current] {
+    border: 2px solid var(--chinh);
+    font-weight: 600;
   }
   /* Sau khi chấm: đúng thì xanh đặc, sai thì đỏ có gạch chân, bỏ trống thì nét đứt. */
   .tq-so-cau[data-ket="right"] {

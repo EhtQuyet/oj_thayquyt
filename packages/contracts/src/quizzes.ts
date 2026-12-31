@@ -187,6 +187,9 @@ export type Reveal = z.infer<typeof revealSchema>;
 
 export const durationSchema = whole(1, 300, "phút");
 
+/** Mỗi em thấy thứ tự câu và đáp án khác nhau. */
+export const shuffleSchema = z.boolean().default(false);
+
 const title = text(120).min(1, "Nhập tên");
 export const createQuizInputSchema = z.object({ title, ...newSubjectFields });
 export type CreateQuizBody = z.input<typeof createQuizInputSchema>;
@@ -196,6 +199,7 @@ export const saveQuizBodySchema = z.object({
   /** null: không giới hạn thời gian. */
   durationMinutes: durationSchema.nullable(),
   reveal: revealSchema,
+  shuffle: shuffleSchema,
   questions: questionsSchema,
 });
 export type SaveQuizBody = z.input<typeof saveQuizBodySchema>;
@@ -265,6 +269,11 @@ export const attemptSchema = z.object({
   serverNow: z.string(),
   savedAt: z.string().nullable(),
   questions: z.array(publicQuestionSchema),
+  /**
+   * Số thứ tự em nhìn thấy, theo mã câu. Chỉ có ở trang của giáo viên khi đề được đảo: giáo viên xem
+   * theo thứ tự gốc, còn học sinh nói "câu 5" là câu 5 trên đề của em.
+   */
+  numbers: z.record(id, z.number().int()).nullable(),
   images: questionImagesSchema,
   answers: answersSchema,
   problems: z.array(attemptProblemSchema),

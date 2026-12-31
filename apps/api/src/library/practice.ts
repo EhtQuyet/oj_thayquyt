@@ -1,7 +1,7 @@
 import type { PracticeQuiz, Subject } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
-import { closeExpired, readQuestions } from "../classes/attempts.ts";
+import { closeExpired, readQuestions, startSheet } from "../classes/attempts.ts";
 import { conflict, notFound, round } from "../classes/shared.ts";
 import { pointsOf, questionCountOf } from "../classes/quizzes.ts";
 
@@ -90,7 +90,7 @@ export async function startPractice(db: Database, quizId: string, userId: string
       .values({
         userId,
         practiceQuizId: quizId,
-        questionsJson: quiz.questionsJson,
+        ...startSheet(quiz),
         startedAt,
         deadlineAt:
           quiz.durationMinutes === null

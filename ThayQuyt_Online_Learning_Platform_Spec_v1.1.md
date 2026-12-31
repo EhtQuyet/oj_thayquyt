@@ -345,6 +345,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-03.6 Học sinh có thể đánh dấu bài học hoàn thành nếu điều kiện cho phép; không dựa hoàn toàn vào thời gian mở trang.
 - FR-03.7 Mỗi môn có khu riêng với menu riêng: trang chủ, khoá học, luyện tập, tài liệu. Mọi thứ về lập trình nằm trong khu Tin học (`/tin-hoc`): bài tập code, Scratch, đề thi, contest, bài nộp, xếp hạng. Đường dẫn cũ tự chuyển vào đó.
 - FR-03.8 Học sinh tự luyện các bộ trắc nghiệm đang mở của môn, làm lại bao nhiêu lần cũng được, nộp xong thấy điểm và lời giải ngay. Khách xem được danh sách, muốn làm thì đăng nhập. Mỗi câu được 2 XP ở lần đầu làm đúng; làm lại không được thêm cho câu đã tính.
+- FR-03.10 Câu trắc nghiệm làm sai (tự luyện, bài giao, kỳ thi) tự vào phần ôn của môn. Câu quay lại sau 1 ngày; đúng thì giãn ra 3 rồi 7 ngày, đúng ba lần liền là đã nhớ; sai hoặc không nhớ thì về đầu. Mỗi lượt 10 câu, trả lời xong thấy lời giải ngay. Chỉ lấy câu từ lượt đã được xem đáp án, bỏ qua lượt nộp giấy trắng. Ôn không được XP.
 - FR-03.9 Ai cũng xem và tải được tài liệu đang mở của môn (pdf, docx, pptx, xlsx, sb3, tối đa 10 MB). PDF và Word xem ngay trên trang, mỗi tài liệu một đường dẫn riêng; loại khác thì tải về.
 
 ### FR-04 Content authoring
@@ -408,6 +409,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-07.8 Sửa bộ câu hỏi không làm đổi lượt đang làm hoặc đã nộp.
 - FR-07.9 Trang kết quả có điểm, số câu đúng, chưa đúng, bỏ trống, thời gian làm, lưới câu và bộ lọc. Giáo viên xem bài của học sinh bằng đúng bản này.
 - FR-07.11 Nhập câu hỏi có sẵn vào bộ trắc nghiệm hoặc kỳ thi: chọn tệp .docx, .xlsx hoặc dán đề. Phần mềm tách câu, nhận đáp án từ chữ gạch chân, tô nền, chữ đỏ, dòng "Đáp án" hoặc bảng đáp án cuối đề; đọc được công thức Equation và hình. Câu nào không chắc thì nêu lý do chứ không đoán. Người soạn soát, chọn câu cần lấy rồi mới thêm vào bản nháp chưa lưu. Tệp được đọc ngay trên trình duyệt, chỉ hình của các câu được chọn mới tải lên. Công thức MathType phải gõ lại.
+- FR-07.12 Đảo đề: người soạn bật cho từng bộ trắc nghiệm hoặc kỳ thi, mặc định tắt. Mỗi lượt làm một thứ tự câu và đáp án riêng. Trắc nghiệm, câu bốn ý và câu trả lời ngắn vẫn ở phần riêng. Đáp án nhắc tới A, B, C hoặc "tất cả đều đúng" thì giữ nguyên; đề có câu gọi câu khác theo số thì giữ thứ tự câu. Giáo viên xem bài theo đề gốc, kèm số câu trên đề của em.
 - FR-07.10 Trang lớp cho giao bài nhanh (tên, hạn, chọn bài từ kho) và theo dõi từng bài (còn bao lâu, mấy em nộp đủ, điểm trung bình) lẫn từng em.
 
 ### FR-08 Classroom and live meeting
@@ -889,12 +891,13 @@ PK `(submission_id, step)`, `source` (`ai`, `guide`), `text`, `created_at`. Gợ
 
 ## 7. Assessment and exams
 
-Câu hỏi nằm trong JSON của bộ trắc nghiệm hoặc kỳ thi, chưa có ngân hàng câu hỏi dùng chung. Lý do: mỗi lượt làm phải giữ nguyên đề như lúc bắt đầu, kể cả khi giáo viên sửa sau đó, nên đằng nào cũng cần bản chụp; tách bảng câu hỏi lúc này chỉ thêm bước ghép. Khi cần chọn lại câu cũ, trộn đề hay thống kê theo câu thì thêm bảng ngân hàng.
+Câu hỏi nằm trong JSON của bộ trắc nghiệm hoặc kỳ thi, chưa có ngân hàng câu hỏi dùng chung. Lý do: mỗi lượt làm phải giữ nguyên đề như lúc bắt đầu, kể cả khi giáo viên sửa sau đó, nên đằng nào cũng cần bản chụp; tách bảng câu hỏi lúc này chỉ thêm bước ghép. Đảo đề không cần bảng này vì thứ tự nằm ở lượt làm. Khi cần chọn lại câu cũ hay thống kê theo câu thì thêm bảng ngân hàng.
 
 Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation`. `type`: single, multiple, true_false, statements, short. Câu `statements` có đúng bốn `options`, `correct` cho biết ý đó đúng hay sai. API bỏ `correct`, `accepted` và `explanation` khi trả đề cho người đang làm.
 
 ### quizzes
-`id, title, subject, grade nullable, questions_json, duration_minutes nullable, reveal, share, created_by, created_at, updated_at`
+`id, title, subject, grade nullable, questions_json, duration_minutes nullable, reveal, shuffle, share, created_by, created_at, updated_at`
+`shuffle`: đảo câu và đáp án cho từng lượt làm, mặc định false.
 `share`: private (chỉ người tạo và admin thấy), review (chờ duyệt, người duyệt thấy), open (mọi học sinh tự luyện được). `reveal` là lúc học sinh xem được điểm và đáp án: submit (nộp xong), closed (sau hạn), never.
 
 ### documents
@@ -902,7 +905,7 @@ Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], ac
 Tài liệu để tải ở trang của từng môn. `share` như `quizzes`. Tệp nằm ở `media_assets`; xoá tài liệu thì tệp được dọn sau.
 
 ### exams
-`id, classroom_id, title, instructions, starts_at, ends_at, duration_minutes, questions_json, reveal, status, created_by, created_at, updated_at`
+`id, classroom_id, title, instructions, starts_at, ends_at, duration_minutes, questions_json, reveal, shuffle, status, created_by, created_at, updated_at`
 - Mỗi kỳ thi thuộc một lớp, thành viên lớp là người được thi, nên không có bảng `exam_participants`. Thi nhiều lớp hoặc phải đăng ký trước: TBD.
 - `status`: draft, published. Đã mở thì không sửa được đề; rút về nháp được khi chưa em nào vào thi.
 
@@ -911,14 +914,23 @@ Tài liệu để tải ở trang của từng môn. `share` như `quizzes`. T�
 PK `(exam_id, problem_id)`. Chỉ nhận bài đang xuất bản.
 
 ### attempts
-`id, user_id, assignment_item_id nullable, exam_id nullable, practice_quiz_id nullable, questions_json, answers_json, status, started_at, deadline_at nullable, saved_at, submitted_at, question_score`
+`id, user_id, assignment_item_id nullable, exam_id nullable, practice_quiz_id nullable, questions_json, order_json nullable, answers_json, status, started_at, deadline_at nullable, saved_at, submitted_at, question_score, collected_at nullable`
 - Dùng chung cho trắc nghiệm được giao, kỳ thi và tự luyện, vì cách tính giờ, tự lưu, nộp và công bố giống hệt nhau. CHECK: đúng một trong `assignment_item_id`, `exam_id`, `practice_quiz_id`.
 - `questions_json` là bản chụp đề lúc bắt đầu. `answers_json` là câu trả lời theo mã câu hỏi.
+- `questions_json` luôn theo thứ tự gốc. `order_json` là thứ tự em này thấy, chốt lúc bắt đầu, null khi không đảo.
+- `collected_at`: lúc câu sai của lượt này đã được đưa vào `question_reviews`.
 - `status`: IN_PROGRESS, SUBMITTED. `submitted_at` và `question_score` có đủ khi và chỉ khi SUBMITTED (CHECK).
 - Unique `(exam_id, user_id)`: mỗi em thi một lượt. Trắc nghiệm chỉ có một lượt đang mở cho mỗi mục, tự luyện cũng vậy với mỗi bộ.
 - `deadline_at` chốt lúc bắt đầu: giờ bắt đầu cộng thời gian làm, không quá giờ đóng.
 - Quá giờ mà chưa nộp thì lượt làm được chốt bằng phần đã lưu ở lần đọc kế tiếp, không cần tác vụ nền.
 - `question_score` chỉ là điểm phần câu hỏi, kiểu `numeric(7,2)` vì câu bốn ý có điểm lẻ. Điểm bài code tính từ `submissions.exam_attempt_id`, lấy lần cao nhất.
+
+### question_reviews
+`user_id, question_id, attempt_id, subject, step, due_on nullable, answered_at nullable, created_at`
+PK `(user_id, question_id)`. Lịch ôn các câu từng làm sai.
+- `step` 0 tới 3 là số lần đúng liền. `due_on` là ngày gặp lại, null khi đã nhớ.
+- Câu sai được gom lúc em mở phần ôn, chỉ từ lượt đã được xem đáp án, nên không cần tác vụ nền.
+- Nội dung lấy theo bản mới nhất của bộ câu hỏi khi bộ còn mở hoặc còn được giao, không thì lấy bản chụp ở `attempt_id`. Người soạn bỏ câu thì câu thôi được ôn.
 
 ### assignments
 `id, classroom_id, title, instructions, opens_at nullable, due_at nullable, late_policy, max_attempts nullable, scoring_policy, status, published_at, created_by, created_at, updated_at`
@@ -1413,6 +1425,8 @@ Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TB
 |---|---|---|
 | POST | `/practice/:id/attempts` | Bắt đầu hoặc làm tiếp một bộ trắc nghiệm tự luyện, trả `id` lượt làm |
 | POST | `/courses/:courseId/enroll` | Vào học; gọi lặp không tạo thêm lượt. 201 lần đầu, 200 các lần sau |
+| GET | `/me/reviews` | Các câu làm sai tới hạn ôn của môn `subject`: `items` (tối đa 10, không kèm đáp án), `due`, `waiting`, `known`, `nextOn` |
+| POST | `/me/reviews/:id` | Trả lời một câu ôn: `answer` (mảng rỗng là không nhớ). Trả `correct`, `step`, `dueOn` và câu kèm lời giải. Câu chưa tới hạn trả 409 `REVIEW_NOT_DUE` |
 | GET | `/me/enrollments` | Khóa đã vào học kèm tiến độ từng bài, mới học gần đây đứng đầu |
 | GET | `/me/cpp-path` | Học sinh: `placement` (điểm đánh giá đầu vào, `reviewTopic`), `solved` (bài sắp xếp và tìm kiếm giải đúng bằng C++), `finishedTrials` |
 | PUT | `/me/cpp-path/placement` | Học sinh gửi `answers` (năm số từ 0 tới 3); máy chủ chấm và lưu lần gần nhất |
@@ -1621,7 +1635,7 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | POST | `/teacher/classrooms/:id/exams` | Tạo kỳ thi nháp: `title` |
 | GET, PUT | `/teacher/exams/:id` | Xem kèm tình hình từng em, lưu đề |
 | POST | `/teacher/exams/:id/transition` | `action`: publish, withdraw |
-| GET | `/teacher/attempts/:id` | Bài làm của một em kèm đáp án và code đã nộp |
+| GET | `/teacher/attempts/:id` | Bài làm của một em kèm đáp án và code đã nộp, theo thứ tự gốc. Đề có đảo thì `numbers` cho biết mỗi câu là câu số mấy trên đề của em |
 
 Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_OPEN`, `EXAM_CLOSED`, `ASSIGNMENT_CLOSED`, `NO_ATTEMPTS_LEFT`, `QUIZ_EMPTY`, `NOT_READY`, `ASSIGNMENT_LOCKED`, `EXAM_LOCKED`, `ITEM_IN_USE`, `QUIZ_IN_USE`, `EXAM_IN_USE`, `CLASS_ARCHIVED`.
 
@@ -2023,6 +2037,10 @@ Danh sách tải hết một lần thì có ô tìm theo tên, gõ không dấu 
 ### Luyện tập
 
 Từ 1024px, lộ trình chủ đề là cột bên trái, mỗi chủ đề một dòng có vòng tiến độ và "2/5". Thu gọn được, máy nhớ lựa chọn. Màn hẹp thì lộ trình gập lại thành một dòng trên danh sách. Danh sách có hàng tên cột: tên bài nổi nhất, rồi chủ đề, độ khó, tỉ lệ giải được. Độ khó lọc ngay khi bấm. Ô gợi ý "Bài tiếp theo" chỉ có một bài và nói lý do. Trang làm bài không ghi chủ đề vì đó là gợi ý cách giải.
+
+### Ôn lại câu sai
+- `/tin-hoc/on-cau-sai` và `/:môn/on-cau-sai`. Mỗi lần một câu, có nút "Em không nhớ" để không phải đoán bừa. Trả lời xong hiện lời giải tại chỗ, đáp án giữ đúng vị trí em vừa thấy, kèm một câu nói khi nào gặp lại.
+- Lời nhắc "Ôn N câu" ở đầu trang trắc nghiệm của môn; trang chủ của môn chỉ nhắc khi hôm nay có câu tới hạn. Chưa sai câu nào thì không hiện.
 
 ### Trang lớp của giáo viên
 - "Cần chú ý" đứng đầu, mỗi dòng có nút đi thẳng tới việc. Sau đó là bảng bài đang giao, rồi bảng từng em; lọc được các em thiếu bài quá hạn. Bấm một ô là mở bài của em đó.
@@ -2919,6 +2937,8 @@ Nhận xét: các trang chấm bài trong nước mạnh về thi đấu nhưng 
 | 15 | **Xong 25/12/2026.** Thi thử một đề vào lúc bất kỳ, có tính giờ | Tập phân bổ thời gian trước khi thi thật | Cách chấm của contest | Vừa |
 | 16 | **Xong 30/12/2026.** Thêm Toán, Vật lí, Hoá học: trang chọn môn, khu riêng từng môn, trắc nghiệm tự luyện, kho tài liệu, công thức | Không chỉ học lập trình | Khoá học, trắc nghiệm, lớp | Lớn |
 | 17 | **Xong 30/12/2026.** Quản trị tự thêm môn học, trang chủ là trang chọn môn, nội dung lập trình gom vào `/tin-hoc`, nội dung mẫu THCS | Mở môn mới không cần sửa code | Môn học, kho nội dung | Vừa |
+| 18 | **Xong 31/12/2026.** Ôn lại câu sai sau 1, 3, 7 ngày, cho mọi môn | Làm sai một lần rồi thôi thì dễ quên | Lượt làm trắc nghiệm, kỳ thi | Vừa |
+| 19 | **Xong 31/12/2026.** Đảo câu và đáp án cho từng học sinh | Thi ở phòng máy, ngồi cạnh khó nhìn bài nhau | Bộ trắc nghiệm, kỳ thi | Nhỏ |
 
 Công là ước lượng tương đối: nhỏ là sửa trong một hai phần có sẵn, vừa là thêm bảng và trang mới, lớn là nhiều phần cùng đổi.
 

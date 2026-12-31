@@ -1,6 +1,7 @@
 import {
   type Answers,
   answersSchema,
+  arrange,
   type Attempt,
   attemptSchema,
   earnedPoints,
@@ -8,9 +9,11 @@ import {
   isCorrect,
   publicQuestion,
   type Question,
+  type QuestionOrder,
   QUIZ_PASS,
   questionsSchema,
   type Reveal,
+  shuffleOrder,
   type TeacherAttempt,
   teacherAttemptSchema,
   totalPoints,
@@ -47,6 +50,18 @@ export const timeUp = () =>
   conflict("TIME_UP", "Đã hết giờ làm bài. Phần đã lưu trước đó vẫn được tính.");
 
 export const readQuestions = (json: unknown): Question[] => questionsSchema.parse(json);
+
+/** Bản chụp đề cho một lượt mới, kèm thứ tự riêng của em nếu người soạn bật đảo đề. */
+export const startSheet = ({
+  questionsJson,
+  shuffle,
+}: {
+  questionsJson: unknown;
+  shuffle: boolean;
+}) => ({
+  questionsJson,
+  orderJson: shuffle ? shuffleOrder(readQuestions(questionsJson)) : null,
+});
 
 /** Chốt các lượt đã quá giờ mà chưa bấm nộp, bằng đúng phần đã lưu. Gọi trước mỗi lần đọc kết quả. */
 export async function closeExpired(db: Database, where: SQL | undefined) {
@@ -114,7 +129,7 @@ async function awardPractice(
 }
 
 /** Chỉ nhận câu có trong đề và mã đáp án có trong câu đó. */
-function checkAnswers(questions: Question[], answers: Answers) {
+export function checkAnswers(questions: Question[], answers: Answers) {
   for (const [id, answer] of Object.entries(answers)) {
     const question = questions.find((q) => q.id === id);
     if (!question) throw invalid("answers", "Câu trả lời không khớp đề");
@@ -270,7 +285,9 @@ async function toAttempt(
 ): Promise<Attempt> {
   const { attempt, exam, assignment, quiz, student } = row;
   const now = new Date();
-  const questions = readQuestions(attempt.questionsJson);
+  const order = attempt.orderJson as QuestionOrder | null;
+  const sheet = readQuestions(attempt.questionsJson);
+  const questions = forTeacher ? sheet : arrange(sheet, order);
   const list = exam ? await problemsOf(db, exam.id) : [];
   const code = await codeScores(db, list.length > 0 ? [attempt.id] : []);
   const practice = attempt.practiceQuizId !== null;
@@ -306,6 +323,10 @@ async function toAttempt(
     savedAt: iso(attempt.savedAt),
     serverNow: now.toISOString(),
     questions: questions.map(publicQuestion),
+    numbers:
+      forTeacher && order
+        ? Object.fromEntries(order.questions.map((questionId, i) => [questionId, i + 1]))
+        : null,
     images: await questionImages(db, storage, questions),
     answers: attempt.answersJson,
     problems: list.map((p) => {

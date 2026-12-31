@@ -32,13 +32,17 @@ export function QuestionHead({
   question: { type, prompt, code, image, points },
   images,
   extra,
+  note,
 }: {
   number: number;
   question: Pick<PublicQuestion, "type" | "prompt" | "code" | "image"> & {
-    points: number | string;
+    /** Bỏ trống khi câu không tính điểm. */
+    points?: number | string;
   };
   images: QuestionImages;
   extra?: ReactNode;
+  /** Nối sau kiểu câu và số điểm. */
+  note?: string;
 }) {
   return (
     <>
@@ -46,7 +50,9 @@ export function QuestionHead({
         <div className="flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-x-3 gap-y-1">
           <h3 className="tq-so-de">Câu {number}</h3>
           <p className="text-sm text-muc-nhat">
-            {QUESTION_TYPES[type]}, {points} điểm
+            {[QUESTION_TYPES[type], points !== undefined && `${points} điểm`, note]
+              .filter(Boolean)
+              .join(", ")}
           </p>
         </div>
         {extra}
@@ -197,12 +203,17 @@ export function JudgedQuestion({
   answer,
   images,
   who = "Em",
+  note,
+  scored = true,
 }: {
   number: number;
   question: Question;
   images: QuestionImages;
   answer: string[] | undefined;
   who?: string;
+  note?: string;
+  /** false: chỉ nói đúng hay sai, không nói điểm. */
+  scored?: boolean;
 }) {
   const { type, options, accepted, points, explanation } = question;
   const state = markOf(question, answer);
@@ -211,14 +222,17 @@ export function JudgedQuestion({
     <li id={`cau-${number}`} className="tq-khung p-5 sm:p-6">
       <QuestionHead
         number={number}
-        question={question}
+        question={scored ? question : { ...question, points: undefined }}
         images={images}
+        note={note}
         extra={
           <Lamp den={den}>
             {state === "right"
-              ? `Đúng, ${num(points)} điểm`
+              ? scored
+                ? `Đúng, ${num(points)} điểm`
+                : text
               : state === "part"
-                ? `Đúng ${rightStatements(question, answer)} ý, ${num(points * shareOf(question, answer))} trên ${num(points)} điểm`
+                ? `Đúng ${rightStatements(question, answer)} ý${!scored ? "" : `, ${num(points * shareOf(question, answer))} trên ${num(points)} điểm`}`
                 : text}
           </Lamp>
         }

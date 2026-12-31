@@ -15,8 +15,17 @@ import type { AuthUser } from "../auth/sessions.ts";
 import { audit, conflict, invalid, notFound } from "../classes/shared.ts";
 import { imageLink, ownFile } from "../files/store.ts";
 
-const { classrooms, courses, courseVersions, documents, mediaAssets, problems, quizzes, subjects } =
-  schema;
+const {
+  classrooms,
+  courses,
+  courseVersions,
+  documents,
+  questionReviews,
+  mediaAssets,
+  problems,
+  quizzes,
+  subjects,
+} = schema;
 
 /** Mọi môn theo thứ tự quản trị xếp, kèm số nội dung đang mở của từng môn. */
 export async function listSubjects(
@@ -175,6 +184,7 @@ export const removeSubject = (db: Database, code: Subject, user: AuthUser) =>
       tx.$count(classrooms, eq(classrooms.subject, code)),
       tx.$count(quizzes, eq(quizzes.subject, code)),
       tx.$count(documents, eq(documents.subject, code)),
+      tx.$count(questionReviews, eq(questionReviews.subject, code)),
     ]);
     if (code === CODING_SUBJECT || counts.some((n) => n > 0)) {
       throw conflict("SUBJECT_IN_USE", "Môn này đã có lớp hoặc bài, chỉ ẩn được chứ không xoá");

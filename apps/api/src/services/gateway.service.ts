@@ -41,6 +41,8 @@ export const ALIASES = {
   "GET catalog/practice": "library.practice",
   "GET catalog/documents": "library.documents",
   "POST practice/:id/attempts": "library.startPractice",
+  "GET me/reviews": "library.reviews",
+  "POST me/reviews/:id": "library.answerReview",
   "GET teacher/documents": "library.teacherDocuments",
   "POST teacher/documents": "library.createDocument",
   "PUT teacher/documents/:id": "library.saveDocument",

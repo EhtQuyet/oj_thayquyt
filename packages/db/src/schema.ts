@@ -831,6 +831,7 @@ export const quizzes = pgTable(
     questionsJson: jsonb("questions_json").notNull().default([]),
     durationMinutes: integer("duration_minutes"),
     reveal: text("reveal").notNull().default("submit"),
+    shuffle: boolean("shuffle").notNull().default(false),
     /** Mở cho học sinh cả trang tự luyện hay chưa. */
     share: text("share").notNull().default("private"),
     createdBy: uuid("created_by")
@@ -861,6 +862,7 @@ export const exams = pgTable(
     durationMinutes: integer("duration_minutes").notNull().default(45),
     questionsJson: jsonb("questions_json").notNull().default([]),
     reveal: text("reveal").notNull().default("closed"),
+    shuffle: boolean("shuffle").notNull().default(false),
     status: text("status").notNull().default("draft"),
     createdBy: uuid("created_by")
       .notNull()
@@ -1088,6 +1090,8 @@ export const attempts = pgTable(
     /** Tự luyện: làm thẳng một bộ câu hỏi đang mở, không qua bài giao. */
     practiceQuizId: uuid("practice_quiz_id").references(() => quizzes.id),
     questionsJson: jsonb("questions_json").notNull(),
+    /** Thứ tự câu và đáp án em nhìn thấy; null: theo đề gốc. */
+    orderJson: jsonb("order_json"),
     answersJson: jsonb("answers_json").notNull().default({}),
     status: text("status").notNull().default("IN_PROGRESS"),
     startedAt: at("started_at").notNull(),
@@ -1096,8 +1100,13 @@ export const attempts = pgTable(
     submittedAt: at("submitted_at"),
     /** Điểm phần câu hỏi. Điểm bài code tính từ submissions. */
     questionScore: numeric("question_score", { precision: 7, scale: 2, mode: "number" }),
+    /** Lúc các câu sai được đưa vào phần ôn lại; null: chưa, hoặc đáp án chưa được công bố. */
+    collectedAt: at("collected_at"),
   },
   (t) => [
+    index("attempts_uncollected_index")
+      .on(t.userId)
+      .where(sql`${t.status} = 'SUBMITTED' and ${t.collectedAt} is null`),
     index().on(t.assignmentItemId, t.userId),
     // Mỗi em chỉ có một lượt đang mở cho một mục, và chỉ một lượt cho cả kỳ thi.
     uniqueIndex("attempts_open_unique")
@@ -1346,6 +1355,36 @@ export const questionAwards = pgTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.questionId] })],
+);
+
+/**
+ * Câu trắc nghiệm em từng làm sai và lịch gặp lại. Nội dung câu nằm trong bản chụp đề của `attempt_id`.
+ * `step` là số lần ôn đúng liền nhau, đủ ba lần thì `due_on` thành null.
+ */
+export const questionReviews = pgTable(
+  "question_reviews",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    questionId: uuid("question_id").notNull(),
+    attemptId: uuid("attempt_id")
+      .notNull()
+      .references(() => attempts.id),
+    subject: subjectColumn(),
+    step: integer("step").notNull().default(0),
+    dueOn: date("due_on"),
+    /** Lần gần nhất em trả lời câu này: lúc nộp bài có câu sai, hoặc lúc ôn. */
+    answeredAt: at("answered_at").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.questionId] }),
+    index().on(t.userId, t.subject, t.dueOn),
+    index().on(t.attemptId),
+    check("question_reviews_step_check", sql`${t.step} between 0 and 3`),
+    check("question_reviews_due_check", sql`(${t.step} = 3) = (${t.dueOn} is null)`),
+  ],
 );
 
 // ---- Bảng tin và bình luận ----

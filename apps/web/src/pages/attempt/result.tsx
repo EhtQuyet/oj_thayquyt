@@ -1,4 +1,4 @@
-import type { Attempt } from "@thayquyt/contracts";
+import { type Attempt, isAnswered, isCorrect } from "@thayquyt/contracts";
 import { Button } from "@thayquyt/ui";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
@@ -59,10 +59,19 @@ export function AttemptResult({
                 : "Điểm và đáp án hiện ở đây sau hạn nộp."}
           </p>
         )}
+        {result && <ComingBack attempt={attempt} result={result} />}
       </PageHead>
       {result && <Judged attempt={attempt} result={result} />}
     </>
   );
+}
+
+/** Câu sai tự vào phần ôn; nộp giấy trắng thì không, vì chưa làm chứ không phải làm sai. */
+function ComingBack({ attempt: { answers }, result }: { attempt: Attempt; result: Result }) {
+  if (!Object.values(answers).some(isAnswered)) return null;
+  const wrong = result.questions.filter((q) => !isCorrect(q, answers[q.id])).length;
+  if (wrong === 0) return null;
+  return <p className="mt-2">{wrong} câu chưa đúng sẽ quay lại để em ôn từ ngày mai.</p>;
 }
 
 /** Tự luyện thì làm lại ngay được, đề của lượt mới là bản đang mở. */
@@ -123,7 +132,7 @@ export function Judged({
   result: Result;
   who?: string;
 }) {
-  const { problems, answers, startedAt, submittedAt: at } = attempt;
+  const { problems, answers, numbers, startedAt, submittedAt: at } = attempt;
   const [only, setOnly] = useState<Mark | null>(null);
   const questions = result.questions.map((question, i) => ({
     question,
@@ -226,6 +235,7 @@ export function Judged({
                 images={attempt.images}
                 answer={answers[question.id]}
                 who={who}
+                note={numbers ? `câu ${numbers[question.id]} trên đề của em này` : undefined}
               />
             ))}
         </ol>

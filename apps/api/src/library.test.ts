@@ -1,6 +1,6 @@
 import type { RoleCode } from "@thayquyt/contracts";
-import { schema } from "@thayquyt/db";
-import { eq } from "drizzle-orm";
+import { addDays, dayOf, schema } from "@thayquyt/db";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { startTestApi, type TestApi } from "./testing.ts";
 
@@ -295,4 +295,110 @@ test("lượt tự luyện hết giờ mà quên nộp vẫn được tính XP p
   const seen = await Promise.all([1, 2].map(() => done(em, `GET /attempts/${attempt.id}`)));
   expect(seen.map((a) => a.status)).toEqual(["SUBMITTED", "SUBMITTED"]);
   expect((await done(em, "GET /me/achievements")).total).toBe(2);
+});
+
+test("ôn lại câu sai: hẹn 1, 3, 7 ngày, sai thì về đầu, câu chưa tới hạn không nhận", async () => {
+  const em = await signUp();
+  const [one, two, three] = [0, 1, 2].map(() => crypto.randomUUID()) as [string, string, string];
+  const list = [one, two, three].map((id, i) => ({ ...question, id, prompt: `Câu hỏi ${i}` }));
+  const quiz = await quizOf(editor, "Để ôn", list);
+  await done(editor, `POST /teacher/quizzes/${quiz.id}/share`, { action: "open" });
+  const play = async (answers: Record<string, string[]>) => {
+    const { id } = await done(em, `POST /practice/${quiz.id}/attempts`);
+    await done(em, `POST /attempts/${id}/submit`, { answers });
+  };
+  const review = () => done(em, "GET /me/reviews?subject=math");
+  const answer = (id: string, value: string) =>
+    send(em, `POST /me/reviews/${id}`, { answer: value ? [value] : [] });
+  const { questionReviews } = schema;
+  /** Lùi lịch lại như thể hôm nay là ngày hẹn. */
+  const wake = () =>
+    api.db
+      .update(questionReviews)
+      .set({ dueOn: "2026-01-01" })
+      .where(and(eq(questionReviews.userId, em.id), isNotNull(questionReviews.dueOn)));
+
+  expect((await send(null, "GET /me/reviews?subject=math")).status).toBe(401);
+  // Nộp giấy trắng thì không có gì để ôn.
+  await play({});
+  expect(await review()).toMatchObject({ due: 0, waiting: 0, known: 0, nextOn: null, items: [] });
+  await play({ [one]: ["a"], [two]: ["b"] });
+  const today = dayOf(new Date());
+  expect(await review()).toMatchObject({ due: 0, waiting: 2, nextOn: addDays(today, 1) });
+  expect((await answer(two, "a")).body.error.code).toBe("REVIEW_NOT_DUE");
+  expect((await answer(one, "a")).status).toBe(404);
+  expect((await send(student, `POST /me/reviews/${two}`, { answer: ["a"] })).status).toBe(404);
+
+  await wake();
+  const open = await review();
+  expect(open).toMatchObject({ due: 2, waiting: 0 });
+  expect(JSON.stringify(open)).not.toMatch(/correct|Cộng hai số/);
+  expect((await done(em, "GET /me/reviews?subject=physics")).due).toBe(0);
+  expect((await answer(two, "zzz")).status).toBe(422);
+  // Gửi hai lần cùng lúc chỉ lên một bậc.
+  const twice = await Promise.all([answer(two, "a"), answer(two, "a")]);
+  expect(twice.map((r) => r.status).sort()).toEqual([200, 409]);
+  const right = twice.find((r) => r.status === 200)?.body.data;
+  expect(right).toMatchObject({ correct: true, step: 1, dueOn: addDays(today, 3) });
+  expect(right.question.explanation).toBe("Cộng hai số.");
+  // Không nhớ cũng là chưa đúng.
+  expect((await answer(three, "")).body.data).toMatchObject({ correct: false, step: 0 });
+  await wake();
+  expect((await answer(two, "a")).body.data).toMatchObject({ step: 2, dueOn: addDays(today, 7) });
+  await wake();
+  expect((await answer(two, "a")).body.data).toMatchObject({ step: 3, dueOn: null });
+  expect(await review()).toMatchObject({ due: 1, known: 1 });
+  // Làm lại bộ mà sai câu đã nhớ thì câu đó quay lại từ đầu.
+  await play({ [one]: ["a"], [two]: ["b"], [three]: ["a"] });
+  expect(await review()).toMatchObject({ due: 1, waiting: 1, known: 0 });
+
+  // Người soạn sửa đáp án thì ôn theo bản mới; bỏ câu thì thôi ôn.
+  const fixed = {
+    ...list[2],
+    options: question.options.map((o) => ({ ...o, correct: o.id === "b" })),
+  };
+  await done(editor, `PUT /teacher/quizzes/${quiz.id}`, {
+    title: "Để ôn",
+    subject: "math",
+    grade: 7,
+    durationMinutes: null,
+    reveal: "submit",
+    questions: [list[0], fixed],
+  });
+  await wake();
+  expect(await review()).toMatchObject({ due: 1, items: [{ question: { id: three } }] });
+  expect((await answer(three, "b")).body.data.correct).toBe(true);
+  expect((await done(em, "GET /me/data")).questionReviews).toHaveLength(1);
+});
+
+test("đảo đề tự luyện: lưu thứ tự một lần, tải lại vẫn như cũ, tắt thì theo đề gốc", async () => {
+  const em = await signUp();
+  const list = Array.from({ length: 12 }, () => ({ ...question, id: crypto.randomUUID() }));
+  const quiz = await quizOf(editor, "Đảo", list);
+  const body = { title: "Đảo", subject: "math", grade: 7, durationMinutes: null, reveal: "submit" };
+  const save = (shuffle: boolean) =>
+    done(editor, `PUT /teacher/quizzes/${quiz.id}`, { ...body, shuffle, questions: list });
+  expect((await save(true)).shuffle).toBe(true);
+  await done(editor, `POST /teacher/quizzes/${quiz.id}/share`, { action: "open" });
+  const orders = new Set<string>();
+  for (let i = 0; i < 4; i++) {
+    const { id } = await done(em, `POST /practice/${quiz.id}/attempts`);
+    const read = async () => {
+      const { questions, numbers } = await done(em, `GET /attempts/${id}`);
+      expect(numbers).toBeNull();
+      return questions.map((q: { id: string }) => q.id) as string[];
+    };
+    const first = await read();
+    expect(await read()).toEqual(first);
+    expect([...first].sort()).toEqual(list.map((q) => q.id).sort());
+    orders.add(first.join());
+    const answers = Object.fromEntries(list.map((q) => [q.id, ["a"]]));
+    const { result } = await done(em, `POST /attempts/${id}/submit`, { answers });
+    expect([result.score, result.questions.map((q: { id: string }) => q.id)]).toEqual([24, first]);
+  }
+  expect(orders.size).toBeGreaterThan(1);
+  await save(false);
+  const { id } = await done(em, `POST /practice/${quiz.id}/attempts`);
+  const plain = await done(em, `GET /attempts/${id}`);
+  expect(plain.questions.map((q: { id: string }) => q.id)).toEqual(list.map((q) => q.id));
 });

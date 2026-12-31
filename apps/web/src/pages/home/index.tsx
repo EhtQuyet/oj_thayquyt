@@ -15,6 +15,7 @@ import { Panel } from "../../panel.tsx";
 import { Loading } from "../../loading.tsx";
 import { Homework } from "../learn/homework.tsx";
 import { PostList } from "../posts/parts.tsx";
+import { ReviewStrip } from "../subjects/review-strip.tsx";
 import { ErrorCabinet } from "./error-cabinet.tsx";
 import { GuestHero, StaffHero } from "./heroes.tsx";
 import { LEVEL_CONTENT } from "./samples.tsx";
@@ -63,6 +64,7 @@ function StudentHome({ user }: { user: Me }) {
         points={points}
         solved={tried && tried.filter((p) => p.solved).length}
       />
+      <ReviewStrip subject={CODING_SUBJECT} onlyDue />
       {/* Có bài cần nộp thì nó đứng cột phải, cao bằng hai ô bên trái; không có thì hai ô đứng ngang hàng. */}
       <div className="mt-5 grid gap-5 md:grid-cols-2">
         <Study />

@@ -120,6 +120,10 @@ Danh sách tải hết một lần thì có ô tìm theo tên, gõ không dấu 
 
 Từ 1024px, lộ trình chủ đề là cột bên trái, mỗi chủ đề một dòng có vòng tiến độ và "2/5". Thu gọn được, máy nhớ lựa chọn. Màn hẹp thì lộ trình gập lại thành một dòng trên danh sách. Danh sách có hàng tên cột: tên bài nổi nhất, rồi chủ đề, độ khó, tỉ lệ giải được. Độ khó lọc ngay khi bấm. Ô gợi ý "Bài tiếp theo" chỉ có một bài và nói lý do. Trang làm bài không ghi chủ đề vì đó là gợi ý cách giải.
 
+### Ôn lại câu sai
+- `/tin-hoc/on-cau-sai` và `/:môn/on-cau-sai`. Mỗi lần một câu, có nút "Em không nhớ" để không phải đoán bừa. Trả lời xong hiện lời giải tại chỗ, đáp án giữ đúng vị trí em vừa thấy, kèm một câu nói khi nào gặp lại.
+- Lời nhắc "Ôn N câu" ở đầu trang trắc nghiệm của môn; trang chủ của môn chỉ nhắc khi hôm nay có câu tới hạn. Chưa sai câu nào thì không hiện.
+
 ### Trang lớp của giáo viên
 - "Cần chú ý" đứng đầu, mỗi dòng có nút đi thẳng tới việc. Sau đó là bảng bài đang giao, rồi bảng từng em; lọc được các em thiếu bài quá hạn. Bấm một ô là mở bài của em đó.
 

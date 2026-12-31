@@ -2,6 +2,8 @@ import {
   type CreateDocumentBody,
   documentListResponseSchema,
   practiceListResponseSchema,
+  questionReviewResponseSchema,
+  reviewedResponseSchema,
   type SaveDocumentBody,
   type ShareAction,
   startedResponseSchema,
@@ -29,6 +31,20 @@ export const library = {
   start: async (quizId: string) =>
     (await authorized(`/practice/${quizId}/attempts`, startedResponseSchema, { method: "POST" }))
       .data.id,
+  /** Các câu làm sai tới hạn ôn của một môn. */
+  review: async (subject: Subject) =>
+    (
+      await authorized(`/me/reviews?subject=${subject}`, questionReviewResponseSchema, {
+        method: "GET",
+      })
+    ).data,
+  answerReview: async (questionId: string, answer: string[]) =>
+    (
+      await authorized(`/me/reviews/${questionId}`, reviewedResponseSchema, {
+        method: "POST",
+        body: { answer },
+      })
+    ).data,
   documents: async (subject: Subject, signal?: AbortSignal) =>
     (await request(`/catalog/documents?subject=${subject}`, documentListResponseSchema, { signal }))
       .data,

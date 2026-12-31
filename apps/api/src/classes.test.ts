@@ -814,6 +814,46 @@ test("vào thi: giờ do máy chủ tính, vào lại không được thêm gi�
   expect(await refused(khoi, `POST /exams/${future}/attempts`)).toEqual([409, "EXAM_CLOSED"]);
 });
 
+test("đề thi đảo cho từng em: chấm như cũ, giáo viên xem theo đề gốc, câu sai chỉ vào phần ôn sau giờ đóng", async () => {
+  const { id: classId } = await newClass(khoi, lan);
+  const more = Array.from({ length: 10 }, (_, i) => ({
+    ...questions[0],
+    id: crypto.randomUUID(),
+    prompt: `Thêm ${i}`,
+  })) as Question[];
+  const list = [...(questions as Question[]), ...more];
+  const id = await newExam(classId, { shuffle: true, questions: list, problems: [] });
+  expect(examLobbyResponseSchema.parse(await done(khoi, `GET /exams/${id}`)).data.shuffle).toBe(
+    true,
+  );
+  const ids = list.map((q) => q.id);
+  const [one, two] = [await enter(khoi, id), await enter(lan, id)];
+  const seenBy = async (who: Person, attemptId: string) =>
+    (await attempt(who, attemptId)).questions.map((q) => q.id);
+  const orders = [await seenBy(khoi, one), await seenBy(lan, two)];
+  expect(orders.map((o) => [...o].sort())).toEqual([[...ids].sort(), [...ids].sort()]);
+  expect(orders.some((o) => o.join() !== ids.join())).toBe(true);
+  // Vào lại vẫn đúng thứ tự đó.
+  expect(await seenBy(khoi, await enter(khoi, id))).toEqual(orders[0]);
+
+  await done(khoi, `POST /attempts/${one}/submit`, { answers: right });
+  const { data } = teacherAttemptResponseSchema.parse(
+    await done(teacher, `GET /teacher/attempts/${one}`),
+  );
+  expect(data.result?.score).toBe(10);
+  expect(data.result?.questions.map((q) => q.id)).toEqual(ids);
+  expect(data.numbers?.[Q[0]]).toBe((orders[0]?.indexOf(Q[0]) ?? 0) + 1);
+
+  const waiting = async () =>
+    (await done(khoi, "GET /me/reviews?subject=informatics")).data.waiting as number;
+  const before = await waiting();
+  await api.db
+    .update(exams)
+    .set({ endsAt: new Date(Date.now() - HOUR) })
+    .where(eq(exams.id, id));
+  expect((await waiting()) - before).toBe(more.length);
+});
+
 test("hết giờ: trong thời gian bù thì còn nhận, quá thì từ chối và chốt bằng phần đã lưu", async () => {
   const { id: classId } = await newClass(khoi, lan);
   const id = await newExam(classId, { reveal: "submit" });

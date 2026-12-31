@@ -2,7 +2,7 @@ import { CODING_SUBJECT, cppPath, errorNotebookPath, type Subject } from "@thayq
 import { Icon, MenuIcon, type MenuIconName } from "@thayquyt/ui";
 import { useId } from "react";
 import { Link, useLocation } from "react-router";
-import { quizPath, subjectHome } from "./lib/subjects.ts";
+import { quizPath, reviewPath, subjectHome } from "./lib/subjects.ts";
 import { usePopover } from "./lib/use-popover.ts";
 
 interface Item {
@@ -147,7 +147,12 @@ export function MainMenu({
     also: ["/khoa-hoc", "/hoc"],
   };
   const documents: Item = { to: `${base}/tai-lieu`, label: "Tài liệu", icon: "file" };
-  const quizzes: Item = { to: quizPath(subject), label: "Luyện tập", icon: "quiz" };
+  const quizzes: Item = {
+    to: quizPath(subject),
+    label: "Luyện tập",
+    icon: "quiz",
+    also: [reviewPath(subject)],
+  };
   const classes = inClass ? [CLASS] : [];
 
   if (subject !== CODING_SUBJECT) {

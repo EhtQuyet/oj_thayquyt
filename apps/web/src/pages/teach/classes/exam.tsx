@@ -26,7 +26,7 @@ import { Part, useEditor } from "../use-editor.tsx";
 import { MomentField, useSection } from "./parts.tsx";
 import { ProblemPicks } from "./problem-picks.tsx";
 import { QuestionsEditor, useQuestionImages } from "./questions.tsx";
-import { QuestionsPreview, RevealField } from "./quiz.tsx";
+import { QuestionsPreview, RevealField, ShuffleField } from "./quiz.tsx";
 import { Similarity } from "./similarity.tsx";
 
 export function TeachExamPage() {
@@ -77,6 +77,7 @@ function View({ initial }: { initial: TeacherExam }) {
               ? `${period(exam.startsAt, exam.endsAt)}. `
               : "Chưa đặt giờ. "}
             Mỗi em làm {exam.durationMinutes} phút, {exam.points} điểm.
+            {exam.shuffle && " Câu hỏi đảo cho từng em."}
           </>
         }
         tabs={tabs}
@@ -333,6 +334,11 @@ function Editor({
             value={content.reveal}
             closed="Sau giờ đóng"
             onChange={(reveal) => edit({ reveal })}
+          />
+          <ShuffleField
+            value={content.shuffle ?? false}
+            questions={content.questions}
+            onChange={(shuffle) => edit({ shuffle })}
           />
         </Part>
         <Part

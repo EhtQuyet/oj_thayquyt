@@ -40,7 +40,7 @@ export function ExamLobbyPage() {
 
 function View({ lobby }: { lobby: ExamLobby & { skew: number } }) {
   const { title, classroom, instructions, startsAt, endsAt, durationMinutes } = lobby;
-  const { questionCount, problemCount, points, reveal } = lobby;
+  const { questionCount, problemCount, points, reveal, shuffle } = lobby;
   const parts = [
     questionCount > 0 ? `${questionCount} câu hỏi` : "",
     problemCount > 0 ? `${problemCount} bài code` : "",
@@ -72,6 +72,7 @@ function View({ lobby }: { lobby: ExamLobby & { skew: number } }) {
         <ul className="mt-5 max-w-prose list-disc pl-5">
           <li>Giờ tính từ lúc bấm vào thi. Thoát ra rồi vào lại thì đồng hồ vẫn chạy.</li>
           <li>Bài tự lưu sau mỗi câu. Hết giờ thì phần đã lưu được nộp.</li>
+          {shuffle && questionCount > 0 && <li>Thứ tự câu và đáp án của mỗi bạn khác nhau.</li>}
           <li>{REVEAL_NOTES[reveal]}</li>
         </ul>
         <div className="mt-6">

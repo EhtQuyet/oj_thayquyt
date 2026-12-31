@@ -1,9 +1,11 @@
 import {
+  answerReviewInputSchema,
   createDocumentInputSchema,
   createSubjectInputSchema,
   idInputSchema,
   ofSubjectQuerySchema,
   orderSubjectsInputSchema,
+  reviewQuerySchema,
   saveDocumentInputSchema,
   saveSubjectInputSchema,
   shareInputSchema,
@@ -23,6 +25,7 @@ import {
   shareDocument,
 } from "../library/documents.ts";
 import { listPractice, startPractice } from "../library/practice.ts";
+import { answerReview, loadReview } from "../library/reviews.ts";
 import {
   createSubject,
   listSubjects,
@@ -98,6 +101,22 @@ export function libraryService(deps: Dependencies): ServiceSchema {
           meta.$statusCode = 201;
           return { data: { id } };
         },
+      }),
+
+      reviews: defineAction({
+        access: "user",
+        input: reviewQuerySchema,
+        handler: async ({ input, user }) => ({
+          data: await loadReview(db, storage, user.id, input.subject),
+        }),
+      }),
+
+      answerReview: defineAction({
+        access: "user",
+        input: answerReviewInputSchema,
+        handler: async ({ input, user }) => ({
+          data: await answerReview(db, user.id, input.id, input.answer),
+        }),
       }),
 
       documents: defineAction({

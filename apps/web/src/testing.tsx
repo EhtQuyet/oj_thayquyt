@@ -74,6 +74,8 @@ export async function open(path: string, handlers: Record<string, Handler>) {
     "GET /assistant": () => ok({ ready: false, dailyLimit: 0, remaining: 0 }),
     "GET /me/notifications": () => ok([], { meta: { unread: 0 } }),
     "GET /me/progress": () => ok(progress),
+    "GET /me/reviews?": () =>
+      ok({ due: 0, waiting: 0, known: 0, nextOn: null, items: [], images: {} }),
     "GET /me/problems/next": () => ok(null),
     "GET /posts?": () => ok([], { meta: { page: 1, pageSize: 10, total: 0 } }),
     "GET /comments/recent": () => ok([]),
