@@ -1,5 +1,5 @@
 import type { PaperSummary, RunningTrial } from "@thayquyt/contracts";
-import { Art, Icon, SelectField } from "@thayquyt/ui";
+import { ActionIcon, Art, SelectField } from "@thayquyt/ui";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { duration, options } from "../../lib/course-labels.ts";
@@ -234,7 +234,7 @@ function Row({ paper }: { paper: PaperSummary }) {
             <p className="flex items-center gap-1.5">
               {done(paper) && (
                 <span className="text-la">
-                  <Icon name="check" />
+                  <ActionIcon name="check" />
                 </span>
               )}
               {mine.solved} trên {problemCount} bài
@@ -246,7 +246,7 @@ function Row({ paper }: { paper: PaperSummary }) {
         )}
       </div>
       <RowActions>
-        <RowLink to={to} icon="next" about={title}>
+        <RowLink to={to} icon="view" about={title}>
           Xem đề
         </RowLink>
       </RowActions>

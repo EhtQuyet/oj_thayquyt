@@ -30,14 +30,23 @@ export function OverviewPage() {
       <DeskHead icon="cards" title="Tổng quan" lead="Việc đang chờ và những gì vừa diễn ra." />
       <div className="mt-5 grid gap-8">
         <Waiting />
-        <Block title="30 ngày qua" more={{ to: "/quan-tri/so-lieu", label: "Xem đủ số liệu" }}>
+        <Block
+          title="30 ngày qua"
+          more={{ to: "/quan-tri/so-lieu", label: "Xem đủ số liệu", icon: "chart" }}
+        >
           <Month />
         </Block>
         <div className="grid items-start gap-8 xl:grid-cols-2">
-          <Block title="Bài vừa nộp" more={{ to: "/tin-hoc/bai-nop", label: "Tất cả bài nộp" }}>
+          <Block
+            title="Bài vừa nộp"
+            more={{ to: "/tin-hoc/bai-nop", label: "Tất cả bài nộp", icon: "bolt" }}
+          >
             <Latest />
           </Block>
-          <Block title="Vừa thay đổi" more={{ to: "/quan-tri/nhat-ky", label: "Cả nhật ký" }}>
+          <Block
+            title="Vừa thay đổi"
+            more={{ to: "/quan-tri/nhat-ky", label: "Cả nhật ký", icon: "clock" }}
+          >
             <Changes />
           </Block>
         </div>
@@ -52,14 +61,14 @@ function Block({
   children,
 }: {
   title: string;
-  more: { to: string; label: string };
+  more: { to: string; label: string; icon: "chart" | "bolt" | "clock" };
   children: ReactNode;
 }) {
   return (
     <section className="min-w-0">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
         <h2 className="text-xl">{title}</h2>
-        <ActionLink icon="next" small to={more.to}>
+        <ActionLink icon={more.icon} small to={more.to}>
           {more.label}
         </ActionLink>
       </div>

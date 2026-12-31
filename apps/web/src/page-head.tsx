@@ -1,4 +1,4 @@
-import { Icon, MenuIcon, type MenuIconName } from "@thayquyt/ui";
+import { ActionIcon, MenuIcon, type MenuIconName } from "@thayquyt/ui";
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { SECTIONS, sectionOf } from "./lib/khu.ts";
@@ -16,7 +16,7 @@ interface Props {
 export function BackLink({ to, label }: { to: string; label: ReactNode }) {
   return (
     <Link to={to} className="tq-ve">
-      <Icon name="next" />
+      <ActionIcon name="left" />
       <span className="min-w-0 wrap-anywhere">{label}</span>
     </Link>
   );

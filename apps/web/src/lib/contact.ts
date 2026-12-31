@@ -1,11 +1,9 @@
-import type { IconName } from "@thayquyt/ui";
-
 interface Contact {
   emails: string[];
   phones: string[];
   address: string;
   /** Trang ngoài. `name` là phần chữ người xem đọc được. */
-  pages: { label: string; name: string; url: string; icon: IconName }[];
+  pages: { label: string; name: string; url: string; icon: "facebook" | "youtube" }[];
 }
 
 /** Thông tin liên hệ ở chân trang, ai cũng xem được. Mục để trống thì không hiện. */

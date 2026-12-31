@@ -1,15 +1,11 @@
 import type { BugColor } from "@thayquyt/contracts";
-import red from "./hinh/quyt-do.svg";
-import pink from "./hinh/quyt-hong.svg";
-import green from "./hinh/quyt-la.svg";
-import purple from "./hinh/quyt-tim.svg";
-import blue from "./hinh/quyt-troi.svg";
-import yellow from "./hinh/quyt-vang.svg";
+import red from "./hinh/quyt-do.webp";
+import pink from "./hinh/quyt-hong.webp";
+import green from "./hinh/quyt-la.webp";
+import purple from "./hinh/quyt-tim.webp";
+import blue from "./hinh/quyt-troi.webp";
+import yellow from "./hinh/quyt-vang.webp";
 import robot from "./hinh/quyt-bot.webp";
-import plain from "./hinh/quyt-nho.svg";
-
-/** Quả trơn không có mặt, dùng khi hình chỉ cỡ 16px. */
-export const FRUIT = plain;
 
 export const QUYTS: Record<BugColor, { name: string; image: string }> = {
   do: { name: "Đỏ", image: red },
@@ -28,12 +24,20 @@ export function Quyt({
   color: BugColor;
   size?: 32 | 40 | 48 | 64 | 80 | 128;
 }) {
-  return <img src={QUYTS[color].image} alt="" width={size} height={size} className="shrink-0" />;
+  return (
+    <img
+      src={QUYTS[color].image}
+      alt=""
+      width={size}
+      height={size}
+      className="shrink-0 object-contain"
+    />
+  );
 }
 
 /** Quả quýt đeo tai nghe, đại diện cho bot hỏi đáp. Luôn đứng cạnh chữ nên hình không cần đọc lên. */
 export function BotQuyt({ size = 32 }: { size?: 32 | 48 | 64 }) {
-  return <img src={robot} alt="" width={size} height={size} className="shrink-0" />;
+  return <img src={robot} alt="" width={size} height={size} className="shrink-0 object-contain" />;
 }
 
 /** Chọn màu quýt; vẫn là các nút radio thật. */

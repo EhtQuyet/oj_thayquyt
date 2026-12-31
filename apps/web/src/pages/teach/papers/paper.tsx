@@ -80,10 +80,15 @@ function View({ initial }: { initial: TeacherPaper }) {
             <Lamp den={live ? "xanh" : undefined}>{live ? "Đang mở" : "Đang soạn"}</Lamp>
             {live && (
               <>
-                <ActionLink icon="next" to={`/tin-hoc/de-thi/${item.id}`}>
+                <ActionLink icon="view" to={`/tin-hoc/de-thi/${item.id}`}>
                   Xem như học sinh
                 </ActionLink>
-                <Button variant="secondary" disabled={busy} onClick={() => move("withdraw")}>
+                <Button
+                  icon="close"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => move("withdraw")}
+                >
                   Rút về bản nháp
                 </Button>
               </>

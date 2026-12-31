@@ -114,7 +114,7 @@ export function QuizRows({ list }: { list: PracticeQuiz[] }) {
               )}
               <RowActions>
                 <RowButton
-                  icon={mine?.openId ? "next" : "edit"}
+                  icon="quiz"
                   about={quiz.title}
                   disabled={busy}
                   onClick={() => start(quiz)}
@@ -122,7 +122,7 @@ export function QuizRows({ list }: { list: PracticeQuiz[] }) {
                   {mine?.openId ? "Làm tiếp" : best === null ? "Làm bài" : "Làm lại"}
                 </RowButton>
                 {mine?.lastId && (
-                  <RowLink to={`/lam-bai/${mine.lastId}`} icon="search" about={quiz.title}>
+                  <RowLink to={`/lam-bai/${mine.lastId}`} icon="grade" about={quiz.title}>
                     Xem bài gần nhất
                   </RowLink>
                 )}

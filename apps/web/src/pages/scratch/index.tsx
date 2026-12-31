@@ -37,7 +37,7 @@ export function ScratchPage() {
         lead="Chọn một dự án, làm từng bước trong Scratch, rồi dán link để nộp."
         actions={
           <>
-            <ActionLink icon="bolt" to="/tin-hoc/luyen-tap?language=scratch3">
+            <ActionLink icon="code" to="/tin-hoc/luyen-tap?language=scratch3">
               Bài Scratch máy chấm ngay
             </ActionLink>
             {signedIn && (

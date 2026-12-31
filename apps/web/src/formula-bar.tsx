@@ -1,5 +1,5 @@
 import { CODING_SUBJECT, type Subject } from "@thayquyt/contracts";
-import { Icon } from "@thayquyt/ui";
+import { ActionIcon } from "@thayquyt/ui";
 import { type ReactNode, useRef } from "react";
 import { FormulaText } from "./formula-text.tsx";
 
@@ -118,7 +118,7 @@ export function FormulaBar({ subject, children }: { subject: Subject; children: 
     >
       <details className="tq-ct-thanh">
         <summary>
-          <Icon name="plus" />
+          <ActionIcon name="plus" />
           Chèn công thức
         </summary>
         <div role="group" aria-label="Chèn công thức" className="flex flex-wrap gap-1.5 pt-2">

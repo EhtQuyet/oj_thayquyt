@@ -90,7 +90,7 @@ function NewPaper() {
 }
 
 const COLUMNS =
-  "md:grid-cols-[minmax(0,1fr)_9rem_12rem] xl:grid-cols-[minmax(0,1.5fr)_10rem_4rem_8rem_4rem_6rem_9rem_12rem]";
+  "md:grid-cols-[minmax(0,1fr)_9rem_12rem] xl:grid-cols-[minmax(0,1fr)_7rem_2.5rem_7.5rem_2rem_4rem_7rem_10.5rem]";
 
 function List({ items }: { items: TeacherPaperSummary[] }) {
   const { found, box } = useQuickFind(items);
@@ -159,7 +159,7 @@ function List({ items }: { items: TeacherPaperSummary[] }) {
                   Sửa
                 </RowLink>
                 {live && (
-                  <RowLink to={`/tin-hoc/de-thi/${p.id}`} icon="next" about={p.title}>
+                  <RowLink to={`/tin-hoc/de-thi/${p.id}`} icon="view" about={p.title}>
                     Xem
                   </RowLink>
                 )}

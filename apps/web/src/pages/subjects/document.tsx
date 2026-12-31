@@ -1,5 +1,5 @@
 import type { LibraryDocument, Subject } from "@thayquyt/contracts";
-import { Icon } from "@thayquyt/ui";
+import { ActionIcon } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { useParams } from "react-router";
 import { FileView } from "../../file-view/index.tsx";
@@ -20,7 +20,7 @@ function DownloadLink({ file }: Pick<LibraryDocument, "file">) {
       className="tq-nut gap-2"
       data-kieu="secondary"
     >
-      <Icon name="down" />
+      <ActionIcon name="download" />
       Tải về
     </a>
   );

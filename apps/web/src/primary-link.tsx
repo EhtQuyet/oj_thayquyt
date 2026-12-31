@@ -1,4 +1,4 @@
-import { Icon, type IconName } from "@thayquyt/ui";
+import { ActionIcon, type ActionIconName } from "@thayquyt/ui";
 import { Link, type LinkProps } from "react-router";
 
 /** Liên kết đóng vai hành động chính. Mỗi vùng nhìn chỉ có một. */
@@ -16,14 +16,14 @@ export function ActionLink({
   className = "",
   children,
   ...rest
-}: LinkProps & { icon: IconName; small?: boolean }) {
+}: LinkProps & { icon: ActionIconName; small?: boolean }) {
   return (
     <Link
       className={`tq-nut gap-2 ${small ? "tq-nut-nho" : ""} ${className}`}
       data-kieu="secondary"
       {...rest}
     >
-      <Icon name={icon} />
+      <ActionIcon name={icon} />
       {children}
     </Link>
   );

@@ -89,6 +89,7 @@ const GROUPS: { name: string; items: (Item & { show: (roles: RoleCode[]) => bool
         waiting: "bộ trắc nghiệm chờ duyệt",
         show: isAuthor,
       },
+      { to: "/soan/ngan-hang", label: "Ngân hàng câu hỏi", icon: "notebook", show: isAuthor },
       {
         to: "/soan/tai-lieu",
         label: "Tài liệu",

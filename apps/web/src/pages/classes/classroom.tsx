@@ -1,5 +1,5 @@
+import { ActionIcon } from "@thayquyt/ui";
 import type { Classroom, MySession, Schedule } from "@thayquyt/contracts";
-import { Icon } from "@thayquyt/ui";
 import { subjectLine } from "../../lib/subjects.ts";
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -113,7 +113,7 @@ function Next({ session, on }: { session: Schedule; on: boolean }) {
   return (
     <div className="tq-khung mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 p-5">
       <span className="tq-o-hinh">
-        <Icon name="clock" />
+        <ActionIcon name="clock" size={28} />
       </span>
       <div className="min-w-0 flex-1 basis-60">
         <p className="font-tieu text-lg font-bold wrap-anywhere">

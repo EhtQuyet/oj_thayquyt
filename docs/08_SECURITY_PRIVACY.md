@@ -70,6 +70,7 @@ Yêu cầu thiết kế:
 - Bot hỏi đáp gửi câu hỏi, vài tin gần nhất và đề bài đang mở tới OpenRouter rồi tới nơi chạy model, thường ở nước ngoài. Không gửi tên, email, mã tài khoản, lớp hay test ẩn, nhưng học sinh vẫn có thể tự gõ thông tin riêng vào. Yêu cầu nào cũng đặt `data_collection: deny`, để OpenRouter không chọn nơi chạy có giữ lại dữ liệu. Máy chủ của mình không lưu nội dung. Phần này phải nằm trong đợt rà soát pháp lý trước khi bật cho học sinh thật.
 - Gợi ý sửa lỗi gửi đề, loại lỗi, ngôn ngữ và code em đã nộp theo cùng đường đó. Không gửi tên, dữ liệu test hay kết quả từng test. Khác với trò chuyện, câu gợi ý được lưu cùng bài nộp.
 - AI soạn nháp chỉ gửi đi tên bài và phần người soạn mô tả, không kèm tên người soạn hay dữ liệu học sinh. Màn soạn nhắc đừng ghi thông tin riêng của học sinh. Code mẫu AI viết chỉ chạy trong máy chấm.
+- AI gợi ý chủ đề chỉ nhận nội dung câu hỏi, đáp án và lớp, không kèm tên người soạn hay tên bộ.
 - Vai trò `support` xem được tên, email, cấp học của mọi tài khoản để hỗ trợ, nên chỉ gán cho người đã cam kết bảo mật. Vai trò này không khoá, không đổi quyền, không đọc nhật ký.
 - Có quy trình xác minh và lấy sự đồng ý của cha mẹ/người giám hộ khi pháp luật yêu cầu.
 - Công bố chính sách quyền riêng tư dễ hiểu, phù hợp độ tuổi.

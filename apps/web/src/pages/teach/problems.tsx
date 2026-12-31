@@ -19,7 +19,7 @@ export function TeachProblemsPage() {
       more={({ slug, title, liveVersion }) =>
         liveVersion !== null && (
           <>
-            <RowLink to={`/tin-hoc/luyen-tap/${slug}`} icon="book" about={title}>
+            <RowLink to={`/tin-hoc/luyen-tap/${slug}`} icon="code" about={title}>
               Xem đề
             </RowLink>
             <RowLink to={`/tin-hoc/bai-nop?problem=${slug}`} icon="bolt" about={title}>

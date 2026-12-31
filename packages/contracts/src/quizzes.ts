@@ -21,6 +21,12 @@ export const questionTypeSchema = z.enum([
 ]);
 export type QuestionType = z.infer<typeof questionTypeSchema>;
 
+/** Mức độ của câu, theo cách chia trong ma trận đề kiểm tra. */
+export const questionLevelSchema = z.enum(["recall", "understand", "apply"]);
+export type QuestionLevel = z.infer<typeof questionLevelSchema>;
+/** Tên chủ đề do thầy cô đặt. Thừa dấu cách thì vẫn là một chủ đề. */
+export const topicNameSchema = text(60).transform((v) => v.normalize("NFC").replace(/\s+/g, " "));
+
 const key = z.string().min(1).max(40);
 const optionSchema = z.object({
   id: key,
@@ -58,6 +64,9 @@ export const questionSchema = z
       .max(MAX_ACCEPTED, `Tối đa ${MAX_ACCEPTED} cách viết`),
     points: whole(1, 100, "điểm"),
     explanation: text(2000),
+    /** Để tìm và bốc câu trong ngân hàng. Câu soạn từ trước thì chưa có. */
+    topic: topicNameSchema.optional(),
+    level: questionLevelSchema.nullable().optional(),
   })
   .superRefine(({ type, options, accepted }, ctx) => {
     const issue = (path: string, message: string) =>

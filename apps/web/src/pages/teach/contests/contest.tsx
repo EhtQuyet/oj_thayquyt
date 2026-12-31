@@ -220,6 +220,7 @@ function Scores({ initial }: { initial: TeacherContest }) {
           </Button>
           {rows.length > 0 && (
             <Button
+              icon="download"
               variant="secondary"
               onClick={() => downloadSheet(`Bảng điểm ${value.title}`, scoreSheet(value))}
             >

@@ -1,5 +1,5 @@
 import { MAX_BOARD_ROWS } from "@thayquyt/contracts";
-import { Button, Icon } from "@thayquyt/ui";
+import { ActionIcon, Button } from "@thayquyt/ui";
 import { type ReactNode, useCallback } from "react";
 import { Link, useParams } from "react-router";
 import { Lamp } from "../../lamp.tsx";
@@ -270,7 +270,7 @@ function Standing({
     return (
       <p className="flex items-start gap-2.5">
         <span className="mt-0.5 text-la">
-          <Icon name="check" />
+          <ActionIcon name="check" />
         </span>
         <span>
           <strong>Em đã ghi tên.</strong> Tới giờ thì đề hiện ở ngay trang này, không cần tải lại.

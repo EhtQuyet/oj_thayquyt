@@ -1,5 +1,5 @@
 import { joinClassroomInputSchema, JOIN_CODE_LENGTH, type MyClassroom } from "@thayquyt/contracts";
-import { Button, Icon, TextField } from "@thayquyt/ui";
+import { ActionIcon, Button, TextField } from "@thayquyt/ui";
 import { subjectLine } from "../../lib/subjects.ts";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -85,7 +85,7 @@ function List({ list }: { list: MyClassroom[] }) {
           <li key={id} className="tq-the">
             <div className="flex items-center gap-4 p-5">
               <span className="tq-o-hinh">
-                <Icon name="people" />
+                <ActionIcon name="people" size={28} />
               </span>
               <div className="min-w-0">
                 <h2 className="text-xl">

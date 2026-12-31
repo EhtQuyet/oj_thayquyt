@@ -1,4 +1,4 @@
-import { Icon, type IconName } from "@thayquyt/ui";
+import { ActionIcon, type ActionIconName } from "@thayquyt/ui";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
@@ -15,13 +15,13 @@ export function RowLink({
   children,
 }: {
   to: string;
-  icon: IconName;
+  icon: ActionIconName;
   about: string;
   children: string;
 }) {
   return (
     <Link to={to} aria-label={`${children}: ${about}`}>
-      <Icon name={icon} />
+      <ActionIcon name={icon} />
       {children}
     </Link>
   );
@@ -36,7 +36,7 @@ export function RowButton({
   onClick,
   children,
 }: {
-  icon: IconName;
+  icon: ActionIconName;
   about: string;
   danger?: boolean;
   disabled?: boolean;
@@ -54,7 +54,7 @@ export function RowButton({
       aria-label={`${children}: ${about}`}
       onClick={onClick}
     >
-      <Icon name={icon} />
+      <ActionIcon name={icon} />
       {children}
     </button>
   );

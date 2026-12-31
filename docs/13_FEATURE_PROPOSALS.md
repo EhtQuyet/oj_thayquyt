@@ -38,6 +38,8 @@ Nhận xét: các trang chấm bài trong nước mạnh về thi đấu nhưng 
 | 17 | **Xong 30/12/2026.** Quản trị tự thêm môn học, trang chủ là trang chọn môn, nội dung lập trình gom vào `/tin-hoc`, nội dung mẫu THCS | Mở môn mới không cần sửa code | Môn học, kho nội dung | Vừa |
 | 18 | **Xong 31/12/2026.** Ôn lại câu sai sau 1, 3, 7 ngày, cho mọi môn | Làm sai một lần rồi thôi thì dễ quên | Lượt làm trắc nghiệm, kỳ thi | Vừa |
 | 19 | **Xong 31/12/2026.** Đảo câu và đáp án cho từng học sinh | Thi ở phòng máy, ngồi cạnh khó nhìn bài nhau | Bộ trắc nghiệm, kỳ thi | Nhỏ |
+| 20 | **Xong 31/12/2026.** Ngân hàng câu hỏi: gắn chủ đề, mức độ, bốc đề theo ma trận | Ra đề nhanh, dùng lại câu cũ | Bộ trắc nghiệm, AI soạn nháp | Vừa |
+| 21 | **Xong 31/12/2026.** In đề ra Word nhiều mã, kèm bảng đáp án | Kiểm tra trên giấy ở lớp không có máy | Đảo đề, nhập đề từ Word | Vừa |
 
 Công là ước lượng tương đối: nhỏ là sửa trong một hai phần có sẵn, vừa là thêm bảng và trang mới, lớn là nhiều phần cùng đổi.
 

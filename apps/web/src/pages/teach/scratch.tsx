@@ -9,7 +9,7 @@ import {
   type TeacherActivity,
   TOTAL_POINTS,
 } from "@thayquyt/contracts";
-import { Button, Chips, Icon, IconButton, TextAreaField, TextField } from "@thayquyt/ui";
+import { ActionIcon, Button, Chips, IconButton, TextAreaField, TextField } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { useParams } from "react-router";
 import { DIFFICULTIES, options } from "../../lib/course-labels.ts";
@@ -124,7 +124,7 @@ function Editor({ initial }: { initial: TeacherActivity }) {
         lead={
           <Standing status={activity.status} liveVersion={activity.liveVersion}>
             {activity.liveVersion !== null && (
-              <ActionLink icon="book" small to={`/tin-hoc/scratch/${activity.slug}`}>
+              <ActionLink icon="block" small to={`/tin-hoc/scratch/${activity.slug}`}>
                 Xem trang học sinh thấy
               </ActionLink>
             )}
@@ -307,7 +307,7 @@ function Steps({ steps, errors, edit }: { steps: string[]; errors: Errors; edit:
           className="gap-2 justify-self-start"
           onClick={() => edit({ steps: [...steps, ""] })}
         >
-          <Icon name="plus" />
+          <ActionIcon name="plus" />
           Thêm bước
         </Button>
       )}
@@ -363,7 +363,7 @@ function Rubric({
           className="gap-2 justify-self-start"
           onClick={() => edit({ criteria: [...criteria, { text: "", points: Math.max(1, left) }] })}
         >
-          <Icon name="plus" />
+          <ActionIcon name="plus" />
           Thêm tiêu chí
         </Button>
       )}
@@ -428,6 +428,7 @@ function Extras({
       ))}
       {resources.length < MAX_RESOURCES && (
         <Button
+          icon="plus"
           variant="secondary"
           className="justify-self-start"
           onClick={() => edit({ resources: [...resources, { title: "", url: "" }] })}

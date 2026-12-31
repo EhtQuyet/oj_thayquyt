@@ -6,7 +6,7 @@ import {
   type NewAccount,
   type TeacherClassroom,
 } from "@thayquyt/contracts";
-import { Button, Icon, SelectField, TextAreaField } from "@thayquyt/ui";
+import { ActionIcon, Button, SelectField, TextAreaField } from "@thayquyt/ui";
 import { type ClipboardEvent, useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ActionLink } from "../../../primary-link.tsx";
@@ -165,7 +165,7 @@ function NamesForm({
                 if (file) void pick(file);
               }}
             />
-            <Icon name="file" />
+            <ActionIcon name="file" />
             Lấy từ tệp Excel
           </label>
         </div>

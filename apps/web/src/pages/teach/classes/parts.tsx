@@ -29,11 +29,14 @@ export function useSection<K extends string>(
   {
     counts = {},
     hidden = [],
+    keep = {},
   }: {
     /** Số đứng sau tên phần, ví dụ số bài đang giao. */
     counts?: Partial<Record<NoInfer<K>, number>>;
     /** Phần không có gì để xem ở đây. */
     hidden?: NoInfer<K>[];
+    /** Giá trị khác trên URL cần giữ khi đổi phần. */
+    keep?: Record<string, string>;
   } = {},
 ) {
   const wanted = useSearchParams()[0].get("muc");
@@ -45,7 +48,7 @@ export function useSection<K extends string>(
         <Link
           key={name}
           ref={name === here ? reveal : undefined}
-          to={`?muc=${name}`}
+          to={`?${new URLSearchParams({ ...keep, muc: name })}`}
           preventScrollReset
           aria-current={name === here ? "true" : undefined}
           className="tq-the-nut"

@@ -1,8 +1,6 @@
 import { type FileRef, MAX_QUESTIONS } from "@thayquyt/contracts";
-import { Button, Chips, Dialog, Icon, IconButton, TextAreaField } from "@thayquyt/ui";
+import { ActionIcon, Button, Chips, Dialog, IconButton, TextAreaField } from "@thayquyt/ui";
 import { useState } from "react";
-import { FormulaText } from "../../../formula-text.tsx";
-import { QUESTION_TYPES } from "../../../lib/class-labels.ts";
 import { uploadFile } from "../../../lib/files.ts";
 import {
   type FoundQuestion,
@@ -15,6 +13,7 @@ import {
 import { downloadSheet } from "../../../lib/sheet.ts";
 import { wordImages } from "../../../lib/word-file.ts";
 import type { DraftQuestion } from "./questions.tsx";
+import { QuestionFull } from "./question-full.tsx";
 
 interface Props {
   /** Còn thêm được bao nhiêu câu. */
@@ -36,7 +35,7 @@ export function ImportQuestions(props: Props) {
   return (
     <>
       <Button variant="secondary" className="gap-1.5" onClick={() => setOpen(true)}>
-        <Icon name="file" />
+        <ActionIcon name="file" />
         Nhập từ Word, Excel
       </Button>
       {open && (
@@ -103,7 +102,7 @@ function Pick({ onFound }: { onFound: (found: FoundQuestions & { name: string })
                 if (file) void read(file);
               }}
             />
-            <Icon name="file" />
+            <ActionIcon name="file" />
             {busy ? "Đang đọc tệp" : "Chọn tệp .docx hoặc .xlsx"}
           </label>
           <Button
@@ -111,7 +110,7 @@ function Pick({ onFound }: { onFound: (found: FoundQuestions & { name: string })
             className="gap-2"
             onClick={() => downloadSheet("mau-cau-hoi", SAMPLE_ROWS)}
           >
-            <Icon name="grade" />
+            <ActionIcon name="grade" />
             Tải tệp Excel mẫu
           </Button>
         </div>
@@ -275,7 +274,6 @@ function Row({
   picked: boolean;
   onPick: (on: boolean) => void;
 }) {
-  const statements = q.type === "statements";
   return (
     <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
       <input
@@ -286,41 +284,11 @@ function Row({
         onChange={(e) => onPick(e.target.checked)}
       />
       <div className={`grid min-w-0 gap-1.5 ${picked ? "" : "opacity-60"}`}>
-        <p className="whitespace-pre-line wrap-anywhere">
-          <strong>Câu {number}.</strong> <FormulaText>{q.prompt || "Chưa có câu hỏi"}</FormulaText>
-        </p>
-        {q.code && (
-          <pre className="font-ma overflow-x-auto rounded-md border border-ke px-3 py-2 text-sm">
-            {q.code}
-          </pre>
-        )}
-        {q.options.length > 0 && (
-          <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
-            {q.options.map((o, i) => (
-              <li
-                key={o.id}
-                className={`flex gap-2 wrap-anywhere ${o.correct ? "font-semibold text-la" : ""}`}
-              >
-                <span className="shrink-0">
-                  {statements ? `${"abcd"[i] ?? ""})` : `${"ABCDEFGH"[i] ?? ""}.`}
-                </span>
-                <span className="min-w-0">
-                  <FormulaText>{o.text || "Chưa có đáp án"}</FormulaText>
-                  {statements ? (o.correct ? " (Đúng)" : " (Sai)") : null}
-                  {!statements && o.correct && <span className="sr-only"> (đáp án đúng)</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {q.accepted.length > 0 && (
-          <p className="font-semibold text-la">Đáp án: {q.accepted.join(" hoặc ")}</p>
-        )}
-        <p className="text-sm text-muc-nhat">
-          {QUESTION_TYPES[q.type]}
-          {image && ", có hình"}
-          {q.explanation && ", có lời giải"}
-        </p>
+        <QuestionFull
+          question={q}
+          lead={`Câu ${number}.`}
+          more={`${image ? ", có hình" : ""}${q.explanation ? ", có lời giải" : ""}`}
+        />
         {notes.map((note) => (
           <p key={note} className="text-sm text-but-do wrap-anywhere">
             {note}

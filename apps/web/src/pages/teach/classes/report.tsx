@@ -124,7 +124,7 @@ function View({ report }: { report: ClassReport }) {
         title="Từng em"
         count={students.length}
         tools={
-          <Button variant="secondary" onClick={() => save(report)}>
+          <Button icon="download" variant="secondary" onClick={() => save(report)}>
             Tải bảng Excel
           </Button>
         }

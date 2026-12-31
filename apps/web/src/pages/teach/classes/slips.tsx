@@ -1,5 +1,5 @@
 import type { NewAccount } from "@thayquyt/contracts";
-import { Button, Icon } from "@thayquyt/ui";
+import { ActionIcon, Button, Icon } from "@thayquyt/ui";
 import { createPortal } from "react-dom";
 import { downloadSheet } from "../../../lib/sheet.ts";
 
@@ -36,7 +36,7 @@ export function SlipActions({ className, accounts, onKept }: Props) {
             onKept?.();
           }}
         >
-          <Icon name="down" />
+          <ActionIcon name="download" />
           Tải về Excel
         </Button>
       </div>

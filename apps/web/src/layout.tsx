@@ -76,7 +76,7 @@ export function PublicLayout() {
           <AccountLinks
             other={
               desk
-                ? ["/", "Trang học tập", "book"]
+                ? ["/", "Trang học tập", "cap"]
                 : deskAt
                   ? [deskAt, "Trang quản trị", "tools"]
                   : null

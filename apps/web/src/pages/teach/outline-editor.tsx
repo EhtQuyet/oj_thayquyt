@@ -254,7 +254,7 @@ function ModuleHead({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
         />
-        <Button type="submit" variant="secondary" disabled={busy} className="shrink-0">
+        <Button icon="edit" type="submit" variant="secondary" disabled={busy} className="shrink-0">
           Đổi tên
         </Button>
       </form>
@@ -355,7 +355,7 @@ function AddRow({
         value={title}
         onChange={(e) => setTitle(e.target.value)}
       />
-      <Button type="submit" variant="secondary" className="shrink-0" disabled={busy}>
+      <Button icon="plus" type="submit" variant="secondary" className="shrink-0" disabled={busy}>
         {action}
       </Button>
     </form>

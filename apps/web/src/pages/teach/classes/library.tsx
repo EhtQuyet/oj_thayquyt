@@ -82,6 +82,7 @@ export function LibraryPicker({
           >
             <span className="min-w-0 wrap-anywhere">{entry.title}</span>
             <Button
+              icon="plus"
               variant="secondary"
               aria-label={`Thêm ${entry.title}`}
               onClick={() => onPick(entry)}

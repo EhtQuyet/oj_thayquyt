@@ -5,7 +5,7 @@ import {
   type FileRef,
   urlAnswerSchema,
 } from "@thayquyt/contracts";
-import { Button, TextAreaField, TextField } from "@thayquyt/ui";
+import { ActionIcon, Button, TextAreaField, TextField } from "@thayquyt/ui";
 import { FormulaText } from "../../formula-text.tsx";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -188,6 +188,7 @@ function Item(props: ItemProps) {
           <div className="max-sm:order-first sm:justify-self-end">
             {written ? (
               <Button
+                icon={work.attempts > 0 || !canSend ? "view" : "edit"}
                 variant={main && !open ? "primary" : "secondary"}
                 aria-expanded={open}
                 aria-controls={`muc-${id}`}
@@ -245,7 +246,7 @@ function Doors({ item, assignment, canSend, main }: ItemProps) {
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:justify-end">
         {(doing || canSend) && (
-          <Button variant={kind} disabled={busy} onClick={() => void begin()}>
+          <Button icon="quiz" variant={kind} disabled={busy} onClick={() => void begin()}>
             {doing ? "Làm tiếp" : work.attempts > 0 ? "Làm lại" : "Bắt đầu làm"}
           </Button>
         )}
@@ -264,7 +265,8 @@ function Doors({ item, assignment, canSend, main }: ItemProps) {
   const page = type === "problem" ? "luyen-tap" : "scratch";
   const query = new URLSearchParams({ giao: assignment.id, muc: item.id });
   return (
-    <Link to={`/tin-hoc/${page}/${slug}?${query}`} className="tq-nut" data-kieu={kind}>
+    <Link to={`/tin-hoc/${page}/${slug}?${query}`} className="tq-nut gap-2" data-kieu={kind}>
+      {!main && <ActionIcon name={type === "problem" ? "code" : "block"} />}
       {!canSend ? "Mở lại đề" : work.attempts > 0 ? "Làm lại" : "Làm bài"}
     </Link>
   );
@@ -352,7 +354,12 @@ function Written({ item, canSend, main, onChange }: ItemProps) {
             <p className="tq-doc whitespace-pre-line wrap-anywhere">{answer.content}</p>
           )}
           {canSend && (
-            <Button variant="secondary" className="mt-3" onClick={() => setWriting(true)}>
+            <Button
+              icon="edit"
+              variant="secondary"
+              className="mt-3"
+              onClick={() => setWriting(true)}
+            >
               Sửa và nộp lại
             </Button>
           )}

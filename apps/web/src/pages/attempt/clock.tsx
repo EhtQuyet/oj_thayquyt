@@ -1,4 +1,4 @@
-import { Icon } from "@thayquyt/ui";
+import { ActionIcon } from "@thayquyt/ui";
 import { useEffect, useRef, useState } from "react";
 
 const TICK_MS = 500;
@@ -56,7 +56,7 @@ export function Clock({
   const near = left <= NEAR_END_MS;
   return (
     <div className="flex items-center gap-2.5">
-      <Icon name="clock" />
+      <ActionIcon name="clock" size={24} />
       <span>{over ? "Hết giờ" : label}</span>
       <span
         role="timer"

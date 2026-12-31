@@ -19,7 +19,7 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { AppError } from "../errors.ts";
 import { matchesType } from "./inspect.ts";
 
-const { mediaAssets } = schema;
+const { mediaAssets, quizzes } = schema;
 export type Asset = typeof mediaAssets.$inferSelect;
 
 const invalidFile = (message: string) =>
@@ -133,6 +133,21 @@ const filesIn = (blocks: Block[]) =>
 const imagesIn = (questions: Question[]) =>
   questions.flatMap((q) => (q.image ? [q.image.fileId] : []));
 
+/** Ảnh của một câu trong bộ đang mở cho cả trang: câu đó nằm trong ngân hàng nên ai soạn đề cũng lấy được. */
+async function inOpenQuiz(db: Database, fileId: string) {
+  const [found] = await db
+    .select({ id: quizzes.id })
+    .from(quizzes)
+    .where(
+      and(
+        eq(quizzes.share, "open"),
+        sql`exists (select 1 from jsonb_array_elements(${quizzes.questionsJson}) q where q->'image'->>'fileId' = ${fileId})`,
+      ),
+    )
+    .limit(1);
+  return found !== undefined;
+}
+
 /** Như bài học: chỉ thêm được ảnh của mình, ảnh có sẵn trong đề thì ai sửa đề cũng giữ được. */
 export async function assertQuestionImages(
   db: Database,
@@ -142,7 +157,9 @@ export async function assertQuestionImages(
 ) {
   const kept = new Set(imagesIn(before));
   for (const id of new Set(imagesIn(questions))) {
-    if (!kept.has(id)) await ownFile(db, id, userId, "lesson_image");
+    if (!kept.has(id) && !(await inOpenQuiz(db, id))) {
+      await ownFile(db, id, userId, "lesson_image");
+    }
   }
 }
 

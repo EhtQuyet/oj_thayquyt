@@ -13,7 +13,15 @@ import {
   type TeacherClassroom,
   type Subject,
 } from "@thayquyt/contracts";
-import { Button, Dialog, Icon, TextAreaField, TextField, useConfirm } from "@thayquyt/ui";
+import {
+  ActionIcon,
+  Button,
+  Dialog,
+  Icon,
+  TextAreaField,
+  TextField,
+  useConfirm,
+} from "@thayquyt/ui";
 import { SubjectFields } from "../../../subject-fields.tsx";
 import { type FormEvent, type ReactNode, useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -97,7 +105,7 @@ function View({ initial }: { initial: TeacherClassroom }) {
         }
         actions={
           <Button variant="secondary" className="gap-2" onClick={copy}>
-            <Icon name={copied ? "check" : "copy"} />
+            <ActionIcon name={copied ? "check" : "copy"} />
             {copied ? "Đã chép link" : "Chép link mời"}
           </Button>
         }
@@ -815,7 +823,13 @@ function AddMember({ room, onChange }: PaneProps) {
         autoComplete="off"
         error={errors.email}
       />
-      <Button type="submit" variant="secondary" disabled={pending} className="justify-self-start">
+      <Button
+        icon="plus"
+        type="submit"
+        variant="secondary"
+        disabled={pending}
+        className="justify-self-start"
+      >
         {pending ? "Đang thêm" : "Thêm vào lớp"}
       </Button>
       {failure && <FormFailure>{failure.message}</FormFailure>}

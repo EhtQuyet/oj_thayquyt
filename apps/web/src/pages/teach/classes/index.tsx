@@ -1,6 +1,6 @@
 import type { TeacherClassroomSummary } from "@thayquyt/contracts";
 import { FirstOne } from "../first-one.tsx";
-import { Art, Icon } from "@thayquyt/ui";
+import { ActionIcon, Art } from "@thayquyt/ui";
 import { useTeachingSubject } from "../../../lib/here.ts";
 import { subjectLine, subjectName } from "../../../lib/subjects.ts";
 import { Link } from "react-router";
@@ -78,7 +78,7 @@ function List({ items: all }: { items: TeacherClassroomSummary[] }) {
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 p-5">
             <span className="flex items-center gap-2 font-medium">
-              <Icon name="people" />
+              <ActionIcon name="people" />
               {memberCount} học sinh
             </span>
             <span className="min-w-0 text-muc-nhat wrap-anywhere">{teacher}</span>

@@ -36,7 +36,12 @@ export function SolutionBox({ slug, signedIn }: { slug: string; signedIn: boolea
                   : "Đăng nhập và giải đúng bài này thì xem được lời giải."}
           </p>
           {signedIn && (
-            <Button variant="secondary" disabled={shown === "loading"} onClick={() => void open()}>
+            <Button
+              icon="view"
+              variant="secondary"
+              disabled={shown === "loading"}
+              onClick={() => void open()}
+            >
               {shown === "loading" ? "Đang mở" : "Xem lời giải"}
             </Button>
           )}

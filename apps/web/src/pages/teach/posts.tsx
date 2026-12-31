@@ -190,16 +190,17 @@ function Editor({ initial }: { initial: OwnPost }) {
         actions={
           <>
             {live && (
-              <ActionLink icon="next" to={postUrl(item.id)}>
+              <ActionLink icon="view" to={postUrl(item.id)}>
                 Xem bài
               </ActionLink>
             )}
             {!live && (
-              <Button variant="danger" disabled={busy} onClick={() => void remove()}>
+              <Button icon="trash" variant="danger" disabled={busy} onClick={() => void remove()}>
                 Xoá
               </Button>
             )}
             <Button
+              icon="close"
               variant={live ? "secondary" : "primary"}
               disabled={busy || unsaved || item.body === ""}
               onClick={() => void move(!live)}

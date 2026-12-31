@@ -132,6 +132,7 @@ function SettingsForm({
         />
         {key.state !== "missing" && (
           <Button
+            icon="trash"
             variant="danger"
             className="mt-3"
             disabled={removal.busy}

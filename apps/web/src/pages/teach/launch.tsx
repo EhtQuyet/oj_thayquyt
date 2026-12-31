@@ -121,6 +121,7 @@ export function usePublish({
     return (
       <Button
         key={action}
+        icon={action === "archive" || action === "reject" ? "close" : "edit"}
         // Còn chưa lưu thì nút lưu mới là việc chính, đừng để hai nút cam cùng lúc.
         variant={main && !unsaved ? "primary" : "secondary"}
         disabled={busy || (main && unsaved)}

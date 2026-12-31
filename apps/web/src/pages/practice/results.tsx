@@ -1,5 +1,5 @@
 import type { LanguageCode, Run, Submission, Verdict } from "@thayquyt/contracts";
-import { Icon, VerdictPanel, VERDICTS } from "@thayquyt/ui";
+import { ActionIcon, VerdictPanel, VERDICTS } from "@thayquyt/ui";
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router";
 import { clockAt } from "../../lib/time.ts";
@@ -122,7 +122,7 @@ export function VerdictLamp({
   if (verdict === null) {
     return (
       <span className="tq-nhan">
-        <Icon name="clock" />
+        <ActionIcon name="clock" size={16} />
         {pending}
       </span>
     );

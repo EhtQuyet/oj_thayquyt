@@ -1,5 +1,5 @@
 import type { LibraryDocument, Subject } from "@thayquyt/contracts";
-import { Icon, VERDICTS } from "@thayquyt/ui";
+import { ActionIcon, VERDICTS } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { Link } from "react-router";
 import { Empty } from "../../empty.tsx";
@@ -78,7 +78,7 @@ export function DocumentRows({
       {list.map((doc) => (
         <li key={doc.id} className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <span className="tq-o-hinh max-sm:hidden">
-            <Icon name="file" />
+            <ActionIcon name="file" size={28} />
           </span>
           <div className="min-w-0 flex-1 basis-48">
             <Link to={documentPath(doc)} className="tq-phu-dong wrap-anywhere">
@@ -89,7 +89,7 @@ export function DocumentRows({
           </div>
           {!compact && (
             <RowActions>
-              <RowLink to={documentPath(doc)} icon="paper" about={doc.title}>
+              <RowLink to={documentPath(doc)} icon="view" about={doc.title}>
                 Xem
               </RowLink>
               <a
@@ -98,7 +98,7 @@ export function DocumentRows({
                 rel="noreferrer"
                 aria-label={`Tải về: ${doc.title}`}
               >
-                <Icon name="down" />
+                <ActionIcon name="download" />
                 Tải về
               </a>
             </RowActions>

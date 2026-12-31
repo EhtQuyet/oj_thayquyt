@@ -1,6 +1,6 @@
 import { useSubjectHere } from "../../lib/here.ts";
 import type { CourseDetail } from "@thayquyt/contracts";
-import { Icon } from "@thayquyt/ui";
+import { ActionIcon } from "@thayquyt/ui";
 import { subjectHome, subjectLine, subjectName } from "../../lib/subjects.ts";
 import { useCallback } from "react";
 import { Link, useParams } from "react-router";
@@ -141,7 +141,7 @@ function Course({ course, signedIn }: { course: CourseDetail; signedIn: boolean 
               {course.outcomes.map((o) => (
                 <div key={o} role="listitem" className="flex gap-2.5">
                   <span className="mt-0.5 shrink-0 text-la">
-                    <Icon name="check" />
+                    <ActionIcon name="check" />
                   </span>
                   <span className="min-w-0 wrap-anywhere">{o}</span>
                 </div>

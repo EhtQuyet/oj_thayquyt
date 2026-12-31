@@ -91,14 +91,15 @@ function crc32(bytes: Uint8Array): number {
   return ~crc >>> 0;
 }
 
-/** Gói các tệp chữ, không nén. */
-export function writeZip(files: { path: string; text: string }[]): Blob {
+/** Gói các tệp, không nén. `text` là chữ, hoặc ruột của một tệp ảnh. */
+export function writeZip(files: { path: string; text: string | Uint8Array<ArrayBuffer> }[]): Blob {
   const encode = new TextEncoder();
   const parts: Uint8Array<ArrayBuffer>[] = [];
   const index: Uint8Array<ArrayBuffer>[] = [];
   let offset = 0;
   for (const { path, text } of files) {
-    const [name, body] = [encode.encode(path), encode.encode(text)];
+    const name = encode.encode(path);
+    const body = typeof text === "string" ? encode.encode(text) : text;
     // Phần chung của đầu tệp và mục lục: phiên bản, cờ tên UTF-8, không nén, ngày 1/1/1980.
     const shared = new DataView(new ArrayBuffer(26));
     shared.setUint16(0, 20, true);

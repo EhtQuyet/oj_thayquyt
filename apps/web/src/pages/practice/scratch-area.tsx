@@ -1,6 +1,6 @@
 import type { ScratchAsk } from "@thayquyt/contracts";
 import { countBlocks, projectText, ScratchError } from "@thayquyt/scratch";
-import { CodeLines, Icon } from "@thayquyt/ui";
+import { ActionIcon, CodeLines } from "@thayquyt/ui";
 import { useId, useState } from "react";
 import { readScratchFile } from "../../lib/scratch-file.ts";
 
@@ -69,7 +69,7 @@ export function ScratchArea({ source, ask, onChange }: Props) {
               void pick(file);
             }}
           />
-          <Icon name="file" />
+          <ActionIcon name="file" />
           {source ? "Chọn tệp khác" : "Chọn tệp .sb3"}
         </label>
         {!source && (

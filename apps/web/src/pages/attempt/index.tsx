@@ -1,5 +1,5 @@
 import { isComplete, totalPoints } from "@thayquyt/contracts";
-import { Button, Icon, useConfirm } from "@thayquyt/ui";
+import { ActionIcon, Button, useConfirm } from "@thayquyt/ui";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { classes, type LiveAttempt } from "../../lib/classes.ts";
@@ -259,7 +259,7 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
                         checked={marked.includes(q.id)}
                         onChange={() => toggleMark(q.id)}
                       />
-                      <Icon name="flag" />
+                      <ActionIcon name="flag" />
                       <span className="max-sm:sr-only">Xem lại sau</span>
                     </label>
                   }

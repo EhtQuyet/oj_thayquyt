@@ -1,10 +1,10 @@
+import { ActionIcon } from "@thayquyt/ui";
 import type {
   AssignmentStatus,
   ProgressCell,
   TeacherAssignmentSummary,
   TeacherClassroom,
 } from "@thayquyt/contracts";
-import { Icon } from "@thayquyt/ui";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import { CreateButton } from "../../../create-button.tsx";
@@ -86,7 +86,7 @@ export function Homework({ room, onChange }: PaneProps) {
       {notes.length > 0 && (
         <section aria-labelledby="can-chu-y" className="tq-bao mt-4">
           <h2 id="can-chu-y" className="flex items-center gap-2 text-base">
-            <Icon name="bell" />
+            <ActionIcon name="bell" />
             Cần chú ý
           </h2>
           <ul>

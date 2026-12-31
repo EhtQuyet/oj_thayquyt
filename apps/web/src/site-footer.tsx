@@ -1,4 +1,4 @@
-import { Art, Icon, type IconName } from "@thayquyt/ui";
+import { ActionIcon, Art, type ActionIconName } from "@thayquyt/ui";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { CONTACT } from "./lib/contact.ts";
@@ -65,7 +65,7 @@ export function SiteFooter({ width }: { width: string }) {
                       className="tq-kenh"
                       data-kenh={icon}
                     >
-                      <Icon name={icon} />
+                      <Brand name={icon} />
                     </a>
                   </li>
                 ))}
@@ -103,7 +103,7 @@ export function SiteFooter({ width }: { width: string }) {
           </span>
           <p>© {new Date().getFullYear()} ThayQuyt. Miễn phí cho mọi học sinh.</p>
           <button type="button" onClick={() => window.scrollTo({ top: 0 })}>
-            <Icon name="up" />
+            <ActionIcon name="up" />
             Lên đầu trang
           </button>
         </div>
@@ -127,11 +127,34 @@ function Links({ title, items }: { title: string; items: { to: string; label: st
   );
 }
 
+/** Dấu của Facebook, YouTube: khối đặc, đúng dáng của từng nơi. */
+const BRANDS = {
+  facebook:
+    "M13.5 21v-7.5h2.6l.4-3.1h-3V8.5c0-.9.3-1.5 1.6-1.5h1.5V4.2c-.3 0-1.2-.2-2.2-.2-2.4 0-3.9 1.4-3.9 4v2.4H8v3.1h2.5V21z",
+  youtube:
+    "M21 8.2a2.6 2.6 0 0 0-1.8-1.9c-1.6-.4-7.2-.4-7.2-.4s-5.6 0-7.2.4A2.6 2.6 0 0 0 3 8.2a27 27 0 0 0-.4 3.8 27 27 0 0 0 .4 3.8 2.6 2.6 0 0 0 1.8 1.9c1.6.4 7.2.4 7.2.4s5.6 0 7.2-.4a2.6 2.6 0 0 0 1.8-1.9 27 27 0 0 0 .4-3.8 27 27 0 0 0-.4-3.8M10.1 14.9V9.1L15 12z",
+};
+function Brand({ name }: { name: keyof typeof BRANDS }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
+      <path fillRule="evenodd" d={BRANDS[name]} />
+    </svg>
+  );
+}
+
 /** Một cách liên hệ, ghi ra chữ để đọc được mà không phải bấm. */
-function Way({ icon, href, children }: { icon: IconName; href?: string; children: ReactNode }) {
+function Way({
+  icon,
+  href,
+  children,
+}: {
+  icon: ActionIconName;
+  href?: string;
+  children: ReactNode;
+}) {
   const body = (
     <>
-      <Icon name={icon} />
+      <ActionIcon name={icon} />
       <span className="min-w-0 wrap-anywhere">{children}</span>
     </>
   );

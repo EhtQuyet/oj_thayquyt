@@ -1,5 +1,5 @@
 import type { FileRef, PostContest, PostSummary } from "@thayquyt/contracts";
-import { Icon } from "@thayquyt/ui";
+import { ActionIcon } from "@thayquyt/ui";
 import { useState } from "react";
 import { Link } from "react-router";
 import { community, POST_KINDS } from "../../lib/community.ts";
@@ -51,7 +51,7 @@ export function LikeButton({ post }: { post: PostSummary }) {
   const { busy, run } = useTask();
   const face = (
     <>
-      <Icon name="heart" />
+      <ActionIcon name={state.liked ? "like" : "unlike"} size={22} />
       {state.likes}
       <span className="sr-only"> lượt thích</span>
     </>
@@ -95,7 +95,7 @@ function Counts({ post }: { post: PostSummary }) {
     <div className="-ml-2.5 flex items-center">
       <LikeButton post={post} />
       <Link to={`${postUrl(post.id)}#binh-luan`} className="tq-thich">
-        <Icon name="chat" />
+        <ActionIcon name="comment" size={22} />
         {post.comments}
         <span className="sr-only"> bình luận</span>
       </Link>

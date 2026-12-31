@@ -23,6 +23,12 @@ export const visibleTo = (
   const own = eq(table.createdBy, user.id);
   return isPublisher(user) ? or(own, ne(table.share, "private")) : own;
 };
+/**
+ * Câu lấy dùng lại được trong ngân hàng: bộ thấy được, cộng với bộ đã mở cho cả trang của người soạn
+ * khác. Bộ riêng của người khác thì không ai lấy được.
+ */
+export const bankVisible = (user: AuthUser) =>
+  or(visibleTo(schema.quizzes, user), eq(schema.quizzes.share, "open"));
 export const oneVisible = (
   table: typeof schema.quizzes | typeof schema.documents,
   id: string,

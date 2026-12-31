@@ -1,5 +1,5 @@
 import type { Notification } from "@thayquyt/contracts";
-import { Icon, type IconName } from "@thayquyt/ui";
+import { ActionIcon, type IconName, MenuIcon } from "@thayquyt/ui";
 import { useId, useState } from "react";
 import { Link } from "react-router";
 import { notices } from "./lib/classes.ts";
@@ -40,7 +40,7 @@ export function NoticeBell({ userId }: { userId: string }) {
         className="tq-chuong"
         onClick={toggle}
       >
-        <Icon name="bell" />
+        <MenuIcon name="bell" />
         {unread > 0 && <span aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
       </button>
       {open && (
@@ -81,13 +81,13 @@ export function NoticeBell({ userId }: { userId: string }) {
 
 /** Loại việc đọc từ đường dẫn của thông báo, để mỗi loại có một hình. */
 const KINDS: [prefix: string, icon: IconName][] = [
-  ["/bai-giao", "edit"],
-  ["/thi", "clock"],
+  ["/bai-giao", "grade"],
+  ["/thi", "paper"],
   ["/tin-hoc/du-an", "block"],
   ["/lop", "people"],
-  ["/tin-hoc/contest", "trophy"],
+  ["/tin-hoc/contest", "target"],
   // Thông báo gửi trước khi tách môn vẫn giữ đường dẫn cũ.
-  ["/contest", "trophy"],
+  ["/contest", "target"],
 ];
 
 function Row({
@@ -104,7 +104,7 @@ function Row({
     <li>
       <Link to={link} data-moi={!read || undefined} onClick={onOpen}>
         <span className="tq-o-hinh" data-nhat={read || undefined}>
-          <Icon name={icon} />
+          <ActionIcon name={icon} size={24} />
         </span>
         <span>
           <strong>{title}</strong>

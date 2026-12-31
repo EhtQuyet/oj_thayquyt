@@ -1,5 +1,5 @@
 import type { Submission } from "@thayquyt/contracts";
-import { CodeLines } from "@thayquyt/ui";
+import { ActionIcon, CodeLines } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
 import { judging, reviewing, useJudgeOnline, usePolledSubmission } from "../../lib/judging.ts";
@@ -73,9 +73,10 @@ function View({ initial }: { initial: Submission }) {
           <p className="mt-5">
             <Link
               to={`/tin-hoc/luyen-tap/${encodeURIComponent(problem.slug)}`}
-              className="tq-nut"
+              className="tq-nut gap-2"
               data-kieu="secondary"
             >
+              <ActionIcon name="code" />
               Làm tiếp bài này
             </Link>
           </p>

@@ -304,6 +304,11 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | GET, PUT, DELETE | `/teacher/quizzes/:id` | Xem, lưu, xoá bộ chưa giao |
 | POST | `/teacher/quizzes/:id/copy` | Nhân bản bộ của mình |
 | POST | `/teacher/quizzes/:id/share` | `action`: open (giáo viên thì thành chờ duyệt, người duyệt thì mở luôn), close |
+| GET | `/teacher/questions` | Ngân hàng câu hỏi. Lọc `subject` (bắt buộc), `grade`, `topic`, `level`, `type`, `q`, `mine`, `untagged`, `page`. Kèm số câu của từng chủ đề |
+| POST | `/teacher/questions/draw` | Bốc câu theo `rows` (`topic`, `level`, `type`, `count`), tránh các câu trong `taken`. Trả `missing` là số câu còn thiếu của từng dòng |
+| POST | `/teacher/questions/quiz` | Tạo bộ trắc nghiệm mới từ `questionIds` |
+| PUT | `/teacher/questions/tags` | Ghi chủ đề, mức độ cho các câu mình sửa được |
+| POST | `/teacher/questions/tags/suggest` | AI gợi ý chủ đề, mức độ cho tối đa 20 câu, không ghi gì. Tính vào lượt hỏi AI trong ngày |
 | GET, POST | `/teacher/documents` | Tài liệu của mình (người duyệt thấy cả tài liệu đã gửi), thêm mới |
 | PUT, DELETE | `/teacher/documents/:id` | Sửa, xoá |
 | POST | `/teacher/documents/:id/share` | Như `/teacher/quizzes/:id/share` |

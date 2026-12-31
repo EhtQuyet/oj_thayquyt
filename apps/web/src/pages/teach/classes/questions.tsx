@@ -4,18 +4,28 @@ import {
   MAX_QUESTIONS,
   STATEMENT_COUNT,
   type QuestionImages,
+  type QuestionLevel,
   type QuestionType,
   type SaveQuizBody,
   type Subject,
 } from "@thayquyt/contracts";
-import { Button, Icon, IconButton, SelectField, TextAreaField, TextField } from "@thayquyt/ui";
+import {
+  ActionIcon,
+  Button,
+  Dialog,
+  IconButton,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from "@thayquyt/ui";
 import { FormulaBar } from "../../../formula-bar.tsx";
 import { FormulaText } from "../../../formula-text.tsx";
 import { ImagePick } from "../../../image-pick.tsx";
 import { AnswerInput, QuestionHead } from "../../attempt/question.tsx";
 import { Fragment, useState } from "react";
+import { DrawForm } from "../bank/draw.tsx";
 import { ImportedNote, ImportQuestions } from "./import-questions.tsx";
-import { QUESTION_TYPES } from "../../../lib/class-labels.ts";
+import { LEVELS, QUESTION_TYPES } from "../../../lib/class-labels.ts";
 import { options as toOptions } from "../../../lib/course-labels.ts";
 import { type Errors, Part, removeAt, replaceAt } from "../use-editor.tsx";
 
@@ -76,6 +86,7 @@ export function QuestionsEditor({
   questions,
   errors,
   subject,
+  grade = null,
   images,
   inlinePreview = false,
   onChange,
@@ -84,6 +95,8 @@ export function QuestionsEditor({
 }: {
   questions: DraftQuestion[];
   subject: Subject;
+  /** Lớp chọn sẵn khi bốc câu từ ngân hàng. */
+  grade?: number | null;
   images: QuestionImages;
   /** Trang không có cột xem thử thì hiện ngay dưới câu đang soạn. */
   inlinePreview?: boolean;
@@ -96,7 +109,10 @@ export function QuestionsEditor({
 }) {
   const [openId, setOpenId] = useState<string | null>(questions[0]?.id ?? null);
   const [imported, setImported] = useState<{ ids: string[]; lostImages: number } | null>(null);
+  const [drawing, setDrawing] = useState(false);
+  const [short, setShort] = useState<string | null>(null);
   const total = questions.reduce((sum, q) => sum + (Number(q.points) || 0), 0);
+  const topics = [...new Set(questions.flatMap((q) => q.topic?.trim() || []))];
   const show = (id: string | null) => {
     setOpenId(id);
     if (id) onOpen?.(id);
@@ -184,6 +200,7 @@ export function QuestionsEditor({
                     <OneQuestion
                       at={`questions.${i}`}
                       question={q}
+                      topics={topics}
                       coding={subject === "informatics"}
                       onImage={(file) => onImage(q.id, file)}
                       errors={errors}
@@ -215,7 +232,7 @@ export function QuestionsEditor({
                 className="gap-1.5"
                 onClick={() => add(o.value as QuestionType)}
               >
-                <Icon name="plus" />
+                <ActionIcon name="plus" />
                 {o.label}
               </Button>
             ))}
@@ -229,8 +246,39 @@ export function QuestionsEditor({
               onImage={onImage}
               onDone={setImported}
             />
+            <Button
+              variant="secondary"
+              className="gap-1.5"
+              aria-haspopup="dialog"
+              onClick={() => setDrawing(true)}
+            >
+              <ActionIcon name="notebook" />
+              Bốc từ ngân hàng
+            </Button>
           </div>
         </div>
+      )}
+      {short && <p role="status">Ngân hàng còn thiếu: {short}.</p>}
+      {drawing && (
+        <Dialog title="Bốc từ ngân hàng câu hỏi" wide onClose={() => setDrawing(false)}>
+          <DrawForm
+            subject={subject}
+            grade={grade}
+            taken={questions.map((q) => q.id)}
+            onDrawn={({ items, images: links }, missing) => {
+              const more = items.map((i) => i.question);
+              onChange([...questions, ...more]);
+              for (const { id, image } of more) {
+                const url = image && links[image.fileId];
+                if (url) onImage(id, { id: image.fileId, url, name: "", size: 0 }, image.alt);
+              }
+              show(null);
+              if (more[0]) onOpen?.(more[0].id);
+              setShort(missing);
+              setDrawing(false);
+            }}
+          />
+        </Dialog>
       )}
     </Part>
   );
@@ -239,6 +287,7 @@ export function QuestionsEditor({
 function OneQuestion({
   at,
   question,
+  topics,
   coding,
   errors,
   onChange,
@@ -247,6 +296,8 @@ function OneQuestion({
   /** Đường dẫn của câu trong bản nháp, để khớp tên ô với lỗi của schema. */
   at: string;
   question: DraftQuestion;
+  /** Các chủ đề đã dùng trong bộ này, để gõ vài chữ là chọn được. */
+  topics: string[];
   /** Môn Tin học: có ô đoạn code đi kèm. */
   coding: boolean;
   errors: Errors;
@@ -400,6 +451,7 @@ function OneQuestion({
           )}
           {type !== "true_false" && options.length < MAX_OPTIONS && (
             <Button
+              icon="plus"
               variant="secondary"
               className="justify-self-start"
               onClick={() => edit({ options: [...options, newOption()] })}
@@ -420,7 +472,58 @@ function OneQuestion({
         onChange={(e) => edit({ explanation: e.target.value })}
         error={errors[`${at}.explanation`]}
       />
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+        <TextField
+          name={`${at}.topic`}
+          label="Chủ đề"
+          hint="Để tìm lại và bốc đề trong ngân hàng câu hỏi. Học sinh không thấy."
+          maxLength={60}
+          autoComplete="off"
+          data-cong-thuc="khong"
+          list={`${at}.chu-de`}
+          value={question.topic ?? ""}
+          onChange={(e) => edit({ topic: e.target.value })}
+          error={errors[`${at}.topic`]}
+        />
+        <datalist id={`${at}.chu-de`}>
+          {topics.map((t) => (
+            <option key={t} value={t} />
+          ))}
+        </datalist>
+        <LevelField
+          name={`${at}.level`}
+          value={question.level ?? null}
+          onChange={(level) => edit({ level })}
+        />
+      </div>
     </div>
+  );
+}
+
+/** Mức độ của một câu, dùng chung cho màn soạn và ngân hàng. */
+export function LevelField({
+  name,
+  value,
+  onChange,
+}: {
+  name: string;
+  value: QuestionLevel | null;
+  onChange: (level: QuestionLevel | null) => void;
+}) {
+  return (
+    <SelectField
+      name={name}
+      label="Mức độ"
+      value={value ?? ""}
+      onChange={(e) => onChange((e.target.value || null) as QuestionLevel | null)}
+    >
+      <option value="">Chưa chọn</option>
+      {toOptions(LEVELS).map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </SelectField>
   );
 }
 

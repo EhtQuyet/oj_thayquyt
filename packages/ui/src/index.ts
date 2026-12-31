@@ -1,3 +1,4 @@
+export * from "./action-icon.tsx";
 export * from "./art.tsx";
 export * from "./quyt.tsx";
 export * from "./button.tsx";

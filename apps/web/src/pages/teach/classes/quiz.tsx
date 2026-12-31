@@ -24,6 +24,7 @@ import { AiDraft } from "../ai-draft.tsx";
 import { CopyNote } from "../copy.tsx";
 import { Part, StudentPreview, useEditor } from "../use-editor.tsx";
 import { usePanes, Workbench } from "../workbench.tsx";
+import { PrintWord } from "./print-word.tsx";
 import {
   type DraftQuestion,
   QuestionPreview,
@@ -174,10 +175,12 @@ function Editor({ initial }: { initial: Quiz }) {
         actions={
           <>
             <ShareLamp share={quiz.share} />
+            <PrintWord paper={quiz} unsaved={editor.save.unsaved} />
             {quiz.questions.length > 0 &&
               stepsOf(quiz).map(({ action, label }) => (
                 <Button
                   key={action}
+                  icon={action === "open" ? "check" : "close"}
                   variant="secondary"
                   disabled={sharing.busy || (action === "open" && editor.save.unsaved)}
                   title={editor.save.unsaved ? "Lưu trước rồi mới mở được" : undefined}
@@ -251,6 +254,7 @@ function Editor({ initial }: { initial: Quiz }) {
               <QuestionsEditor
                 questions={content.questions}
                 subject={content.subject}
+                grade={content.grade ? Number(content.grade) : null}
                 images={images}
                 onImage={onImage}
                 errors={errors}

@@ -9,7 +9,7 @@ import basket from "./hinh/gio-qua.webp";
 import slip from "./hinh/phieu-cham.webp";
 import toolbox from "./hinh/hop-do.webp";
 import bot from "./hinh/quyt-bot.webp";
-import quyt from "./hinh/quyt-vui.svg";
+import quyt from "./hinh/kq-dung.webp";
 
 /** Hình của từng khu. Luôn đứng cạnh tên khu nên không cần đọc lên. */
 export const ART = {
@@ -36,5 +36,7 @@ export function Art({
   name: ArtName;
   size?: 32 | 48 | 64 | 80 | 96 | 128 | 192;
 }) {
-  return <img src={ART[name]} alt="" width={size} height={size} className="shrink-0" />;
+  return (
+    <img src={ART[name]} alt="" width={size} height={size} className="shrink-0 object-contain" />
+  );
 }

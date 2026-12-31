@@ -6,7 +6,6 @@ import {
 } from "@thayquyt/contracts";
 import { SelectField, VERDICTS } from "@thayquyt/ui";
 import { useState } from "react";
-import { Link } from "react-router";
 import { call } from "../../lib/classes.ts";
 import { LANGUAGE_CODES, TOPICS } from "../../lib/problems.ts";
 import { submittedAt } from "../../lib/time.ts";
@@ -129,12 +128,9 @@ function Notebook({ entries }: { entries: NotebookError[] }) {
                 Xem bài nộp
               </ActionLink>
               {entry.problemOpen && (
-                <Link
-                  className="tq-nut"
-                  to={"/tin-hoc/luyen-tap/" + encodeURIComponent(entry.slug)}
-                >
+                <ActionLink icon="code" to={"/tin-hoc/luyen-tap/" + encodeURIComponent(entry.slug)}>
                   Luyện lại
-                </Link>
+                </ActionLink>
               )}
             </div>
           </li>

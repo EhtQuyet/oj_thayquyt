@@ -181,9 +181,9 @@ PK `(submission_id, step)`, `source` (`ai`, `guide`), `text`, `created_at`. Gợ
 
 ## 7. Assessment and exams
 
-Câu hỏi nằm trong JSON của bộ trắc nghiệm hoặc kỳ thi, chưa có ngân hàng câu hỏi dùng chung. Lý do: mỗi lượt làm phải giữ nguyên đề như lúc bắt đầu, kể cả khi giáo viên sửa sau đó, nên đằng nào cũng cần bản chụp; tách bảng câu hỏi lúc này chỉ thêm bước ghép. Đảo đề không cần bảng này vì thứ tự nằm ở lượt làm. Khi cần chọn lại câu cũ hay thống kê theo câu thì thêm bảng ngân hàng.
+Câu hỏi nằm trong JSON của bộ trắc nghiệm hoặc kỳ thi, không có bảng câu hỏi riêng. Lý do: mỗi lượt làm phải giữ nguyên đề như lúc bắt đầu, kể cả khi giáo viên sửa sau đó, nên đằng nào cũng cần bản chụp; tách bảng câu hỏi lúc này chỉ thêm bước ghép. Đảo đề không cần bảng này vì thứ tự nằm ở lượt làm. Ngân hàng câu hỏi đọc thẳng từ JSON của các bộ trắc nghiệm, câu trùng nhau chỉ hiện một lần, nên không có bản thứ hai phải giữ cho khớp. Khi kho lên hàng chục nghìn câu hoặc cần thống kê theo câu thì mới tách bảng.
 
-Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation`. `type`: single, multiple, true_false, statements, short. Câu `statements` có đúng bốn `options`, `correct` cho biết ý đó đúng hay sai. API bỏ `correct`, `accepted` và `explanation` khi trả đề cho người đang làm.
+Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation, topic?, level?`. `level`: recall, understand, apply. `type`: single, multiple, true_false, statements, short. Câu `statements` có đúng bốn `options`, `correct` cho biết ý đó đúng hay sai. API bỏ `correct`, `accepted`, `explanation`, `topic` và `level` khi trả đề cho người đang làm.
 
 ### quizzes
 `id, title, subject, grade nullable, questions_json, duration_minutes nullable, reveal, shuffle, share, created_by, created_at, updated_at`

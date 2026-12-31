@@ -19,8 +19,8 @@ interface Group {
 }
 
 const CLASS: Item = { to: "/lop", label: "Lớp", icon: "people", also: ["/bai-giao", "/thi"] };
-const CPP: Item = { to: cppPath, label: "Lộ trình C++", icon: "code" };
-const NOTEBOOK: Item = { to: errorNotebookPath, label: "Sổ tay lỗi sai", icon: "book" };
+const CPP: Item = { to: cppPath, label: "Lộ trình C++", icon: "signpost" };
+const NOTEBOOK: Item = { to: errorNotebookPath, label: "Sổ tay lỗi sai", icon: "notebook" };
 const NEWS: Item = { to: "/tin-hoc/bang-tin", label: "Bảng tin", icon: "news" };
 const CODE: Item = { to: "/tin-hoc/luyen-tap", label: "Luyện tập", icon: "code" };
 const SCRATCH: Item = {
@@ -42,7 +42,7 @@ const RANKS: Item = {
   label: "Xếp hạng",
   icon: "trophy",
 };
-const BADGES: Item = { to: "/tin-hoc/thanh-tich", label: "Thành tích", icon: "trophy" };
+const BADGES: Item = { to: "/tin-hoc/thanh-tich", label: "Thành tích", icon: "medal" };
 
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 
@@ -196,7 +196,7 @@ export function MainMenu({
         ...classes,
         ...mine(SENT, NOTEBOOK, RANKS, BADGES),
         NEWS,
-        { to: "/", label: "Chọn môn học", icon: "home" },
+        { to: "/", label: "Chọn môn học", icon: "cards" },
       ],
     },
   ];

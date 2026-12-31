@@ -64,7 +64,7 @@ export function ReviewView({
           {status !== "FINAL" && (
             <div className="flex flex-wrap items-center gap-4">
               <p>{status === "RUNNING" ? "Máy đang chấm." : "Bài đang chờ tới lượt chấm."}</p>
-              <Button variant="secondary" onClick={onReload}>
+              <Button icon={copied ? "check" : "copy"} variant="secondary" onClick={onReload}>
                 Xem lại kết quả
               </Button>
             </div>

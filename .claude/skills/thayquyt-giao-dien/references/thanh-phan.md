@@ -19,14 +19,14 @@ Quả quýt với nét mặt riêng, tên tiếng Việt, mã viết tắt, mộ
 
 | Verdict (`docs/05`) | Hình | Tên hiển thị | Mã |
 |---|---|---|---|
-| ACCEPTED | `quyt-vui.svg` | Đúng hết rồi | AC |
-| WRONG_ANSWER | `quyt-ngo.svg` | Chưa khớp đáp án | WA |
-| TIME_LIMIT | `quyt-ngu.svg` | Chạy quá lâu | TLE |
-| MEMORY_LIMIT | `quyt-phinh.svg` | Tốn bộ nhớ quá | MLE |
-| RUNTIME_ERROR | `quyt-te.svg` | Đang chạy thì ngã | RE |
-| COMPILATION_ERROR | `quyt-thieu.svg` | Chưa dịch được | CE |
-| QUEUED, DISPATCHED, RUNNING | `quyt-cho.svg` | Đang chờ chấm / Đang chấm | |
-| SYSTEM_ERROR | `quyt-tat.svg` | Máy chấm trục trặc | |
+| ACCEPTED | `kq-dung.webp` | Đúng hết rồi | AC |
+| WRONG_ANSWER | `kq-sai.webp` | Chưa khớp đáp án | WA |
+| TIME_LIMIT | `kq-qua-lau.webp` | Chạy quá lâu | TLE |
+| MEMORY_LIMIT | `kq-ton-bo-nho.webp` | Tốn bộ nhớ quá | MLE |
+| RUNTIME_ERROR | `kq-nga.webp` | Đang chạy thì ngã | RE |
+| COMPILATION_ERROR | `kq-chua-dich.webp` | Chưa dịch được | CE |
+| QUEUED, DISPATCHED, RUNNING | `kq-dang-cho.webp` | Đang chờ chấm / Đang chấm | |
+| SYSTEM_ERROR | `kq-may-hong.webp` | Máy chấm trục trặc | |
 
 - Đang chờ thì không dùng màu đỏ. SYSTEM_ERROR phải nói rõ "không phải lỗi của em, bài vẫn được giữ".
 - Hình đi kèm chữ thì `alt=""` vì chữ đã nói đủ. Vùng kết quả đặt `aria-live="polite"`.

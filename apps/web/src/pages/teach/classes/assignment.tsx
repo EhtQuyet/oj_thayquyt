@@ -153,7 +153,7 @@ function Publish({
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <Lamp den={lamp.den}>{lamp.text}</Lamp>
         {status === "published" ? (
-          <Button variant="secondary" disabled={busy} onClick={() => void archive()}>
+          <Button icon="close" variant="secondary" disabled={busy} onClick={() => void archive()}>
             Cất đi
           </Button>
         ) : (

@@ -1,5 +1,5 @@
 import type { ContestSummary } from "@thayquyt/contracts";
-import { Art, Icon } from "@thayquyt/ui";
+import { ActionIcon, Art } from "@thayquyt/ui";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Lamp } from "../../lamp.tsx";
@@ -128,7 +128,7 @@ function Nearest({
           {joined && (
             <p className="flex items-center gap-2">
               <span className="text-la">
-                <Icon name="check" />
+                <ActionIcon name="check" />
               </span>
               Em đã ghi tên
             </p>

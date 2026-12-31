@@ -8,6 +8,7 @@ import {
   saveAssistantBodySchema,
   type SubmissionHint,
   submissionHintInputSchema,
+  suggestTagsBodySchema,
 } from "@thayquyt/contracts";
 import { randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
@@ -24,6 +25,7 @@ import {
   readProblem,
   type RunOnce,
 } from "../assistant/drafts.ts";
+import { readTags, tagPrompt } from "../assistant/tags.ts";
 import { AssistantFailure, type FailureKind } from "../assistant/openrouter.ts";
 import { systemPrompt } from "../assistant/prompt.ts";
 import {
@@ -37,6 +39,8 @@ import {
   settle,
   usedToday,
 } from "../assistant/store.ts";
+import type { AuthUser } from "../auth/sessions.ts";
+import { questionsToTag } from "../classes/bank.ts";
 import { invalid } from "../classes/shared.ts";
 import { AUTHORS } from "../courses/workflow.ts";
 import { AppError } from "../errors.ts";
@@ -117,6 +121,56 @@ export function assistantService(deps: Dependencies): ServiceSchema {
         return null;
       }
     };
+  }
+
+  /** Nhờ AI soạn cho giáo viên: tính lượt, hỏi, đọc; đọc không ra thì hỏi lại một lần nếu còn kịp. */
+  async function compose<T>(
+    user: AuthUser,
+    system: string,
+    content: string,
+    read: (text: string) => T | Promise<T>,
+  ): Promise<{ result: T; remaining: number }> {
+    const settings = await activeSettings(db, secret);
+    const { apiKey, model } = settings;
+    const resting = () =>
+      new AppError(503, "ASSISTANT_OFF", "AI đang nghỉ. Nhờ quản trị viên xem trang Bot hỏi đáp.");
+    if (!settings.ready || !apiKey) throw resting();
+    await enforceLimit(limiter, `ask:${user.id}`, QUESTIONS_PER_MINUTE, 60);
+    const remaining = await reserve(db, user.id, settings);
+    const until = Date.now() + DRAFT_TIMEOUT_MS - RUNS_MS - 5000;
+    for (let attempt = 1; ; attempt++) {
+      const answer = await assistant
+        .ask({
+          apiKey,
+          model,
+          system,
+          messages: [{ role: "user", content }],
+          draft: true,
+          withinMs: until - Date.now(),
+        })
+        .catch(async (error: unknown) => {
+          await settle(db, user.id, null);
+          if (!(error instanceof AssistantFailure)) throw error;
+          onError("AI không soạn được", error);
+          throw user.roles.includes("admin") ? explain(error) : resting();
+        });
+      await settle(db, user.id, answer);
+      try {
+        return { result: await read(answer.text), remaining };
+      } catch (error) {
+        if (!(error instanceof DraftUnreadable)) throw error;
+        onError("Bản nháp của AI không đọc được", error);
+        // Cùng một câu hỏi, lần sau AI thường viết đúng. Người soạn không phải bấm lại.
+        if (attempt < DRAFT_ATTEMPTS && until - Date.now() > RETRY_NEEDS_MS) continue;
+        // Không nhận được gì thì không mất lượt.
+        await settle(db, user.id, null);
+        throw new AppError(
+          502,
+          "DRAFT_UNREADABLE",
+          "AI trả lời chưa đúng dạng nên không dùng được, lượt này không bị tính. Bấm soạn lại, hoặc xin ít nội dung hơn.",
+        );
+      }
+    }
   }
 
   return {
@@ -214,63 +268,28 @@ export function assistantService(deps: Dependencies): ServiceSchema {
         timeout: DRAFT_TIMEOUT_MS,
         input: draftBodySchema,
         async handler({ input, user }) {
-          const settings = await activeSettings(db, secret);
-          const { apiKey, model } = settings;
-          const resting = () =>
-            new AppError(
-              503,
-              "ASSISTANT_OFF",
-              "AI đang nghỉ. Nhờ quản trị viên xem trang Bot hỏi đáp.",
-            );
-          if (!settings.ready || !apiKey) throw resting();
-          await enforceLimit(limiter, `ask:${user.id}`, QUESTIONS_PER_MINUTE, 60);
-          const remaining = await reserve(db, user.id, settings);
           const { system, content } = draftPrompt(input, await subjectName(db, subjectOf(input)));
-          const until = Date.now() + DRAFT_TIMEOUT_MS - RUNS_MS - 5000;
-          for (let attempt = 1; ; attempt++) {
-            const answer = await assistant
-              .ask({
-                apiKey,
-                model,
-                system,
-                messages: [{ role: "user", content }],
-                draft: true,
-                withinMs: until - Date.now(),
-              })
-              .catch(async (error: unknown) => {
-                await settle(db, user.id, null);
-                if (!(error instanceof AssistantFailure)) throw error;
-                onError("AI không soạn được", error);
-                throw user.roles.includes("admin") ? explain(error) : resting();
-              });
-            await settle(db, user.id, answer);
-            try {
-              const draft =
-                input.kind === "problem"
-                  ? await readProblem(
-                      readParts(answer.text),
-                      input.language,
-                      await sampleRunner(input.language),
-                    )
-                  : readDraft(
-                      input.kind,
-                      readJson(answer.text, subjectOf(input) !== "informatics"),
-                    );
-              return { data: { draft, remaining } };
-            } catch (error) {
-              if (!(error instanceof DraftUnreadable)) throw error;
-              onError("Bản nháp của AI không đọc được", error);
-              // Cùng một câu hỏi, lần sau AI thường viết đúng. Người soạn không phải bấm lại.
-              if (attempt < DRAFT_ATTEMPTS && until - Date.now() > RETRY_NEEDS_MS) continue;
-              // Không nhận được gì thì không mất lượt.
-              await settle(db, user.id, null);
-              throw new AppError(
-                502,
-                "DRAFT_UNREADABLE",
-                "AI trả lời chưa đúng dạng nên không dùng được, lượt này không bị tính. Bấm soạn lại, hoặc xin ít nội dung hơn.",
-              );
-            }
-          }
+          const { result, remaining } = await compose(user, system, content, async (text) =>
+            input.kind === "problem"
+              ? readProblem(readParts(text), input.language, await sampleRunner(input.language))
+              : readDraft(input.kind, readJson(text, subjectOf(input) !== "informatics")),
+          );
+          return { data: { draft: result, remaining } };
+        },
+      }),
+
+      /** Gợi ý chủ đề và mức độ cho câu trong ngân hàng. Người soạn xem lại rồi mới lưu. */
+      suggestTags: defineAction({
+        access: AUTHORS,
+        timeout: DRAFT_TIMEOUT_MS,
+        input: suggestTagsBodySchema,
+        async handler({ input: { subject, questionIds }, user }) {
+          const { items, topics } = await questionsToTag(db, user, subject, questionIds);
+          const { system, content } = tagPrompt(items, topics, await subjectName(db, subject));
+          const { result } = await compose(user, system, content, (text) =>
+            readTags(readJson(text, true), items, topics),
+          );
+          return { data: result };
         },
       }),
 

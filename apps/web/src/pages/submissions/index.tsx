@@ -65,7 +65,7 @@ export function SubmissionsPage() {
       <PageHead
         title="Bài nộp"
         actions={
-          <ActionLink icon="book" to={errorNotebookPath}>
+          <ActionLink icon="notebook" to={errorNotebookPath}>
             Sổ tay lỗi sai
           </ActionLink>
         }
@@ -202,7 +202,7 @@ function List({ items, you }: { items: ListedSubmission[]; you: string }) {
                 {s.problemOpen && (
                   <RowLink
                     to={`/tin-hoc/luyen-tap/${encodeURIComponent(s.problem.slug)}`}
-                    icon="book"
+                    icon="code"
                     about={s.problem.title}
                   >
                     Mở đề

@@ -102,7 +102,7 @@ function View({ initial, load }: { initial: LiveTrial; load: () => Promise<LiveT
           />
         ) : (
           paper.open && (
-            <ActionLink icon="clock" to={`/tin-hoc/de-thi/${paper.id}`}>
+            <ActionLink icon="paper" to={`/tin-hoc/de-thi/${paper.id}`}>
               Xem đề và thi lại
             </ActionLink>
           )

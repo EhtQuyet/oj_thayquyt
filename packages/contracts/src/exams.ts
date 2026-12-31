@@ -7,7 +7,7 @@ import {
   revealSchema,
   shuffleSchema,
 } from "./quizzes.ts";
-import { subjectSchema } from "./subjects.ts";
+import { subjectShown } from "./subjects.ts";
 
 export const MAX_EXAM_PROBLEMS = 10;
 
@@ -96,7 +96,7 @@ export const examRowSchema = z.object({
 export type ExamRow = z.infer<typeof examRowSchema>;
 export const teacherExamSchema = z.object({
   id,
-  classroom: z.object({ id, name: z.string(), subject: subjectSchema }),
+  classroom: z.object({ id, name: z.string(), ...subjectShown }),
   status: z.enum(["draft", "published"]),
   ...saveExamBodySchema.shape,
   problems: z.array(z.object({ id, title: z.string(), points: z.number().int() })),

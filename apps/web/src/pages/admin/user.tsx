@@ -258,21 +258,36 @@ function Actions({ user, onChange }: PartProps) {
       <ul className="tq-ds">
         {can("send_reset") && (
           <Action text="Người này quên mật khẩu.">
-            <Button variant="secondary" disabled={busy} onClick={() => void sendReset()}>
+            <Button
+              icon="mail"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void sendReset()}
+            >
               Gửi thư đặt lại
             </Button>
           </Action>
         )}
         {can("clear_nickname") && (
           <Action text="Biệt danh không phù hợp.">
-            <Button variant="secondary" disabled={busy} onClick={() => void clearNickname()}>
+            <Button
+              icon="close"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void clearNickname()}
+            >
               Gỡ biệt danh
             </Button>
           </Action>
         )}
         {can("clear_avatar") && (
           <Action text="Ảnh đại diện không phù hợp.">
-            <Button variant="secondary" disabled={busy} onClick={() => void clearAvatar()}>
+            <Button
+              icon="close"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void clearAvatar()}
+            >
               Gỡ ảnh
             </Button>
           </Action>
@@ -286,7 +301,12 @@ function Actions({ user, onChange }: PartProps) {
               )
             }
           >
-            <Button variant="secondary" aria-expanded={open === "xp"} onClick={() => setOpen("xp")}>
+            <Button
+              icon="medal"
+              variant="secondary"
+              aria-expanded={open === "xp"}
+              onClick={() => setOpen("xp")}
+            >
               Điều chỉnh XP
             </Button>
           </Action>
@@ -323,6 +343,7 @@ function Actions({ user, onChange }: PartProps) {
             }
           >
             <Button
+              icon="trash"
               variant="danger"
               aria-expanded={open === "erase"}
               onClick={() => setOpen("erase")}

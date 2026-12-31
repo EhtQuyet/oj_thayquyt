@@ -5,7 +5,7 @@ import {
   type Enrollment,
   type Subject,
 } from "@thayquyt/contracts";
-import { HealthBar, Icon, VERDICTS } from "@thayquyt/ui";
+import { ActionIcon, HealthBar, VERDICTS } from "@thayquyt/ui";
 import {
   gradeOptions,
   readSubject,
@@ -76,7 +76,7 @@ export function CatalogPage({ subject: only }: { subject?: Subject }) {
         lead="Khoá nào cũng miễn phí. Rút một cuốn ra xem thử."
         actions={
           only === CODING_SUBJECT && (
-            <ActionLink icon="code" to={cppPath}>
+            <ActionLink icon="signpost" to={cppPath}>
               Lộ trình C++
             </ActionLink>
           )
@@ -191,7 +191,7 @@ export function Book({ course, mine }: { course: CourseSummary; mine: Enrollment
         <p className="line-clamp-3 wrap-anywhere">{course.summary}</p>
         <div className="mt-auto grid gap-2 border-t border-ke pt-3">
           <p className="flex items-center gap-2 text-muc-nhat">
-            <Icon name="book" />
+            <ActionIcon name="book" />
             <span>
               {course.lessonCount} bài, khoảng {duration(course.durationMinutes)}
             </span>

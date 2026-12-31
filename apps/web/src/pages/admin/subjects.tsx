@@ -161,7 +161,7 @@ export function SubjectDeskPage() {
                     Sửa
                   </RowButton>
                   {open && (
-                    <RowLink to={subjectHome(subject)} icon="next" about={name}>
+                    <RowLink to={subjectHome(subject)} icon="view" about={name}>
                       Xem
                     </RowLink>
                   )}
@@ -326,7 +326,7 @@ function SubjectForm({
             {pending ? "Đang lưu" : info ? "Lưu" : "Thêm môn"}
           </Button>
           {onRemove && (
-            <Button variant="danger" disabled={pending} onClick={onRemove}>
+            <Button icon="trash" variant="danger" disabled={pending} onClick={onRemove}>
               Xoá môn
             </Button>
           )}

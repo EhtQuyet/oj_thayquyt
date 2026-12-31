@@ -1,11 +1,11 @@
-import { Icon } from "@thayquyt/ui";
+import { ActionIcon } from "@thayquyt/ui";
 
 /** Vòng tròn nhỏ đứng trước tên bài, tên chủ đề: rỗng, đang dở tới đâu, hay đã xong. Chữ đi kèm do nơi dùng ghi. */
 export function Ring({ part }: { /** 0 tới 1; undefined là chưa động tới. */ part?: number }) {
   if (part !== undefined && part >= 1) {
     return (
-      <span aria-hidden="true" className="tq-vong-nho" data-xong>
-        <Icon name="check" />
+      <span aria-hidden="true">
+        <ActionIcon name="check" />
       </span>
     );
   }

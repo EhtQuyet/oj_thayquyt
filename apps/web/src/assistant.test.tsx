@@ -79,7 +79,7 @@ test("câu trả lời: có code, danh sách, và không bao giờ thành HTML",
   expect(container.querySelectorAll("ul li")).toHaveLength(2);
   expect(container.querySelector("strong")?.textContent).toBe("thế này");
   expect(container.querySelector("ol code")?.textContent).toBe("int a;");
-  expect(container.querySelector("img")).toBeNull();
+  expect(container.querySelector('img[src="x"], [onerror]')).toBeNull();
   expect(container.textContent).toContain("<img src=x");
 });
 

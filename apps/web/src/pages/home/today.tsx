@@ -151,7 +151,7 @@ export function Study() {
         action={
           <>
             <PrimaryLink to="/tin-hoc/khoa-hoc">{none ? "Chọn khoá" : "Chọn khoá mới"}</PrimaryLink>
-            <ActionLink icon="code" to="/tin-hoc/lo-trinh-cpp">
+            <ActionLink icon="signpost" to="/tin-hoc/lo-trinh-cpp">
               Lộ trình C++
             </ActionLink>
           </>

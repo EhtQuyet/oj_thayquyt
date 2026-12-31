@@ -1,5 +1,5 @@
 import type { EducationLevel } from "@thayquyt/contracts";
-import { Art, Button, Chips, Icon, type IconName, TextField } from "@thayquyt/ui";
+import { ActionIcon, Art, Button, Chips, type IconName, TextField } from "@thayquyt/ui";
 import { type ReactNode, useState } from "react";
 import googleLogo from "../../google.svg";
 import { api } from "../../lib/api.ts";
@@ -47,7 +47,7 @@ export function AccountPage({
               {PERKS.map((perk) => (
                 <li key={perk.title} className="flex gap-4">
                   <span className="tq-o-hinh">
-                    <Icon name={perk.icon} />
+                    <ActionIcon name={perk.icon} size={28} />
                   </span>
                   <div>
                     <p className="font-semibold">{perk.title}</p>

@@ -7,7 +7,7 @@ import {
   type Enrollment,
   type Topic,
 } from "@thayquyt/contracts";
-import { Button, CodeLines, HealthBar, MenuIcon } from "@thayquyt/ui";
+import { ActionIcon, Button, CodeLines, HealthBar, MenuIcon } from "@thayquyt/ui";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { api } from "../../lib/api.ts";
@@ -58,7 +58,8 @@ function CppPathView({ signedIn }: { signedIn: boolean }) {
         lead="Học nền tảng, luyện thuật toán rồi làm đề có tính giờ."
         back={{ to: courses, label: "Khoá học Tin học" }}
         actions={
-          <a className="tq-nut" href="#danh-gia-cpp">
+          <a className="tq-nut gap-2" href="#danh-gia-cpp">
+            <ActionIcon name="quiz" />
             Đến bài đánh giá
           </a>
         }

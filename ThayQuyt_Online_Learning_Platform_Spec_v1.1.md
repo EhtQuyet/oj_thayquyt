@@ -410,6 +410,9 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-07.9 Trang kết quả có điểm, số câu đúng, chưa đúng, bỏ trống, thời gian làm, lưới câu và bộ lọc. Giáo viên xem bài của học sinh bằng đúng bản này.
 - FR-07.11 Nhập câu hỏi có sẵn vào bộ trắc nghiệm hoặc kỳ thi: chọn tệp .docx, .xlsx hoặc dán đề. Phần mềm tách câu, nhận đáp án từ chữ gạch chân, tô nền, chữ đỏ, dòng "Đáp án" hoặc bảng đáp án cuối đề; đọc được công thức Equation và hình. Câu nào không chắc thì nêu lý do chứ không đoán. Người soạn soát, chọn câu cần lấy rồi mới thêm vào bản nháp chưa lưu. Tệp được đọc ngay trên trình duyệt, chỉ hình của các câu được chọn mới tải lên. Công thức MathType phải gõ lại.
 - FR-07.12 Đảo đề: người soạn bật cho từng bộ trắc nghiệm hoặc kỳ thi, mặc định tắt. Mỗi lượt làm một thứ tự câu và đáp án riêng. Trắc nghiệm, câu bốn ý và câu trả lời ngắn vẫn ở phần riêng. Đáp án nhắc tới A, B, C hoặc "tất cả đều đúng" thì giữ nguyên; đề có câu gọi câu khác theo số thì giữ thứ tự câu. Giáo viên xem bài theo đề gốc, kèm số câu trên đề của em.
+- FR-07.13 Ngân hàng câu hỏi: mọi câu trong các bộ trắc nghiệm tự có mặt, tìm theo môn, lớp, chủ đề, mức độ (nhận biết, thông hiểu, vận dụng) và kiểu câu. Người soạn thấy câu trong bộ của mình và trong bộ đang mở cho mọi học sinh; bộ riêng của người khác thì không. Bốc đề theo từng dòng chủ đề, mức độ, số câu; thiếu câu thì nói rõ thiếu ở dòng nào. Đề bốc ra là một bộ mới, hoặc thêm vào bộ, kỳ thi đang soạn.
+- FR-07.14 AI gợi ý chủ đề và mức độ cho tối đa 20 câu một lượt, chỉ điền ô còn trống. Người soạn đọc lại và bấm Lưu thì mới ghi. Học sinh không thấy chủ đề và mức độ.
+- FR-07.15 In bộ trắc nghiệm hoặc kỳ thi ra Word với 1 tới 24 mã đề. Mỗi mã đảo câu và đáp án theo quy tắc FR-07.12, chia phần theo kiểu câu, số trang đếm riêng. Đáp án là một tệp khác, mỗi mã một cột. Đề chưa sửa thì in lại vẫn ra đúng các mã cũ. Công thức là Equation, sửa được trong Word. Tệp tạo ngay trên trình duyệt. Bài lập trình trong kỳ thi không in, hộp in nói rõ điều này.
 - FR-07.10 Trang lớp cho giao bài nhanh (tên, hạn, chọn bài từ kho) và theo dõi từng bài (còn bao lâu, mấy em nộp đủ, điểm trung bình) lẫn từng em.
 
 ### FR-08 Classroom and live meeting
@@ -891,9 +894,9 @@ PK `(submission_id, step)`, `source` (`ai`, `guide`), `text`, `created_at`. Gợ
 
 ## 7. Assessment and exams
 
-Câu hỏi nằm trong JSON của bộ trắc nghiệm hoặc kỳ thi, chưa có ngân hàng câu hỏi dùng chung. Lý do: mỗi lượt làm phải giữ nguyên đề như lúc bắt đầu, kể cả khi giáo viên sửa sau đó, nên đằng nào cũng cần bản chụp; tách bảng câu hỏi lúc này chỉ thêm bước ghép. Đảo đề không cần bảng này vì thứ tự nằm ở lượt làm. Khi cần chọn lại câu cũ hay thống kê theo câu thì thêm bảng ngân hàng.
+Câu hỏi nằm trong JSON của bộ trắc nghiệm hoặc kỳ thi, không có bảng câu hỏi riêng. Lý do: mỗi lượt làm phải giữ nguyên đề như lúc bắt đầu, kể cả khi giáo viên sửa sau đó, nên đằng nào cũng cần bản chụp; tách bảng câu hỏi lúc này chỉ thêm bước ghép. Đảo đề không cần bảng này vì thứ tự nằm ở lượt làm. Ngân hàng câu hỏi đọc thẳng từ JSON của các bộ trắc nghiệm, câu trùng nhau chỉ hiện một lần, nên không có bản thứ hai phải giữ cho khớp. Khi kho lên hàng chục nghìn câu hoặc cần thống kê theo câu thì mới tách bảng.
 
-Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation`. `type`: single, multiple, true_false, statements, short. Câu `statements` có đúng bốn `options`, `correct` cho biết ý đó đúng hay sai. API bỏ `correct`, `accepted` và `explanation` khi trả đề cho người đang làm.
+Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation, topic?, level?`. `level`: recall, understand, apply. `type`: single, multiple, true_false, statements, short. Câu `statements` có đúng bốn `options`, `correct` cho biết ý đó đúng hay sai. API bỏ `correct`, `accepted`, `explanation`, `topic` và `level` khi trả đề cho người đang làm.
 
 ### quizzes
 `id, title, subject, grade nullable, questions_json, duration_minutes nullable, reveal, shuffle, share, created_by, created_at, updated_at`
@@ -1629,6 +1632,11 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | GET, PUT, DELETE | `/teacher/quizzes/:id` | Xem, lưu, xoá bộ chưa giao |
 | POST | `/teacher/quizzes/:id/copy` | Nhân bản bộ của mình |
 | POST | `/teacher/quizzes/:id/share` | `action`: open (giáo viên thì thành chờ duyệt, người duyệt thì mở luôn), close |
+| GET | `/teacher/questions` | Ngân hàng câu hỏi. Lọc `subject` (bắt buộc), `grade`, `topic`, `level`, `type`, `q`, `mine`, `untagged`, `page`. Kèm số câu của từng chủ đề |
+| POST | `/teacher/questions/draw` | Bốc câu theo `rows` (`topic`, `level`, `type`, `count`), tránh các câu trong `taken`. Trả `missing` là số câu còn thiếu của từng dòng |
+| POST | `/teacher/questions/quiz` | Tạo bộ trắc nghiệm mới từ `questionIds` |
+| PUT | `/teacher/questions/tags` | Ghi chủ đề, mức độ cho các câu mình sửa được |
+| POST | `/teacher/questions/tags/suggest` | AI gợi ý chủ đề, mức độ cho tối đa 20 câu, không ghi gì. Tính vào lượt hỏi AI trong ngày |
 | GET, POST | `/teacher/documents` | Tài liệu của mình (người duyệt thấy cả tài liệu đã gửi), thêm mới |
 | PUT, DELETE | `/teacher/documents/:id` | Sửa, xoá |
 | POST | `/teacher/documents/:id/share` | Như `/teacher/quizzes/:id/share` |
@@ -1934,7 +1942,7 @@ Nền sáng, chữ xanh đậm, xanh dương cho thứ bấm được, cam cho t
 
 - **Mặt bàn**: khung trắng viền mảnh trên nền gần trắng, nút và thẻ phẳng. Cả sản phẩm một bảng màu; các khu phân biệt bằng tên và biểu tượng. Ít nhãn, ít viền. Dễ đọc là ưu tiên đầu tiên.
 - **Logo**: quả quýt đội mũ cử nhân trên cuốn sách mở và chữ "Thầy Quýt", do chủ dự án cung cấp. Dùng qua component `Logo`, giữ nguyên màu và tỉ lệ; icon ứng dụng ở `apps/web/public`.
-- **Quả quýt**: nhân vật của ThayQuyt, dùng cho bot, hình đại diện và kết quả chấm: quả cam tròn, lá xanh, trong ruột là `{ _ }`. Mỗi verdict là một nét mặt của nó; quả quýt nhăn mặt chứ giao diện không chê học sinh.
+- **Quả quýt**: nhân vật của ThayQuyt, dùng cho bot, hình đại diện và kết quả chấm: quả cam tròn, lá xanh, mắt to; học sinh chọn một trong sáu màu khác cam. Mỗi verdict là một tình huống của nó; quả quýt nhăn mặt chứ giao diện không chê học sinh.
 - **Lộ trình**: bài học là dãy ô nối dây trên giấy kẻ ô, tiến độ là thanh chia vạch.
 - **Màn thiết bị**: vùng tối cho code và máy chấm, có đèn trạng thái và ô nhớ chạy bằng dữ liệu thật.
 - **Khối ghép**: nội dung bài học là các khối cắm vào nhau như khối lệnh Scratch.
@@ -2054,6 +2062,8 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 
 ### Nhập đề có sẵn
 - Nút "Nhập từ Word, Excel" nằm cùng nhóm Thêm câu hỏi. Tách xong phải qua bước soát: đáp án đúng màu xanh, chỗ cần xem lại ghi chữ đỏ ngay dưới câu, lọc riêng được các câu đó.
+- Ngân hàng câu hỏi có ba phần: Tìm câu, Đề đang gom, Gắn chủ đề. Câu hiện đủ đáp án, đáp án đúng màu xanh, để chọn mà không phải mở từng bộ. Bốc xong chuyển ngay sang Đề đang gom, mỗi câu có "Đổi câu khác".
+- "In ra Word" nằm ở đầu trang bộ trắc nghiệm và kỳ thi. Đang sửa dở thì nút mờ, vì chỉ in bản đã lưu.
 - Thêm xong thì đưa tới đúng chỗ các câu mới bắt đầu, có nút bỏ lại cả nhóm. Không tự lưu.
 
 ### Soạn với AI
@@ -2065,7 +2075,7 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 
 ### Chọn môn và khu của từng môn
 - `/`: khung chào nền xanh nhạt (`.tq-khung-chon`) có lời chào theo buổi, câu hỏi hôm nay học môn nào và quýt bot cùng sách, máy tính ở bên phải; rồi lưới thẻ môn, không đặt thêm gì khác. Thẻ bo góc `--bo-the` 24px, ảnh 16:9 sát mép, dưới là dải màu của môn với tranh, tên môn trên một dòng và nút mũi tên tròn; rê chuột thì viền và nút đậm lên. Ở đây và trang mọi khoá học, đầu trang không có menu. Môn chưa có bài ghi "Sắp có bài".
-- Menu và đầu trang quản lý dùng `MenuIcon` hai lớp màu (Phosphor, giấy phép MIT), mỗi mục một màu cố định. Nút bấm trong trang dùng `Icon` nét mảnh.
+- Menu và đầu trang quản lý dùng `MenuIcon`: 44 hình chủ dự án thiết kế (`packages/ui/src/hinh/menu`, webp 96px), viền xanh đen dày, mỗi mục một màu cố định. Nút, danh sách và thông báo dùng `ActionIcon`: việc nào có hình trong bộ này thì hiện đúng hình đó. `Button` nhận `icon` cho nút phụ. Độ khó, ô số bài và ô chữ A, B, C viền xanh đen cho cùng nét. Giữ `Icon` nét mảnh cho nút xanh đậm, đóng hộp thoại, mũi tên mở danh sách, kính lúp.
 - Mỗi môn một màu nền và một tranh nhỏ (`SubjectIcon`, tệp ở `apps/web/public/mon`), dùng ở thẻ, đầu trang của môn và bìa mặc định. Hình chưa có tranh thì là nét trắng trên ô màu của môn. Đổi môn bằng logo hoặc mục Chọn môn học trong menu tài khoản.
 - Khu của môn nằm ở đường dẫn quản trị đặt (`/toan`, `/ngu-van`). `/tin-hoc` là trang chủ Tin học. Trang đầu của môn: khoá đang học dở, bài cần nộp, khoá học, luyện tập, tài liệu. Mục nào trống thì không chiếm chỗ.
 - Màn chọn môn không có menu. Chỗ đó chạy một dải giới thiệu nền xanh nhạt, mỗi ý một hình của menu, từ phải sang trái (`IntroTicker`), rê chuột vào thì dừng; máy đặt giảm chuyển động thì đứng yên, dưới 768px thì ẩn. Dòng chữ chỉ nói điều phần mềm đang có thật.
@@ -2265,6 +2275,7 @@ Yêu cầu thiết kế:
 - Bot hỏi đáp gửi câu hỏi, vài tin gần nhất và đề bài đang mở tới OpenRouter rồi tới nơi chạy model, thường ở nước ngoài. Không gửi tên, email, mã tài khoản, lớp hay test ẩn, nhưng học sinh vẫn có thể tự gõ thông tin riêng vào. Yêu cầu nào cũng đặt `data_collection: deny`, để OpenRouter không chọn nơi chạy có giữ lại dữ liệu. Máy chủ của mình không lưu nội dung. Phần này phải nằm trong đợt rà soát pháp lý trước khi bật cho học sinh thật.
 - Gợi ý sửa lỗi gửi đề, loại lỗi, ngôn ngữ và code em đã nộp theo cùng đường đó. Không gửi tên, dữ liệu test hay kết quả từng test. Khác với trò chuyện, câu gợi ý được lưu cùng bài nộp.
 - AI soạn nháp chỉ gửi đi tên bài và phần người soạn mô tả, không kèm tên người soạn hay dữ liệu học sinh. Màn soạn nhắc đừng ghi thông tin riêng của học sinh. Code mẫu AI viết chỉ chạy trong máy chấm.
+- AI gợi ý chủ đề chỉ nhận nội dung câu hỏi, đáp án và lớp, không kèm tên người soạn hay tên bộ.
 - Vai trò `support` xem được tên, email, cấp học của mọi tài khoản để hỗ trợ, nên chỉ gán cho người đã cam kết bảo mật. Vai trò này không khoá, không đổi quyền, không đọc nhật ký.
 - Có quy trình xác minh và lấy sự đồng ý của cha mẹ/người giám hộ khi pháp luật yêu cầu.
 - Công bố chính sách quyền riêng tư dễ hiểu, phù hợp độ tuổi.
@@ -2939,6 +2950,8 @@ Nhận xét: các trang chấm bài trong nước mạnh về thi đấu nhưng 
 | 17 | **Xong 30/12/2026.** Quản trị tự thêm môn học, trang chủ là trang chọn môn, nội dung lập trình gom vào `/tin-hoc`, nội dung mẫu THCS | Mở môn mới không cần sửa code | Môn học, kho nội dung | Vừa |
 | 18 | **Xong 31/12/2026.** Ôn lại câu sai sau 1, 3, 7 ngày, cho mọi môn | Làm sai một lần rồi thôi thì dễ quên | Lượt làm trắc nghiệm, kỳ thi | Vừa |
 | 19 | **Xong 31/12/2026.** Đảo câu và đáp án cho từng học sinh | Thi ở phòng máy, ngồi cạnh khó nhìn bài nhau | Bộ trắc nghiệm, kỳ thi | Nhỏ |
+| 20 | **Xong 31/12/2026.** Ngân hàng câu hỏi: gắn chủ đề, mức độ, bốc đề theo ma trận | Ra đề nhanh, dùng lại câu cũ | Bộ trắc nghiệm, AI soạn nháp | Vừa |
+| 21 | **Xong 31/12/2026.** In đề ra Word nhiều mã, kèm bảng đáp án | Kiểm tra trên giấy ở lớp không có máy | Đảo đề, nhập đề từ Word | Vừa |
 
 Công là ước lượng tương đối: nhỏ là sửa trong một hai phần có sẵn, vừa là thêm bảng và trang mới, lớn là nhiều phần cùng đổi.
 

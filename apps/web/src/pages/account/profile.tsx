@@ -45,7 +45,7 @@ export function ProfilePage() {
             <ActionLink icon="people" to="/lop">
               Lớp đang tham gia
             </ActionLink>
-            <ActionLink icon="trophy" to="/tin-hoc/thanh-tich">
+            <ActionLink icon="medal" to="/tin-hoc/thanh-tich">
               Thành tích
             </ActionLink>
           </>
@@ -141,7 +141,7 @@ function OwnData() {
         Tải về mọi thứ ThayQuyt đang giữ về bạn: hồ sơ, bài đã học, bài đã nộp, điểm và lời phê.
         Muốn xoá tài khoản thì nhờ thầy cô hoặc người quản trị.
       </p>
-      <Button variant="secondary" disabled={busy} onClick={() => void save()}>
+      <Button icon="download" variant="secondary" disabled={busy} onClick={() => void save()}>
         {busy ? "Đang gom dữ liệu" : "Tải dữ liệu của tôi"}
       </Button>
       <TaskFailure failure={failure} />
@@ -183,6 +183,7 @@ function EmailNotices({ user }: { user: Me }) {
         <p role="status">Đã gửi thư xác nhận. Không thấy thì xem mục Thư rác.</p>
       ) : (
         <Button
+          icon="mail"
           variant="secondary"
           disabled={busy}
           onClick={() =>

@@ -209,7 +209,12 @@ export async function loadTeacherExam(
   const [found] = await db
     .select({
       exam: exams,
-      classroom: { id: classrooms.id, name: classrooms.name, subject: classrooms.subject },
+      classroom: {
+        id: classrooms.id,
+        name: classrooms.name,
+        subject: classrooms.subject,
+        grade: classrooms.grade,
+      },
     })
     .from(exams)
     .innerJoin(classrooms, eq(classrooms.id, exams.classroomId))

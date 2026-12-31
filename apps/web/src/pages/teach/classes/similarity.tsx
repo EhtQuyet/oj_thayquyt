@@ -1,5 +1,5 @@
 import { SIMILAR_FROM, type SimilarPair, type SimilarProblem } from "@thayquyt/contracts";
-import { CodeLines, Icon } from "@thayquyt/ui";
+import { ActionIcon, CodeLines } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Lamp } from "../../../lamp.tsx";
@@ -145,7 +145,7 @@ function Compare({ title, pair }: { title: string; pair: SimilarPair }) {
                 className="tq-nut tq-nut-nho gap-2"
                 data-kieu="secondary"
               >
-                <Icon name="bolt" />
+                <ActionIcon name="bolt" />
                 Mở bài nộp
               </Link>
             </div>

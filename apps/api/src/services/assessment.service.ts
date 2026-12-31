@@ -1,19 +1,24 @@
 import {
+  bankQuerySchema,
   copyToClassInputSchema,
   createExamInputSchema,
   createQuizInputSchema,
+  drawBodySchema,
   examTransitionInputSchema,
   idInputSchema,
+  quizFromBankBodySchema,
   saveAnswersInputSchema,
   saveExamInputSchema,
   saveQuizInputSchema,
   shareInputSchema,
+  tagBodySchema,
 } from "@thayquyt/contracts";
 import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
 import type { AuthUser } from "../auth/sessions.ts";
 import { loadAttempt, loadTeacherAttempt, saveAnswers } from "../classes/attempts.ts";
+import { drawQuestions, listBank, quizFromBank, roomFor, tagQuestions } from "../classes/bank.ts";
 import {
   copyExam,
   createExam,
@@ -73,6 +78,40 @@ export function assessmentService(deps: Dependencies): ServiceSchema {
         async handler({ input: { id, answers }, user }) {
           await saveAnswers(db, id, user.id, answers, true);
           return { data: await loadAttempt(db, storage, id, user.id) };
+        },
+      }),
+
+      /** Ngân hàng câu hỏi: tìm, bốc, gom thành bộ mới, gắn chủ đề và mức độ. */
+      bank: defineAction({
+        access: AUTHORS,
+        input: bankQuerySchema,
+        handler: ({ input, user }) => listBank(db, storage, user, input),
+      }),
+
+      draw: defineAction({
+        access: AUTHORS,
+        input: drawBodySchema,
+        async handler({ input, user }) {
+          roomFor(input.rows, input.taken);
+          return { data: await drawQuestions(db, storage, user, input) };
+        },
+      }),
+
+      quizFromBank: defineAction({
+        access: AUTHORS,
+        input: quizFromBankBodySchema,
+        async handler({ input, user }) {
+          const id = await quizFromBank(db, user, input);
+          return { data: await loadQuiz(db, storage, id, user) };
+        },
+      }),
+
+      tag: defineAction({
+        access: AUTHORS,
+        input: tagBodySchema,
+        async handler({ input: { tags }, user }) {
+          await tagQuestions(db, user, tags);
+          return { data: tags };
         },
       }),
 

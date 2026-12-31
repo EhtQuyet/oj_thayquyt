@@ -6,7 +6,7 @@ import {
   type Drafts,
   MAX_BRIEF,
 } from "@thayquyt/contracts";
-import { BotQuyt, Button, Chips, Icon, TextAreaField } from "@thayquyt/ui";
+import { ActionIcon, BotQuyt, Button, Chips, MenuIcon, TextAreaField } from "@thayquyt/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { fieldErrors } from "../../lib/api.ts";
@@ -201,7 +201,7 @@ export function AiDraft<K extends DraftKind>({
               data-kieu="ai"
               disabled={busy || status.remaining === 0}
             >
-              <Icon name="bolt" />
+              <MenuIcon name="chat" />
               {busy ? "Đang soạn" : done ? "Soạn bản khác" : "Soạn nháp"}
             </button>
           </form>
@@ -212,7 +212,7 @@ export function AiDraft<K extends DraftKind>({
             <ul className="tq-ai-viec" data-luc={stage}>
               {makes.map((name) => (
                 <li key={name}>
-                  <span aria-hidden="true">{done && <Icon name="check" />}</span>
+                  <span aria-hidden="true">{done && <ActionIcon name="check" />}</span>
                   {name}
                 </li>
               ))}
@@ -280,7 +280,7 @@ export function useCreateWithAi() {
           disabled={pending}
           onClick={() => void (chosen.current = true)}
         >
-          <Icon name="bolt" />
+          <MenuIcon name="chat" />
           Tạo rồi soạn bằng AI
         </button>
       ),

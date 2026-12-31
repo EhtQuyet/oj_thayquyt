@@ -25,6 +25,7 @@ import { CopyNote } from "../copy.tsx";
 import { Part, useEditor } from "../use-editor.tsx";
 import { MomentField, useSection } from "./parts.tsx";
 import { ProblemPicks } from "./problem-picks.tsx";
+import { PrintWord } from "./print-word.tsx";
 import { QuestionsEditor, useQuestionImages } from "./questions.tsx";
 import { QuestionsPreview, RevealField, ShuffleField } from "./quiz.tsx";
 import { Similarity } from "./similarity.tsx";
@@ -81,6 +82,14 @@ function View({ initial }: { initial: TeacherExam }) {
           </>
         }
         tabs={tabs}
+        actions={
+          exam.questions.length > 0 && (
+            <PrintWord
+              paper={{ ...exam, subject: exam.classroom.subject, grade: exam.classroom.grade }}
+              unsaved={editor.unsaved}
+            />
+          )
+        }
       >
         <Publish exam={exam} unsaved={editor.unsaved} onChange={setItem} />
       </DeskHead>
@@ -163,7 +172,12 @@ function Publish({
           </Button>
         )}
         {live && !entered && (
-          <Button variant="secondary" disabled={busy} onClick={() => void move("withdraw")}>
+          <Button
+            icon="edit"
+            variant="secondary"
+            disabled={busy}
+            onClick={() => void move("withdraw")}
+          >
             Rút về để sửa
           </Button>
         )}
@@ -218,6 +232,7 @@ function Rows({ exam, onChange }: { exam: TeacherExam; onChange: (exam: TeacherE
             Xem mới nhất
           </Button>
           <Button
+            icon="download"
             variant="secondary"
             onClick={() =>
               downloadSheet(`Điểm thi ${exam.title} ${exam.classroom.name}`, examSheet(exam))
@@ -355,6 +370,7 @@ function Editor({
         <QuestionsEditor
           questions={content.questions}
           subject={item.classroom.subject}
+          grade={item.classroom.grade}
           images={images}
           inlinePreview
           onImage={onImage}

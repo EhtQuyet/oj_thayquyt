@@ -57,6 +57,7 @@ import { AccountsPage } from "./pages/admin/users.tsx";
 import { GradePage } from "./pages/teach/grade.tsx";
 import { GradingListPage } from "./pages/teach/grading.tsx";
 import { TeachScratchListPage, TeachScratchPage } from "./pages/teach/scratch.tsx";
+import { BankPage } from "./pages/teach/bank/index.tsx";
 import { TeachCoursePage } from "./pages/teach/course.tsx";
 import { TeachCoursesPage } from "./pages/teach/courses.tsx";
 import { TeachLessonPage } from "./pages/teach/lesson.tsx";
@@ -230,6 +231,7 @@ export const routes: RouteObject[] = [
                   { path: "bai-giao/:id", element: <TeachAssignmentPage /> },
                   { path: "tai-lieu", element: <TeachDocumentsPage /> },
                   { path: "tai-lieu/:id", element: <TeachDocumentPage /> },
+                  { path: "ngan-hang", element: <BankPage /> },
                   { path: "trac-nghiem", element: <TeachQuizzesPage /> },
                   { path: "trac-nghiem/:id", element: <TeachQuizPage /> },
                   { path: "ky-thi/:id", element: <TeachExamPage /> },

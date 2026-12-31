@@ -2,14 +2,14 @@ import { writeZip } from "./zip.ts";
 
 type Cell = string | number | null;
 
-const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+export const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-const RELS = "http://schemas.openxmlformats.org/package/2006/relationships";
-const OFFICE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+export const RELS = "http://schemas.openxmlformats.org/package/2006/relationships";
+export const OFFICE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml";
 
 const ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
-const escape = (text: string) =>
+export const escapeXml = (text: string) =>
   text
     // Ký tự điều khiển không được phép có trong XML, Excel sẽ báo tệp hỏng.
     // eslint-disable-next-line no-control-regex
@@ -25,7 +25,7 @@ function cellXml(value: Cell, ref: string, style: number) {
   if (value === null || value === "") return "";
   return typeof value === "number"
     ? `<c r="${ref}" s="${style}"><v>${value}</v></c>`
-    : `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${escape(value)}</t></is></c>`;
+    : `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`;
 }
 
 const MAX_WIDTH = 50;

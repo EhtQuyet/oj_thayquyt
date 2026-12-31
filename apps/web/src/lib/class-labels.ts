@@ -2,6 +2,7 @@ import type {
   AttendanceStatus,
   ItemType,
   MeetingProvider,
+  QuestionLevel,
   QuestionType,
   Reveal,
   Work,
@@ -14,6 +15,11 @@ export const ITEM_TYPES: Record<ItemType, string> = {
   text: "Viết câu trả lời",
   url: "Nộp liên kết",
   file: "Nộp tệp",
+};
+export const LEVELS: Record<QuestionLevel, string> = {
+  recall: "Nhận biết",
+  understand: "Thông hiểu",
+  apply: "Vận dụng",
 };
 export const QUESTION_TYPES: Record<QuestionType, string> = {
   single: "Chọn một đáp án",

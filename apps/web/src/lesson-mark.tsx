@@ -1,4 +1,4 @@
-import { Icon } from "@thayquyt/ui";
+import { ActionIcon } from "@thayquyt/ui";
 
 /** Ô đầu dòng của một bài học: số thứ tự, dấu xong, hoặc tô đậm bài đang tới. */
 export function LessonMark({
@@ -12,7 +12,7 @@ export function LessonMark({
 }) {
   return (
     <span className="tq-o-lam shrink-0" data-lam={done ? "xong" : here ? "toi" : "so"}>
-      {done ? <Icon name="check" /> : order}
+      {done ? <ActionIcon name="check" size={32} /> : order}
     </span>
   );
 }

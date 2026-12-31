@@ -19,10 +19,10 @@ import {
   TOTAL_POINTS,
 } from "@thayquyt/contracts";
 import {
+  ActionIcon,
   Button,
   Chips,
   CodeEditor,
-  Icon,
   IconButton,
   SelectField,
   TextAreaField,
@@ -143,7 +143,7 @@ function Editor({ initial }: { initial: TeacherProblem }) {
           <Standing status={problem.status} liveVersion={problem.liveVersion}>
             {problem.liveVersion !== null && (
               <>
-                <ActionLink icon="book" small to={`/tin-hoc/luyen-tap/${problem.slug}`}>
+                <ActionLink icon="code" small to={`/tin-hoc/luyen-tap/${problem.slug}`}>
                   Xem trang học sinh thấy
                 </ActionLink>
                 <ActionLink icon="bolt" small to={`/tin-hoc/bai-nop?problem=${problem.slug}`}>
@@ -433,7 +433,7 @@ function Samples({
           className="gap-2 justify-self-start"
           onClick={() => onChange([...samples, { input: "", output: "", note: "" }])}
         >
-          <Icon name="plus" />
+          <ActionIcon name="plus" />
           Thêm ví dụ
         </Button>
       )}
@@ -517,7 +517,7 @@ function Groups({
                   className="tq-them"
                   onClick={() => setTests([...group.tests, { input: "", output: "" }])}
                 >
-                  <Icon name="plus" />
+                  <ActionIcon name="plus" />
                   Thêm test
                 </button>
               )}
@@ -540,7 +540,7 @@ function Groups({
             ])
           }
         >
-          <Icon name="plus" />
+          <ActionIcon name="plus" />
           Thêm nhóm
         </Button>
       )}
@@ -748,7 +748,7 @@ function Videos({
           className="gap-2 justify-self-start"
           onClick={() => onChange([...videos, { title: "", link: "" }])}
         >
-          <Icon name="plus" />
+          <ActionIcon name="plus" />
           Thêm video
         </Button>
       )}
