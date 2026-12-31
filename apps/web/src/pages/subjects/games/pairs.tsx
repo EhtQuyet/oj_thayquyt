@@ -1,7 +1,7 @@
 import type { PairItem, RoundOf } from "@thayquyt/contracts";
 import { Icon } from "@thayquyt/ui";
 import { useEffect, useRef, useState } from "react";
-import { Fruit, ShapeDrawing } from "./drawings.tsx";
+import { ShapeDrawing } from "./drawings.tsx";
 
 type Side = "left" | "right";
 interface Card {
@@ -90,6 +90,8 @@ export function PairsGame({
         {cards.map((card, i) => {
           const done = found.includes(card.pair.id);
           const shown = done || open.includes(card);
+          // Hai thẻ lệch còn mở thì bấm lại được ngay, để ghép tiếp với thẻ em vừa nhớ.
+          const still = done || (shown && open.length === 1);
           return (
             <li key={card.key}>
               <button
@@ -103,10 +105,10 @@ export function PairsGame({
                     ? `${NAMES[card.side]} số ${i + 1}: ${textOf(card)}${done ? ", đã ghép" : ""}`
                     : `${NAMES[card.side]} số ${i + 1}, đang úp`
                 }
-                aria-disabled={shown}
-                onClick={() => !shown && flip(card)}
+                aria-disabled={still}
+                onClick={() => !still && flip(card)}
               >
-                {shown ? <Face card={card} /> : <Fruit />}
+                {shown && <Face card={card} />}
                 {done && (
                   <span className="tq-dau-xong">
                     <Icon name="check" />

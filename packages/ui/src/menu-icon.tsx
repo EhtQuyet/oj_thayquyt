@@ -42,6 +42,8 @@ import view from "./hinh/menu/nut-xem.webp";
 import check from "./hinh/menu/nut-mo.webp";
 import close from "./hinh/menu/nut-dong.webp";
 import plus from "./hinh/menu/nut-them.webp";
+import speaker from "./hinh/menu/nut-loa.webp";
+import game from "./hinh/menu/tro-choi.webp";
 
 /** Hình cho menu, đầu trang và nút, chủ dự án thiết kế. Trong trang thì gọi qua `ActionIcon`. */
 export const ICONS = {
@@ -89,6 +91,8 @@ export const ICONS = {
   check,
   close,
   plus,
+  speaker,
+  game,
 } as const;
 export type MenuIconName = keyof typeof ICONS;
 

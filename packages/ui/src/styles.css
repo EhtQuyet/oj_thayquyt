@@ -516,6 +516,7 @@
   }
   .tq-viec-trang {
     display: flex;
+    max-width: 100%;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem;
@@ -558,6 +559,13 @@
   .tq-hinh-khu > img {
     width: 40px;
     height: 40px;
+  }
+  /* Ảnh bìa thu lại thành ô vuông, chỉ lấy hình ở giữa. */
+  .tq-hinh-khu > .tq-bia-nho {
+    width: 100%;
+    height: 100%;
+    border-radius: var(--bo-lon);
+    object-fit: cover;
   }
   .tq-bang-dau[data-khu] > .tq-ten-trang {
     flex-basis: 12rem;
@@ -4753,55 +4761,8 @@
   }
 
   /* ---- Trò chơi tiểu học ---- */
-  .tq-ve-qua,
-  .tq-ve-qua-xanh,
-  .tq-ve-la,
-  .tq-ve-than,
-  .tq-ve-dat {
-    stroke: var(--ve-net);
-    stroke-width: 4;
-    stroke-linejoin: round;
-  }
-  .tq-ve-qua {
-    fill: var(--ve-qua);
-  }
-  .tq-ve-qua-xanh {
-    fill: var(--ve-la-non);
-  }
-  .tq-ve-la,
-  .tq-ve-tan {
-    fill: var(--ve-la);
-  }
-  .tq-ve-than {
-    fill: var(--ve-than);
-  }
-  .tq-ve-dat {
-    fill: var(--ve-dat);
-  }
-  .tq-ve-than-non {
-    fill: none;
-    stroke: var(--ve-net);
-    stroke-linecap: round;
-    stroke-width: 5;
-  }
-  .tq-ve-sang {
-    fill: none;
-    stroke: var(--ve-sang);
-    stroke-linecap: round;
-    stroke-width: 6;
-  }
-  .tq-ve-hoa {
-    fill: var(--ve-hoa);
-    stroke: var(--ve-net);
-    stroke-width: 1.5;
-  }
-  .tq-ve-hoa .tq-ve-nhuy {
-    fill: var(--ve-qua);
-  }
   .tq-ve-hinh {
-    width: auto;
-    max-width: 100%;
-    height: clamp(4rem, 9vh, 6rem);
+    width: min(100%, 6.5rem);
     aspect-ratio: 1;
   }
   .tq-ve-to,
@@ -4820,16 +4781,14 @@
     position: relative;
     display: block;
     width: 100%;
-    aspect-ratio: 1;
   }
-  .tq-qua > svg {
+  .tq-qua > img {
     display: block;
     width: 100%;
-    height: 100%;
   }
   .tq-so-qua {
     position: absolute;
-    inset: 14% 0 0;
+    inset: 20% 0 0;
     display: grid;
     place-items: center;
     color: var(--tren-quyt);
@@ -4857,15 +4816,15 @@
     place-items: end center;
     overflow: clip;
     border-radius: var(--bo-lon);
-    background: var(--ve-troi);
+    padding-top: 1rem;
+    background: var(--ve-troi) url("./hinh/game/nen-hai-quyt.webp") bottom / cover;
   }
   .tq-canh-vuon > .tq-cay {
-    width: min(100%, 15rem);
-    margin-bottom: -0.75rem;
+    width: min(100%, 9rem);
   }
   .tq-cay {
     display: block;
-    aspect-ratio: 1;
+    width: 100%;
   }
   @media (width >= 48rem) {
     .tq-vuon {
@@ -4901,85 +4860,15 @@
   .tq-chu-the-choi > .tq-nut {
     margin-top: auto;
   }
-  .tq-canh-choi {
-    display: flex;
-    overflow: clip;
-    height: 10rem;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-    background: var(--ve-troi);
+  .tq-bia-choi {
+    display: block;
+    width: 100%;
+    aspect-ratio: 5 / 2;
+    object-fit: cover;
   }
-  .tq-canh-choi > .tq-qua {
+  .tq-cay-nho {
+    flex: none;
     width: 4rem;
-    translate: 0 -1.25rem;
-  }
-  .tq-canh-choi > .tq-qua:nth-child(2) {
-    translate: 0 0.5rem;
-  }
-  .tq-canh-choi > .tq-qua > .tq-so-qua {
-    font-size: 1.25rem;
-  }
-  .tq-canh-choi > img {
-    width: 6.5rem;
-    align-self: end;
-  }
-  .tq-canh-choi[data-tro="frog"] {
-    position: relative;
-    align-items: end;
-    gap: 0.375rem;
-    padding-bottom: 1.25rem;
-    background: var(--ve-nuoc);
-  }
-  .tq-canh-choi[data-tro="frog"] > .tq-hinh-ech {
-    position: absolute;
-    bottom: 3.75rem;
-    left: calc(50% + 0.375rem);
-    width: 5rem;
-  }
-  .tq-van-nho {
-    display: grid;
-    width: 3.75rem;
-    height: 2.75rem;
-    place-items: center;
-    border: 2px solid var(--ve-net);
-    border-radius: var(--bo-vua);
-    background: var(--ve-dat);
-    font-weight: var(--do-lon);
-  }
-  .tq-the-nho {
-    display: grid;
-    width: 6rem;
-    height: 7rem;
-    place-items: center;
-    border: 2px solid var(--ve-net);
-    border-radius: var(--bo-lon);
-    background: var(--manh-chu);
-    font-size: 1.375rem;
-    font-weight: var(--do-lon);
-    rotate: -4deg;
-  }
-  .tq-the-nho[data-mat="right"] {
-    background: var(--nang);
-    rotate: 4deg;
-  }
-  .tq-canh-choi[data-tro="shop"] > :nth-child(2) {
-    translate: 0 -1rem;
-  }
-  .tq-canh-choi[data-tro="tiles"] {
-    --co: 2.25rem;
-  }
-  .tq-canh-choi[data-tro="garden"] {
-    align-items: end;
-    gap: 0;
-  }
-  .tq-canh-choi[data-tro="garden"] > .tq-cay {
-    width: 5rem;
-    margin-bottom: -0.25rem;
-  }
-  .tq-canh-choi[data-tro="garden"] > span > .tq-cay {
-    width: 9rem;
-    margin-bottom: -0.5rem;
   }
   @media (width >= 40rem) {
     .tq-luoi-choi {
@@ -5025,9 +4914,15 @@
     font-size: clamp(1.25rem, 3vw, 1.75rem);
   }
   .tq-loi-choi {
-    display: grid;
+    display: flex;
     min-height: 3.5rem;
-    place-items: center;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+  .tq-loi-choi > img {
+    flex: none;
+    width: 3.5rem;
   }
   .tq-loi-choi[data-dung] {
     color: var(--la);
@@ -5040,6 +4935,7 @@
     height: clamp(16rem, 44vh, 28rem);
     --qua: clamp(4rem, 21vw, 7rem);
     --cho-gio: 4.5rem;
+    background: url("./hinh/game/nen-hai-quyt.webp") bottom / cover;
   }
   .tq-lan {
     position: relative;
@@ -5123,20 +5019,17 @@
   }
 
   /* Ếch qua cầu */
-  .tq-ve-bung {
-    fill: var(--ve-la-non);
-  }
-  .tq-ve-mat {
-    fill: var(--ve-hoa);
-    stroke: var(--ve-net);
-    stroke-width: 3;
-  }
-  .tq-ve-con-nguoi {
-    fill: var(--ve-net);
-  }
   .tq-hinh-ech {
     display: block;
+  }
+  .tq-hinh-ech[data-trai] {
+    scale: -1 1;
+  }
+  .tq-hinh-ech > img {
     width: 100%;
+  }
+  .tq-hinh-ech > [hidden] {
+    display: none;
   }
   .tq-song {
     position: relative;
@@ -5145,14 +5038,7 @@
     height: clamp(13rem, 32vh, 19rem);
     align-items: end;
     padding-bottom: 1.75rem;
-    background: var(--ve-troi);
-  }
-  .tq-song::before {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    height: 4.5rem;
-    background: var(--ve-nuoc);
+    background: url("./hinh/game/nen-song.webp") bottom / cover;
   }
   .tq-van {
     position: relative;
@@ -5169,7 +5055,8 @@
     place-items: center;
     border: 2px solid var(--ve-net);
     border-radius: var(--bo-vua);
-    background: var(--ve-dat);
+    /* Ván hẹp chỉ lấy phần gỗ trơn ở giữa ảnh. */
+    background: url("./hinh/game/tam-van.webp") center / 500% 125%;
     color: var(--ve-net);
     font-size: clamp(1.125rem, 2.4vw, 1.75rem);
     font-weight: var(--do-lon);
@@ -5178,23 +5065,35 @@
   .tq-van > span[data-dai] {
     font-size: clamp(0.8125rem, 1.6vw, 1.25rem);
   }
+  @media (width >= 48rem) {
+    .tq-van:not([data-hong], [data-dung]) > span {
+      border: 0.75rem solid transparent;
+      background: none;
+      border-image: url("./hinh/game/tam-van.webp") 60 fill stretch;
+    }
+    .tq-canh-vuon > .tq-cay {
+      width: min(100%, 15rem);
+    }
+  }
   .tq-van:hover:not([aria-disabled="true"]) > span {
-    background: var(--ve-sang);
+    translate: 0 -0.25rem;
   }
   .tq-van[aria-disabled="true"] {
     cursor: default;
   }
+  .tq-van:is([data-hong], [data-dung]) > span {
+    border: 3px solid var(--ve-net);
+    border-radius: var(--bo-lon);
+    background: var(--ve-la-non);
+  }
   .tq-van[data-hong] > span {
     border-style: dashed;
-    background: var(--ve-troi);
-  }
-  .tq-van[data-dung] > span {
-    background: var(--ve-la-non);
+    background: var(--giay);
   }
   .tq-ech {
     position: absolute;
-    bottom: 6rem;
-    width: clamp(3.25rem, 9vw, 6.5rem);
+    bottom: 6.125rem;
+    width: clamp(4rem, 11vw, 8rem);
     pointer-events: none;
     translate: -50%;
     transition: left 420ms ease-in-out;
@@ -5214,6 +5113,10 @@
     display: grid;
     gap: 0.75rem;
     padding: 0.75rem;
+    background: url("./hinh/game/nen-cua-hang.webp") bottom / cover;
+  }
+  .tq-ban-tien > img {
+    display: none;
   }
   .tq-hoa-don {
     display: grid;
@@ -5291,6 +5194,11 @@
     .tq-ngan-keo .tq-to-tien {
       width: 6.5rem;
     }
+    .tq-ban-tien {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 1rem;
+    }
     .tq-manh-cho {
       --co: 2.25rem;
       min-height: 8rem;
@@ -5319,10 +5227,6 @@
   [data-mau="6"] {
     --mau: var(--manh-anh);
   }
-  .tq-mon-hang > .tq-ve-to {
-    fill: var(--mau);
-  }
-
   /* Xếp hình */
   .tq-ban-xep {
     --o: min(4.25rem, 13vw);
@@ -5437,6 +5341,13 @@
   .tq-dap-an-choi[data-dung] {
     background: var(--ve-la-non);
   }
+  @media (width >= 64rem) {
+    .tq-ban-tien > img {
+      display: block;
+      width: 9rem;
+      align-self: end;
+    }
+  }
   @media (width >= 48rem) {
     .tq-ban-xep {
       grid-template-columns: auto minmax(18rem, 26rem);
@@ -5461,12 +5372,13 @@
   }
   @media (width >= 40rem) {
     .tq-ban-the {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 0.875rem;
       padding: 1.25rem;
     }
     .tq-ban-the .tq-la-bai {
-      height: clamp(6rem, 17vh, 9.5rem);
+      height: auto;
+      aspect-ratio: 3 / 4;
     }
   }
   .tq-la-bai {
@@ -5478,7 +5390,7 @@
     padding: 0.5rem;
     border: 2px solid var(--ve-net);
     border-radius: var(--bo-lon);
-    background: var(--manh-chu);
+    background: url("./hinh/game/lung-the-xanh.webp") center / cover;
     color: var(--muc);
     cursor: pointer;
     font-size: clamp(1.0625rem, 2vw, 1.5rem);
@@ -5487,13 +5399,10 @@
     touch-action: manipulation;
   }
   .tq-la-bai[data-mat="right"] {
-    background: var(--nang);
+    background-image: url("./hinh/game/lung-the-cam.webp");
   }
   .tq-la-bai [data-dai] {
     font-size: 1.0625rem;
-  }
-  .tq-la-bai > .tq-qua {
-    width: 3.25rem;
   }
   .tq-la-bai[data-mo] {
     border-color: var(--chinh);

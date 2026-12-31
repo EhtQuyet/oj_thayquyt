@@ -50,7 +50,7 @@ Quả quýt với nét mặt riêng, tên tiếng Việt, mã viết tắt, mộ
 
 | Tên | Dùng cho |
 |---|---|
-| `PageHead` | Đầu trang của học sinh: tên trang, câu dẫn, việc của trang ở bên phải. Không hình. |
+| `PageHead` | Đầu trang của học sinh, luôn là khung màu nhạt: hình bên trái (`icon` ở menu hoặc `mark` riêng của trang), đường về, tên trang, một câu nói trang này để làm gì, việc hoặc ô chọn ở bên phải. Trang con cũng phải có hình, lấy hình của chính mục đang mở. `framed` chỉ dùng khi nó đã nằm trong một khung khác (trang chi tiết khoá học). |
 | `Ring` | Vòng nhỏ trước tên bài, tên chủ đề: rỗng, đang dở tới đâu, đã xong. |
 | `DifficultyMark` | Độ khó: ba vạch cao dần và chữ. |
 | `.tq-ds-bai` | Danh sách bài code: trạng thái, tên, chủ đề, độ khó, tỉ lệ giải được, có hàng tên cột. |

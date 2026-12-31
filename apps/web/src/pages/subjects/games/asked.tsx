@@ -1,4 +1,5 @@
 import type { AskedItem } from "@thayquyt/contracts";
+import { GAME_ART } from "@thayquyt/ui";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 const NEXT_MS = 1300;
@@ -53,6 +54,7 @@ export function Ask({
   title,
   say,
   right,
+  hint = false,
   long = false,
 }: {
   at: number;
@@ -60,6 +62,8 @@ export function Ask({
   title: string;
   say: string;
   right: boolean;
+  /** Vừa chọn nhầm: Quýt đứng cạnh câu gợi ý. */
+  hint?: boolean;
   /** Đề là một câu chứ không phải phép tính. */
   long?: boolean;
 }) {
@@ -72,7 +76,8 @@ export function Ask({
         {title}
       </h2>
       <p role="status" className="tq-loi-choi" data-dung={right || undefined}>
-        {say}
+        {hint && !right && <img src={GAME_ART.quytHint} alt="" />}
+        <span>{say}</span>
       </p>
     </div>
   );

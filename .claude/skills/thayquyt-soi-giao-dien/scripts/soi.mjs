@@ -52,6 +52,14 @@ for (const d of dich) for (const f of duyet(resolve(d))) {
     loi++;
     console.log(`LỖI  ${relative(process.cwd(), f)}  Trang có tiêu đề nhưng không dùng đầu trang chung (PageHead, DeskHead)`);
   }
+  // Đầu trang phải có hình, không thì chỉ còn ba dòng chữ thả trên nền trang.
+  for (const m of ma.matchAll(/<PageHead\b/g)) {
+    const doan = ma.slice(m.index, m.index + 400);
+    if (!/^<PageHead\s+(?:\w+=(?:"[^"]*"|\{[^\n]*\})\s+)*(?:icon|mark|framed)\b/.test(doan)) {
+      loi++;
+      console.log(`LỖI  ${relative(process.cwd(), f)}  PageHead thiếu hình: khai icon, mark, hoặc framed khi đã nằm trong khung`);
+    }
+  }
   ma.normalize("NFC").split(/\r?\n/).forEach((dong, i) => {
     if (dong.includes("soi-bo-qua")) return;
     for (const [muc, mau, vi, dk] of LUAT) if (mau.test(dong) && (!dk || dk(f))) {

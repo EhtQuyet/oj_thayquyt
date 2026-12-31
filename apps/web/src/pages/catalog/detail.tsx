@@ -71,6 +71,7 @@ function Course({ course, signedIn }: { course: CourseDetail; signedIn: boolean 
       <div className="tq-khung tq-dau-khoa mt-5">
         <div>
           <PageHead
+            framed
             title={course.title}
             back={{
               to: `${subjectHome(course.subject)}/khoa-hoc`,

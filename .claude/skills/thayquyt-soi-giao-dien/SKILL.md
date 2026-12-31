@@ -25,6 +25,8 @@ Mở trang thật, chụp ở 360px và 1366px. Chụp cả trạng thái trốn
    Riêng ThayQuyt: đếm nút chính xanh dương (một mỗi vùng nhìn), tìm nút màu cam, bóng mờ, cạnh dưới dày, góc bo ngoài ba nấc, nhãn có nền dùng cho thứ không phải trạng thái, màu riêng của một trang, chữ dưới 13px, và chữ xám nằm trên nền đảo màu.
    Chủ dự án từng chê giao diện khó nhìn: đọc thử một đoạn dài ở 360px, phải nheo mắt là chưa đạt.
 
+   **Đầu trang.** Mở cả trang con, trang làm bài, trang chơi, không chỉ trang đầu của khu, rồi đặt cạnh nhau: có cùng một kiểu khung, có hình, có câu nói việc cần làm không? Thấy chữ nằm trần trên nền hoặc một dải trống dài cạnh tên trang là lỗi, sửa trước khi báo xong. Sửa phần nào của trang cũng phải nhìn lại cả trang từ trên xuống, không chỉ phần vừa sửa. Ở 360px xem ô chọn và nút có thò ra khỏi khung chứa nó không: trang không cuộn ngang vẫn có thể bị.
+
 1. **Che logo.** Còn nhận ra đây là chỗ học lập trình cho học sinh Việt Nam không, hay dán sang trang bán phần mềm kế toán cũng hợp?
 2. **Nheo mắt.** Thứ nổi nhất có phải việc chính của màn không?
 3. **Đếm trò.** Có đúng một điểm nghịch? Nó có làm chậm việc học không?

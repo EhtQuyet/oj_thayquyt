@@ -13,6 +13,11 @@ interface Props {
   actions?: ReactNode;
 }
 
+type Look =
+  | { icon: MenuIconName; mark?: never; framed?: never }
+  | { mark: ReactNode; icon?: never; framed?: never }
+  | { framed: true; icon?: never; mark?: never };
+
 export function BackLink({ to, label }: { to: string; label: ReactNode }) {
   return (
     <Link to={to} className="tq-ve">
@@ -24,8 +29,9 @@ export function BackLink({ to, label }: { to: string; label: ReactNode }) {
 
 /**
  * Đầu trang của học sinh: tên trang, một câu và việc của trang.
- * Trang đầu của một khu có `icon` (hình ở menu) hoặc `mark`: đầu trang thành khung màu,
- * thanh lọc đứng ngay sau thì dính liền vào khung.
+ * Luôn là khung màu có hình: `icon` (hình ở menu) hoặc `mark` (hình riêng của trang), nên kiểu
+ * dữ liệu bắt phải khai một trong hai. Thanh lọc đứng ngay sau thì dính liền vào khung.
+ * `framed` chỉ dùng khi đầu trang đã nằm sẵn trong một khung khác.
  */
 export function PageHead({
   title,
@@ -35,7 +41,7 @@ export function PageHead({
   icon,
   mark = icon && <MenuIcon name={icon} size={48} />,
   children,
-}: Props & { icon?: MenuIconName; mark?: ReactNode; children?: ReactNode }) {
+}: Props & Look & { children?: ReactNode }) {
   return (
     <div className="tq-mo tq-bang-dau" data-khu={mark ? "" : undefined}>
       {mark && <span className="tq-hinh-khu">{mark}</span>}

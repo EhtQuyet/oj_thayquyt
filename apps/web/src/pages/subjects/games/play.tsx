@@ -5,7 +5,7 @@ import {
   type Subject,
   TREE_STEPS,
 } from "@thayquyt/contracts";
-import { Button, SelectField } from "@thayquyt/ui";
+import { Button, GAME_ART, SelectField } from "@thayquyt/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { games } from "../../../lib/library.ts";
@@ -51,18 +51,26 @@ function Play({
     [kind, subject, grade, topic],
   );
   const { state, retry } = useLoad(load);
-  const { name } = GAMES[kind];
+  const loadList = useCallback(() => games.list(subject), [subject]);
+  const { state: list } = useLoad(loadList);
+  const topics =
+    list.status === "ready"
+      ? (list.data.grades.find((g) => g.grade === grade)?.topics[kind] ?? [])
+      : [];
+  const { name, how, cover } = GAMES[kind];
   const home = `${gamesPath(subject)}?lop=${grade}`;
   return (
     <div data-khoi="tieu-hoc" className="text-(length:--co-chu)">
       <title>{`${name} - ThayQuyt`}</title>
       <PageHead
+        mark={<img src={cover} alt="" className="tq-bia-nho" />}
         title={name}
         back={{ to: home, label: "Trò chơi" }}
-        lead={`Lớp ${grade}`}
-        actions={<TopicPicker subject={subject} kind={kind} grade={grade} topic={topic} />}
+        lead={`Lớp ${grade}. ${how}`}
+        actions={topics.length > 1 && <TopicPicker topics={topics} grade={grade} topic={topic} />}
       />
-      <LoadView state={state} retry={retry} what="ván chơi">
+      {/* Chờ cả ô chủ đề, để nó không hiện sau rồi đẩy sân chơi xuống. */}
+      <LoadView state={list.status === "loading" ? list : state} retry={retry} what="ván chơi">
         {(round) => <Round key={round.id} round={round} home={home} onMore={retry} />}
       </LoadView>
     </div>
@@ -71,24 +79,15 @@ function Play({
 
 /** Đổi chủ đề là sang ván mới ngay. */
 function TopicPicker({
-  subject,
-  kind,
+  topics,
   grade,
   topic,
 }: {
-  subject: Subject;
-  kind: GameKind;
+  topics: string[];
   grade: number;
   topic: string | null;
 }) {
   const [, setQuery] = useSearchParams();
-  const load = useCallback(() => games.list(subject), [subject]);
-  const { state } = useLoad(load);
-  const topics =
-    state.status === "ready"
-      ? (state.data.grades.find((g) => g.grade === grade)?.topics[kind] ?? [])
-      : [];
-  if (topics.length < 2) return null;
   return (
     <div className="w-80 max-w-full">
       <SelectField
@@ -111,9 +110,11 @@ function TopicPicker({
   );
 }
 
+/** Chừa cho menu ở đáy điện thoại và cho câu gợi ý dài thêm một dòng. */
+const SPARE_PX = 130;
 /** Màn thấp không đủ chỗ cho cả đầu trang lẫn sân chơi thì cuộn thẳng tới sân chơi. */
 const intoView = (stage: HTMLElement | null) => {
-  if (stage && stage.getBoundingClientRect().bottom > window.innerHeight - 64) {
+  if (stage && stage.getBoundingClientRect().bottom > window.innerHeight - SPARE_PX) {
     stage.scrollIntoView?.();
   }
 };
@@ -164,6 +165,9 @@ function Round({ round, home, onMore }: { round: GameRound; home: string; onMore
   );
 }
 
+/** Đúng ngay từ chừng này phần trở lên thì Quýt ra mừng. */
+const CHEER = 0.7;
+
 function Finished({
   round,
   result: { right, watered, garden },
@@ -195,9 +199,14 @@ function Finished({
         <Tree step={ripe ? TREE_STEPS : garden.step} />
       </div>
       <div className="grid min-w-0 content-center gap-4">
-        <h2 id="xong-van" ref={title} tabIndex={-1} className="text-2xl">
-          {GAMES[round.game].done(round.items.length)}
-        </h2>
+        <div className="flex items-center gap-4">
+          {(right === null || right >= round.items.length * CHEER) && (
+            <img src={GAME_ART.quytCheer} alt="" width={96} height={96} />
+          )}
+          <h2 id="xong-van" ref={title} tabIndex={-1} className="text-2xl">
+            {GAMES[round.game].done(round.items.length)}
+          </h2>
+        </div>
         <p className="text-lg">
           {right === null
             ? `Hết ${turns} lần lật.`

@@ -37,6 +37,7 @@ export function DesignPage() {
   return (
     <div data-khoi={level} className="py-10" style={{ fontSize: "var(--co-chu)" }}>
       <PageHead
+        icon="view"
         title="Thành phần giao diện"
         lead="Mỗi khu có một màu, một biểu tượng và một hình."
       />

@@ -6,7 +6,7 @@ import {
   type Subject,
   TREE_STEPS,
 } from "@thayquyt/contracts";
-import { Art, HealthBar, VERDICTS } from "@thayquyt/ui";
+import { GAME_ART, HealthBar, MenuIcon, VERDICTS } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { Empty } from "../../../empty.tsx";
 import { games } from "../../../lib/library.ts";
@@ -16,41 +16,45 @@ import { LoadView } from "../../../load-view.tsx";
 import { PageHead } from "../../../page-head.tsx";
 import { PrimaryLink } from "../../../primary-link.tsx";
 import { GradeTabs, useGrade } from "../../../subject-fields.tsx";
-import { stageOf } from "./drawings.tsx";
-import { GameScene, GardenScene } from "./scenes.tsx";
+import { stageOf, Tree } from "./drawings.tsx";
 
 /** Đường dẫn, tên, cách chơi và câu mừng khi xong ván của từng trò. */
 export const GAMES: Record<
   GameKind,
-  { slug: string; name: string; how: string; done: (count: number) => string }
+  { slug: string; name: string; cover: string; how: string; done: (count: number) => string }
 > = {
   catch: {
     slug: "hai-quyt",
     name: "Hái quýt",
+    cover: GAME_ART.coverCatch,
     how: "Chọn quả quýt mang đáp số đúng.",
     done: (n) => `Em hái đủ ${n} quả`,
   },
   frog: {
     slug: "ech-qua-cau",
     name: "Ếch qua cầu",
+    cover: GAME_ART.coverFrog,
     how: "Tìm đúng số trên tia số để ếch nhảy tới.",
     done: (n) => `Ếch nhảy đúng ${n} chặng`,
   },
   pairs: {
     slug: "lat-the",
     name: "Lật thẻ tìm cặp",
+    cover: GAME_ART.coverPairs,
     how: "Lật thẻ xanh và thẻ cam khớp với nhau.",
     done: (n) => `Em ghép đủ ${n} cặp`,
   },
   shop: {
     slug: "cua-hang",
     name: "Cửa hàng của Quýt",
+    cover: GAME_ART.coverShop,
     how: "Gom đủ tiền hàng và trả lại tiền thừa cho khách.",
     done: (n) => `Em bán xong cho ${n} khách`,
   },
   tiles: {
     slug: "xep-hinh",
     name: "Xếp hình",
+    cover: GAME_ART.coverTiles,
     how: "Xếp các mảnh kín khung rồi trả lời một câu.",
     done: (n) => `Em xếp kín ${n} khung`,
   },
@@ -68,7 +72,7 @@ export function GamesPage({ subject }: { subject: Subject }) {
     <div data-khoi="tieu-hoc" className="text-(length:--co-chu)">
       <title>{`Trò chơi ${subjectName(subject)} - ThayQuyt`}</title>
       <PageHead
-        mark={<Art name="basket" size={48} />}
+        mark={<MenuIcon name="game" size={48} />}
         title={`Trò chơi ${subjectName(subject)}`}
         back={{ to: quizPath(subject), label: "Luyện tập" }}
         lead="Mỗi ván chừng 2 phút. Chọn nhầm thì có gợi ý và được chọn lại."
@@ -104,7 +108,7 @@ function Choose({ subject, data }: { subject: Subject; data: Games }) {
       <ul className="tq-luoi-choi">
         {list.map((kind) => (
           <li key={kind} className="tq-the-choi">
-            <GameScene kind={kind} />
+            <img src={GAMES[kind].cover} alt="" className="tq-bia-choi" />
             <div className="tq-chu-the-choi">
               <h2>{GAMES[kind].name}</h2>
               <p className="text-muc-nhat">{GAMES[kind].how}</p>
@@ -128,18 +132,23 @@ function GardenCard({ garden }: { garden: Garden }) {
   const { trees, step } = garden;
   return (
     <li className="tq-the-choi">
-      <GardenScene garden={garden} />
+      <img src={GAME_ART.coverGarden} alt="" className="tq-bia-choi" />
       <div className="tq-chu-the-choi">
         <h2>Vườn quýt của em</h2>
         <p className="text-muc-nhat">
           Học xong một bài, làm xong một bài luyện hoặc chơi hết một ván là cây được tưới một lần.
         </p>
-        <div className="mt-auto grid gap-1.5">
-          <HealthBar done={step} total={TREE_STEPS} />
-          <p>
-            {trees > 0 && `${trees} cây đã chín quả. `}
-            {stageOf(step)}, thêm {TREE_STEPS - step} lần tưới là chín.
-          </p>
+        <div className="mt-auto flex items-center gap-4">
+          <span className="tq-cay-nho">
+            <Tree step={step} />
+          </span>
+          <div className="grid min-w-0 flex-1 gap-1.5">
+            <HealthBar done={step} total={TREE_STEPS} />
+            <p>
+              {trees > 0 && `${trees} cây đã chín quả. `}
+              {stageOf(step)}, thêm {TREE_STEPS - step} lần tưới là chín.
+            </p>
+          </div>
         </div>
       </div>
     </li>

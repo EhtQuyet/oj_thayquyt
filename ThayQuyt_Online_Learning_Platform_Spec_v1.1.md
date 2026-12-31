@@ -2065,7 +2065,7 @@ Danh sách dưới đây là các khu vực chức năng của từng vai trò, 
 ### Màn danh sách
 Mọi danh sách dùng chung một khuôn, từ trên xuống:
 
-1. Đầu trang gọn: trang học sinh là tên trang trên nền (`PageHead`), khu quản lý là một khung trắng (`DeskHead`). Tên trang, một câu dẫn và nút chính nằm chung một hàng. Trang nhiều phần thì dãy phần nằm ở mép dưới của chính khung đó, không lặp lại tên phần bằng một tiêu đề lớn.
+1. Đầu trang gọn: trang học sinh là một khung màu nhạt có hình của trang (`PageHead`, trang con cũng vậy), khu quản lý là một khung trắng (`DeskHead`). Tên trang, một câu dẫn và nút chính nằm chung một hàng. Trang nhiều phần thì dãy phần nằm ở mép dưới của chính khung đó, không lặp lại tên phần bằng một tiêu đề lớn.
 2. Khung danh sách (`ListFrame`): lọc nhanh bên trái, ô tìm và bộ lọc bên phải, bảng dính liền bên dưới, phân trang ở đáy. Không để thanh lọc và bảng thành hai khối rời.
 3. Cột chia theo tỉ lệ để không có khoảng trống lớn giữa bảng; cột thao tác dồn về mép phải.
 
@@ -2084,10 +2084,11 @@ Từ 1024px, lộ trình chủ đề là cột bên trái, mỗi chủ đề m�
 - Lời nhắc "Ôn N câu" ở đầu trang trắc nghiệm của môn; trang chủ của môn chỉ nhắc khi hôm nay có câu tới hạn. Chưa sai câu nào thì không hiện.
 
 ### Trò chơi tiểu học
-- `/:môn/tro-choi`: chọn lớp rồi chọn trò. Mỗi trò một thẻ: cảnh nhỏ vẽ bằng chính các thứ có trong game, tên, một câu cách chơi, nút "Chơi" thẳng hàng ở đáy. Vườn quýt là thẻ cuối. Chủ đề không hỏi trước, vào chơi mới có ô chọn ở góc phải đầu trang. Lối vào là dải "Học mà chơi" ở trang chủ của môn và trang Luyện tập, hiện với học sinh tiểu học, giáo viên và ai đang lọc lớp 1 tới 5.
+- `/:môn/tro-choi`: chọn lớp rồi chọn trò. Mỗi trò một thẻ: ảnh bìa, tên, một câu cách chơi, nút "Chơi" thẳng hàng ở đáy. Vườn quýt là thẻ cuối. Chủ đề không hỏi trước, vào chơi mới có ô chọn ở góc phải đầu trang. Lối vào là dải "Học mà chơi" ở trang chủ của môn và trang Luyện tập, hiện với học sinh tiểu học, giáo viên và ai đang lọc lớp 1 tới 5.
 - Sân chơi vừa một màn hình, chơi được bằng chạm, chuột và bàn phím (mũi tên, phím 1 tới 4). Quả chạm đất thì rơi lại, không tính sai. Máy tắt chuyển động thì quả đứng yên. Không đồng hồ, không âm thanh, ẩn bot khi đang chơi.
 - "Ếch qua cầu": tấm ván chọn nhầm hiện số của nó để em đếm tiếp. "Xếp hình": kéo thả hoặc chạm mảnh rồi chạm ô, bí thì có nút "Đặt giúp một mảnh", nhờ giúp không bị tính sai. "Cửa hàng": tờ tiền chỉ ghi mệnh giá, không vẽ giống tiền thật.
-- Thẻ hai màu: xanh là câu hỏi, cam là đáp án, nên em luôn biết mình tìm loại nào. Màu của hình vẽ dùng nhóm token `--ve-*`.
+- Thẻ hai màu: xanh là câu hỏi, cam là đáp án, nên em luôn biết mình tìm loại nào. Lật lệch thì bấm lại được ngay một trong hai thẻ còn mở.
+- Nhân vật, cảnh nền, ảnh bìa, món hàng, khối và cây quýt là ảnh chủ dự án thiết kế (`packages/ui/src/hinh/game`, gọi qua `GAME_ART`). Hình phẳng, góc, mảnh xếp và tờ tiền vẽ bằng code (token `--ve-*`) để số đo và mệnh giá luôn đúng. Chữ và số không nằm trong ảnh. Quýt đứng cạnh câu gợi ý khi em chọn nhầm, và ra mừng khi đúng ngay từ 7 phần 10.
 
 ### Trang lớp của giáo viên
 - "Cần chú ý" đứng đầu, mỗi dòng có nút đi thẳng tới việc. Sau đó là bảng bài đang giao, rồi bảng từng em; lọc được các em thiếu bài quá hạn. Bấm một ô là mở bài của em đó.

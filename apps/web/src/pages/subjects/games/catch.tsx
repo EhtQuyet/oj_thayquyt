@@ -36,6 +36,7 @@ export function CatchGame({
         total={total}
         title={sum && !item.text.includes("của") ? `${item.text} = ?` : item.text}
         right={step === "right"}
+        hint={last !== undefined}
         say={
           step === "right"
             ? `Đúng rồi, đáp số là ${item.answer}.`

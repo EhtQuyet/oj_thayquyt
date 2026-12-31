@@ -30,6 +30,7 @@ export function TilesGame({
         title={solved ? item.text : "Xếp các mảnh cho kín khung"}
         long
         right={step === "right"}
+        hint={last !== undefined}
         say={
           !solved
             ? note || "Kéo mảnh vào khung, hoặc chạm mảnh rồi chạm ô."
@@ -246,7 +247,7 @@ function Board({
   );
 }
 
-export function Piece({ piece }: { piece: TilePiece }) {
+function Piece({ piece }: { piece: TilePiece }) {
   const has = new Set(piece.cells.map((c) => c.join()));
   return (
     <span className="tq-mieng">

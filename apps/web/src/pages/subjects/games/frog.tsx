@@ -21,6 +21,7 @@ export function FrogGame({
   };
   // Nhầm thì ếch về chỗ cũ, sang câu mới thì ra đầu cầu.
   const place = step === "choose" || to === null ? item.start : to;
+  const pose = step === "right" ? "happy" : step === "move" ? "jump" : "sit";
   const last = wrong.at(-1);
   return (
     <section aria-label="Ếch qua cầu" className="tq-san-choi">
@@ -30,6 +31,7 @@ export function FrogGame({
         title={item.text}
         long
         right={step === "right"}
+        hint={last !== undefined}
         say={
           step === "right"
             ? `Đúng rồi. ${item.recap}.`
@@ -59,7 +61,7 @@ export function FrogGame({
         })}
         <span className="tq-ech" style={{ left: `${((place + 0.5) * 100) / FROG_PADS}%` }}>
           <span key={`${item.id}-${place}`}>
-            <Frog />
+            <Frog pose={pose} left={place < item.start} />
           </span>
         </span>
       </div>

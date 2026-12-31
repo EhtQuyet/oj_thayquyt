@@ -1,5 +1,5 @@
 import type { Subject } from "@thayquyt/contracts";
-import { Art } from "@thayquyt/ui";
+import { GAME_ART } from "@thayquyt/ui";
 import { useCallback } from "react";
 import { games } from "../../../lib/library.ts";
 import { useSession } from "../../../lib/session.ts";
@@ -27,7 +27,7 @@ function Strip({ subject }: { subject: Subject }) {
   const { trees } = state.data.garden;
   return (
     <section aria-label="Trò chơi" className="tq-dai-choi">
-      <Art name="basket" size={80} />
+      <img src={GAME_ART.quytCheer} alt="" width={88} height={88} />
       <div className="min-w-0 flex-1 basis-56">
         <h2 className="text-xl">Học mà chơi, lớp 1 đến lớp 5</h2>
         <p>

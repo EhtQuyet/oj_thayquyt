@@ -72,6 +72,8 @@ Nhấn bằng cỡ hoặc độ đậm (500, 600). Không viết hoa toàn bộ,
 
 **Hình khối.** Viền 1px; 2px chỉ cho thứ đang chọn. Góc bo theo ba nấc: `rounded-sm` 5px, `rounded-md` 8px, `rounded-lg` 12px. Nút và thẻ phẳng: viền mảnh, không cạnh dày, không nhấc lên khi rê chuột. Bóng mờ chỉ cho thứ nổi trên trang (nút bot, khung hỏi đáp). Không gradient. Chữ và bảng luôn nằm trên khung trắng, không nằm trần trên nền trang. Danh sách là **một** khung `.tq-ds` với các dòng kẻ bên trong, cả dòng bấm được nhờ `.tq-phu-dong`; đừng bọc từng dòng thành khung riêng. Thứ có hình (khoá học, lớp, dự án) thì dùng thẻ `.tq-the`.
 
+**Đầu trang.** Trang nào, kể cả trang con và trang chơi, cũng mở đầu bằng `PageHead` có hình hoặc `DeskHead`. Không để đường về, tên trang và một dòng chữ xám xếp chồng thả trên nền: góc trái dính ba dòng chữ, cả dải bên phải trống, trông như trang chưa làm xong (chủ dự án đã chê đúng lỗi này ở trang trò chơi). Câu dưới tên trang phải nói được việc cần làm, không chỉ lặp một nhãn như "Lớp 5". Ô chọn của trang nằm cùng khung, bên phải.
+
 **Bề rộng trang.** Khai trong `handle` của route: `GON` cho trang một cột, mặc định cho trang có thẻ, `RONG` cho bảng và khu làm việc. Menu trên cố định; dưới 1024px menu chính nằm ở đáy.
 
 **Lưới.** `.o-ly` ở một vùng trên mỗi màn, thường là lộ trình hoặc trạng thái trống. Không đặt sau đoạn văn hay code.

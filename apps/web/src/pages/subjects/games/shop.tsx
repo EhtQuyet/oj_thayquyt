@@ -1,5 +1,5 @@
 import { type RoundOf, type ShopItem, showNumber } from "@thayquyt/contracts";
-import { Button } from "@thayquyt/ui";
+import { Button, GAME_ART } from "@thayquyt/ui";
 import { useState } from "react";
 import { Ask, type Firsts, useAsked } from "./asked.tsx";
 import { GoodDrawing, Note } from "./drawings.tsx";
@@ -32,6 +32,7 @@ export function ShopGame({
         title={item.text}
         long
         right={step === "right"}
+        hint={last !== undefined}
         say={
           step === "right"
             ? `Đủ rồi. ${item.recap}.`
@@ -56,32 +57,37 @@ export function ShopGame({
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap gap-3">
-            <Button
-              disabled={notes.length === 0 || step !== "choose"}
-              onClick={() => attempt(String(sum))}
-            >
-              Đưa tiền
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={notes.length === 0 || step !== "choose"}
-              onClick={() => put([])}
-            >
-              Cất hết
-            </Button>
-          </div>
-          <div className="tq-ngan-keo" role="group" aria-label="Ngăn kéo tiền">
-            {item.notes.map((note) => (
-              <button
-                key={note}
-                type="button"
-                aria-label={`Đặt tờ ${money(note)}`}
-                onClick={() => put([...notes, note])}
-              >
-                <Note value={note} />
-              </button>
-            ))}
+          <div className="tq-ban-tien">
+            <div className="grid min-w-0 gap-4">
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  disabled={notes.length === 0 || step !== "choose"}
+                  onClick={() => attempt(String(sum))}
+                >
+                  Đưa tiền
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={notes.length === 0 || step !== "choose"}
+                  onClick={() => put([])}
+                >
+                  Cất hết
+                </Button>
+              </div>
+              <div className="tq-ngan-keo" role="group" aria-label="Ngăn kéo tiền">
+                {item.notes.map((note) => (
+                  <button
+                    key={note}
+                    type="button"
+                    aria-label={`Đặt tờ ${money(note)}`}
+                    onClick={() => put([...notes, note])}
+                  >
+                    <Note value={note} />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <img src={GAME_ART.quytShop} alt="" />
           </div>
         </div>
       </div>

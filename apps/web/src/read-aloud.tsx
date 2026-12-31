@@ -1,4 +1,4 @@
-import { Icon } from "@thayquyt/ui";
+import { MenuIcon } from "@thayquyt/ui";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { spoken } from "./lib/spoken.ts";
 
@@ -43,7 +43,7 @@ export function ReadAloud({ text }: { text: string }) {
       title={reading ? "Dừng đọc" : "Nghe đọc đề"}
       onClick={press}
     >
-      <Icon name={reading ? "close" : "speaker"} />
+      <MenuIcon name={reading ? "close" : "speaker"} />
       <span className="max-sm:sr-only">{reading ? "Dừng đọc" : "Nghe đọc đề"}</span>
     </button>
   );
@@ -54,7 +54,7 @@ export function NoVoiceNote() {
   if (useVoice() !== "none") return null;
   return (
     <p className="flex items-center gap-2.5 text-sm text-muc-nhat">
-      <Icon name="speaker" />
+      <MenuIcon name="speaker" />
       Muốn nghe đọc đề, mở bài này bằng trình duyệt Edge hoặc bằng điện thoại.
     </p>
   );
