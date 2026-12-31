@@ -1,5 +1,7 @@
 import {
   answersSchema,
+  essayGradesSchema,
+  isWaiting,
   monthRange,
   shareOf,
   type slipCommentInputSchema,
@@ -85,6 +87,7 @@ export async function classSlips(
             userId: attempts.userId,
             questionsJson: attempts.questionsJson,
             answersJson: attempts.answersJson,
+            gradesJson: attempts.gradesJson,
           })
           .from(attempts)
           .where(and(source, isNotNull(attempts.submittedAt)))
@@ -124,12 +127,15 @@ export async function classSlips(
   );
   // Làm một câu nhiều lần thì tính lần sau cùng: phiếu nói chỗ em còn yếu, không phải từng yếu.
   const latest = new Map<string, { userId: string; topic: string; share: number }>();
-  for (const { userId, questionsJson, answersJson } of sheets) {
+  for (const { userId, questionsJson, answersJson, gradesJson } of sheets) {
     const answers = answersSchema.parse(answersJson);
+    const grades = essayGradesSchema.parse(gradesJson);
     for (const q of readQuestions(questionsJson)) {
       const topic = q.topic ?? topicOf.get(q.id);
-      if (topic)
-        latest.set(`${userId}:${q.id}`, { userId, topic, share: shareOf(q, answers[q.id]) });
+      const [answer, grade] = [answers[q.id], grades[q.id]];
+      if (topic && !isWaiting(q, answer, grade)) {
+        latest.set(`${userId}:${q.id}`, { userId, topic, share: shareOf(q, answer, grade) });
+      }
     }
   }
   const questionTopics = topicTally<string>();

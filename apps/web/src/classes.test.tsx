@@ -1,4 +1,5 @@
 import {
+  publicQuestion,
   type Assignment,
   type Attempt,
   type Question,
@@ -19,6 +20,8 @@ const sent = (route: string) => calls.filter((c) => c.route === route).map((c) =
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  // KaTeX từ chối vẽ khi trang thiếu doctype, như trang trống của bộ thử.
+  Object.defineProperty(document, "compatMode", { value: "CSS1Compat", configurable: true });
   window.scrollTo = vi.fn() as typeof window.scrollTo;
 });
 afterEach(() => {
@@ -283,6 +286,9 @@ const attempt = (change: Partial<Attempt> = {}): Attempt => ({
   numbers: null,
   images: {},
   answers: {},
+  grade: null,
+  files: {},
+  hints: {},
   problems: [
     { slug: "tong-hai-so", title: "Tổng hai số", points: 10, submissionCount: 0, earned: null },
   ],
@@ -303,7 +309,15 @@ test("làm bài: tự lưu câu vừa sửa, nhắc câu trống trước khi n�
       ok(
         submitted({
           answers: { [Q[0]]: ["b"] },
-          result: { score: 0, total: 15, judging: false, xp: 0, questions: full },
+          result: {
+            score: 0,
+            total: 15,
+            judging: false,
+            waiting: 0,
+            grades: {},
+            xp: 0,
+            questions: full,
+          },
         }),
       ),
   });
@@ -829,6 +843,78 @@ test("soạn câu đúng/sai bốn ý: có sẵn bốn ý, chọn được nhi�
   expect(body.questions[0]?.options.map((o) => o.correct)).toEqual([true, false, true, false]);
 });
 
+test("bản đồ kiến thức: chủ đề làm được thành thẻ, chủ đề chưa có bài gom xuống cuối", async () => {
+  const topic = (name: string, strand: string, change = {}) => ({
+    name,
+    strand,
+    count: 0,
+    percent: 0,
+    state: "new",
+    practice: [],
+    ...change,
+  });
+  const practice = [{ id: uid(79), title: "Ôn lớp 6", questions: 3 }];
+  await open("/toan/ban-do?lop=6", {
+    "POST /auth/refresh": student,
+    "GET /me/mastery?subject=math&grade=6": () =>
+      ok({
+        grade: 6,
+        grades: [6, 7],
+        topics: [
+          topic("Phân số", "number", { count: 3, percent: 25, state: "weak", practice }),
+          topic("Số nguyên", "number"),
+          topic("Hình phẳng", "geometry"),
+        ],
+      }),
+  });
+  expect(await screen.findByText("Em đã vững 0 trên 3 chủ đề")).toBeTruthy();
+  const group = screen.getByRole("heading", { name: "Số và Đại số" }).closest("section");
+  expect(within(group as HTMLElement).getAllByRole("listitem")).toHaveLength(1);
+  expect(within(group as HTMLElement).getByText("25%")).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Hình học và Đo lường" })).toBeNull();
+  expect(screen.getByText("Số nguyên; Hình phẳng.")).toBeTruthy();
+});
+
+test("soạn câu mới còn trống: phần xem trước không sập trang dù chưa gõ gì", async () => {
+  const quiz = {
+    id: uid(79),
+    title: "Toán lớp 3",
+    durationMinutes: null,
+    reveal: "submit",
+    subject: "math",
+    grade: 3,
+    images: {},
+    usedCount: 0,
+    share: "private",
+    own: true,
+    author: "Cô An",
+    questions: [],
+  };
+  await open(`/soan/trac-nghiem/${uid(79)}`, {
+    "POST /auth/refresh": teacher,
+    [`GET /teacher/quizzes/${uid(79)}`]: () => ok(quiz),
+  });
+  const kinds = [
+    "Chọn một đáp án",
+    "Chọn nhiều đáp án",
+    "Đúng hay sai",
+    "Đúng/sai bốn ý",
+    "Trả lời ngắn",
+    "Tự luận",
+    "Điền ô trống",
+    "Nối cặp",
+    "Xếp thứ tự",
+    "Đặt tính rồi tính",
+    "Vẽ trên mặt phẳng toạ độ",
+  ];
+  await screen.findByRole("button", { name: "Đặt tính rồi tính" });
+  for (const name of kinds) {
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(screen.queryByText("Trang này đang trục trặc")).toBeNull();
+  }
+  expect(screen.getByRole("tab", { name: /Câu hỏi/ }).textContent).toContain("11");
+});
+
 test("làm câu bốn ý: chọn đủ bốn ý mới tính là làm xong; kết quả nói rõ đúng mấy ý", async () => {
   const all = { images: {}, questions: [bonY], problems: [] };
   await open(`/lam-bai/${ATTEMPT}`, {
@@ -844,10 +930,13 @@ test("làm câu bốn ý: chọn đủ bốn ý mới tính là làm xong; kết
             score: 0.5,
             total: 1,
             judging: false,
+            waiting: 0,
+            grades: {},
             xp: 4,
             questions: [
               {
                 ...bonY,
+                graph: undefined,
                 options: bonY.options.map((o) => ({ ...o, correct: o.id === "a" || o.id === "c" })),
                 accepted: [],
                 explanation: "",
@@ -909,6 +998,20 @@ test("báo cáo lớp: nêu em cần giúp kèm lý do, chưa có điểm thì n
         assignments: [given],
         exams: [],
         cells: [],
+      }),
+    [`GET /teacher/classrooms/${uid(71)}/mastery`]: () =>
+      ok({
+        members: 2,
+        topics: [
+          {
+            name: "Phân số",
+            strand: "number",
+            tried: 2,
+            percent: 45,
+            strong: 1,
+            weak: [{ id: uid(5), name: "Lan", percent: 0 }],
+          },
+        ],
       }),
     [`GET /teacher/classrooms/${uid(71)}/report`]: () =>
       ok({
@@ -1280,4 +1383,156 @@ test("nhân bản bài giao: chọn lớp khác, lớp đã cất không có tro
   press("Nhân bản");
   expect(await screen.findByText(/^Đây là bản sao, học sinh chưa thấy/)).toBeTruthy();
   expect(calls.find((c) => c.route.endsWith("/copy"))?.body).toEqual({ classroomId: to.id });
+});
+
+// ---- Các kiểu câu của môn Toán ----
+
+const mathQ = (n: number, change: Partial<Question>): Question => ({
+  id: uid(40 + n),
+  type: "short",
+  prompt: "Câu hỏi",
+  code: "",
+  options: [],
+  accepted: [],
+  points: 1,
+  explanation: "",
+  ...change,
+});
+const page = {
+  id: uid(48),
+  name: "trang-1.jpg",
+  size: 2048,
+  url: "https://tep.test/trang-1.jpg",
+};
+const math = [
+  mathQ(1, { check: "value", prompt: "Tính", accepted: ["1/2"] }),
+  mathQ(2, { type: "fill", prompt: "3 + [?] = 10, số [?]", accepted: ["7", "lẻ"] }),
+  mathQ(3, { type: "column", prompt: "Đặt tính", column: { a: "25", op: "+", b: "17" } }),
+  mathQ(4, {
+    type: "match",
+    prompt: "Nối",
+    options: [
+      { id: "a", text: "1 + 1", correct: true, pair: { id: "p", text: "hai" } },
+      { id: "b", text: "1 + 2", correct: true, pair: { id: "q", text: "ba" } },
+    ],
+  }),
+  mathQ(5, {
+    type: "order",
+    prompt: "Xếp từ bé tới lớn",
+    options: ["m", "k"].map((id, i) => ({ id, text: `số ${i + 1}`, correct: true })),
+  }),
+  mathQ(6, {
+    type: "graph",
+    prompt: "Vẽ",
+    graph: {
+      x: [-3, 3],
+      y: [-3, 3],
+      step: 1,
+      task: "points",
+      curves: ["x"],
+      marks: [],
+      targets: [{ x: 1, y: 0 }],
+    },
+  }),
+  mathQ(7, {
+    type: "essay",
+    prompt: "Giải bài toán",
+    rubric: [{ id: "y", text: "Đúng", points: 1 }],
+  }),
+];
+const mathRoom = (change: Partial<Attempt> = {}) =>
+  attempt({ questions: math.map(publicQuestion), problems: [], kind: "quiz", ...change });
+
+test("làm câu Toán: mỗi kiểu gửi đúng dạng câu trả lời", async () => {
+  await open(`/lam-bai/${ATTEMPT}`, {
+    "POST /auth/refresh": student,
+    [`GET /attempts/${ATTEMPT}`]: () => ok(mathRoom({ grade: 3 })),
+    [SAVE]: () => ok({ savedAt: inHours(0) }),
+    "POST /uploads?purpose=essay&name=trang-1.pdf": () => ok({ ...page, name: "trang-1.pdf" }),
+  });
+  const short = await screen.findByRole("textbox", { name: "Câu trả lời" });
+  fireEvent.focus(short);
+  type("Câu trả lời", "2/4");
+  expect(screen.getByRole("button", { name: "Phân số" })).toBeTruthy();
+  type("Ô trống 1", "7");
+  type("Ô trống 2", "lẻ");
+  type("Kết quả", "4a2");
+  // Ý đầu còn trống được chọn sẵn, nên bấm bên phải là nối.
+  press("hai");
+  press("ba");
+  press("Đưa số 1 lên");
+  press("Thêm điểm");
+  fireEvent.keyDown(screen.getByRole("button", { name: /Điểm 1/ }), { key: "ArrowRight" });
+  const files = document.querySelector<HTMLInputElement>('input[type="file"]');
+  if (!files) throw new Error("Thiếu ô chọn ảnh");
+  type("Bài làm", "Gọi x là");
+  fireEvent.change(files, { target: { files: [new File(["x"], "trang-1.pdf")] } });
+  expect(await screen.findByRole("link", { name: /trang-1.pdf/ })).toBeTruthy();
+  expect(screen.getByText("Đã làm 7 trên 7 câu")).toBeTruthy();
+  await waitFor(
+    () =>
+      expect(
+        Object.assign({}, ...sent(SAVE).map((b) => (b as { answers: object }).answers)),
+      ).toEqual({
+        [uid(41)]: ["2/4"],
+        [uid(42)]: ["7", "lẻ"],
+        [uid(43)]: ["42"],
+        [uid(44)]: ["a=p", "b=q"],
+        [uid(45)]: ["m", "k"],
+        [uid(46)]: ["1;0"],
+        [uid(47)]: ["Gọi x là", page.id],
+      }),
+    { timeout: 3000 },
+  );
+});
+
+test("tự luyện: gợi ý mở từng cái, câu tự luận không nhận ảnh", async () => {
+  await open(`/lam-bai/${ATTEMPT}`, {
+    "POST /auth/refresh": student,
+    [`GET /attempts/${ATTEMPT}`]: () =>
+      ok(
+        mathRoom({ kind: "practice", subject: "math", hints: { [uid(41)]: ["Rút gọn", "Chia"] } }),
+      ),
+  });
+  await screen.findByRole("button", { name: "Xem gợi ý" });
+  expect(screen.queryByText("Rút gọn")).toBeNull();
+  press("Xem gợi ý");
+  expect(screen.getByText("Rút gọn")).toBeTruthy();
+  expect(screen.queryByText("Chia")).toBeNull();
+  press("Gợi ý tiếp (còn 1)");
+  expect(screen.getByText("Chia")).toBeTruthy();
+  expect(document.querySelector('input[type="file"]')).toBeNull();
+});
+
+test("giáo viên chấm tự luận từng ý, quá điểm thì báo, lưu xong hiện điểm", async () => {
+  const essay = math[6] as Question;
+  const paper = (waiting: number, grades: Record<string, unknown>): object => ({
+    ...submitted({
+      kind: "quiz",
+      questions: [publicQuestion(essay)],
+      problems: [],
+      answers: { [essay.id]: ["Gọi x là", page.id] },
+      files: { [page.id]: page },
+    }),
+    result: { score: 0.5, total: 1, judging: false, waiting, grades, xp: 0, questions: [essay] },
+    submissions: [],
+    nextId: waiting ? uid(99) : null,
+  });
+  const PUT = `PUT /teacher/attempts/${ATTEMPT}/grades`;
+  await open(`/soan/luot/${ATTEMPT}`, {
+    "POST /auth/refresh": teacher,
+    [`GET /teacher/attempts/${ATTEMPT}`]: () => ok(paper(1, {})),
+    [PUT]: () => ok(paper(0, { [essay.id]: { marks: { y: 0.5 }, comment: "Tốt" } })),
+  });
+  expect(await screen.findByRole("link", { name: "Bài kế tiếp chưa chấm" })).toBeTruthy();
+  expect(screen.getByRole("img", { name: "Bài làm, trang 1" })).toBeTruthy();
+  type("Điểm: Đúng", "2");
+  press("Lưu điểm");
+  expect(screen.getByText("Từ 0 tới 1")).toBeTruthy();
+  expect(sent(PUT)).toEqual([]);
+  type("Điểm: Đúng", "0,5");
+  type("Lời nhận xét", "Tốt");
+  press("Lưu điểm");
+  expect(await screen.findByText("Đã lưu. 0,5 trên 1 điểm")).toBeTruthy();
+  expect(sent(PUT)).toEqual([{ questionId: essay.id, marks: { y: 0.5 }, comment: "Tốt" }]);
 });

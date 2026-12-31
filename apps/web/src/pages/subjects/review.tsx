@@ -200,9 +200,13 @@ function Session({
                 number={at + 1}
                 // Giữ đúng thứ tự đáp án em vừa thấy.
                 question={
+                  // Câu xếp thứ tự thì thứ tự chính là đáp án nên không đảo theo.
                   arrange([result.question], {
                     questions: [],
-                    options: { [item.question.id]: item.question.options.map((o) => o.id) },
+                    options:
+                      item.question.type === "order"
+                        ? {}
+                        : { [item.question.id]: item.question.options.map((o) => o.id) },
                   })[0] ?? result.question
                 }
                 images={images}

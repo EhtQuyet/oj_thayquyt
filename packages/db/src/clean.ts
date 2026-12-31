@@ -78,6 +78,8 @@ export async function markUnusedFiles(db: Database, now = new Date()) {
         sql`not ${inJson(exams, exams.questionsJson)}`,
         // Lượt đã làm giữ bản chụp riêng của đề.
         sql`not ${inJson(attempts, attempts.questionsJson)}`,
+        // Ảnh chụp bài tự luận nằm trong câu trả lời.
+        sql`not ${inJson(attempts, attempts.answersJson)}`,
       ),
     );
 }

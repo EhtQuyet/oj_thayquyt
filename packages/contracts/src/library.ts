@@ -137,7 +137,7 @@ export const practiceQuizSchema = z.object({
   title: z.string(),
   ...subjectShown,
   questionCount: z.number().int(),
-  points: z.number().int(),
+  points: z.number(),
   durationMinutes: z.number().int().nullable(),
   /** Phần của người đang xem; null khi là khách hoặc chưa làm lần nào. */
   mine: z

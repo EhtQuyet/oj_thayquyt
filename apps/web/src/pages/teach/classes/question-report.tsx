@@ -173,6 +173,7 @@ function Row({
   onPick: () => void;
 }) {
   const { question: q, seen, right, percent } = stat;
+  const essay = q.type === "essay";
   return (
     <li className="flex items-start gap-x-2 sm:gap-x-3">
       <label className="-ml-2 grid size-11 shrink-0 cursor-pointer place-items-center">
@@ -195,9 +196,7 @@ function Row({
           </span>
           <span className="text-sm">
             <span className="flex justify-between gap-3">
-              <span>
-                {right} trên {seen} em đúng
-              </span>
+              <span>{essay ? `Đã chấm ${seen} em` : `${right} trên ${seen} em đúng`}</span>
               <span className="font-semibold tabular-nums">{percent}%</span>
             </span>
             <span aria-hidden="true" className="tq-thanh mt-1 block" data-muc-diem={level(percent)}>
@@ -217,6 +216,8 @@ function Row({
 function Detail({ stat, image }: { stat: QuestionStat; image?: string }) {
   const { question: q, seen, blank, picks, written, missed } = stat;
   const statements = q.type === "statements";
+  // Tự luận và xếp thứ tự thì không đếm từng lựa chọn được.
+  const counted = q.type !== "order" && q.type !== "essay";
   return (
     <div className="grid gap-3 pt-3 pb-1 md:pr-11">
       {image && (
@@ -232,7 +233,7 @@ function Detail({ stat, image }: { stat: QuestionStat; image?: string }) {
           {q.code}
         </pre>
       )}
-      {q.options.length > 0 && (
+      {counted && q.options.length > 0 && (
         <ul className="grid gap-2.5">
           {q.options.map((o, i) => {
             const count = picks[o.id] ?? 0;
@@ -249,11 +250,24 @@ function Detail({ stat, image }: { stat: QuestionStat; image?: string }) {
                   </span>
                   <span className="min-w-0">
                     <FormulaText>{o.text}</FormulaText>
-                    {statements ? (o.correct ? " (Đúng)" : " (Sai)") : o.correct && " (đáp án)"}
+                    {o.pair ? (
+                      <>
+                        {" nối với "}
+                        <FormulaText>{o.pair.text}</FormulaText>
+                      </>
+                    ) : statements ? (
+                      o.correct ? (
+                        " (Đúng)"
+                      ) : (
+                        " (Sai)"
+                      )
+                    ) : (
+                      o.correct && " (đáp án)"
+                    )}
                   </span>
                 </span>
                 <span className="text-sm">
-                  {count} em {statements ? "xét đúng ý này" : "chọn"}
+                  {count} em {statements ? "xét đúng ý này" : o.pair ? "nối đúng" : "chọn"}
                   <span
                     aria-hidden="true"
                     className="tq-thanh mt-1 block"
@@ -267,8 +281,10 @@ function Detail({ stat, image }: { stat: QuestionStat; image?: string }) {
           })}
         </ul>
       )}
-      {q.type === "short" && (
-        <p className="font-semibold text-la wrap-anywhere">Đáp án: {q.accepted.join(" hoặc ")}</p>
+      {q.accepted.length > 0 && (
+        <p className="font-semibold text-la wrap-anywhere">
+          Đáp án: {q.accepted.join(q.type === "fill" ? "; " : " hoặc ")}
+        </p>
       )}
       {written.length > 0 && (
         <p className="wrap-anywhere">

@@ -208,6 +208,8 @@ export type WorkEntry = z.infer<typeof workEntrySchema>;
 /** Lượt làm bài dưới mắt giáo viên: kèm code đã nộp trong kỳ thi. */
 export const teacherAttemptSchema = attemptSchema.extend({
   submissions: z.array(workEntrySchema.extend({ problemSlug: z.string() })),
+  /** Lượt khác của cùng bài còn câu tự luận chưa chấm. */
+  nextId: id.nullable(),
 });
 export type TeacherAttempt = z.output<typeof teacherAttemptSchema>;
 export const teacherAttemptResponseSchema = z.object({ data: teacherAttemptSchema });

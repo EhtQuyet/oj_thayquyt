@@ -1,14 +1,13 @@
-import { CODING_SUBJECT, type Desk, type RoleCode } from "@thayquyt/contracts";
-import { Icon, MenuIcon, type MenuIconName, SelectField } from "@thayquyt/ui";
+import { CODING_SUBJECT, type Desk, type RoleCode, type Subject } from "@thayquyt/contracts";
+import { Icon, MenuIcon, type MenuIconName } from "@thayquyt/ui";
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useLocation } from "react-router";
 import { canSupport } from "./lib/admin.ts";
 import { isTeacher } from "./lib/classes.ts";
 import { canPost } from "./lib/community.ts";
 import { canHost } from "./lib/contests.ts";
 import { useDesk } from "./lib/desk.ts";
-import { setTeachingSubject, useTeachingSubject } from "./lib/here.ts";
-import { readSubject, subjectOptions } from "./lib/subjects.ts";
+import { useTeachingSubject } from "./lib/here.ts";
 import { canCompile } from "./lib/papers.ts";
 import { useSession } from "./lib/session.ts";
 import { isAuthor } from "./lib/teaching.ts";
@@ -136,6 +135,12 @@ const isHere = (path: string, { to, also = [] }: Item) =>
   (to === "/soan" || to === "/quan-tri" ? path === to : under(path, to)) ||
   also.some((base) => under(path, base));
 
+/** Bài tập code chỉ môn Tin học có, nên đứng ở đó thì luôn là đang soạn Tin học. */
+export const deskSubject = (path: string, chosen: Subject | null) =>
+  under(path, "/soan/bai-tap") ? CODING_SUBJECT : chosen;
+export const isCodingDesk = (path: string) =>
+  GROUPS.some(({ items }) => items.some((i) => i.coding && isHere(path, i)));
+
 /** Thanh bên của khu quản lý. Màn dưới 1280px thu lại thành một nút. */
 export function DeskNav() {
   const session = useSession();
@@ -143,14 +148,12 @@ export function DeskNav() {
   const [openAt, setOpenAt] = useState<string | null>(null);
   const roles = session.status === "user" ? session.user.roles : [];
   const desk = useDesk(isAuthor(roles) ? pathname : null);
-  const rememberedSubject = useTeachingSubject();
-  const subject = under(pathname, "/soan/bai-tap") ? CODING_SUBJECT : rememberedSubject;
-  const navigate = useNavigate();
+  const subject = deskSubject(pathname, useTeachingSubject());
   const all = groupsFor(roles);
   const groups = all
     .map(({ name, items }) => ({
       name,
-      items: items.filter((i) => !i.coding || !subject || subject === "informatics"),
+      items: items.filter((i) => !i.coding || !subject || subject === CODING_SUBJECT),
     }))
     .filter(({ items }) => items.length > 0);
   const items = all.flatMap((g) => g.items);
@@ -172,26 +175,6 @@ export function DeskNav() {
         {here?.label ?? "Quản lý"}
       </button>
       <div id="muc-quan-ly" data-mo={open || undefined}>
-        {isAuthor(roles) && (
-          <SelectField
-            name="mon"
-            label="Đang soạn môn"
-            value={subject ?? ""}
-            onChange={(e) => {
-              const next = readSubject(e.target.value);
-              setTeachingSubject(next);
-              // Đang ở mục chỉ Tin học có mà sang môn khác thì về kệ khoá học.
-              if (here?.coding && next && next !== "informatics") void navigate("/soan");
-            }}
-          >
-            <option value="">Mọi môn</option>
-            {subjectOptions().map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </SelectField>
-        )}
         {groups.map(({ name, items: own }) => (
           <section key={name} aria-label={name}>
             <h2>{name}</h2>

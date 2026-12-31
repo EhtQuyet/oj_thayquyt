@@ -26,7 +26,7 @@ const own = (id: string, user: AuthUser) => and(eq(quizzes.id, id), eq(quizzes.c
 const usedCount = sql<number>`(select count(*)::int from ${assignmentItems} where ${assignmentItems}.quiz_id = ${quizzes}.id)`;
 
 export const questionCountOf = sql<number>`jsonb_array_length(${quizzes.questionsJson})`;
-export const pointsOf = sql<number>`(select coalesce(sum((q->>'points')::int), 0)::int from jsonb_array_elements(${quizzes.questionsJson}) q)`;
+export const pointsOf = sql<number>`(select coalesce(sum((q->>'points')::numeric), 0)::float8 from jsonb_array_elements(${quizzes.questionsJson}) q)`;
 
 export const listQuizzes = (db: Database, user: AuthUser): Promise<QuizSummary[]> =>
   db

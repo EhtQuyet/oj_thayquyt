@@ -1,11 +1,16 @@
 import {
   type CreateDocumentBody,
   documentListResponseSchema,
+  finishedGameResponseSchema,
+  gameRoundResponseSchema,
+  gamesResponseSchema,
+  masteryResponseSchema,
   practiceListResponseSchema,
   questionReviewResponseSchema,
   reviewedResponseSchema,
   type SaveDocumentBody,
   type ShareAction,
+  type StartGameBody,
   startedResponseSchema,
   type Subject,
   subjectsResponseSchema,
@@ -38,6 +43,12 @@ export const library = {
         method: "GET",
       })
     ).data,
+  /** Bản đồ kiến thức; bỏ trống lớp thì máy chủ chọn lớp em đang học. */
+  mastery: async (subject: Subject, grade: number | null) => {
+    const query = new URLSearchParams({ subject, ...(grade && { grade: String(grade) }) });
+    return (await authorized(`/me/mastery?${query}`, masteryResponseSchema, { method: "GET" }))
+      .data;
+  },
   answerReview: async (questionId: string, answer: string[]) =>
     (
       await authorized(`/me/reviews/${questionId}`, reviewedResponseSchema, {
@@ -48,6 +59,21 @@ export const library = {
   documents: async (subject: Subject, signal?: AbortSignal) =>
     (await request(`/catalog/documents?subject=${subject}`, documentListResponseSchema, { signal }))
       .data,
+};
+
+export const games = {
+  list: async (subject: Subject) =>
+    (await authorized(`/me/games?subject=${subject}`, gamesResponseSchema, { method: "GET" })).data,
+  start: async (body: StartGameBody) =>
+    (await authorized("/me/games", gameRoundResponseSchema, { method: "POST", body })).data,
+  /** `answers`: lần chọn đầu tiên của từng câu, để máy chủ chấm lại. */
+  finish: async (id: string, answers: Record<string, string>) =>
+    (
+      await authorized(`/me/games/${id}/finish`, finishedGameResponseSchema, {
+        method: "POST",
+        body: { answers },
+      })
+    ).data,
 };
 
 const admin = async (method: Method, path = "", body?: unknown) =>

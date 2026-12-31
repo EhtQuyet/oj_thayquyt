@@ -36,6 +36,19 @@
   --manh-anh: #b9e4e8;
   --manh-tep: #dbe2ac;
 
+  /* Hình vẽ trong trò chơi, theo nét và màu của bộ hình quýt. */
+  --ve-net: #17243a;
+  --ve-qua: #ff9a2e;
+  --ve-sang: #ffd9a8;
+  --ve-la: #7cc344;
+  --ve-la-non: #e4f2a2;
+  --ve-than: #a8672f;
+  --ve-dat: #d9b98a;
+  --ve-troi: #e6f2ff;
+  --ve-nuoc: #c9e8f7;
+  --ve-co: #cfeab4;
+  --ve-hoa: #ffffff;
+
   /* Kết quả chấm: luôn đi cùng tên và hình */
   --kq-accepted: var(--la);
   --kq-wrong-answer: var(--but-do);
@@ -52,8 +65,12 @@
   --ma-ham: #8cc0f5;
   --ma-ghi-chu: #a9afb8;
 
-  /* Phông vẽ riêng cho tiếng Việt nên dấu không bị chèn. */
-  --font-chu: "Be Vietnam Pro", "Segoe UI", sans-serif;
+  /* Nét tròn, đủ dấu tiếng Việt. */
+  --font-chu: "Nunito Variable", "Segoe UI", sans-serif;
+  /* Nunito mảnh hơn đa số phông, nên mỗi mức đậm hơn tên gọi một nấc. */
+  --do-vua: 600;
+  --do-dam: 700;
+  --do-lon: 800;
   --font-tieu-de: var(--font-chu);
   --font-code: "IBM Plex Mono", Consolas, monospace; /* code, số, mã AC/WA */
 

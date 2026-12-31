@@ -1125,6 +1125,12 @@ export const attempts = pgTable(
     submittedAt: at("submitted_at"),
     /** Điểm phần câu hỏi. Điểm bài code tính từ submissions. */
     questionScore: numeric("question_score", { precision: 7, scale: 2, mode: "number" }),
+    /** Điểm từng ý và lời nhận xét của các câu tự luận, theo mã câu. */
+    gradesJson: jsonb("grades_json").notNull().default({}),
+    /** Số câu tự luận em đã làm mà giáo viên chưa chấm. */
+    waiting: integer("waiting").notNull().default(0),
+    gradedBy: uuid("graded_by").references(() => users.id),
+    gradedAt: at("graded_at"),
     /** Lúc các câu sai được đưa vào phần ôn lại; null: chưa, hoặc đáp án chưa được công bố. */
     collectedAt: at("collected_at"),
   },
@@ -1259,7 +1265,7 @@ export const mediaAssets = pgTable(
     index().on(t.ownerId),
     check(
       "media_assets_purpose_check",
-      sql`${t.purpose} in ('lesson_image', 'lesson_file', 'scratch', 'answer', 'avatar', 'course_cover')`,
+      sql`${t.purpose} in ('lesson_image', 'lesson_file', 'scratch', 'answer', 'essay', 'avatar', 'course_cover')`,
     ),
   ],
 );
@@ -1409,6 +1415,33 @@ export const questionReviews = pgTable(
     index().on(t.attemptId),
     check("question_reviews_step_check", sql`${t.step} between 0 and 3`),
     check("question_reviews_due_check", sql`(${t.step} = 3) = (${t.dueOn} is null)`),
+  ],
+);
+
+// ---- Trò chơi học tập ----
+
+/** Một ván chơi. Câu hỏi giữ nguyên như lúc phát ra để chấm lại ở máy chủ. */
+export const gameRounds = pgTable(
+  "game_rounds",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    game: text("game").notNull(),
+    subject: subjectColumn(),
+    grade: integer("grade").notNull(),
+    itemsJson: jsonb("items_json").notNull(),
+    /** Lần chọn đầu tiên của từng câu, theo mã câu. */
+    answersJson: jsonb("answers_json").notNull().default({}),
+    startedAt: at("started_at").notNull().defaultNow(),
+    /** null: đang chơi hoặc đã bỏ giữa chừng. */
+    finishedAt: at("finished_at"),
+  },
+  (t) => [
+    index().on(t.userId, t.finishedAt),
+    check("game_rounds_game_check", sql`${t.game} in ('catch', 'pairs', 'frog', 'shop', 'tiles')`),
+    check("game_rounds_grade_check", sql`${t.grade} between 1 and 5`),
   ],
 );
 

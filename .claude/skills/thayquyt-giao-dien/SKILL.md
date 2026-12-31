@@ -65,7 +65,7 @@ Không đặt màu riêng cho từng khu hay từng trang.
 
 | Font | Lớp | Dùng cho |
 |---|---|---|
-| Be Vietnam Pro | mặc định, `font-tieu`, `font-chinh` | Tiêu đề, chữ giao diện và đoạn đọc. Vẽ riêng cho dấu tiếng Việt. Đoạn dài thêm `tq-doc` |
+| Nunito | mặc định, `font-tieu`, `font-chinh` | Tiêu đề, chữ giao diện và đoạn đọc. Nét tròn, đủ dấu tiếng Việt. Đoạn dài thêm `tq-doc` |
 | IBM Plex Mono | `font-ma` | Code, mã lớp, mã AC/WA, đồng hồ |
 
 Nhấn bằng cỡ hoặc độ đậm (500, 600). Không viết hoa toàn bộ, không giãn chữ. Không nhỏ hơn 13px.

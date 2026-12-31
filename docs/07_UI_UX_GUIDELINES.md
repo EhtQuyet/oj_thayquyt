@@ -124,6 +124,12 @@ Từ 1024px, lộ trình chủ đề là cột bên trái, mỗi chủ đề m�
 - `/tin-hoc/on-cau-sai` và `/:môn/on-cau-sai`. Mỗi lần một câu, có nút "Em không nhớ" để không phải đoán bừa. Trả lời xong hiện lời giải tại chỗ, đáp án giữ đúng vị trí em vừa thấy, kèm một câu nói khi nào gặp lại.
 - Lời nhắc "Ôn N câu" ở đầu trang trắc nghiệm của môn; trang chủ của môn chỉ nhắc khi hôm nay có câu tới hạn. Chưa sai câu nào thì không hiện.
 
+### Trò chơi tiểu học
+- `/:môn/tro-choi`: chọn lớp rồi chọn trò. Mỗi trò một thẻ: cảnh nhỏ vẽ bằng chính các thứ có trong game, tên, một câu cách chơi, nút "Chơi" thẳng hàng ở đáy. Vườn quýt là thẻ cuối. Chủ đề không hỏi trước, vào chơi mới có ô chọn ở góc phải đầu trang. Lối vào là dải "Học mà chơi" ở trang chủ của môn và trang Luyện tập, hiện với học sinh tiểu học, giáo viên và ai đang lọc lớp 1 tới 5.
+- Sân chơi vừa một màn hình, chơi được bằng chạm, chuột và bàn phím (mũi tên, phím 1 tới 4). Quả chạm đất thì rơi lại, không tính sai. Máy tắt chuyển động thì quả đứng yên. Không đồng hồ, không âm thanh, ẩn bot khi đang chơi.
+- "Ếch qua cầu": tấm ván chọn nhầm hiện số của nó để em đếm tiếp. "Xếp hình": kéo thả hoặc chạm mảnh rồi chạm ô, bí thì có nút "Đặt giúp một mảnh", nhờ giúp không bị tính sai. "Cửa hàng": tờ tiền chỉ ghi mệnh giá, không vẽ giống tiền thật.
+- Thẻ hai màu: xanh là câu hỏi, cam là đáp án, nên em luôn biết mình tìm loại nào. Màu của hình vẽ dùng nhóm token `--ve-*`.
+
 ### Trang lớp của giáo viên
 - "Cần chú ý" đứng đầu, mỗi dòng có nút đi thẳng tới việc. Sau đó là bảng bài đang giao, rồi bảng từng em; lọc được các em thiếu bài quá hạn. Bấm một ô là mở bài của em đó.
 
@@ -156,7 +162,7 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Menu đổi theo môn đang học. Tin học trên máy tính bày hết các mục hay dùng, chỉ gom mục phụ (Lộ trình C++, Đề thi, Tài liệu, Sổ tay lỗi sai, Bảng tin) vào "Thêm"; Trắc nghiệm, Bài nộp và Xếp hạng luôn thấy ngay. Dưới 1024px thanh đáy có năm ô: Trang chủ, Học tập, Luyện tập, Thi, Thêm; bốn ô sau bật danh sách lên.
 - Trang chủ Tin học của học sinh: hàng chào có chuỗi ngày, bài đã giải, XP, rating; rồi học tiếp, bài cần nộp, luyện code; sau đó mới tới gợi ý, nhiệm vụ, bảng tin.
 - Menu tài khoản chỉ có Hồ sơ, Chọn môn học, Đăng xuất; người dạy và quản trị có thêm lối qua lại giữa trang quản trị và trang học tập.
-- Trang quản lý (`/soan`, `/quan-tri`) có đầu trang riêng, không có menu của học sinh. Ô "Đang soạn môn" ở đầu cột trái lọc mọi danh sách; môn khác Tin học thì ẩn các mục về lập trình.
+- Trang quản lý (`/soan`, `/quan-tri`) có đầu trang riêng, không có menu của học sinh. Ô đổi môn đang soạn đứng cạnh logo, lọc mọi danh sách; bên phải có nút sang trang học tập; môn khác Tin học thì ẩn các mục về lập trình.
 
 ### Lesson player
 - Sidebar mục lục.
@@ -195,6 +201,9 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Làm bài code trong kỳ thi thì đồng hồ vẫn hiện; nộp xong chỉ báo đã nhận, không báo đúng sai.
 - Còn 5 phút thì đồng hồ đảo màu và báo một lần cho trình đọc màn hình.
 - Không minh hoạ vui, không câu đùa.
+- Câu nối cặp, xếp thứ tự và đồ thị vừa bấm vừa kéo được, và có cách làm bằng bàn phím.
+- Bài tự luận chấm ngay dưới câu: mỗi ý có nút 0, nút trọn điểm và ô ghi điểm lẻ. Nút "Bài kế tiếp chưa chấm" ở trên cùng.
+- Câu chờ chấm luôn có chữ "Chờ thầy cô chấm", không tính là sai.
 
 ### Contest page
 - Đếm ngược theo server: trước giờ là "Bắt đầu sau", trong giờ là "Còn".
@@ -250,7 +259,7 @@ Mục "So code" chỉ có khi bài giao, kỳ thi hoặc contest có bài code. 
 
 - Dùng design tokens cho màu, spacing, radius, typography.
 - Bảng màu theo `packages/ui/src/tokens.css`: chữ `#17243a`, nền `#f8fafc`, mặt khung `#ffffff`, xanh dương `#2563eb` cho hành động chính và mục đang chọn, cam `#f97316` cho thương hiệu, chữ trên nền cam là chữ đậm để đủ tương phản. Luôn gọi qua token.
-- Font: Be Vietnam Pro (tiêu đề, chữ giao diện, đoạn đọc), IBM Plex Mono (code, mã, đồng hồ). Cả hai đủ dấu tiếng Việt. Tự lưu font, không tải từ bên thứ ba.
+- Font: Nunito (tiêu đề, chữ giao diện, đoạn đọc), IBM Plex Mono (code, mã, đồng hồ). Cả hai đủ dấu tiếng Việt. Tự lưu font, không tải từ bên thứ ba. Nunito mảnh nên độ đậm lấy từ token `--do-vua`, `--do-dam`, `--do-lon` (600, 700, 800), không ghi số thẳng vào kiểu.
 - Không dùng màu sắc làm tín hiệu duy nhất cho verdict; luôn có text/icon.
 - Component cơ bản: Button, Input, Select, Dialog, Tabs, Table, Card, Badge, Toast, Empty State, Skeleton.
 - Có trạng thái loading, empty, error, success cho mọi luồng chính.

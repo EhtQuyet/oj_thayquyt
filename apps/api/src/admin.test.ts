@@ -368,6 +368,7 @@ test("bảng nào giữ dữ liệu của một người thì eraseUser phải x
     "comments",
     "contest_participants",
     "enrollments",
+    "game_rounds",
     "lesson_progress",
     "notifications",
     "post_likes",

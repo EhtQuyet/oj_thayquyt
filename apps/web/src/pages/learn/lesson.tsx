@@ -1,16 +1,18 @@
 import { useSubjectHere } from "../../lib/here.ts";
-import type { LearningCourse, LearningLesson } from "@thayquyt/contracts";
-import { Button, HealthBar } from "@thayquyt/ui";
+import { CODING_SUBJECT, type LearningCourse, type LearningLesson } from "@thayquyt/contracts";
+import { Art, Button, HealthBar, Icon } from "@thayquyt/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { duration, LESSON_TYPES } from "../../lib/course-labels.ts";
 import { learning, lessonUrl } from "../../lib/learning.ts";
+import { CODING_HOME, quizPath, subjectHome, subjectLook } from "../../lib/subjects.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LessonBlocks } from "../../lesson-blocks.tsx";
 import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
 import { PageHead } from "../../page-head.tsx";
-import { PrimaryLink } from "../../primary-link.tsx";
+import { ActionLink, PrimaryLink } from "../../primary-link.tsx";
+import { SubjectIcon } from "../../subject-icon.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
 
 export function LearnPage() {
@@ -53,6 +55,7 @@ function Player({ initial }: { initial: LearningCourse }) {
   return (
     <div data-khoi={course.educationLevel.code} className="text-(length:--co-chu)">
       <PageHead
+        mark={<SubjectIcon name={subjectLook(course.subject).icon} size={48} />}
         title={lesson?.title ?? course.title}
         back={{ to: `/khoa-hoc/${course.slug}`, label: course.title }}
         lead={lesson && `${LESSON_TYPES[lesson.type]}, khoảng ${duration(lesson.durationMinutes)}`}
@@ -100,7 +103,10 @@ function Contents({ course, current }: { course: LearningCourse; current: string
                 >
                   <span className="wrap-anywhere">{lesson.title}</span>
                   {lesson.status === "completed" && (
-                    <span className="shrink-0 text-sm text-la">xong</span>
+                    <span className="shrink-0 text-la">
+                      <Icon name="check" />
+                      <span className="sr-only">, đã xong</span>
+                    </span>
                   )}
                 </Link>
               </li>
@@ -157,53 +163,83 @@ function Lesson({ lesson, course, onProgress }: LessonProps & { lesson: Learning
     });
 
   return (
-    <article className="tq-khung min-w-0 p-5 sm:p-8">
+    <article className="tq-khung min-w-0">
       <title>{`${lesson.title} - ${course.title}`}</title>
-      <div className="mx-auto max-w-[68ch]">
+      <div className="mx-auto max-w-[calc(68ch+4rem)] p-5 pb-10 sm:p-8 sm:pb-12">
         <LessonBlocks blocks={lesson.content.blocks} files={lesson.files} />
       </div>
-      <div className="mx-auto mt-10 max-w-[68ch] border-t border-ke pt-6">
-        {status !== "completed" ? (
-          <Button disabled={busy} onClick={() => void finish()}>
-            {busy ? "Đang lưu" : following ? "Học xong, sang bài tiếp" : "Học xong bài này"}
-          </Button>
-        ) : following ? (
-          <PrimaryLink to={lessonUrl(course.courseId, following.id)}>Bài tiếp theo</PrimaryLink>
-        ) : (
-          <EndOfCourse course={course} />
-        )}
-        <TaskFailure failure={failure} />
+      {(failure || (status === "completed" && !following)) && (
+        <div className="mx-auto max-w-[calc(68ch+4rem)] px-5 pb-8 sm:px-8">
+          {status === "completed" && !following && <EndOfCourse course={course} />}
+          <TaskFailure failure={failure} />
+        </div>
+      )}
+      <nav aria-label="Chuyển bài" className="tq-chuyen-bai">
         {previous && (
-          <p className="mt-4">
-            Bài trước:{" "}
-            <Link
-              to={lessonUrl(course.courseId, previous.id)}
-              className="inline-flex min-h-11 items-center wrap-anywhere"
-            >
-              {previous.title}
-            </Link>
-          </p>
+          <Link
+            to={lessonUrl(course.courseId, previous.id)}
+            className="tq-nut gap-2"
+            data-kieu="secondary"
+          >
+            <Icon name="previous" />
+            Bài trước
+          </Link>
         )}
-      </div>
+        <p>
+          Bài {index + 1} trên {all.length}
+        </p>
+        {status !== "completed" ? (
+          <Button disabled={busy} className="gap-2" onClick={() => void finish()}>
+            {busy ? "Đang lưu" : following ? "Học xong, sang bài tiếp" : "Học xong bài này"}
+            <Icon name={following ? "next" : "check"} />
+          </Button>
+        ) : (
+          following && (
+            <PrimaryLink to={lessonUrl(course.courseId, following.id)} className="gap-2">
+              Bài tiếp theo
+              <Icon name="next" />
+            </PrimaryLink>
+          )
+        )}
+      </nav>
     </article>
   );
 }
 
 /** Hết bài cuối: xong cả khoá, hoặc còn bài đã bỏ qua. */
 function EndOfCourse({ course }: { course: LearningCourse }) {
-  const { courseId, nextLessonId } = course;
+  const { courseId, nextLessonId, subject, language, title } = course;
   const all = course.modules.flatMap((m) => m.lessons);
   const left = all.filter((l) => l.status !== "completed").length;
+  const drill =
+    subject !== CODING_SUBJECT
+      ? quizPath(subject)
+      : `${CODING_HOME}/${language === "scratch" ? "scratch" : "luyen-tap"}`;
   return (
-    <div role="status">
-      <h2 className="mb-4 text-2xl">
-        {left === 0 ? `Xong cả ${all.length} bài` : `Còn ${left} bài em chưa xong`}
-      </h2>
-      {nextLessonId ? (
-        <PrimaryLink to={lessonUrl(courseId, nextLessonId)}>Quay lại bài chưa xong</PrimaryLink>
-      ) : (
-        <PrimaryLink to="/khoa-hoc">Chọn khoá tiếp theo</PrimaryLink>
-      )}
-    </div>
+    <section role="status" className="tq-xong-khoa">
+      <Art name={left === 0 ? "cup" : "flag"} size={96} />
+      <div>
+        <h2 className="text-xl">
+          {left === 0 ? "Em đã học xong khoá này" : `Còn ${left} bài em chưa xong`}
+        </h2>
+        <p className="mt-1 text-muc-nhat">
+          {left === 0
+            ? `Xong cả ${all.length} bài của khoá "${title}". Giờ là lúc tự làm bài để nhớ lâu.`
+            : "Học nốt là xong cả khoá."}
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          {nextLessonId ? (
+            <PrimaryLink to={lessonUrl(courseId, nextLessonId)}>Quay lại bài chưa xong</PrimaryLink>
+          ) : (
+            <>
+              <PrimaryLink to={drill}>Luyện tập ngay</PrimaryLink>
+              <ActionLink icon="book" to={`${subjectHome(subject)}/khoa-hoc`}>
+                Chọn khoá tiếp theo
+              </ActionLink>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }

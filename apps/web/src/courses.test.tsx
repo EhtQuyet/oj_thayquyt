@@ -246,7 +246,7 @@ test("học bài: mở là nhớ chỗ, học xong sang bài kế, hết bài th
   await waitFor(() => expect(saved).toHaveLength(3));
 
   press("Học xong bài này");
-  expect(await screen.findByRole("heading", { name: "Xong cả 2 bài" })).toBeDefined();
+  expect(await screen.findByRole("heading", { name: "Em đã học xong khoá này" })).toBeDefined();
   expect(saved).toEqual(["1:in_progress", "1:completed", "2:in_progress", "2:completed"]);
 });
 
@@ -406,10 +406,11 @@ test("trang quản lý không có menu học, chọn môn thì ẩn mục riêng
   expect(side.getByRole("link", { name: "Bài tập code" })).toBeDefined();
   const top = within(screen.getByRole("navigation", { name: "Chính" }));
   expect(top.queryByRole("link", { name: "Luyện tập" })).toBeNull();
-  press("Cô An");
   expect(top.getByRole("link", { name: "Trang học tập" }).getAttribute("href")).toBe("/");
-  fireEvent.change(side.getByLabelText("Đang soạn môn"), { target: { value: "math" } });
+  press("Đang soạn: Mọi môn. Đổi môn");
+  press("Toán");
   expect(side.queryByRole("link", { name: "Bài tập code" })).toBeNull();
   expect(side.getByRole("link", { name: "Trắc nghiệm" })).toBeDefined();
-  fireEvent.change(side.getByLabelText("Đang soạn môn"), { target: { value: "" } });
+  press("Đang soạn: Toán. Đổi môn");
+  press("Mọi môn");
 });

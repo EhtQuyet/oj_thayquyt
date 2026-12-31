@@ -5,6 +5,8 @@ import {
   createQuizInputSchema,
   drawBodySchema,
   examTransitionInputSchema,
+  gradeEssayInputSchema,
+  masteryQuerySchema,
   idInputSchema,
   quizFromBankBodySchema,
   reviewQuizInputSchema,
@@ -18,7 +20,7 @@ import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
 import type { AuthUser } from "../auth/sessions.ts";
-import { loadAttempt, loadTeacherAttempt, saveAnswers } from "../classes/attempts.ts";
+import { gradeEssay, loadAttempt, loadTeacherAttempt, saveAnswers } from "../classes/attempts.ts";
 import { drawQuestions, listBank, quizFromBank, roomFor, tagQuestions } from "../classes/bank.ts";
 import {
   copyExam,
@@ -39,6 +41,7 @@ import {
   shareQuiz,
 } from "../classes/quizzes.ts";
 import { questionReport, reviewQuiz } from "../classes/question-report.ts";
+import { classMastery, myMastery } from "../classes/mastery.ts";
 import { AUTHORS } from "../courses/workflow.ts";
 import { CLASS_ROLES } from "../classes/shared.ts";
 import { COMPARES_PER_MINUTE, examSimilarity } from "../classes/similarity.ts";
@@ -123,6 +126,31 @@ export function assessmentService(deps: Dependencies): ServiceSchema {
         handler: async ({ input, user }) => ({
           data: await loadTeacherAttempt(db, storage, input.id, user),
         }),
+      }),
+
+      /** Chấm một câu tự luận theo từng ý. */
+      gradeEssay: defineAction({
+        access: CLASS_ROLES,
+        input: gradeEssayInputSchema,
+        async handler({ input: { id, ...body }, user }) {
+          await gradeEssay(db, id, user, body);
+          return { data: await loadTeacherAttempt(db, storage, id, user) };
+        },
+      }),
+
+      /** Bản đồ kiến thức: của chính em, và của cả lớp cho giáo viên. */
+      mastery: defineAction({
+        access: "user",
+        input: masteryQuerySchema,
+        handler: async ({ input, user }) => ({
+          data: await myMastery(db, user.id, input.subject, input.grade),
+        }),
+      }),
+
+      classMastery: defineAction({
+        access: CLASS_ROLES,
+        input: idInputSchema,
+        handler: async ({ input, user }) => ({ data: await classMastery(db, input.id, user) }),
       }),
 
       listQuizzes: defineAction({

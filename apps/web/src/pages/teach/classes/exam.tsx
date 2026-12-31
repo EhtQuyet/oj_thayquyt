@@ -86,7 +86,7 @@ function View({ initial }: { initial: TeacherExam }) {
             {exam.startsAt && exam.endsAt
               ? `${period(exam.startsAt, exam.endsAt)}. `
               : "Chưa đặt giờ. "}
-            Mỗi em làm {exam.durationMinutes} phút, {exam.points} điểm.
+            Mỗi em làm {exam.durationMinutes} phút, {num(exam.points)} điểm.
             {exam.shuffle && " Câu hỏi đảo cho từng em."}
           </>
         }
@@ -279,10 +279,13 @@ function Rows({ exam, onChange }: { exam: TeacherExam; onChange: (exam: TeacherE
             <span className="tabular-nums max-md:empty:hidden">
               {r.score !== null && (
                 <>
-                  <b className="font-semibold">{num(r.score)}</b> trên {exam.points}
+                  <b className="font-semibold">{num(r.score)}</b> trên {num(exam.points)}
                 </>
               )}
               {r.judging && <span className="block text-sm text-muc-nhat">Đang chấm</span>}
+              {r.waiting > 0 && (
+                <span className="block text-sm text-quyt-toi">Còn {r.waiting} câu chờ chấm</span>
+              )}
             </span>
             {r.attemptId && (
               <RowActions>

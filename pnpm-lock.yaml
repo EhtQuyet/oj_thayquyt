@@ -398,9 +398,9 @@ importers:
 
   packages/ui:
     dependencies:
-      '@fontsource/be-vietnam-pro':
-        specifier: ^5.3.1
-        version: 5.3.1
+      '@fontsource-variable/nunito':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/ibm-plex-mono':
         specifier: ^5.3.2
         version: 5.3.2
@@ -1039,8 +1039,8 @@ packages:
   '@fastify/busboy@3.2.7':
     resolution: {integrity: sha512-IVR+ecpSAJX1VOn0VsDccT8dIqgekrpzxgDrZxdZoz+DCYh3OyYyaBS52zsz+qu6ruPeMrFo2fjZoMvp8SLYnQ==}
 
-  '@fontsource/be-vietnam-pro@5.3.1':
-    resolution: {integrity: sha512-IRgg84p2LEwImHh9JfPUdBPouFkanusHC5ADv9wabs3jhjwkOmCQuihK1SIksvgTcuP31fttcKV6ghbICE5uvw==}
+  '@fontsource-variable/nunito@6.0.1':
+    resolution: {integrity: sha512-F6mASrzArPyGJWAeMdOsan5cLml6bpAsDKNBCK8MwHkbB9B1f4xfJRLDh4DRL1QDTxSU1tplFIFa3bYIpcvYpg==}
 
   '@fontsource/ibm-plex-mono@5.3.2':
     resolution: {integrity: sha512-FTiS2Eikv25AeMo5qslJhEAV4VWzREQE37VzgXCd3ekccNCGaegEhJdj+rPTvAIxNbshImF1GzOcLFQR9d6T/w==}
@@ -3566,7 +3566,7 @@ snapshots:
 
   '@fastify/busboy@3.2.7': {}
 
-  '@fontsource/be-vietnam-pro@5.3.1': {}
+  '@fontsource-variable/nunito@6.0.1': {}
 
   '@fontsource/ibm-plex-mono@5.3.2': {}
 

@@ -26,6 +26,8 @@ export const filePurposeSchema = z.enum([
   "lesson_file",
   "scratch",
   "answer",
+  /** Ảnh chụp hoặc tệp PDF của bài tự luận. */
+  "essay",
   "avatar",
   "course_cover",
 ]);
@@ -38,6 +40,7 @@ export const FILE_RULES: Record<FilePurpose, { extensions: FileExtension[]; maxB
   // Web cắt và thu nhỏ trước khi gửi, nên hai loại này luôn nhẹ.
   avatar: { extensions: ["png", "jpg", "jpeg", "webp"], maxBytes: MB },
   course_cover: { extensions: ["png", "jpg", "jpeg", "webp"], maxBytes: 3 * MB },
+  essay: { extensions: ["png", "jpg", "jpeg", "webp", "pdf"], maxBytes: 10 * MB },
   answer: {
     extensions: ["pdf", "docx", "pptx", "xlsx", "sb3", "png", "jpg", "jpeg", "webp"],
     maxBytes: 10 * MB,

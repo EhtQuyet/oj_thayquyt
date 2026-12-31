@@ -20,6 +20,7 @@ const {
   courses,
   enrollments,
   exams,
+  gameRounds,
   questionAwards,
   questionReviews,
   quizzes,
@@ -77,6 +78,7 @@ export async function personalData(db: Database, userId: string) {
     trialList,
     reviewList,
     slipList,
+    gameList,
   ] = await Promise.all([
     loadMe(db, null, userId),
     db
@@ -173,6 +175,11 @@ export async function personalData(db: Database, userId: string) {
         startedAt: attempts.startedAt,
         submittedAt: attempts.submittedAt,
         answers: attempts.answersJson,
+        essayGrades: attempts.gradesJson,
+        // Ảnh chụp bài tự luận: tên tệp em đã gửi.
+        essayFiles: sql<
+          string[]
+        >`(select coalesce(array_agg(m.original_name), '{}') from ${mediaAssets} m where m.owner_id = ${attempts.userId} and m.purpose = 'essay' and position(m.id::text in ${attempts.answersJson}::text) > 0)`,
       })
       .from(attempts)
       .leftJoin(exams, eq(exams.id, attempts.examId))
@@ -289,6 +296,19 @@ export async function personalData(db: Database, userId: string) {
       .innerJoin(classrooms, eq(classrooms.id, slipComments.classroomId))
       .where(eq(slipComments.userId, userId))
       .orderBy(asc(slipComments.month)),
+    db
+      .select({
+        game: gameRounds.game,
+        subject: gameRounds.subject,
+        grade: gameRounds.grade,
+        items: gameRounds.itemsJson,
+        answers: gameRounds.answersJson,
+        startedAt: gameRounds.startedAt,
+        finishedAt: gameRounds.finishedAt,
+      })
+      .from(gameRounds)
+      .where(eq(gameRounds.userId, userId))
+      .orderBy(asc(gameRounds.startedAt)),
   ]);
   const { id, email, displayName, roles, student } = me;
   return {
@@ -316,6 +336,7 @@ export async function personalData(db: Database, userId: string) {
     trials: trialList,
     questionReviews: reviewList,
     monthlyComments: slipList,
+    games: gameList,
   };
 }
 
@@ -341,6 +362,7 @@ export async function eraseUser(tx: Database, userId: string) {
     postLikes,
     comments,
     questionReviews,
+    gameRounds,
     attempts,
     attendance,
     slipComments,

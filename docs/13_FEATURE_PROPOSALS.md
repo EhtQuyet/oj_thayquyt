@@ -53,3 +53,50 @@ Công là ước lượng tương đối: nhỏ là sửa trong một hai phần
 ## 4. Giới hạn của khảo sát
 
 Chỉ dựa trên trang công khai, chưa phỏng vấn giáo viên hay học sinh, chưa dùng thử bằng tài khoản. Không tìm được học phí hiện hành của các nền tảng trong nước. Cấu trúc đề Tin học ở các nguồn chưa khớp nhau, nên trước khi làm mục 2 phải đối chiếu với tài liệu của Bộ GD&ĐT.
+
+## 5. Môn Toán cho cả ba cấp
+
+Khảo sát ngày 31/12/2026. Chủ dự án chốt làm cả tám mục; đã làm xong ngày 31/12/2026, yêu cầu ghi ở FR-07.18 tới FR-07.24 của tài liệu 02.
+
+### 5.1. Học sinh đang được kiểm tra thế nào
+
+| Cấp | Hình thức | Phần mềm cần có | Nguồn |
+|---|---|---|---|
+| Tiểu học | Kiểm tra cuối kỳ, lớp 4 và 5 thêm giữa kỳ. Thang 10, không có điểm lẻ, có nhận xét, đề theo ba mức. Không dùng điểm để so các em với nhau | Điểm nguyên kèm lời nhận xét, không xếp hạng theo điểm kiểm tra | [Thông tư 27/2020](https://hoatieu.vn/phap-luat/thong-tu-so-27-2020-tt-bgddt-quy-dinh-danh-gia-hoc-sinh-tieu-hoc-203443) |
+| Trung học, kiểm tra định kỳ | Ma trận tham khảo: nhiều lựa chọn 3 điểm, đúng/sai 2, trả lời ngắn 2, tự luận 3. Công văn nêu áp dụng cho THPT từ học kỳ 2 năm học 2024-2025 | Bốn phần trong một đề, có tự luận | [Công văn 7991](https://hoatieu.vn/phap-luat/cong-van-7991-bgddt-gdtrh-2024-kiem-tra-danh-gia-cap-thcs-thpt-227764) |
+| Thi vào lớp 10 | Mỗi tỉnh một khác. Hà Nội năm 2026: tự luận 120 phút. TP.HCM năm 2027: 7 bài, 14 câu | Tự luận nhiều ý, chấm từng ý | [Hocmai](https://huongnghiep.hocmai.vn/cap-nhat-de-thi-mon-toan-tuyen-sinh-lop-10-ha-noi-nam-2026-2027), [Tiền Phong](https://tienphong.vn/tphcm-giam-so-cau-trong-de-thi-toan-tuyen-sinh-vao-lop-10-post1907267.tpo) |
+| Tốt nghiệp THPT | 90 phút: 12 câu chọn đáp án (0,25 điểm), 4 câu đúng/sai (tối đa 1 điểm), 6 câu trả lời ngắn (0,5 điểm) | Đề đúng khuôn, thang 10 | [Quyết định 764](https://luatvietnam.vn/giao-duc/quyet-dinh-764-qd-bgddt-2024-cau-truc-de-thi-ky-thi-tot-nghiep-thpt-tu-2025-302643-d1.html) |
+
+### 5.2. Phần mềm còn thiếu gì (trước khi làm)
+
+- **Trả lời ngắn so theo chữ.** Đã thử: đáp án `0,5` thì `1/2` bị tính sai; đáp án `1;2` thì `2; 1` và `1 ; 2` cũng sai; `x = 2`, `12 cm`, `√12` với `2√3`, `(x+1)^2` với `x^2+2x+1` đều sai. Người soạn phải tự liệt kê từng cách viết.
+- **Chưa có câu tự luận**, nên chưa làm được đề vào lớp 10 và phần 3 điểm của đề định kỳ.
+- **Điểm mỗi câu là số nguyên**, nên chưa ghi được 0,25 điểm.
+- **Chưa có hình vẽ và đồ thị tương tác**, chỉ có ảnh.
+- **Nội dung Toán mới có lớp 6 tới lớp 9**: 2 khoá, 5 bộ, 50 câu. Tiểu học và THPT chưa có gì.
+
+### 5.3. Đề xuất theo thứ tự
+
+| # | Tính năng | Cấp | Công |
+|---|---|---|---|
+| T1 | Chấm đáp số theo giá trị: phân số, số thập phân, căn, tập nghiệm, biểu thức, đơn vị. Kèm bàn phím ký hiệu toán | Cả ba | Vừa |
+| T2 | Câu tự luận nhiều ý: gõ hoặc chụp ảnh bài làm, giáo viên chấm từng ý theo thang điểm, ghi nhận xét, trả bài | Cả ba | Lớn |
+| T3 | Khuôn đề có sẵn cho từng cấp, điểm lẻ 0,25, quy về thang 10, bốc câu từ ngân hàng | Cả ba | Vừa |
+| T4 | Bản đồ kiến thức theo lớp và mạch: Số và Đại số, Hình học và Đo lường, Thống kê và Xác suất. Mỗi em thấy chỗ vững, chỗ hổng và bài nên làm tiếp | Cả ba | Vừa |
+| T5 | Câu đổi số: soạn một lần, mỗi em và mỗi lần làm lại có số khác. Gợi ý mở từng bước | Cả ba | Vừa |
+| T6 | Hình học và đồ thị kéo được, học sinh đánh dấu điểm hay vẽ đường làm câu trả lời | THCS, THPT | Lớn |
+| T7 | Dạng bài cho em nhỏ: điền ô trống, nối, kéo thả sắp xếp, đặt tính dọc, nút nghe đọc đề | Tiểu học | Vừa |
+| T8 | Nội dung cho lớp 1 tới 5 và lớp 10 tới 12 | Tiểu học, THPT | Lớn |
+
+T8 mới có bộ luyện tập: 18 bộ, 274 câu cho lớp 1 tới 5 và 10 tới 12. Chưa có khoá học và tài liệu cho các lớp này. Câu hỏi cần giáo viên Toán đọc lại.
+
+Game cho tiểu học: đã làm cả sáu mục đề xuất: "Hái quýt", "Lật thẻ tìm cặp", "Vườn quýt", "Ếch qua cầu", "Cửa hàng của Quýt" và "Xếp hình" (31/12/2026).
+
+T1 và T2 đi trước vì T3, T5 và T6 đều dựa vào cách chấm đó.
+
+### 5.4. Lưu ý
+
+- **Không để AI chấm tự luận thành điểm chính thức.** Tài liệu 01 đã loại việc này. AI chỉ có thể gợi ý, và phải hỏi lại chủ dự án vì khi đó ảnh bài làm của học sinh được gửi ra ngoài.
+- **Ảnh bài làm là dữ liệu của trẻ em.** Chỉ em đó và giáo viên của lớp xem được, xoá theo tài khoản, có hạn lưu.
+- **Thư viện.** [MathLive và Compute Engine](https://github.com/cortex-js/compute-engine) dùng giấy phép MIT, [JSXGraph](https://jsxgraph.uni-bayreuth.de/home/) dùng LGPL hoặc MIT. [GeoGebra](https://geogebra.org/license) chỉ miễn phí cho mục đích phi thương mại nên không chọn. Compute Engine so được giá trị, nhưng chưa thử với bài làm thật.
+- **Giới hạn của khảo sát.** Thông tư và công văn đọc qua bản đăng lại, chưa đối chiếu bản gốc. Chưa có cấu trúc đề vào lớp 10 của Thanh Hoá. Chưa hỏi giáo viên Toán.

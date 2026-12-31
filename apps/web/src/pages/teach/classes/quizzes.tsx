@@ -1,4 +1,5 @@
 import type { QuizSummary } from "@thayquyt/contracts";
+import { num } from "../../../lib/class-labels.ts";
 import { FirstOne } from "../first-one.tsx";
 import { useConfirm } from "@thayquyt/ui";
 import { useTeachingSubject } from "../../../lib/here.ts";
@@ -111,7 +112,7 @@ function List({ initial }: { initial: QuizSummary[] }) {
               </p>
             </div>
             <span>
-              {quiz.questionCount} câu, {quiz.points} điểm
+              {quiz.questionCount} câu, {num(quiz.points)} điểm
             </span>
             <span className="text-muc-nhat xl:max-2xl:hidden">
               {quiz.usedCount > 0 ? `Trong ${quiz.usedCount} bài giao` : "Chưa giao lần nào"}

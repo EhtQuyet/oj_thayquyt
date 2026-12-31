@@ -1,7 +1,7 @@
 import type { PracticeQuiz, Subject } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
-import { closeExpired, readQuestions, startSheet } from "../classes/attempts.ts";
+import { closeExpired, readQuestions, snapshotPoints, startSheet } from "../classes/attempts.ts";
 import { conflict, notFound, round } from "../classes/shared.ts";
 import { pointsOf, questionCountOf } from "../classes/quizzes.ts";
 
@@ -35,7 +35,7 @@ export async function listPractice(
       status: attempts.status,
       score: attempts.questionScore,
       // Tổng điểm lấy từ bản chụp của lượt đó: đề có thể đã đổi từ sau lần làm.
-      total: sql<number>`(select coalesce(sum((q->>'points')::int), 0)::int from jsonb_array_elements(${attempts.questionsJson}) q)`,
+      total: snapshotPoints,
     })
     .from(attempts)
     .innerJoin(quizzes, eq(quizzes.id, attempts.practiceQuizId))
@@ -56,9 +56,7 @@ export async function listPractice(
               best:
                 sent.length === 0
                   ? null
-                  : round(
-                      Math.max(...sent.map((a) => ((a.score ?? 0) / Math.max(1, a.total)) * 100)),
-                    ),
+                  : round(Math.max(...sent.map((a) => ((a.score ?? 0) / (a.total || 1)) * 100))),
               count: sent.length,
             },
     };

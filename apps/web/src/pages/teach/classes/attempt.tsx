@@ -1,6 +1,6 @@
 import type { TeacherAttempt } from "@thayquyt/contracts";
 import { CodeLines } from "@thayquyt/ui";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
 import { DeskHead } from "../../../page-head.tsx";
 import { num } from "../../../lib/class-labels.ts";
@@ -10,6 +10,8 @@ import { submittedAt } from "../../../lib/time.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { LoadView } from "../../../load-view.tsx";
 import { NotHere } from "../../../not-here.tsx";
+import { ActionLink } from "../../../primary-link.tsx";
+import { GradeEssay } from "./grade-essay.tsx";
 import { Judged } from "../../attempt/result.tsx";
 import { VerdictLamp } from "../../practice/results.tsx";
 
@@ -22,7 +24,7 @@ export function TeachAttemptPage() {
     <LoadView page state={state} retry={retry} what="bài làm">
       {(attempt) =>
         attempt ? (
-          <View attempt={attempt} />
+          <View key={attempt.id} initial={attempt} />
         ) : (
           <NotHere title="Không có bài làm này">
             Có thể đây là bài ở lớp khác. <Link to="/soan/lop">Về danh sách lớp</Link>
@@ -33,8 +35,9 @@ export function TeachAttemptPage() {
   );
 }
 
-function View({ attempt }: { attempt: TeacherAttempt }) {
-  const { student, title, kind, parentId, startedAt, submittedAt: at, result } = attempt;
+function View({ initial }: { initial: TeacherAttempt }) {
+  const [attempt, setAttempt] = useState(initial);
+  const { student, title, kind, parentId, startedAt, submittedAt: at, result, nextId } = attempt;
   return (
     <>
       <title>{`${student}: ${title} - ThayQuyt`}</title>
@@ -50,7 +53,31 @@ function View({ attempt }: { attempt: TeacherAttempt }) {
           </>
         }
       />
-      {result && <Judged attempt={attempt} result={result} who="Học sinh" />}
+      {nextId && (
+        <p className="tq-khung mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
+          {result && result.waiting > 0
+            ? `Em này còn ${result.waiting} câu tự luận chưa chấm.`
+            : "Còn bài của em khác chưa chấm tự luận."}
+          <ActionLink icon="next" to={`/soan/luot/${nextId}`}>
+            Bài kế tiếp chưa chấm
+          </ActionLink>
+        </p>
+      )}
+      {result && (
+        <Judged
+          attempt={attempt}
+          result={result}
+          who="Học sinh"
+          marking={(question) => (
+            <GradeEssay
+              key={question.id}
+              attempt={attempt}
+              question={question}
+              onGraded={setAttempt}
+            />
+          )}
+        />
+      )}
       <Codes attempt={attempt} />
     </>
   );

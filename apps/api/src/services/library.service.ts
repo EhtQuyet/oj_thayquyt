@@ -1,6 +1,9 @@
 import {
   answerReviewInputSchema,
   createDocumentInputSchema,
+  finishGameInputSchema,
+  gamesQuerySchema,
+  startGameBodySchema,
   createSubjectInputSchema,
   idInputSchema,
   ofSubjectQuerySchema,
@@ -24,6 +27,8 @@ import {
   saveDocument,
   shareDocument,
 } from "../library/documents.ts";
+import { finishGame, listGames, startGame } from "../games/rounds.ts";
+import { enforceLimit } from "../rate-limit.ts";
 import { listPractice, startPractice } from "../library/practice.ts";
 import { answerReview, loadReview } from "../library/reviews.ts";
 import {
@@ -34,9 +39,11 @@ import {
   saveSubject,
 } from "../library/subjects.ts";
 
+const GAMES_PER_HOUR = 60;
+
 /** Khu của từng môn: bộ tự luyện và tài liệu. */
 export function libraryService(deps: Dependencies): ServiceSchema {
-  const { db, storage } = deps;
+  const { db, storage, limiter } = deps;
   const defineAction = actionFactory(deps);
   const desk = async (user: AuthUser) => ({ data: await listTeacherDocuments(db, storage, user) });
   const shelf = async () => ({ data: await listSubjects(db, storage) });
@@ -116,6 +123,32 @@ export function libraryService(deps: Dependencies): ServiceSchema {
         input: answerReviewInputSchema,
         handler: async ({ input, user }) => ({
           data: await answerReview(db, user.id, input.id, input.answer),
+        }),
+      }),
+
+      /** Trò chơi tiểu học và vườn quýt của em. */
+      games: defineAction({
+        access: "user",
+        input: gamesQuerySchema,
+        handler: async ({ input, user }) => ({ data: await listGames(db, user.id, input.subject) }),
+      }),
+
+      startGame: defineAction({
+        access: "user",
+        input: startGameBodySchema,
+        async handler({ input, user, meta }) {
+          await enforceLimit(limiter, `game:${user.id}`, GAMES_PER_HOUR, 3600);
+          const data = await startGame(db, user.id, input);
+          meta.$statusCode = 201;
+          return { data };
+        },
+      }),
+
+      finishGame: defineAction({
+        access: "user",
+        input: finishGameInputSchema,
+        handler: async ({ input, user }) => ({
+          data: await finishGame(db, user.id, input.id, input.answers),
         }),
       }),
 

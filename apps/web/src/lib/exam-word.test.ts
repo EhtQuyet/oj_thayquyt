@@ -52,7 +52,7 @@ test("nhiều mã đề: khác nhau, lặp lại được, đáp án đi đúng 
       expect(q.options[at]?.text).toMatch(/^đúng/);
     }
   }
-  expect(examVersions(questions, { ...ask, count: 1 })[0]?.questions).toBe(questions);
+  expect(examVersions(questions, { ...ask, count: 1 })[0]?.questions).toEqual(questions);
 });
 
 test("đề gọi câu khác theo số thì không chia phần, giữ thứ tự", () => {

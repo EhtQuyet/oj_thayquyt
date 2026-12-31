@@ -50,8 +50,12 @@
   --ma-ham: #8cc0f5;
   --ma-ghi-chu: #a9afb8;
 
-  /* Phông vẽ riêng cho tiếng Việt nên dấu không bị chèn. */
-  --font-chu: "Be Vietnam Pro", "Segoe UI", sans-serif;
+  /* Nét tròn, đủ dấu tiếng Việt. */
+  --font-chu: "Nunito Variable", "Segoe UI", sans-serif;
+  /* Nunito mảnh hơn đa số phông, nên mỗi mức đậm hơn tên gọi một nấc. */
+  --do-vua: 600;
+  --do-dam: 700;
+  --do-lon: 800;
   --font-tieu-de: var(--font-chu);
   --font-code: "IBM Plex Mono", Consolas, monospace; /* code, số, mã AC/WA */
 

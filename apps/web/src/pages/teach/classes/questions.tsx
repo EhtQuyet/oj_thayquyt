@@ -1,4 +1,13 @@
 import {
+  BLANK,
+  blanksIn,
+  curriculumOf,
+  isVaried,
+  publicQuestion,
+  type PublicQuestion,
+  type Question,
+  randomFrom,
+  tryVariant,
   type FileRef,
   MAX_OPTIONS,
   MAX_QUESTIONS,
@@ -25,14 +34,29 @@ import { AnswerInput, QuestionHead } from "../../attempt/question.tsx";
 import { Fragment, useState } from "react";
 import { DrawForm } from "../bank/draw.tsx";
 import { ImportedNote, ImportQuestions } from "./import-questions.tsx";
-import { LEVELS, QUESTION_TYPES } from "../../../lib/class-labels.ts";
+import { LEVELS, num, QUESTION_TYPES } from "../../../lib/class-labels.ts";
+import {
+  ColumnFields,
+  FillAnswers,
+  GraphFields,
+  HintFields,
+  MatchFields,
+  newGraph,
+  newKey,
+  OrderFields,
+  readPoints,
+  RubricFields,
+  sumPoints,
+  ValueCheck,
+  VarFields,
+} from "./question-parts.tsx";
 import { options as toOptions } from "../../../lib/course-labels.ts";
 import { type Errors, Part, removeAt, replaceAt } from "../use-editor.tsx";
 
 export type DraftQuestion = SaveQuizBody["questions"][number];
 
 const newOption = (text = "", correct = false) => ({
-  id: crypto.randomUUID().slice(0, 8),
+  id: newKey(),
   text,
   correct,
 });
@@ -53,30 +77,93 @@ const newQuestion = (): DraftQuestion => ({
   explanation: "",
 });
 
+/** Các môn mà đáp số thường là một giá trị, không phải một chữ. */
+const byValue = (subject: Subject) =>
+  ["math", "physics", "chemistry", "science"].includes(subject) ? ("value" as const) : undefined;
+/** Các kiểu chọn đáp án, có đáp án dùng qua lại được. */
+const CHOICES: QuestionType[] = ["single", "multiple", "statements"];
+
 /** Đổi kiểu câu mà giữ lại phần dùng tiếp được. */
-function retype(question: DraftQuestion, type: QuestionType): DraftQuestion {
-  if (type === "short") {
-    const right = question.options.filter((o) => o.correct && o.text.trim()).map((o) => o.text);
-    return { ...question, type, options: [], accepted: right.length > 0 ? right : [""] };
-  }
-  if (type === "true_false") return { ...question, type, options: TRUE_FALSE(), accepted: [] };
-  const kept = question.type === "short" || question.type === "true_false" ? [] : question.options;
-  if (type === "statements") {
-    return { ...question, type, options: fourStatements(kept), accepted: [] };
-  }
-  const options = kept.length > 0 ? kept : [newOption("", true), newOption()];
-  // Từ câu bốn ý đổi sang có thể chưa ý nào đúng.
-  const first = Math.max(
-    0,
-    options.findIndex((o) => o.correct),
-  );
-  return {
+function retype(question: DraftQuestion, type: QuestionType, subject: Subject): DraftQuestion {
+  const base: DraftQuestion = {
     ...question,
     type,
+    options: [],
     accepted: [],
-    options: type === "single" ? options.map((o, i) => ({ ...o, correct: i === first })) : options,
+    check: undefined,
+    column: undefined,
+    graph: undefined,
+    rubric: undefined,
+    ...(type === "graph" && { vars: undefined, rule: undefined }),
   };
+  switch (type) {
+    case "short": {
+      const right = question.options.filter((o) => o.correct && o.text.trim()).map((o) => o.text);
+      const kept = CHOICES.includes(question.type) && right.length > 0 ? right : [""];
+      return { ...base, accepted: kept, check: byValue(subject) };
+    }
+    case "fill": {
+      const blanks = blanksIn(question.prompt);
+      return {
+        ...base,
+        accepted: Array.from({ length: blanks }, () => ""),
+        check: byValue(subject),
+      };
+    }
+    case "column":
+      return {
+        ...base,
+        column: { a: "", op: "+", b: "" },
+        prompt: base.prompt || "Đặt tính rồi tính.",
+      };
+    case "match":
+      return {
+        ...base,
+        options: [1, 2, 3].map(() => ({
+          ...newOption("", true),
+          pair: { id: newKey(), text: "" },
+        })),
+      };
+    case "order":
+      return { ...base, options: [1, 2, 3].map(() => newOption("", true)) };
+    case "graph":
+      return { ...base, graph: newGraph() };
+    case "essay":
+      return { ...base, rubric: [{ id: newKey(), text: "", points: question.points }] };
+    case "true_false":
+      return { ...base, options: TRUE_FALSE() };
+    default: {
+      const kept = CHOICES.includes(question.type) ? question.options : [];
+      if (type === "statements") return { ...base, options: fourStatements(kept) };
+      const options = kept.length > 0 ? kept : [newOption("", true), newOption()];
+      // Từ câu bốn ý đổi sang có thể chưa ý nào đúng.
+      const first = Math.max(
+        0,
+        options.findIndex((o) => o.correct),
+      );
+      return {
+        ...base,
+        options:
+          type === "single" ? options.map((o, i) => ({ ...o, correct: i === first })) : options,
+      };
+    }
+  }
 }
+
+/** Hai nhóm nút thêm câu. Đặt tính và đồ thị chỉ có ở môn dùng tới. */
+const TYPE_GROUPS: { title: string; types: QuestionType[] }[] = [
+  {
+    title: "Câu thường gặp",
+    types: ["single", "multiple", "true_false", "statements", "short", "essay"],
+  },
+  { title: "Câu thao tác", types: ["fill", "match", "order", "column", "graph"] },
+];
+const typesFor = (subject: Subject, types: QuestionType[]) =>
+  types.filter(
+    (t) =>
+      (t !== "column" || subject === "math") &&
+      (t !== "graph" || ["math", "physics", "science"].includes(subject)),
+  );
 
 /** Thêm xong thì đưa tới đúng chỗ các câu mới bắt đầu. */
 const intoView = (row: HTMLLIElement | null) => row?.scrollIntoView({ block: "start" });
@@ -111,15 +198,20 @@ export function QuestionsEditor({
   const [imported, setImported] = useState<{ ids: string[]; lostImages: number } | null>(null);
   const [drawing, setDrawing] = useState(false);
   const [short, setShort] = useState<string | null>(null);
-  const total = questions.reduce((sum, q) => sum + (Number(q.points) || 0), 0);
-  const topics = [...new Set(questions.flatMap((q) => q.topic?.trim() || []))];
+  const total = sumPoints(questions);
+  const topics = [
+    ...new Set([
+      ...questions.flatMap((q) => q.topic?.trim() || []),
+      ...curriculumOf(subject, grade).map((t) => t.name),
+    ]),
+  ];
   const show = (id: string | null) => {
     setOpenId(id);
     if (id) onOpen?.(id);
   };
   /** Bấm một kiểu là có ngay câu mới đúng kiểu đó. */
   const add = (type: QuestionType) => {
-    const question = retype(newQuestion(), type);
+    const question = retype(newQuestion(), type, subject);
     onChange([...questions, question]);
     show(question.id);
   };
@@ -131,7 +223,7 @@ export function QuestionsEditor({
   return (
     <Part
       title="Câu hỏi"
-      note={questions.length > 0 ? `${questions.length} câu, tổng ${total} điểm.` : undefined}
+      note={questions.length > 0 ? `${questions.length} câu, tổng ${num(total)} điểm.` : undefined}
     >
       {errors.questions && <p className="text-but-do">{errors.questions}</p>}
       <ol className="grid min-w-0 grid-cols-1 gap-3">
@@ -170,7 +262,7 @@ export function QuestionsEditor({
                         <FormulaText>{q.prompt.split("\n")[0] || "Chưa có câu hỏi"}</FormulaText>
                       </span>
                       <span className="block text-sm text-muc-nhat">
-                        {QUESTION_TYPES[q.type]}, {q.points} điểm
+                        {QUESTION_TYPES[q.type]}, {num(readPoints(q.points))} điểm
                         {wrong && <span className="text-but-do">, cần sửa</span>}
                       </span>
                     </span>
@@ -201,6 +293,7 @@ export function QuestionsEditor({
                       at={`questions.${i}`}
                       question={q}
                       topics={topics}
+                      subject={subject}
                       coding={subject === "informatics"}
                       onImage={(file) => onImage(q.id, file)}
                       errors={errors}
@@ -224,18 +317,26 @@ export function QuestionsEditor({
           <p id="them-cau" className="mb-2 font-semibold">
             Thêm câu hỏi
           </p>
+          {TYPE_GROUPS.map(({ title, types }) => (
+            <div key={title} className="mb-3">
+              <p className="mb-1.5 text-sm text-muc-nhat">{title}</p>
+              <div className="flex flex-wrap gap-2">
+                {typesFor(subject, types).map((type) => (
+                  <Button
+                    key={type}
+                    variant="secondary"
+                    className="gap-1.5"
+                    onClick={() => add(type)}
+                  >
+                    <ActionIcon name="plus" />
+                    {QUESTION_TYPES[type]}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <p className="mb-1.5 text-sm text-muc-nhat">Lấy câu có sẵn</p>
           <div className="flex flex-wrap gap-2">
-            {toOptions(QUESTION_TYPES).map((o) => (
-              <Button
-                key={o.value}
-                variant="secondary"
-                className="gap-1.5"
-                onClick={() => add(o.value as QuestionType)}
-              >
-                <ActionIcon name="plus" />
-                {o.label}
-              </Button>
-            ))}
             <ImportQuestions
               room={MAX_QUESTIONS - questions.length}
               onAdd={(more) => {
@@ -288,6 +389,7 @@ function OneQuestion({
   at,
   question,
   topics,
+  subject,
   coding,
   errors,
   onChange,
@@ -298,6 +400,7 @@ function OneQuestion({
   question: DraftQuestion;
   /** Các chủ đề đã dùng trong bộ này, để gõ vài chữ là chọn được. */
   topics: string[];
+  subject: Subject;
   /** Môn Tin học: có ô đoạn code đi kèm. */
   coding: boolean;
   errors: Errors;
@@ -307,6 +410,8 @@ function OneQuestion({
   const { type, prompt, code, image, options, accepted, points, explanation } = question;
   const edit = (change: Partial<DraftQuestion>) => onChange({ ...question, ...change });
   const many = type === "multiple";
+  const part = { at, question, errors, edit };
+  const shown = [...new Set([type, ...TYPE_GROUPS.flatMap((g) => typesFor(subject, g.types))])];
   return (
     <div className="grid grid-cols-1 gap-5 border-t border-ke pt-4 pb-5">
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_6rem]">
@@ -314,20 +419,22 @@ function OneQuestion({
           name={`${at}.type`}
           label="Kiểu câu"
           value={type}
-          onChange={(e) => onChange(retype(question, e.target.value as QuestionType))}
+          onChange={(e) => onChange(retype(question, e.target.value as QuestionType, subject))}
         >
-          {toOptions(QUESTION_TYPES).map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
+          {shown.map((t) => (
+            <option key={t} value={t}>
+              {QUESTION_TYPES[t]}
             </option>
           ))}
         </SelectField>
         <TextField
           name={`${at}.points`}
           label="Điểm"
-          inputMode="numeric"
+          inputMode="decimal"
           data-cong-thuc="khong"
-          value={String(points)}
+          // Câu tự luận: điểm cộng từ các ý chấm bên dưới.
+          readOnly={type === "essay"}
+          value={String(points).replace(".", ",")}
           onChange={(e) => edit({ points: e.target.value })}
           error={errors[`${at}.points`]}
         />
@@ -339,7 +446,19 @@ function OneQuestion({
         maxLength={3000}
         className="tq-tu-gian"
         value={prompt}
-        onChange={(e) => edit({ prompt: e.target.value })}
+        hint={type === "fill" ? `Gõ ${BLANK} vào chỗ học sinh cần điền.` : undefined}
+        onChange={(e) =>
+          edit({
+            prompt: e.target.value,
+            // Thêm bớt ô trống thì số dòng đáp án đi theo.
+            ...(type === "fill" && {
+              accepted: Array.from(
+                { length: Math.min(MAX_OPTIONS, blanksIn(e.target.value)) },
+                (_, i) => accepted[i] ?? "",
+              ),
+            }),
+          })
+        }
         error={errors[`${at}.prompt`]}
       />
       <div className="grid gap-3">
@@ -377,7 +496,19 @@ function OneQuestion({
           error={errors[`${at}.code`]}
         />
       )}
-      {type === "short" ? (
+      {type === "fill" ? (
+        <FillAnswers {...part} />
+      ) : type === "column" ? (
+        <ColumnFields {...part} />
+      ) : type === "match" ? (
+        <MatchFields {...part} />
+      ) : type === "order" ? (
+        <OrderFields {...part} />
+      ) : type === "graph" ? (
+        <GraphFields key={question.id} {...part} />
+      ) : type === "essay" ? (
+        <RubricFields {...part} />
+      ) : type === "short" ? (
         <TextAreaField
           name={`${at}.accepted`}
           label="Các cách viết được tính là đúng"
@@ -461,17 +592,39 @@ function OneQuestion({
           )}
         </fieldset>
       )}
+      {(type === "short" || type === "fill") && byValue(subject) && (
+        <ValueCheck question={question} edit={edit} />
+      )}
       <TextAreaField
         name={`${at}.explanation`}
-        label={type === "statements" ? "Vì sao từng ý đúng hay sai" : "Vì sao đáp án này đúng"}
+        label={
+          type === "statements"
+            ? "Vì sao từng ý đúng hay sai"
+            : type === "essay"
+              ? "Lời giải mẫu"
+              : "Vì sao đáp án này đúng"
+        }
         hint="Học sinh đọc được khi đáp án được công bố. Có thể bỏ trống."
         rows={2}
-        maxLength={2000}
+        maxLength={4000}
         className="tq-tu-gian"
         value={explanation}
         onChange={(e) => edit({ explanation: e.target.value })}
         error={errors[`${at}.explanation`]}
       />
+      <details
+        className="tq-ct-thanh"
+        open={(question.hints?.length ?? 0) > 0 || isVaried(question as Question) || undefined}
+      >
+        <summary>
+          <ActionIcon name="plus" />
+          {type === "graph" || !byValue(subject) ? "Gợi ý từng bước" : "Gợi ý từng bước, đổi số"}
+        </summary>
+        <div className="grid gap-6 pt-3">
+          <HintFields {...part} />
+          {type !== "graph" && byValue(subject) && <VarFields {...part} />}
+        </div>
+      </details>
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
         <TextField
           name={`${at}.topic`}
@@ -593,6 +746,27 @@ function Statements({
   );
 }
 
+/** Bản học sinh thấy của một câu đang soạn dở. Còn thiếu chỗ nào thì chỗ đó ghi rõ. */
+function shownAs(q: DraftQuestion, seed: number): PublicQuestion {
+  const draft = {
+    ...q,
+    prompt: q.prompt || "Chưa có câu hỏi",
+    points: readPoints(q.points),
+    options: q.options.map((o) => ({
+      ...o,
+      text: o.text || (q.type === "match" || q.type === "order" ? "Chưa có chữ" : "Chưa có đáp án"),
+      ...(o.pair && { pair: { ...o.pair, text: o.pair.text || "Chưa có chữ" } }),
+    })),
+  } as Question;
+  const made = tryVariant(draft, randomFrom(`${q.id}:${seed}`));
+  try {
+    return publicQuestion(made.ok ? made.question : draft);
+  } catch {
+    // Phép đặt tính hay hình đồ thị còn đang gõ dở số.
+    return publicQuestion({ ...draft, column: undefined, graph: undefined, image: undefined });
+  }
+}
+
 /** Một câu đúng như lúc học sinh làm bài: không có đáp án đúng và lời giải. */
 export function QuestionPreview({
   number,
@@ -603,24 +777,23 @@ export function QuestionPreview({
   question: DraftQuestion;
   images: QuestionImages;
 }) {
+  const [seed, setSeed] = useState(0);
+  const shown = shownAs(q, seed);
   return (
     <>
-      <QuestionHead
-        number={number}
-        question={{ ...q, prompt: q.prompt || "Chưa có câu hỏi" }}
-        images={images}
-      />
+      <QuestionHead number={number} question={shown} images={images} />
       <AnswerInput
         disabled
-        question={{
-          ...q,
-          id: `xem-${q.id}`,
-          points: Number(q.points) || 0,
-          options: q.options.map((o) => ({ id: o.id, text: o.text || "Chưa có đáp án" })),
-        }}
+        graded
+        question={{ ...shown, id: `xem-${q.id}` }}
         value={[]}
         onChange={() => undefined}
       />
+      {isVaried(q as Question) && (
+        <Button variant="secondary" className="mt-4" onClick={() => setSeed(seed + 1)}>
+          Xem bộ số khác
+        </Button>
+      )}
     </>
   );
 }

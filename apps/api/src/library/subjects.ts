@@ -20,6 +20,7 @@ const {
   courses,
   courseVersions,
   documents,
+  gameRounds,
   questionReviews,
   mediaAssets,
   problems,
@@ -185,6 +186,7 @@ export const removeSubject = (db: Database, code: Subject, user: AuthUser) =>
       tx.$count(quizzes, eq(quizzes.subject, code)),
       tx.$count(documents, eq(documents.subject, code)),
       tx.$count(questionReviews, eq(questionReviews.subject, code)),
+      tx.$count(gameRounds, eq(gameRounds.subject, code)),
     ]);
     if (code === CODING_SUBJECT || counts.some((n) => n > 0)) {
       throw conflict("SUBJECT_IN_USE", "Môn này đã có lớp hoặc bài, chỉ ẩn được chứ không xoá");

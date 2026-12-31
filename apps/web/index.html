@@ -12,11 +12,29 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preload" as="image" href="/quyt-bot.webp" />
+    <link rel="preload" as="font" type="font/woff2" href="/phong/nunito-latin.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/phong/nunito-viet.woff2" crossorigin />
     <!--
       Màn chờ. Kiểu đặt ngay ở đây để hiện được trước khi tải xong phần mềm, và `loading.tsx` dùng lại
       cho mọi chỗ chờ khác. Màu dự phòng phải khớp với packages/ui/src/tokens.css.
     -->
     <style>
+      /* Phông riêng cho màn chờ: phông của phần mềm chỉ có sau khi tải xong kiểu chung. */
+      @font-face {
+        font-family: "Nunito Cho";
+        font-weight: 200 1000;
+        font-display: block;
+        src: url("/phong/nunito-latin.woff2") format("woff2");
+        unicode-range: U+0000-00FF, U+2000-206F;
+      }
+      @font-face {
+        font-family: "Nunito Cho";
+        font-weight: 200 1000;
+        font-display: block;
+        src: url("/phong/nunito-viet.woff2") format("woff2");
+        unicode-range:
+          U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+1EA0-1EF9;
+      }
       .tq-tai {
         display: flex;
         align-items: center;
@@ -101,8 +119,10 @@
       .tq-tai[data-co="lon"] .tq-tai-canh::after {
         width: calc(var(--co) * 0.56);
       }
-      .tq-tai[data-co="lon"] p {
-        font-weight: 600;
+      .tq-tai[data-co="lon"] > p {
+        color: var(--muc, #17243a);
+        font-size: 1.125rem;
+        font-weight: 800;
       }
       .tq-tai-mon {
         position: absolute;
@@ -120,7 +140,7 @@
       }
       .tq-tai-thanh {
         overflow: hidden;
-        width: 10rem;
+        width: 12rem;
         height: 6px;
         border-radius: 3px;
         background: var(--ke, #e2e8f0);
@@ -146,7 +166,7 @@
         inset: 0;
         background: var(--nen, #f8fafc);
         font:
-          1rem/1.55 "Be Vietnam Pro",
+          1rem/1.55 "Nunito Cho",
           "Segoe UI",
           sans-serif;
         transition: opacity 0.25s ease-out;
@@ -162,13 +182,36 @@
       #khoi-dong .tq-tai-canh {
         --co: 136px;
       }
-      #khoi-dong .tq-tai-lau {
+      #khoi-dong .tq-tai > p {
+        margin-top: 0.5rem;
+        font-size: 1.5rem;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
+      }
+      /* Chỗ này giữ sẵn chiều cao, nên lúc hiện ra không đẩy quýt bot lên. */
+      .tq-tai-lau {
+        display: grid;
+        justify-items: center;
+        gap: 0.875rem;
+        margin-top: 0.5rem;
         visibility: hidden;
-        font-weight: 400;
         animation: tai-lau 0s 8s forwards;
       }
-      #khoi-dong a {
-        color: var(--chinh, #2563eb);
+      .tq-tai-lau a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 1.25rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #17243a;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .tq-tai-lau a:hover {
+        border-color: #2563eb;
+        color: #1d4ed8;
       }
 
       @keyframes tai-hien {
@@ -226,7 +269,7 @@
           transform: translateX(-100%);
         }
         to {
-          transform: translateX(250%);
+          transform: translateX(260%);
         }
       }
       @keyframes tai-lau {
@@ -261,11 +304,12 @@
           <span class="tq-tai-mon" style="--luot: 2"><img src="/mon/tieng-anh.webp" alt="" /></span>
           <span class="tq-tai-bot"><img src="/quyt-bot.webp" alt="" /></span>
         </div>
-        <p>Quýt đang mở lớp học</p>
+        <p>Đang mở lớp học</p>
         <div class="tq-tai-thanh" aria-hidden="true"></div>
-        <p class="tq-tai-lau">
-          Mạng hơi chậm. Đợi thêm một chút, hoặc <a href="">tải lại trang</a>.
-        </p>
+        <div class="tq-tai-lau">
+          <span>Lần này tải lâu hơn mọi khi.</span>
+          <a href="">Tải lại trang</a>
+        </div>
       </div>
     </div>
     <div id="root"></div>

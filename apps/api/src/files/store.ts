@@ -181,6 +181,29 @@ export async function questionImages(
   return Object.fromEntries(links.flatMap(([id, url]) => (url ? [[id, url]] : [])));
 }
 
+/** Ảnh và tệp trong bài tự luận. Người gọi đã xét quyền xem bài; mã lạ của người khác thì bỏ qua. */
+export async function essayFiles(
+  db: Database,
+  storage: FileStorage | null,
+  ownerId: string,
+  ids: string[],
+): Promise<Record<string, FileRef>> {
+  if (ids.length === 0) return {};
+  const rows = await db
+    .select()
+    .from(mediaAssets)
+    .where(
+      and(
+        inArray(mediaAssets.id, ids),
+        eq(mediaAssets.ownerId, ownerId),
+        eq(mediaAssets.purpose, "essay"),
+        isNull(mediaAssets.removedAt),
+      ),
+    );
+  const refs = await Promise.all(rows.map((row) => toRef(storage, row)));
+  return Object.fromEntries(refs.map((ref) => [ref.id, ref]));
+}
+
 /** Người soạn chỉ thêm được tệp của mình; tệp đã nằm sẵn trong bài thì ai sửa bài cũng giữ được. */
 export async function assertLessonFiles(
   db: Database,

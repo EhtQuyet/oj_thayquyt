@@ -1,5 +1,13 @@
-import type { Question } from "@thayquyt/contracts";
-import { answerOf, type ExamVersion, letterOf, partsOf, printed } from "./exam-codes.ts";
+import { BLANK, type Question } from "@thayquyt/contracts";
+import {
+  answerOf,
+  type ExamVersion,
+  letterOf,
+  matchColumns,
+  mixedCards,
+  partsOf,
+  printed,
+} from "./exam-codes.ts";
 import { splitFormulas } from "./formula.ts";
 import { escapeXml, OFFICE, RELS, XML } from "./sheet.ts";
 import { wordFormula } from "./word-math.ts";
@@ -140,13 +148,65 @@ function choices({ options }: Question) {
   return lines.join("");
 }
 
+/** Các dòng chấm để học sinh viết bài. */
+const writingLines = (count: number) =>
+  Array.from({ length: count }, () =>
+    paragraph(run("\t"), { tabs: [{ at: TEXT_WIDTH - 60, dots: true }], after: 120 }),
+  ).join("");
+/** Chỗ làm của các kiểu câu không phải chọn đáp án. */
+function workspace(q: Question): string {
+  switch (q.type) {
+    case "short":
+      return paragraph(run("Trả lời: \t"), { tabs: [{ at: 5000, dots: true }] });
+    case "column":
+      return (
+        paragraph(run(q.column ? `${q.column.a} ${q.column.op} ${q.column.b}` : ""), {
+          withNext: true,
+        }) + writingLines(4)
+      );
+    case "match": {
+      const { left, right } = matchColumns(q);
+      return (
+        table(
+          [Math.floor(TEXT_WIDTH / 2), Math.floor(TEXT_WIDTH / 2)],
+          left.map((text, i) => [
+            paragraph(run(`${i + 1}. `, { bold: true }) + rich(text)),
+            paragraph(run(`${letterOf(i)}. `, { bold: true }) + rich(right[i]?.text ?? "")),
+          ]),
+        ) + paragraph(run("Trả lời: \t"), { before: 60, tabs: [{ at: 7000, dots: true }] })
+      );
+    }
+    case "order":
+      return (
+        mixedCards(q)
+          .map((card, i) =>
+            paragraph(run(`${letterOf(i)}. `, { bold: true }) + rich(card.text), {
+              withNext: true,
+            }),
+          )
+          .join("") + paragraph(run("Thứ tự đúng: \t"), { tabs: [{ at: 7000, dots: true }] })
+      );
+    case "graph":
+      return writingLines(8);
+    case "essay":
+      return writingLines(Math.min(16, 4 + 3 * (q.rubric?.length ?? 1)));
+    default:
+      return "";
+  }
+}
+
 function question(q: Question, number: number, picture: string | null): string {
   const more = q.type === "multiple" ? run(" (chọn mọi đáp án đúng)", { italic: true }) : "";
   const parts = [
-    paragraph(run(`Câu ${number}. `, { bold: true }) + rich(q.prompt) + more, {
-      before: 100,
-      withNext: true,
-    }),
+    paragraph(
+      run(`Câu ${number}. `, { bold: true }) +
+        rich(q.prompt.replaceAll(BLANK, "...........")) +
+        more,
+      {
+        before: 100,
+        withNext: true,
+      },
+    ),
   ];
   if (q.code) {
     parts.push(
@@ -160,8 +220,8 @@ function question(q: Question, number: number, picture: string | null): string {
     );
   }
   if (picture) parts.push(paragraph(picture, { align: "center", withNext: true }));
-  if (q.type === "short") {
-    parts.push(paragraph(run("Trả lời: \t"), { tabs: [{ at: 5000, dots: true }] }));
+  if (["short", "fill", "column", "match", "order", "graph", "essay"].includes(q.type)) {
+    parts.push(workspace(q));
   } else if (q.type === "statements") {
     parts.push(
       ...q.options.map((o, i) =>
@@ -248,7 +308,7 @@ export function paperFile(
     const content = parts.map(({ title, questions: list }, p) => {
       const lead = title
         ? paragraph(
-            run(`PHẦN ${["I", "II", "III"][p]}. ${title}. `, { bold: true }) +
+            run(`PHẦN ${["I", "II", "III", "IV", "V"][p]}. ${title}. `, { bold: true }) +
               run(
                 list.length === 1
                   ? `Thí sinh trả lời câu ${number + 1}.`

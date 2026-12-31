@@ -1,10 +1,11 @@
-import type { AuditEntry } from "@thayquyt/contracts";
+import type { AuditEntry, Subject } from "@thayquyt/contracts";
 import { type ReactNode, useCallback } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ListFrame, Total } from "../../list-frame.tsx";
 import { DeskHead } from "../../page-head.tsx";
 import { ACCOUNT_STATUSES, accounts, ROLE_NAMES } from "../../lib/admin.ts";
-import { clockAt, dayOf } from "../../lib/time.ts";
+import { subjectName } from "../../lib/subjects.ts";
+import { clockAt, dayOf, submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { Paged } from "../../paged.tsx";
@@ -25,6 +26,14 @@ const GROUPS: Record<string, string> = {
   post: "Bảng tin",
   assistant: "Bot hỏi đáp",
 };
+/** Loại hiếm gặp: có tên trên nhãn nhưng không có mục lọc riêng. */
+const KINDS: Record<string, string> = {
+  ...GROUPS,
+  quiz: "Trắc nghiệm",
+  document: "Tài liệu",
+  subject: "Môn học",
+  comment: "Bình luận",
+};
 const VERBS: Record<string, string> = {
   submit: "Gửi duyệt",
   withdraw: "Rút khỏi hàng duyệt",
@@ -35,6 +44,7 @@ const VERBS: Record<string, string> = {
   restore: "Lấy ra lại",
   delete: "Xoá",
   save: "Lưu",
+  remove: "Gỡ xuống",
 };
 const ACTIONS: Record<string, string> = {
   "user.suspend": "Khoá tài khoản",
@@ -47,6 +57,9 @@ const ACTIONS: Record<string, string> = {
   "user.erase": "Xoá tài khoản",
   "role.granted": "Thêm vai trò",
   "role.revoked": "Bỏ vai trò",
+  "user.reset_password": "Cấp mật khẩu mới",
+  "classroom.create_accounts": "Tạo tài khoản cho lớp",
+  "comment.remove": "Gỡ bình luận",
   "classroom.add_member": "Thêm học sinh vào lớp",
   "classroom.remove_member": "Đưa học sinh ra khỏi lớp",
   "classroom.change_code": "Đổi mã lớp",
@@ -96,6 +109,15 @@ const KEYS: Record<string, string> = {
   dailyLimit: "Câu mỗi người một ngày",
   totalDailyLimit: "Câu cả trang một ngày",
   keyChanged: "Đổi khoá API",
+  title: "Tên",
+  name: "Tên",
+  slug: "Đường dẫn",
+  open: "Đang mở",
+  subject: "Môn",
+  startsAt: "Bắt đầu",
+  endsAt: "Kết thúc",
+  userIds: "Số tài khoản",
+  classroomId: "Lớp",
 };
 const VALUES: Record<string, string> = {
   ...ACCOUNT_STATUSES,
@@ -126,7 +148,7 @@ const record = (value: unknown) =>
   typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
 
 /** Chữ học sinh hay giáo viên gõ (lý do, biệt danh) không đi qua bảng dịch. */
-const FREE_TEXT = new Set(["reason", "note", "publicNickname"]);
+const FREE_TEXT = new Set(["reason", "note", "publicNickname", "title", "name", "slug"]);
 
 function changes({ before, after }: AuditEntry): { key: string; text: ReactNode }[] {
   const [old, now] = [record(before), record(after)];
@@ -134,6 +156,14 @@ function changes({ before, after }: AuditEntry): { key: string; text: ReactNode 
     const show = (value: unknown): ReactNode =>
       key === "userId" ? (
         <Link to={`/quan-tri/nguoi-dung/${String(value)}`}>Xem tài khoản</Link>
+      ) : key === "classroomId" ? (
+        <Link to={`/soan/lop/${String(value)}`}>Xem lớp</Link>
+      ) : key === "userIds" && Array.isArray(value) ? (
+        value.length
+      ) : key === "subject" ? (
+        subjectName(value as Subject)
+      ) : (key === "startsAt" || key === "endsAt") && value ? (
+        submittedAt(String(value))
       ) : FREE_TEXT.has(key) && value ? (
         String(value)
       ) : (
@@ -239,7 +269,7 @@ function byDay(entries: AuditEntry[]): [string, AuditEntry[]][] {
 
 function Entry({ entry }: { entry: AuditEntry }) {
   const { action, actor, resourceType, resourceId, resourceName, createdAt } = entry;
-  const group = GROUPS[resourceType] ?? resourceType;
+  const group = KINDS[resourceType] ?? resourceType;
   return (
     <li className="grid gap-x-6 md:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)] md:items-start">
       <div className="text-muc-nhat">

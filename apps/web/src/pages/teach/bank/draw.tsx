@@ -1,5 +1,10 @@
 import {
   type BankTopic,
+  EXAM_FRAMES,
+  type ExamFrame,
+  framePoints,
+  type Question,
+  questionLevelSchema,
   type DrawBody,
   MAX_DRAW_ROWS,
   type QuestionLevel,
@@ -9,7 +14,7 @@ import {
 import { Button, IconButton, SelectField, TextField } from "@thayquyt/ui";
 import { useCallback, useState } from "react";
 import { bankDesk, type Picked } from "../../../lib/bank.ts";
-import { LEVELS, QUESTION_TYPES } from "../../../lib/class-labels.ts";
+import { LEVELS, num, QUESTION_TYPES } from "../../../lib/class-labels.ts";
 import { options as toOptions } from "../../../lib/course-labels.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { gradeOptions } from "../../../lib/subjects.ts";
@@ -21,6 +26,8 @@ interface Row {
   level: QuestionLevel | null;
   type: QuestionType | null;
   count: string;
+  /** Điểm mỗi câu của dòng này, khi đề theo khuôn. */
+  points: number | null;
 }
 const emptyRow = (key: number, count = "5"): Row => ({
   key,
@@ -28,7 +35,31 @@ const emptyRow = (key: number, count = "5"): Row => ({
   level: null,
   type: null,
   count,
+  points: null,
 });
+const rowsOf = (frame: ExamFrame): Row[] =>
+  frame.parts
+    .flatMap(({ type, levels, points }) =>
+      questionLevelSchema.options.flatMap((level) =>
+        levels[level] ? [{ topic: null, level, type, count: String(levels[level]), points }] : [],
+      ),
+    )
+    .map((row, key) => ({ key, ...row }));
+
+/** Đặt lại điểm cho câu bốc ra. Câu tự luận thì chia lại điểm từng ý theo tỉ lệ cũ. */
+export function repointed(q: Question, points: number): Question {
+  if (q.type !== "essay" || !q.rubric) return { ...q, points };
+  const parts = Math.round(points * 20);
+  let left = parts;
+  const rubric = q.rubric.map((r, i, all) => {
+    const own =
+      i === all.length - 1 ? left : Math.max(1, Math.round((r.points / q.points) * parts));
+    left -= own;
+    return { ...r, points: own / 20 };
+  });
+  // Nhiều ý quá mà điểm ít thì không chia được, giữ điểm cũ của câu.
+  return rubric.some((r) => r.points <= 0) ? q : { ...q, points, rubric };
+}
 
 /** Số câu đang có cho một dòng. Chọn thêm kiểu câu thì không đếm sẵn được. */
 function stockOf(topics: BankTopic[], { topic, level, type }: Row) {
@@ -59,6 +90,14 @@ export function DrawForm({
   const [mine, setMine] = useState(false);
   const [unseen, setUnseen] = useState(false);
   const [rows, setRows] = useState([emptyRow(0, "10")]);
+  const [frameId, setFrameId] = useState("");
+  const frame = EXAM_FRAMES.find((f) => f.id === frameId);
+  // Lớp nào thì khuôn của lớp đó. Môn không phải Toán chỉ dùng hai khuôn chung của THCS, THPT.
+  const frames = EXAM_FRAMES.filter(
+    ({ id, grades: [from, to] }) =>
+      (grade === null || (grade >= from && grade <= to)) &&
+      (subject === "math" || id === "dinh-ki" || id === "tot-nghiep"),
+  );
   const { busy, failure, run } = useTask();
   const load = useCallback(() => {
     const query = new URLSearchParams({ subject });
@@ -85,7 +124,15 @@ export function DrawForm({
       const short = rows.flatMap((r, i) =>
         missing[i] ? [`${missing[i]} câu (${nameOf(r)})`] : [],
       );
-      onDrawn({ items, images }, short.length > 0 ? short.join("; ") : null);
+      // Câu trả về đi theo thứ tự các dòng, dòng nào thiếu thì ít câu hơn.
+      const pointsAt = rows.flatMap((r, i) =>
+        Array.from({ length: (Number(r.count) || 0) - (missing[i] ?? 0) }, () => r.points),
+      );
+      const priced = items.map((item, i) => {
+        const points = pointsAt[i];
+        return points == null ? item : { ...item, question: repointed(item.question, points) };
+      });
+      onDrawn({ items: priced, images }, short.length > 0 ? short.join("; ") : null);
     });
   return (
     <div className="grid gap-5">
@@ -123,6 +170,26 @@ export function DrawForm({
             Bỏ câu học sinh đang tự luyện được
           </label>
         </div>
+      </div>
+      <div>
+        <SelectField
+          name="boc-khuon"
+          label="Khuôn đề"
+          value={frame && frames.includes(frame) ? frameId : ""}
+          onChange={(e) => {
+            const next = EXAM_FRAMES.find((f) => f.id === e.target.value);
+            setFrameId(e.target.value);
+            setRows(next ? rowsOf(next) : [emptyRow(0, "10")]);
+          }}
+        >
+          <option value="">Tự đặt từng dòng</option>
+          {frames.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}, {num(framePoints(f))} điểm, {f.minutes} phút
+            </option>
+          ))}
+        </SelectField>
+        {frame && <p className="mt-1 text-sm text-muc-nhat">{frame.note}</p>}
       </div>
       <ul className="grid gap-4" aria-label="Các dòng của đề">
         {rows.map((row, i) => {
@@ -193,6 +260,11 @@ export function DrawForm({
                 disabled={rows.length === 1}
                 onClick={() => setRows(rows.filter((r) => r.key !== row.key))}
               />
+              {row.points !== null && (
+                <p className="col-span-full text-sm text-muc-nhat">
+                  Mỗi câu {num(row.points)} điểm.
+                </p>
+              )}
               {stock !== null && (
                 <p
                   className={`col-span-full text-sm ${stock < Number(row.count) ? "text-but-do" : "text-muc-nhat"}`}

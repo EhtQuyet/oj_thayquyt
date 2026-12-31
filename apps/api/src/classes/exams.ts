@@ -234,6 +234,7 @@ export async function loadTeacherExam(
           startedAt: attempts.startedAt,
           submittedAt: attempts.submittedAt,
           questionScore: attempts.questionScore,
+          waiting: attempts.waiting,
         },
       })
       .from(classroomMembers)
@@ -267,8 +268,8 @@ export async function loadTeacherExam(
       startedAt: iso(attempt?.startedAt ?? null),
       submittedAt: iso(attempt?.submittedAt ?? null),
       ...(attempt?.status === "SUBMITTED"
-        ? attemptScore(attempt, list, code)
-        : { score: null, judging: false }),
+        ? { ...attemptScore(attempt, list, code), waiting: attempt.waiting }
+        : { score: null, judging: false, waiting: 0 }),
     })),
   });
 }

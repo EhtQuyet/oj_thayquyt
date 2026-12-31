@@ -4,16 +4,19 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { classes, type LiveAttempt } from "../../lib/classes.ts";
 import { useMenuHere, useSubjectHere } from "../../lib/here.ts";
+import { num } from "../../lib/class-labels.ts";
 import { clockAt } from "../../lib/time.ts";
 import { type SaveState, useAttempt } from "../../lib/use-attempt.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
 import { Clock } from "./clock.tsx";
+import { Hints } from "./inputs.tsx";
 import { AnswerInput, QuestionHead } from "./question.tsx";
 import { PageHead } from "../../page-head.tsx";
 import { quizPath } from "../../lib/subjects.ts";
 import { Panel } from "../../panel.tsx";
+import { NoVoiceNote } from "../../read-aloud.tsx";
 import { RowActions, RowLink } from "../../row-actions.tsx";
 import { ActionLink } from "../../primary-link.tsx";
 import { AttemptResult } from "./result.tsx";
@@ -92,7 +95,8 @@ function useMarks(attemptId: string) {
 }
 
 function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttempt) => void }) {
-  const { title, kind, questions, problems, deadlineAt, skew } = attempt;
+  const { title, kind, questions, problems, deadlineAt, skew, grade } = attempt;
+  const primary = grade !== null && grade <= 5;
   const { answers, answer, saved, submit, submitting, failure } = useAttempt(attempt, onDone);
   const [marked, toggleMark] = useMarks(attempt.id);
   const [ask, dialog] = useConfirm();
@@ -121,7 +125,7 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
   });
 
   return (
-    <div data-khoi="thpt">
+    <div data-khoi={primary ? "tieu-hoc" : "thpt"}>
       <title>{`${title} - Đang làm bài`}</title>
       {dialog}
       <PageHead
@@ -130,7 +134,7 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
         lead={[
           questions.length > 0 ? `${questions.length} câu hỏi` : "",
           problems.length > 0 ? `${problems.length} bài code` : "",
-          `${totalPoints([...questions, ...problems])} điểm`,
+          `${num(totalPoints([...questions, ...problems]))} điểm`,
         ]
           .filter(Boolean)
           .join(", ")}
@@ -249,6 +253,7 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
               </p>
             </Panel>
           )}
+          {primary && questions.length > 0 && <NoVoiceNote />}
           <ol className="grid grid-cols-[minmax(0,1fr)] gap-5 empty:hidden">
             {questions.map((q, i) => (
               <li key={q.id} id={`cau-${i + 1}`} className="tq-khung scroll-mt-36 p-5 sm:p-6">
@@ -256,6 +261,7 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
                   number={i + 1}
                   question={q}
                   images={attempt.images}
+                  aloud={primary}
                   extra={
                     <label className="tq-chip gap-2" title="Xem lại sau">
                       <input
@@ -273,8 +279,12 @@ function Room({ attempt, onDone }: { attempt: LiveAttempt; onDone: (a: LiveAttem
                   question={q}
                   value={answers[q.id] ?? []}
                   disabled={over || submitting}
+                  primary={primary}
+                  files={attempt.files}
+                  graded={kind !== "practice"}
                   onChange={(value) => answer(q.id, value)}
                 />
+                {attempt.hints[q.id] && <Hints hints={attempt.hints[q.id] ?? []} />}
               </li>
             ))}
           </ol>

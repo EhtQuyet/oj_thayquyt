@@ -1,7 +1,8 @@
 import type { ScoringPolicy, Work } from "@thayquyt/contracts";
 import { type Database, schema } from "@thayquyt/db";
-import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { snapshotPoints } from "./attempts.ts";
 import { round } from "./shared.ts";
 
 const { assignmentAnswers, assignmentGrades, attempts, scratchSubmissions, submissions, users } =
@@ -26,9 +27,6 @@ interface Grade {
 }
 
 const keyOf = (itemId: string, userId: string) => `${itemId}:${userId}`;
-
-/** Tổng điểm của các câu hỏi đã chụp lại, tính trong database để không phải tải cả đề. */
-const snapshotPoints = sql<number>`(select coalesce(sum((q->>'points')::int), 0)::int from jsonb_array_elements(${attempts.questionsJson}) q)`;
 
 /** Đọc mọi lần nộp và phần giáo viên chấm của các mục, để mọi trang tính điểm theo cùng một cách. */
 export async function loadEntries(db: Database, itemIds: string[], userId?: string) {
@@ -69,6 +67,7 @@ export async function loadEntries(db: Database, itemIds: string[], userId?: stri
           submittedAt: attempts.submittedAt,
           score: attempts.questionScore,
           total: snapshotPoints,
+          waiting: attempts.waiting,
         })
         .from(attempts)
         .where(mine(attempts.assignmentItemId, attempts.userId)),
@@ -108,8 +107,10 @@ export async function loadEntries(db: Database, itemIds: string[], userId?: stri
       const pending = score === null ? "waiting" : null;
       add(itemId, user, { id, submittedAt, score, total: 100, pending });
     }
-    for (const { id, itemId, userId: user, startedAt, submittedAt, score, total } of quizzes) {
-      const pending = submittedAt === null ? "doing" : null;
+    for (const { id, itemId, userId: user, startedAt, submittedAt, total, ...row } of quizzes) {
+      const pending = submittedAt === null ? "doing" : row.waiting > 0 ? "waiting" : null;
+      // Còn câu tự luận chưa chấm thì chưa có điểm cả bài.
+      const score = pending ? null : row.score;
       add(itemId, user, { id, submittedAt: submittedAt ?? startedAt, score, total, pending });
     }
     for (const { id, itemId, userId: user, submittedAt } of answers) {

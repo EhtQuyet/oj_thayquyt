@@ -5,26 +5,50 @@ import {
   type Attempt,
   attemptSchema,
   earnedPoints,
+  essayGradesSchema,
+  essayOf,
+  type gradeEssayBodySchema,
   GRACE_SECONDS,
   isCorrect,
+  isWaiting,
+  MAX_ANSWER_LENGTH,
+  MAX_ESSAY_FILES,
+  blanksIn,
   publicQuestion,
   type Question,
   type QuestionOrder,
   QUIZ_PASS,
   questionsSchema,
   type Reveal,
+  scoredAlone,
   shuffleOrder,
   type TeacherAttempt,
   teacherAttemptSchema,
   totalPoints,
+  variantOf,
   XP,
 } from "@thayquyt/contracts";
 import { awardXp, type Database, schema } from "@thayquyt/db";
 import type { FileStorage } from "@thayquyt/db/storage";
-import { and, asc, count, desc, eq, inArray, isNull, lt, max, type SQL, sql } from "drizzle-orm";
-import { questionImages } from "../files/store.ts";
+import { z } from "zod";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  max,
+  ne,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import { essayFiles, ownFile, questionImages } from "../files/store.ts";
 import type { AuthUser } from "../auth/sessions.ts";
-import { conflict, invalid, iso, managed, notFound, round } from "./shared.ts";
+import { conflict, invalid, iso, managed, notFound, notify, round } from "./shared.ts";
 
 const {
   assignmentItems,
@@ -51,6 +75,9 @@ export const timeUp = () =>
 
 export const readQuestions = (json: unknown): Question[] => questionsSchema.parse(json);
 
+/** Tổng điểm của bản chụp đề, tính trong database để không phải tải cả đề. Tự luyện thì bỏ câu tự luận. */
+export const snapshotPoints = sql<number>`(select coalesce(sum((q->>'points')::numeric), 0)::float8 from jsonb_array_elements(${attempts.questionsJson}) q where ${attempts.practiceQuizId} is null or q->>'type' <> 'essay')`;
+
 /** Bản chụp đề cho một lượt mới, kèm thứ tự riêng của em nếu người soạn bật đảo đề. */
 export const startSheet = ({
   questionsJson,
@@ -58,10 +85,11 @@ export const startSheet = ({
 }: {
   questionsJson: unknown;
   shuffle: boolean;
-}) => ({
-  questionsJson,
-  orderJson: shuffle ? shuffleOrder(readQuestions(questionsJson)) : null,
-});
+}) => {
+  // Câu đổi số nhận bộ số riêng ngay ở đây, nên về sau chỗ nào cũng chỉ thấy số cụ thể.
+  const questions = readQuestions(questionsJson).map((q) => variantOf(q));
+  return { questionsJson: questions, orderJson: shuffle ? shuffleOrder(questions) : null };
+};
 
 /** Chốt các lượt đã quá giờ mà chưa bấm nộp, bằng đúng phần đã lưu. Gọi trước mỗi lần đọc kết quả. */
 export async function closeExpired(db: Database, where: SQL | undefined) {
@@ -76,13 +104,22 @@ export async function closeExpired(db: Database, where: SQL | undefined) {
 async function finish(tx: Database, row: Row, submittedAt: Date) {
   const questions = readQuestions(row.questionsJson);
   const answers = answersSchema.parse(row.answersJson);
+  const practice = row.practiceQuizId !== null;
   const closed = await tx
     .update(attempts)
-    .set({ status: "SUBMITTED", submittedAt, questionScore: earnedPoints(questions, answers) })
+    .set({
+      status: "SUBMITTED",
+      submittedAt,
+      questionScore: earnedPoints(practice ? scoredAlone(questions) : questions, answers),
+      // Tự luyện thì em tự đối chiếu lời giải, không ai phải chấm.
+      waiting: practice
+        ? 0
+        : questions.filter((q) => isWaiting(q, answers[q.id], undefined)).length,
+    })
     .where(and(eq(attempts.id, row.id), eq(attempts.status, "IN_PROGRESS")))
     .returning({ id: attempts.id });
   if (closed.length > 0 && row.practiceQuizId) {
-    await awardPractice(tx, row, row.practiceQuizId, questions, answers);
+    await awardPractice(tx, row, row.practiceQuizId, scoredAlone(questions), answers);
   }
 }
 
@@ -128,27 +165,74 @@ async function awardPractice(
   });
 }
 
-/** Chỉ nhận câu có trong đề và mã đáp án có trong câu đó. */
+/** Câu trả lời có đúng khuôn của câu hỏi không. Đúng hay sai thì chưa xét ở đây. */
+function fits(question: Question, answer: string[]): boolean {
+  const { type, options, prompt, graph } = question;
+  const known = (id: string) => options.some((o) => o.id === id);
+  const distinct = (ids: string[]) => new Set(ids).size === ids.length;
+  if (type !== "essay" && answer.some((v) => v.length > MAX_ANSWER_LENGTH)) return false;
+  switch (type) {
+    case "short":
+    case "column":
+      return answer.length <= 1;
+    case "fill":
+      return answer.length <= blanksIn(prompt);
+    case "essay":
+      return answer.length <= MAX_ESSAY_FILES + 1 && distinct(essayOf(answer).files);
+    case "statements": {
+      const said = answer.map((v) => v.slice(1));
+      return answer.every((v) => /^[+-]/.test(v)) && distinct(said) && said.every(known);
+    }
+    case "match": {
+      const pairs = answer.map((v) => v.split("="));
+      return (
+        distinct(pairs.map(([left = ""]) => left)) &&
+        pairs.every(
+          ([left = "", right]) => known(left) && options.some((o) => o.pair?.id === right),
+        )
+      );
+    }
+    case "order":
+      return distinct(answer) && answer.every(known);
+    case "graph":
+      return (
+        !!graph &&
+        answer.length <= graph.targets.length &&
+        answer.every((v) => {
+          const [x = NaN, y = NaN, ...more] = v.split(";").map(Number);
+          return (
+            more.length === 0 &&
+            x >= graph.x[0] &&
+            x <= graph.x[1] &&
+            y >= graph.y[0] &&
+            y <= graph.y[1]
+          );
+        })
+      );
+    default:
+      return answer.every(known) && (type === "multiple" || answer.length <= 1);
+  }
+}
 export function checkAnswers(questions: Question[], answers: Answers) {
   for (const [id, answer] of Object.entries(answers)) {
     const question = questions.find((q) => q.id === id);
-    if (!question) throw invalid("answers", "Câu trả lời không khớp đề");
-    if (question.type === "short") {
-      if (answer.length > 1) throw invalid("answers", "Câu này chỉ có một ô trả lời");
-      continue;
+    if (!question || !fits(question, answer)) throw invalid("answers", "Câu trả lời không khớp đề");
+  }
+}
+
+/** Ảnh mới gắn vào bài tự luận phải là ảnh em vừa tải lên. */
+async function checkEssayFiles(tx: Database, row: Row, questions: Question[], answers: Answers) {
+  const before = answersSchema.parse(row.answersJson);
+  for (const { id, type } of questions) {
+    if (type !== "essay" || !answers[id]) continue;
+    const { files } = essayOf(answers[id]);
+    if (files.length > 0 && row.practiceQuizId) {
+      throw invalid("answers", "Bài tự luyện không có người chấm nên không nhận ảnh");
     }
-    if (question.type === "statements") {
-      const said = answer.map((v) => v.slice(1));
-      const fits =
-        answer.every((v) => /^[+-]/.test(v)) &&
-        new Set(said).size === said.length &&
-        said.every((v) => question.options.some((o) => o.id === v));
-      if (!fits) throw invalid("answers", "Đáp án đã chọn không khớp đề");
-      continue;
-    }
-    const known = answer.every((v) => question.options.some((o) => o.id === v));
-    if (!known || (question.type !== "multiple" && answer.length > 1)) {
-      throw invalid("answers", "Đáp án đã chọn không khớp đề");
+    const kept = essayOf(before[id]).files;
+    for (const file of files.filter((f) => !kept.includes(f))) {
+      if (!z.uuid().safeParse(file).success) throw invalid("answers", "Ảnh bài làm không hợp lệ");
+      await ownFile(tx, file, row.userId, "essay");
     }
   }
 }
@@ -175,7 +259,9 @@ export function saveAnswers(
       throw conflict("ATTEMPT_CLOSED", "Bài này đã nộp nên không sửa được nữa");
     }
     if (over(row.deadlineAt, now)) throw timeUp();
-    checkAnswers(readQuestions(row.questionsJson), answers);
+    const questions = readQuestions(row.questionsJson);
+    checkAnswers(questions, answers);
+    await checkEssayFiles(tx, row, questions, answers);
     const answersJson = { ...answersSchema.parse(row.answersJson), ...answers };
     await tx.update(attempts).set({ answersJson, savedAt: now }).where(eq(attempts.id, id));
     if (submit) await finish(tx, { ...row, answersJson }, now);
@@ -252,6 +338,7 @@ const contextRows = (db: Database) =>
       attempt: attempts,
       student: users.displayName,
       exam: { id: exams.id, title: exams.title, reveal: exams.reveal, endsAt: exams.endsAt },
+      grade: sql<number | null>`coalesce(${classrooms.grade}, ${quizzes.grade})`,
       assignment: { id: assignments.id, dueAt: assignments.dueAt },
       quiz: {
         id: quizzes.id,
@@ -283,7 +370,7 @@ async function toAttempt(
   row: ContextRow,
   forTeacher: boolean,
 ): Promise<Attempt> {
-  const { attempt, exam, assignment, quiz, student } = row;
+  const { attempt, exam, assignment, quiz, student, grade } = row;
   const now = new Date();
   const order = attempt.orderJson as QuestionOrder | null;
   const sheet = readQuestions(attempt.questionsJson);
@@ -296,6 +383,8 @@ async function toAttempt(
   const closesAt = exam ? exam.endsAt : (assignment?.dueAt ?? null);
   const submitted = attempt.status === "SUBMITTED";
   const visible = submitted && (forTeacher || isRevealed(reveal, closesAt, now));
+  const answers = answersSchema.parse(attempt.answersJson);
+  const scored = practice ? scoredAlone(questions) : questions;
   const [award] =
     practice && visible
       ? await db
@@ -328,7 +417,18 @@ async function toAttempt(
         ? Object.fromEntries(order.questions.map((questionId, i) => [questionId, i + 1]))
         : null,
     images: await questionImages(db, storage, questions),
-    answers: attempt.answersJson,
+    answers,
+    grade,
+    files: await essayFiles(
+      db,
+      storage,
+      attempt.userId,
+      questions.flatMap((q) => (q.type === "essay" ? essayOf(answers[q.id]).files : [])),
+    ),
+    hints:
+      practice && !submitted
+        ? Object.fromEntries(questions.flatMap((q) => (q.hints?.length ? [[q.id, q.hints]] : [])))
+        : {},
     problems: list.map((p) => {
       const { best, judging, count: submissionCount } = code(attempt.id, p.id);
       const earned = visible && !judging ? round(((best ?? 0) / 100) * p.points) : null;
@@ -338,7 +438,9 @@ async function toAttempt(
     result: visible
       ? {
           ...attemptScore(attempt, list, code),
-          total: totalPoints(questions) + totalPoints(list),
+          total: round(totalPoints(scored) + totalPoints(list)),
+          waiting: attempt.waiting,
+          grades: attempt.gradesJson,
           xp: award?.points ?? 0,
           questions,
         }
@@ -358,6 +460,80 @@ export async function loadAttempt(
   if (!row) throw notFound();
   return toAttempt(db, storage, row, false);
 }
+
+/** Lượt kế tiếp của cùng bài còn câu tự luận chưa chấm, xếp theo giờ nộp. */
+async function nextWaiting(db: Database, { id, examId, assignmentItemId }: Row) {
+  const [next] = await db
+    .select({ id: attempts.id })
+    .from(attempts)
+    .where(
+      and(
+        examId
+          ? eq(attempts.examId, examId)
+          : eq(attempts.assignmentItemId, assignmentItemId ?? id),
+        gt(attempts.waiting, 0),
+        ne(attempts.id, id),
+      ),
+    )
+    .orderBy(asc(attempts.submittedAt), asc(attempts.id))
+    .limit(1);
+  return next?.id ?? null;
+}
+
+/** Giáo viên của lớp chấm một câu tự luận. Chấm lại được, điểm cả bài tính lại theo. */
+export function gradeEssay(
+  db: Database,
+  id: string,
+  user: AuthUser,
+  { questionId, marks, comment }: z.output<typeof gradeEssayBodySchema>,
+) {
+  return db.transaction(async (tx) => {
+    const [found] = await contextRows(tx)
+      .where(and(eq(attempts.id, id), isNull(attempts.practiceQuizId), managed(user)))
+      .for("update", { of: attempts });
+    if (!found) throw notFound();
+    const { attempt, exam, quiz } = found;
+    if (attempt.status !== "SUBMITTED") {
+      throw conflict("ATTEMPT_OPEN", "Em này còn đang làm bài nên chưa chấm được");
+    }
+    const questions = readQuestions(attempt.questionsJson);
+    const question = questions.find((q) => q.id === questionId && q.type === "essay");
+    if (!question) throw notFound();
+    const rubric = question.rubric ?? [];
+    for (const { id: part, points, text } of rubric) {
+      const mark = marks[part];
+      if (mark === undefined) throw invalid(`marks.${part}`, `Chưa cho điểm ý: ${text}`);
+      if (mark > points) throw invalid(`marks.${part}`, `Ý này tối đa ${num(points)} điểm`);
+    }
+    const answers = answersSchema.parse(attempt.answersJson);
+    const kept = Object.fromEntries(rubric.map((r) => [r.id, round(marks[r.id] ?? 0)]));
+    const grades = {
+      ...essayGradesSchema.parse(attempt.gradesJson),
+      [questionId]: { marks: kept, comment },
+    };
+    const waiting = questions.filter((q) => isWaiting(q, answers[q.id], grades[q.id])).length;
+    await tx
+      .update(attempts)
+      .set({
+        gradesJson: grades,
+        waiting,
+        questionScore: earnedPoints(questions, answers, grades),
+        gradedBy: user.id,
+        gradedAt: new Date(),
+      })
+      .where(eq(attempts.id, id));
+    // Báo một lần, lúc chấm xong câu cuối cùng.
+    if (attempt.waiting > 0 && waiting === 0 && (exam ?? quiz)?.reveal !== "never") {
+      await notify(tx, [attempt.userId], {
+        type: "grade",
+        title: `Đã chấm bài: ${exam?.title ?? quiz?.title ?? ""}`,
+        body: "Thầy cô đã chấm xong phần tự luận.",
+        link: `/lam-bai/${id}`,
+      });
+    }
+  });
+}
+const num = (value: number) => String(value).replace(".", ",");
 
 /** Chỉ giáo viên của lớp chứa lượt làm này đọc được, kèm code đã nộp. */
 export async function loadTeacherAttempt(
@@ -380,6 +556,7 @@ export async function loadTeacherAttempt(
     .orderBy(desc(submissions.submittedAt));
   return teacherAttemptSchema.parse({
     ...(await toAttempt(db, storage, row ?? allowed, true)),
+    nextId: await nextWaiting(db, (row ?? allowed).attempt),
     submissions: sent.map(({ submission: s, slug }) => ({
       id: s.id,
       submittedAt: s.submittedAt.toISOString(),

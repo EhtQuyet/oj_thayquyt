@@ -21,7 +21,8 @@ export function Assistant({ userId }: { userId: string }) {
   const [fresh, setFresh] = useState(false);
   const { attributes, handlers, wasDragged } = useSpot();
   const button = useRef<HTMLButtonElement>(null);
-  if (!status?.ready || pathname.startsWith("/lam-bai/")) return null;
+  if (!status?.ready || pathname.startsWith("/lam-bai/") || pathname.includes("/tro-choi/"))
+    return null;
   const show = (next: boolean) => {
     setOpen(next);
     setFresh(false);

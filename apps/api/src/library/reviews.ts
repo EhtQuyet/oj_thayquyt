@@ -12,6 +12,8 @@ import {
   answersSchema,
   arrange,
   shuffleOrder,
+  randomFrom,
+  variantOf,
   type Subject,
 } from "@thayquyt/contracts";
 import { addDays, type Database, dayOf, schema } from "@thayquyt/db";
@@ -65,7 +67,10 @@ async function collectMistakes(db: Database, userId: string) {
       const answers = answersSchema.parse(row.answersJson);
       // Nộp giấy trắng là chưa làm chứ không phải làm sai.
       if (!Object.values(answers).some(isAnswered)) return;
-      const wrong = readQuestions(row.questionsJson).filter((q) => !isCorrect(q, answers[q.id]));
+      const wrong = readQuestions(row.questionsJson).filter(
+        // Bài tự luận không tự chấm được nên không ôn ở đây.
+        (q) => q.type !== "essay" && !isCorrect(q, answers[q.id]),
+      );
       if (wrong.length === 0) return;
       const dueOn = addDays(dayOf(answeredAt), REVIEW_DAYS[0]);
       const again = { attemptId: id, subject, step: 0, dueOn, answeredAt };
@@ -102,9 +107,15 @@ const cards = (db: Database) =>
     );
 type Card = Awaited<ReturnType<typeof cards>>[number];
 /** null khi người soạn đã bỏ câu này khỏi bộ. */
-const questionOf = ({ snapshot, latest, live }: Card): Question | null => {
+const questionOf = ({ snapshot, latest, live, review }: Card): Question | null => {
   const json = live ? latest : snapshot;
-  return json ? questionSchema.parse(json) : null;
+  if (!json) return null;
+  // Câu đổi số thì mỗi lần ôn một bộ số mới. Chuỗi mồi giữ cho lúc hiện và lúc chấm là cùng một bộ.
+  const { userId, questionId, step, dueOn } = review;
+  return variantOf(
+    questionSchema.parse(json),
+    randomFrom([userId, questionId, step, dueOn].join(":")),
+  );
 };
 
 const drop = (db: Database, userId: string, ids: string[]) =>

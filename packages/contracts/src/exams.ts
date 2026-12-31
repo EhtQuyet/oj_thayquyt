@@ -75,7 +75,7 @@ export const examLobbySchema = examSummarySchema.extend({
   instructions: z.string(),
   questionCount: z.number().int(),
   problemCount: z.number().int(),
-  points: z.number().int(),
+  points: z.number(),
   reveal: revealSchema,
   shuffle: z.boolean(),
   serverNow: z.string(),
@@ -92,6 +92,8 @@ export const examRowSchema = z.object({
   submittedAt: z.string().nullable(),
   score: z.number().nullable(),
   judging: z.boolean(),
+  /** Số câu tự luận chưa chấm. */
+  waiting: z.number().int(),
 });
 export type ExamRow = z.infer<typeof examRowSchema>;
 export const teacherExamSchema = z.object({
@@ -100,7 +102,7 @@ export const teacherExamSchema = z.object({
   status: z.enum(["draft", "published"]),
   ...saveExamBodySchema.shape,
   problems: z.array(z.object({ id, title: z.string(), points: z.number().int() })),
-  points: z.number().int(),
+  points: z.number(),
   images: questionImagesSchema,
   rows: z.array(examRowSchema),
   serverNow: z.string(),

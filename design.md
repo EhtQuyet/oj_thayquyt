@@ -11,15 +11,15 @@ colors:
   on-primary: "#FFFFFF"
 typography:
   display:
-    fontFamily: Be Vietnam Pro
+    fontFamily: Nunito
     fontSize: 3.75rem
     fontWeight: 600
   h1:
-    fontFamily: Be Vietnam Pro
+    fontFamily: Nunito
     fontSize: 2rem
     fontWeight: 600
   body:
-    fontFamily: Be Vietnam Pro
+    fontFamily: Nunito
     fontSize: 0.95rem
     lineHeight: 1.55
   label:
@@ -61,9 +61,9 @@ The palette is built around high-contrast neutrals and a single accent that driv
 
 ## Typography
 
-- **display:** Be Vietnam Pro 3.75rem
-- **h1:** Be Vietnam Pro 2rem
-- **body:** Be Vietnam Pro 0.95rem
+- **display:** Nunito 3.75rem
+- **h1:** Nunito 2rem
+- **body:** Nunito 0.95rem
 - **label:** IBM Plex Mono 0.72rem
 
 ## Do's and Don'ts

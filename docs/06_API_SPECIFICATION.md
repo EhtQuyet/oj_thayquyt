@@ -102,6 +102,9 @@ Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TB
 | POST | `/courses/:courseId/enroll` | Vào học; gọi lặp không tạo thêm lượt. 201 lần đầu, 200 các lần sau |
 | GET | `/me/reviews` | Các câu làm sai tới hạn ôn của môn `subject`: `items` (tối đa 10, không kèm đáp án), `due`, `waiting`, `known`, `nextOn` |
 | POST | `/me/reviews/:id` | Trả lời một câu ôn: `answer` (mảng rỗng là không nhớ). Trả `correct`, `step`, `dueOn` và câu kèm lời giải. Câu chưa tới hạn trả 409 `REVIEW_NOT_DUE` |
+| GET | `/me/games` | Trò chơi tiểu học của môn `subject`: `grade` nên mở sẵn, `topics` là chủ đề chơi được của từng trò theo lớp, và `garden` |
+| POST | `/me/games` | Bắt đầu một ván: `game` (`catch`, `pairs`, `frog`, `shop`, `tiles`), `subject`, `grade`, `topic` (null là trộn). Trả câu kèm đáp án vì game báo đúng sai ngay. Tối đa 60 ván một giờ; chưa có câu thì 409 `GAME_EMPTY` |
+| POST | `/me/games/:id/finish` | Xong ván: `answers` là lần chọn đầu tiên theo mã câu, máy chủ chấm lại. Gửi lại không đổi kết quả. Trả `right`, `watered`, `garden`. Thiếu câu thì 400 `GAME_UNFINISHED` |
 | GET | `/me/enrollments` | Khóa đã vào học kèm tiến độ từng bài, mới học gần đây đứng đầu |
 | GET | `/me/cpp-path` | Học sinh: `placement` (điểm đánh giá đầu vào, `reviewTopic`), `solved` (bài sắp xếp và tìm kiếm giải đúng bằng C++), `finishedTrials` |
 | PUT | `/me/cpp-path/placement` | Học sinh gửi `answers` (năm số từ 0 tới 3); máy chủ chấm và lưu lần gần nhất |
@@ -273,7 +276,7 @@ Trắc nghiệm được giao và kỳ thi dùng chung một loại lượt làm
 
 - Giờ do server quyết định. Bài gửi tới trong 15 giây sau khi hết giờ vẫn được nhận, để bù cho mạng chậm. Sau đó trả 409 `TIME_UP`, và phần đã lưu trước đó được tính.
 - Đáp án đúng và lời giải chỉ có trong `result`. `result` là null khi đang làm hoặc chưa tới lúc công bố.
-- Câu nhiều đáp án phải chọn đúng hết mới có điểm. Câu `statements` gửi mỗi ý một mục: `+id` là chọn Đúng, `-id` là chọn Sai; điểm theo số ý đúng, xem FR-07.1. Câu trả lời ngắn không phân biệt hoa thường và khoảng trắng thừa.
+- Câu nhiều đáp án phải chọn đúng hết mới có điểm. Câu `statements` gửi mỗi ý một mục: `+id` là chọn Đúng, `-id` là chọn Sai; điểm theo số ý đúng, xem FR-07.1. Câu trả lời ngắn không phân biệt hoa thường và khoảng trắng thừa; `check: "value"` thì so theo giá trị toán học. Câu điền ô gửi mỗi ô một chuỗi, nối cặp gửi `mã trái=mã phải`, xếp thứ tự gửi các mã theo thứ tự, đồ thị gửi `x;y` cho từng điểm, tự luận gửi phần gõ rồi tới mã các ảnh (`purpose: "essay"`).
 - Tối đa 120 lần lưu mỗi phút mỗi user.
 
 ### Bài giao
@@ -317,6 +320,9 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | POST | `/teacher/classrooms/:id/exams` | Tạo kỳ thi nháp: `title` |
 | GET, PUT | `/teacher/exams/:id` | Xem kèm tình hình từng em, lưu đề |
 | POST | `/teacher/exams/:id/transition` | `action`: publish, withdraw |
+| PUT | `/teacher/attempts/:id/grades` | Chấm câu tự luận: `questionId`, điểm từng ý theo thang điểm, nhận xét. Chấm lại được |
+| GET | `/teacher/classrooms/:id/mastery` | Từng chủ đề: bao nhiêu em đã làm, phần trăm trung bình, em nào cần ôn |
+| GET | `/me/mastery` | Bản đồ kiến thức của mình: `subject`, `grade` |
 | GET | `/teacher/attempts/:id` | Bài làm của một em kèm đáp án và code đã nộp, theo thứ tự gốc. Đề có đảo thì `numbers` cho biết mỗi câu là câu số mấy trên đề của em |
 
 Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_OPEN`, `EXAM_CLOSED`, `ASSIGNMENT_CLOSED`, `NO_ATTEMPTS_LEFT`, `QUIZ_EMPTY`, `NOT_READY`, `ASSIGNMENT_LOCKED`, `EXAM_LOCKED`, `ITEM_IN_USE`, `QUIZ_IN_USE`, `EXAM_IN_USE`, `CLASS_ARCHIVED`.

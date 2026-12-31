@@ -107,7 +107,7 @@ Unique `(user_id, lesson_id)`. `status`: in_progress, completed; chưa có dòng
 
 ### media_assets
 `id, owner_id, purpose, object_key UNIQUE, original_name, mime_type, size_bytes, created_at, removed_at nullable`
-- `purpose`: lesson_image, lesson_file, scratch, answer, avatar, course_cover. `users.avatar_id`, `courses.cover_id` và `course_versions.cover_id` trỏ vào đây. `object_key` là chuỗi ngẫu nhiên, không chứa tên tệp hay tên người.
+- `purpose`: lesson_image, lesson_file, scratch, answer, essay (ảnh bài làm tự luận), avatar, course_cover. `users.avatar_id`, `courses.cover_id` và `course_versions.cover_id` trỏ vào đây. `object_key` là chuỗi ngẫu nhiên, không chứa tên tệp hay tên người.
 - `removed_at`: tệp đã bỏ, chờ `pnpm db:clean` xoá khỏi kho. Tệp tải lên mà 7 ngày không nơi nào dùng cũng bị xoá. Xoá tài khoản thì xoá luôn tệp của em đó.
 
 ### lesson_media
@@ -183,7 +183,7 @@ PK `(submission_id, step)`, `source` (`ai`, `guide`), `text`, `created_at`. Gợ
 
 Câu hỏi nằm trong JSON của bộ trắc nghiệm hoặc kỳ thi, không có bảng câu hỏi riêng. Lý do: mỗi lượt làm phải giữ nguyên đề như lúc bắt đầu, kể cả khi giáo viên sửa sau đó, nên đằng nào cũng cần bản chụp; tách bảng câu hỏi lúc này chỉ thêm bước ghép. Đảo đề không cần bảng này vì thứ tự nằm ở lượt làm. Ngân hàng câu hỏi đọc thẳng từ JSON của các bộ trắc nghiệm, câu trùng nhau chỉ hiện một lần, nên không có bản thứ hai phải giữ cho khớp. Khi kho lên hàng chục nghìn câu hoặc cần thống kê theo câu thì mới tách bảng.
 
-Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation, topic?, level?`. `level`: recall, understand, apply. `type`: single, multiple, true_false, statements, short. Câu `statements` có đúng bốn `options`, `correct` cho biết ý đó đúng hay sai. API bỏ `correct`, `accepted`, `explanation`, `topic` và `level` khi trả đề cho người đang làm.
+Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation, topic?, level?`. `level`: recall, understand, apply. `type`: single, multiple, true_false, statements, short, fill, match, order, column, graph, essay. Tuỳ kiểu có thêm `check` (value là so theo giá trị), `options[].pair` (nối cặp), `column`, `graph`, `rubric[{id, text, points}]`, `hints[]`, `vars[]` và `rule` (câu đổi số). `questions_json` của lượt làm đã thay số xong. Câu `statements` có đúng bốn `options`, `correct` cho biết ý đó đúng hay sai. API bỏ `correct`, `accepted`, `explanation`, `topic` và `level` khi trả đề cho người đang làm.
 
 ### quizzes
 `id, title, subject, grade nullable, questions_json, duration_minutes nullable, reveal, shuffle, share, created_by, created_at, updated_at`
@@ -204,10 +204,11 @@ Tài liệu để tải ở trang của từng môn. `share` như `quizzes`. T�
 PK `(exam_id, problem_id)`. Chỉ nhận bài đang xuất bản.
 
 ### attempts
-`id, user_id, assignment_item_id nullable, exam_id nullable, practice_quiz_id nullable, questions_json, order_json nullable, answers_json, status, started_at, deadline_at nullable, saved_at, submitted_at, question_score, collected_at nullable`
+`id, user_id, assignment_item_id nullable, exam_id nullable, practice_quiz_id nullable, questions_json, order_json nullable, answers_json, status, started_at, deadline_at nullable, saved_at, submitted_at, question_score, grades_json, waiting, graded_by nullable, graded_at nullable, collected_at nullable`
 - Dùng chung cho trắc nghiệm được giao, kỳ thi và tự luyện, vì cách tính giờ, tự lưu, nộp và công bố giống hệt nhau. CHECK: đúng một trong `assignment_item_id`, `exam_id`, `practice_quiz_id`.
 - `questions_json` là bản chụp đề lúc bắt đầu. `answers_json` là câu trả lời theo mã câu hỏi.
 - `questions_json` luôn theo thứ tự gốc. `order_json` là thứ tự em này thấy, chốt lúc bắt đầu, null khi không đảo.
+- `grades_json`: điểm từng ý và nhận xét của câu tự luận, theo mã câu hỏi. `waiting` là số câu tự luận chưa chấm; khác 0 thì điểm chưa đưa vào báo cáo.
 - `collected_at`: lúc câu sai của lượt này đã được đưa vào `question_reviews`.
 - `status`: IN_PROGRESS, SUBMITTED. `submitted_at` và `question_score` có đủ khi và chỉ khi SUBMITTED (CHECK).
 - Unique `(exam_id, user_id)`: mỗi em thi một lượt. Trắc nghiệm chỉ có một lượt đang mở cho mỗi mục, tự luyện cũng vậy với mỗi bộ.
@@ -221,6 +222,12 @@ PK `(user_id, question_id)`. Lịch ôn các câu từng làm sai.
 - `step` 0 tới 3 là số lần đúng liền. `due_on` là ngày gặp lại, null khi đã nhớ.
 - Câu sai được gom lúc em mở phần ôn, chỉ từ lượt đã được xem đáp án, nên không cần tác vụ nền.
 - Nội dung lấy theo bản mới nhất của bộ câu hỏi khi bộ còn mở hoặc còn được giao, không thì lấy bản chụp ở `attempt_id`. Người soạn bỏ câu thì câu thôi được ôn.
+
+### game_rounds
+`id, user_id, game, subject, grade, items_json, answers_json, started_at, finished_at nullable`
+`game`: catch, pairs, frog, shop, tiles. `grade` 1 tới 5. Index `(user_id, finished_at)`.
+- `items_json` giữ câu hỏi như lúc phát ra để máy chủ chấm lại; `answers_json` là lần chọn đầu tiên của từng câu.
+- Ván bỏ dở quá một ngày bị xoá khi em bắt đầu ván mới. Vườn quýt không có bảng riêng, tính từ `xp_transactions` và bảng này.
 
 ### assignments
 `id, classroom_id, title, instructions, opens_at nullable, due_at nullable, late_policy, max_attempts nullable, scoring_policy, status, published_at, created_by, created_at, updated_at`

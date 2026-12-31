@@ -75,7 +75,7 @@ test("gợi ý sửa lỗi: thấy lại gợi ý đã mở rồi mở bước k
   expect(coach.getByText("Xem lại điều kiện chia hết.")).toBeDefined();
   press("Mở gợi ý bước 2");
   expect(await coach.findByText("Thử năm 1900.")).toBeDefined();
-  expect(calls.at(-1)?.body).toEqual({ step: 2 });
+  expect(calls.find((c) => c.route.endsWith("/hint"))?.body).toEqual({ step: 2 });
 });
 
 test("khách làm bài đánh giá C++: chấm ngay, chỉ ra chủ đề nên ôn, không gửi đi đâu", async () => {

@@ -204,8 +204,16 @@ function spread<T extends { points: number }>(items: T[]): T[] {
   return items.map((item, i) => ({ ...item, points: shares[i] ?? 1 }));
 }
 
+/** Các kiểu câu AI soạn được. Kiểu khác cần hình hoặc thang chấm nên thầy cô tự soạn. */
+const draftTypes = questionTypeSchema.extract([
+  "single",
+  "multiple",
+  "true_false",
+  "statements",
+  "short",
+]);
 const rawQuestion = z.object({
-  type: questionTypeSchema.catch("single"),
+  type: draftTypes.catch("single"),
   prompt: plain(3000),
   code: code(4000),
   options: listOf(z.object({ text: plain(500), correct: z.boolean().catch(false) }), MAX_OPTIONS),

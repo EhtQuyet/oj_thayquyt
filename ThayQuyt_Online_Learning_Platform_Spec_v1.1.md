@@ -415,6 +415,16 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-07.15 In bộ trắc nghiệm hoặc kỳ thi ra Word với 1 tới 24 mã đề. Mỗi mã đảo câu và đáp án theo quy tắc FR-07.12, chia phần theo kiểu câu, số trang đếm riêng. Đáp án là một tệp khác, mỗi mã một cột. Đề chưa sửa thì in lại vẫn ra đúng các mã cũ. Công thức là Equation, sửa được trong Word. Tệp tạo ngay trên trình duyệt. Bài lập trình trong kỳ thi không in, hộp in nói rõ điều này.
 - FR-07.16 Câu hay sai: ở bài giao và kỳ thi có câu hỏi, giáo viên xem từng câu có mấy em đúng, mấy em chọn mỗi đáp án, em nào chưa đúng; câu sai nhiều đứng trước. Tính lượt nộp đầu tiên của mỗi em, chấm theo đúng bản đề em đó nhận. Chọn câu rồi bấm một nút để có bộ trắc nghiệm ôn lại, câu dưới 60% điểm chọn sẵn.
 - FR-07.17 Phiếu tháng cho phụ huynh: mỗi em một trang A4 gồm điểm, từng bài trong tháng, điểm danh, chủ đề cần ôn và nhận xét của giáo viên. Bài thuộc tháng có hạn nộp, không có hạn thì theo ngày giao. Chủ đề cần ôn là chủ đề có từ 2 câu hoặc 2 bài và được dưới 60% điểm. In cả lớp hoặc từng em; phần mềm không tự gửi cho ai.
+- FR-07.18 Mười một kiểu câu. Ngoài năm kiểu ở FR-07.1 có: điền ô trống, nối cặp, xếp thứ tự, đặt tính rồi tính, vẽ trên mặt phẳng toạ độ (đặt điểm, vẽ đường thẳng, parabol, đa giác) và tự luận. Điền ô, nối cặp và đồ thị được bấm hoặc kéo đều được, dùng được bằng bàn phím. Điểm mỗi câu lẻ tới 0,05; đề có tổng khác 10 thì trang kết quả ghi thêm điểm quy về thang 10. Đề ở lớp 1 tới 5 quy về số nguyên.
+- FR-07.19 Chấm theo giá trị toán học: người soạn bật cho câu trả lời ngắn và điền ô trống. Phân số, số thập phân, căn, luỹ thừa, tập nghiệm, biểu thức chứa chữ, "x = 2" và số kèm đơn vị cùng giá trị thì được tính đúng. Học sinh có hàng nút ký hiệu toán. Câu bắt rút gọn hoặc viết đúng một dạng thì tắt đi.
+- FR-07.20 Tự luận: học sinh gõ hoặc chụp tối đa 6 trang bài làm. Giáo viên chấm từng ý theo thang điểm, ghi nhận xét; chưa chấm xong thì trang kết quả ghi rõ còn mấy câu chờ, và điểm chưa đưa vào báo cáo. AI không chấm tự luận. Bộ mở cho học sinh tự luyện thì câu tự luận chỉ hiện lời giải và thang điểm để em tự đối chiếu, không tính điểm.
+- FR-07.21 Câu đổi số: người soạn đặt tới 6 số thay đổi và điều kiện của chúng, mỗi lượt làm nhận một bộ số riêng, đáp án và lời giải đổi theo. Gợi ý từng bước (tối đa 5) chỉ mở khi học sinh tự luyện, em bấm mới hiện từng gợi ý.
+- FR-07.22 Khuôn đề: tốt nghiệp THPT, kiểm tra định kì THCS và THPT, vào lớp 10, cuối kì tiểu học. Chọn khuôn là có sẵn số câu, mức độ và điểm để bốc từ ngân hàng; người soạn sửa được từng dòng.
+- FR-07.23 Bản đồ kiến thức theo lớp và mạch: mỗi em thấy chủ đề vững, đang lên, cần ôn, chưa làm và bài nên làm tiếp. Vững là từ 80% với ít nhất 3 câu, cần ôn là dưới 50%, tính theo lần làm sau cùng của mỗi câu. Chỉ em đó xem được bảng của mình. Giáo viên thấy phần tương ứng của cả lớp trong báo cáo, chỉ tính bài giao và kỳ thi của lớp.
+- FR-07.24 Đề của lớp 1 tới 5 có chữ và ô bấm lớn hơn, có nút nghe đọc đề bằng giọng có sẵn trên máy. Máy không có giọng tiếng Việt thì ẩn nút và nhắc một lần ở đầu bài.
+- FR-07.25 Trò chơi cho lớp 1 tới 5, chơi khi đã đăng nhập. "Hái quýt": 10 phép tính một ván, chọn quả mang đáp số đúng, chọn nhầm thì có gợi ý và chọn lại. "Lật thẻ tìm cặp": 6 cặp một ván, ghép phép tính với đáp số, hình với tên, từ tiếng Anh với nghĩa. "Ếch qua cầu": 8 câu, tìm đúng số trên một đoạn tia số. "Cửa hàng của Quýt": 6 khách, từ lớp 2, gom đủ tiền hàng hoặc trả lại tiền thừa. "Xếp hình": 3 khung, xếp các mảnh kín khung rồi trả lời một câu về diện tích, phân số hay phần trăm. Ba trò này chỉ có ở môn Toán. Phép tính sinh tự động theo chủ đề của lớp; bộ luyện tập đang mở có từ 6 câu ngắn trở lên thì thành thêm một bộ thẻ. Không XP, không xếp hạng.
+- FR-07.26 Lần chọn đầu tiên của mỗi câu, ở mọi trò trừ "Lật thẻ", được tính vào bản đồ kiến thức của riêng em, mỗi chủ đề chỉ lấy 10 câu chơi gần nhất. "Lật thẻ" không tính vì lật sai thường do quên chỗ, không phải do chưa biết.
+- FR-07.27 Vườn quýt: mỗi bài học, bài luyện, bài tập, dự án hoặc ván chơi làm xong là một lần tưới, 10 lần thì cây chín quả. Mỗi ngày tính tối đa 3 ván chơi. Nghỉ học cây không héo.
 - FR-07.10 Trang lớp cho giao bài nhanh (tên, hạn, chọn bài từ kho) và theo dõi từng bài (còn bao lâu, mấy em nộp đủ, điểm trung bình) lẫn từng em.
 
 ### FR-08 Classroom and live meeting
@@ -822,7 +832,7 @@ Unique `(user_id, lesson_id)`. `status`: in_progress, completed; chưa có dòng
 
 ### media_assets
 `id, owner_id, purpose, object_key UNIQUE, original_name, mime_type, size_bytes, created_at, removed_at nullable`
-- `purpose`: lesson_image, lesson_file, scratch, answer, avatar, course_cover. `users.avatar_id`, `courses.cover_id` và `course_versions.cover_id` trỏ vào đây. `object_key` là chuỗi ngẫu nhiên, không chứa tên tệp hay tên người.
+- `purpose`: lesson_image, lesson_file, scratch, answer, essay (ảnh bài làm tự luận), avatar, course_cover. `users.avatar_id`, `courses.cover_id` và `course_versions.cover_id` trỏ vào đây. `object_key` là chuỗi ngẫu nhiên, không chứa tên tệp hay tên người.
 - `removed_at`: tệp đã bỏ, chờ `pnpm db:clean` xoá khỏi kho. Tệp tải lên mà 7 ngày không nơi nào dùng cũng bị xoá. Xoá tài khoản thì xoá luôn tệp của em đó.
 
 ### lesson_media
@@ -898,7 +908,7 @@ PK `(submission_id, step)`, `source` (`ai`, `guide`), `text`, `created_at`. Gợ
 
 Câu hỏi nằm trong JSON của bộ trắc nghiệm hoặc kỳ thi, không có bảng câu hỏi riêng. Lý do: mỗi lượt làm phải giữ nguyên đề như lúc bắt đầu, kể cả khi giáo viên sửa sau đó, nên đằng nào cũng cần bản chụp; tách bảng câu hỏi lúc này chỉ thêm bước ghép. Đảo đề không cần bảng này vì thứ tự nằm ở lượt làm. Ngân hàng câu hỏi đọc thẳng từ JSON của các bộ trắc nghiệm, câu trùng nhau chỉ hiện một lần, nên không có bản thứ hai phải giữ cho khớp. Khi kho lên hàng chục nghìn câu hoặc cần thống kê theo câu thì mới tách bảng.
 
-Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation, topic?, level?`. `level`: recall, understand, apply. `type`: single, multiple, true_false, statements, short. Câu `statements` có đúng bốn `options`, `correct` cho biết ý đó đúng hay sai. API bỏ `correct`, `accepted`, `explanation`, `topic` và `level` khi trả đề cho người đang làm.
+Một câu hỏi gồm `id, type, prompt, code, options[{id, text, correct}], accepted[], points, explanation, topic?, level?`. `level`: recall, understand, apply. `type`: single, multiple, true_false, statements, short, fill, match, order, column, graph, essay. Tuỳ kiểu có thêm `check` (value là so theo giá trị), `options[].pair` (nối cặp), `column`, `graph`, `rubric[{id, text, points}]`, `hints[]`, `vars[]` và `rule` (câu đổi số). `questions_json` của lượt làm đã thay số xong. Câu `statements` có đúng bốn `options`, `correct` cho biết ý đó đúng hay sai. API bỏ `correct`, `accepted`, `explanation`, `topic` và `level` khi trả đề cho người đang làm.
 
 ### quizzes
 `id, title, subject, grade nullable, questions_json, duration_minutes nullable, reveal, shuffle, share, created_by, created_at, updated_at`
@@ -919,10 +929,11 @@ Tài liệu để tải ở trang của từng môn. `share` như `quizzes`. T�
 PK `(exam_id, problem_id)`. Chỉ nhận bài đang xuất bản.
 
 ### attempts
-`id, user_id, assignment_item_id nullable, exam_id nullable, practice_quiz_id nullable, questions_json, order_json nullable, answers_json, status, started_at, deadline_at nullable, saved_at, submitted_at, question_score, collected_at nullable`
+`id, user_id, assignment_item_id nullable, exam_id nullable, practice_quiz_id nullable, questions_json, order_json nullable, answers_json, status, started_at, deadline_at nullable, saved_at, submitted_at, question_score, grades_json, waiting, graded_by nullable, graded_at nullable, collected_at nullable`
 - Dùng chung cho trắc nghiệm được giao, kỳ thi và tự luyện, vì cách tính giờ, tự lưu, nộp và công bố giống hệt nhau. CHECK: đúng một trong `assignment_item_id`, `exam_id`, `practice_quiz_id`.
 - `questions_json` là bản chụp đề lúc bắt đầu. `answers_json` là câu trả lời theo mã câu hỏi.
 - `questions_json` luôn theo thứ tự gốc. `order_json` là thứ tự em này thấy, chốt lúc bắt đầu, null khi không đảo.
+- `grades_json`: điểm từng ý và nhận xét của câu tự luận, theo mã câu hỏi. `waiting` là số câu tự luận chưa chấm; khác 0 thì điểm chưa đưa vào báo cáo.
 - `collected_at`: lúc câu sai của lượt này đã được đưa vào `question_reviews`.
 - `status`: IN_PROGRESS, SUBMITTED. `submitted_at` và `question_score` có đủ khi và chỉ khi SUBMITTED (CHECK).
 - Unique `(exam_id, user_id)`: mỗi em thi một lượt. Trắc nghiệm chỉ có một lượt đang mở cho mỗi mục, tự luyện cũng vậy với mỗi bộ.
@@ -936,6 +947,12 @@ PK `(user_id, question_id)`. Lịch ôn các câu từng làm sai.
 - `step` 0 tới 3 là số lần đúng liền. `due_on` là ngày gặp lại, null khi đã nhớ.
 - Câu sai được gom lúc em mở phần ôn, chỉ từ lượt đã được xem đáp án, nên không cần tác vụ nền.
 - Nội dung lấy theo bản mới nhất của bộ câu hỏi khi bộ còn mở hoặc còn được giao, không thì lấy bản chụp ở `attempt_id`. Người soạn bỏ câu thì câu thôi được ôn.
+
+### game_rounds
+`id, user_id, game, subject, grade, items_json, answers_json, started_at, finished_at nullable`
+`game`: catch, pairs, frog, shop, tiles. `grade` 1 tới 5. Index `(user_id, finished_at)`.
+- `items_json` giữ câu hỏi như lúc phát ra để máy chủ chấm lại; `answers_json` là lần chọn đầu tiên của từng câu.
+- Ván bỏ dở quá một ngày bị xoá khi em bắt đầu ván mới. Vườn quýt không có bảng riêng, tính từ `xp_transactions` và bảng này.
 
 ### assignments
 `id, classroom_id, title, instructions, opens_at nullable, due_at nullable, late_policy, max_attempts nullable, scoring_policy, status, published_at, created_by, created_at, updated_at`
@@ -1436,6 +1453,9 @@ Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TB
 | POST | `/courses/:courseId/enroll` | Vào học; gọi lặp không tạo thêm lượt. 201 lần đầu, 200 các lần sau |
 | GET | `/me/reviews` | Các câu làm sai tới hạn ôn của môn `subject`: `items` (tối đa 10, không kèm đáp án), `due`, `waiting`, `known`, `nextOn` |
 | POST | `/me/reviews/:id` | Trả lời một câu ôn: `answer` (mảng rỗng là không nhớ). Trả `correct`, `step`, `dueOn` và câu kèm lời giải. Câu chưa tới hạn trả 409 `REVIEW_NOT_DUE` |
+| GET | `/me/games` | Trò chơi tiểu học của môn `subject`: `grade` nên mở sẵn, `topics` là chủ đề chơi được của từng trò theo lớp, và `garden` |
+| POST | `/me/games` | Bắt đầu một ván: `game` (`catch`, `pairs`, `frog`, `shop`, `tiles`), `subject`, `grade`, `topic` (null là trộn). Trả câu kèm đáp án vì game báo đúng sai ngay. Tối đa 60 ván một giờ; chưa có câu thì 409 `GAME_EMPTY` |
+| POST | `/me/games/:id/finish` | Xong ván: `answers` là lần chọn đầu tiên theo mã câu, máy chủ chấm lại. Gửi lại không đổi kết quả. Trả `right`, `watered`, `garden`. Thiếu câu thì 400 `GAME_UNFINISHED` |
 | GET | `/me/enrollments` | Khóa đã vào học kèm tiến độ từng bài, mới học gần đây đứng đầu |
 | GET | `/me/cpp-path` | Học sinh: `placement` (điểm đánh giá đầu vào, `reviewTopic`), `solved` (bài sắp xếp và tìm kiếm giải đúng bằng C++), `finishedTrials` |
 | PUT | `/me/cpp-path/placement` | Học sinh gửi `answers` (năm số từ 0 tới 3); máy chủ chấm và lưu lần gần nhất |
@@ -1607,7 +1627,7 @@ Trắc nghiệm được giao và kỳ thi dùng chung một loại lượt làm
 
 - Giờ do server quyết định. Bài gửi tới trong 15 giây sau khi hết giờ vẫn được nhận, để bù cho mạng chậm. Sau đó trả 409 `TIME_UP`, và phần đã lưu trước đó được tính.
 - Đáp án đúng và lời giải chỉ có trong `result`. `result` là null khi đang làm hoặc chưa tới lúc công bố.
-- Câu nhiều đáp án phải chọn đúng hết mới có điểm. Câu `statements` gửi mỗi ý một mục: `+id` là chọn Đúng, `-id` là chọn Sai; điểm theo số ý đúng, xem FR-07.1. Câu trả lời ngắn không phân biệt hoa thường và khoảng trắng thừa.
+- Câu nhiều đáp án phải chọn đúng hết mới có điểm. Câu `statements` gửi mỗi ý một mục: `+id` là chọn Đúng, `-id` là chọn Sai; điểm theo số ý đúng, xem FR-07.1. Câu trả lời ngắn không phân biệt hoa thường và khoảng trắng thừa; `check: "value"` thì so theo giá trị toán học. Câu điền ô gửi mỗi ô một chuỗi, nối cặp gửi `mã trái=mã phải`, xếp thứ tự gửi các mã theo thứ tự, đồ thị gửi `x;y` cho từng điểm, tự luận gửi phần gõ rồi tới mã các ảnh (`purpose: "essay"`).
 - Tối đa 120 lần lưu mỗi phút mỗi user.
 
 ### Bài giao
@@ -1651,6 +1671,9 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | POST | `/teacher/classrooms/:id/exams` | Tạo kỳ thi nháp: `title` |
 | GET, PUT | `/teacher/exams/:id` | Xem kèm tình hình từng em, lưu đề |
 | POST | `/teacher/exams/:id/transition` | `action`: publish, withdraw |
+| PUT | `/teacher/attempts/:id/grades` | Chấm câu tự luận: `questionId`, điểm từng ý theo thang điểm, nhận xét. Chấm lại được |
+| GET | `/teacher/classrooms/:id/mastery` | Từng chủ đề: bao nhiêu em đã làm, phần trăm trung bình, em nào cần ôn |
+| GET | `/me/mastery` | Bản đồ kiến thức của mình: `subject`, `grade` |
 | GET | `/teacher/attempts/:id` | Bài làm của một em kèm đáp án và code đã nộp, theo thứ tự gốc. Đề có đảo thì `numbers` cho biết mỗi câu là câu số mấy trên đề của em |
 
 Lỗi riêng, đều là 409: `IN_EXAM`, `TIME_UP`, `ATTEMPT_CLOSED`, `EXAM_NOT_OPEN`, `EXAM_CLOSED`, `ASSIGNMENT_CLOSED`, `NO_ATTEMPTS_LEFT`, `QUIZ_EMPTY`, `NOT_READY`, `ASSIGNMENT_LOCKED`, `EXAM_LOCKED`, `ITEM_IN_USE`, `QUIZ_IN_USE`, `EXAM_IN_USE`, `CLASS_ARCHIVED`.
@@ -2060,6 +2083,12 @@ Từ 1024px, lộ trình chủ đề là cột bên trái, mỗi chủ đề m�
 - `/tin-hoc/on-cau-sai` và `/:môn/on-cau-sai`. Mỗi lần một câu, có nút "Em không nhớ" để không phải đoán bừa. Trả lời xong hiện lời giải tại chỗ, đáp án giữ đúng vị trí em vừa thấy, kèm một câu nói khi nào gặp lại.
 - Lời nhắc "Ôn N câu" ở đầu trang trắc nghiệm của môn; trang chủ của môn chỉ nhắc khi hôm nay có câu tới hạn. Chưa sai câu nào thì không hiện.
 
+### Trò chơi tiểu học
+- `/:môn/tro-choi`: chọn lớp rồi chọn trò. Mỗi trò một thẻ: cảnh nhỏ vẽ bằng chính các thứ có trong game, tên, một câu cách chơi, nút "Chơi" thẳng hàng ở đáy. Vườn quýt là thẻ cuối. Chủ đề không hỏi trước, vào chơi mới có ô chọn ở góc phải đầu trang. Lối vào là dải "Học mà chơi" ở trang chủ của môn và trang Luyện tập, hiện với học sinh tiểu học, giáo viên và ai đang lọc lớp 1 tới 5.
+- Sân chơi vừa một màn hình, chơi được bằng chạm, chuột và bàn phím (mũi tên, phím 1 tới 4). Quả chạm đất thì rơi lại, không tính sai. Máy tắt chuyển động thì quả đứng yên. Không đồng hồ, không âm thanh, ẩn bot khi đang chơi.
+- "Ếch qua cầu": tấm ván chọn nhầm hiện số của nó để em đếm tiếp. "Xếp hình": kéo thả hoặc chạm mảnh rồi chạm ô, bí thì có nút "Đặt giúp một mảnh", nhờ giúp không bị tính sai. "Cửa hàng": tờ tiền chỉ ghi mệnh giá, không vẽ giống tiền thật.
+- Thẻ hai màu: xanh là câu hỏi, cam là đáp án, nên em luôn biết mình tìm loại nào. Màu của hình vẽ dùng nhóm token `--ve-*`.
+
 ### Trang lớp của giáo viên
 - "Cần chú ý" đứng đầu, mỗi dòng có nút đi thẳng tới việc. Sau đó là bảng bài đang giao, rồi bảng từng em; lọc được các em thiếu bài quá hạn. Bấm một ô là mở bài của em đó.
 
@@ -2092,7 +2121,7 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Menu đổi theo môn đang học. Tin học trên máy tính bày hết các mục hay dùng, chỉ gom mục phụ (Lộ trình C++, Đề thi, Tài liệu, Sổ tay lỗi sai, Bảng tin) vào "Thêm"; Trắc nghiệm, Bài nộp và Xếp hạng luôn thấy ngay. Dưới 1024px thanh đáy có năm ô: Trang chủ, Học tập, Luyện tập, Thi, Thêm; bốn ô sau bật danh sách lên.
 - Trang chủ Tin học của học sinh: hàng chào có chuỗi ngày, bài đã giải, XP, rating; rồi học tiếp, bài cần nộp, luyện code; sau đó mới tới gợi ý, nhiệm vụ, bảng tin.
 - Menu tài khoản chỉ có Hồ sơ, Chọn môn học, Đăng xuất; người dạy và quản trị có thêm lối qua lại giữa trang quản trị và trang học tập.
-- Trang quản lý (`/soan`, `/quan-tri`) có đầu trang riêng, không có menu của học sinh. Ô "Đang soạn môn" ở đầu cột trái lọc mọi danh sách; môn khác Tin học thì ẩn các mục về lập trình.
+- Trang quản lý (`/soan`, `/quan-tri`) có đầu trang riêng, không có menu của học sinh. Ô đổi môn đang soạn đứng cạnh logo, lọc mọi danh sách; bên phải có nút sang trang học tập; môn khác Tin học thì ẩn các mục về lập trình.
 
 ### Lesson player
 - Sidebar mục lục.
@@ -2131,6 +2160,9 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 - Làm bài code trong kỳ thi thì đồng hồ vẫn hiện; nộp xong chỉ báo đã nhận, không báo đúng sai.
 - Còn 5 phút thì đồng hồ đảo màu và báo một lần cho trình đọc màn hình.
 - Không minh hoạ vui, không câu đùa.
+- Câu nối cặp, xếp thứ tự và đồ thị vừa bấm vừa kéo được, và có cách làm bằng bàn phím.
+- Bài tự luận chấm ngay dưới câu: mỗi ý có nút 0, nút trọn điểm và ô ghi điểm lẻ. Nút "Bài kế tiếp chưa chấm" ở trên cùng.
+- Câu chờ chấm luôn có chữ "Chờ thầy cô chấm", không tính là sai.
 
 ### Contest page
 - Đếm ngược theo server: trước giờ là "Bắt đầu sau", trong giờ là "Còn".
@@ -2186,7 +2218,7 @@ Mục "So code" chỉ có khi bài giao, kỳ thi hoặc contest có bài code. 
 
 - Dùng design tokens cho màu, spacing, radius, typography.
 - Bảng màu theo `packages/ui/src/tokens.css`: chữ `#17243a`, nền `#f8fafc`, mặt khung `#ffffff`, xanh dương `#2563eb` cho hành động chính và mục đang chọn, cam `#f97316` cho thương hiệu, chữ trên nền cam là chữ đậm để đủ tương phản. Luôn gọi qua token.
-- Font: Be Vietnam Pro (tiêu đề, chữ giao diện, đoạn đọc), IBM Plex Mono (code, mã, đồng hồ). Cả hai đủ dấu tiếng Việt. Tự lưu font, không tải từ bên thứ ba.
+- Font: Nunito (tiêu đề, chữ giao diện, đoạn đọc), IBM Plex Mono (code, mã, đồng hồ). Cả hai đủ dấu tiếng Việt. Tự lưu font, không tải từ bên thứ ba. Nunito mảnh nên độ đậm lấy từ token `--do-vua`, `--do-dam`, `--do-lon` (600, 700, 800), không ghi số thẳng vào kiểu.
 - Không dùng màu sắc làm tín hiệu duy nhất cho verdict; luôn có text/icon.
 - Component cơ bản: Button, Input, Select, Dialog, Tabs, Table, Card, Badge, Toast, Empty State, Skeleton.
 - Có trạng thái loading, empty, error, success cho mọi luồng chính.
@@ -2274,7 +2306,8 @@ Mục "So code" chỉ có khi bài giao, kỳ thi hoặc contest có bài code. 
 - Lưu ngoài web root; download qua signed URL.
 - Không thực thi file upload.
 - Với `.sb3`, xem là file ZIP: giới hạn kích thước và số entry, kiểm tra zip bomb. Tệp docx, pptx, xlsx cũng vậy.
-- Ảnh bài học được vẽ lại ở trình duyệt trước khi gửi, nên bỏ được vị trí chụp và thông tin máy ảnh. Ảnh học sinh nộp thì giữ nguyên tệp gốc.
+- Ảnh bài học được vẽ lại ở trình duyệt trước khi gửi, nên bỏ được vị trí chụp và thông tin máy ảnh. Tệp học sinh nộp cho bài giao thì giữ nguyên bản gốc.
+- Ảnh bài làm tự luận được vẽ lại như ảnh bài học trước khi gửi. Chỉ em đó, giáo viên của lớp và admin xem được; xoá tài khoản thì ảnh bị xoá theo. Ảnh không gửi cho AI. Thời hạn lưu ảnh: TBD.
 - Bucket không công khai. Link ký sẵn hết hạn sau 6 giờ; ai có link trong thời gian đó đều tải được, nên không đăng link ra ngoài.
 
 ## 4. Privacy and minors
@@ -2983,3 +3016,50 @@ Công là ước lượng tương đối: nhỏ là sửa trong một hai phần
 ## 4. Giới hạn của khảo sát
 
 Chỉ dựa trên trang công khai, chưa phỏng vấn giáo viên hay học sinh, chưa dùng thử bằng tài khoản. Không tìm được học phí hiện hành của các nền tảng trong nước. Cấu trúc đề Tin học ở các nguồn chưa khớp nhau, nên trước khi làm mục 2 phải đối chiếu với tài liệu của Bộ GD&ĐT.
+
+## 5. Môn Toán cho cả ba cấp
+
+Khảo sát ngày 31/12/2026. Chủ dự án chốt làm cả tám mục; đã làm xong ngày 31/12/2026, yêu cầu ghi ở FR-07.18 tới FR-07.24 của tài liệu 02.
+
+### 5.1. Học sinh đang được kiểm tra thế nào
+
+| Cấp | Hình thức | Phần mềm cần có | Nguồn |
+|---|---|---|---|
+| Tiểu học | Kiểm tra cuối kỳ, lớp 4 và 5 thêm giữa kỳ. Thang 10, không có điểm lẻ, có nhận xét, đề theo ba mức. Không dùng điểm để so các em với nhau | Điểm nguyên kèm lời nhận xét, không xếp hạng theo điểm kiểm tra | [Thông tư 27/2020](https://hoatieu.vn/phap-luat/thong-tu-so-27-2020-tt-bgddt-quy-dinh-danh-gia-hoc-sinh-tieu-hoc-203443) |
+| Trung học, kiểm tra định kỳ | Ma trận tham khảo: nhiều lựa chọn 3 điểm, đúng/sai 2, trả lời ngắn 2, tự luận 3. Công văn nêu áp dụng cho THPT từ học kỳ 2 năm học 2024-2025 | Bốn phần trong một đề, có tự luận | [Công văn 7991](https://hoatieu.vn/phap-luat/cong-van-7991-bgddt-gdtrh-2024-kiem-tra-danh-gia-cap-thcs-thpt-227764) |
+| Thi vào lớp 10 | Mỗi tỉnh một khác. Hà Nội năm 2026: tự luận 120 phút. TP.HCM năm 2027: 7 bài, 14 câu | Tự luận nhiều ý, chấm từng ý | [Hocmai](https://huongnghiep.hocmai.vn/cap-nhat-de-thi-mon-toan-tuyen-sinh-lop-10-ha-noi-nam-2026-2027), [Tiền Phong](https://tienphong.vn/tphcm-giam-so-cau-trong-de-thi-toan-tuyen-sinh-vao-lop-10-post1907267.tpo) |
+| Tốt nghiệp THPT | 90 phút: 12 câu chọn đáp án (0,25 điểm), 4 câu đúng/sai (tối đa 1 điểm), 6 câu trả lời ngắn (0,5 điểm) | Đề đúng khuôn, thang 10 | [Quyết định 764](https://luatvietnam.vn/giao-duc/quyet-dinh-764-qd-bgddt-2024-cau-truc-de-thi-ky-thi-tot-nghiep-thpt-tu-2025-302643-d1.html) |
+
+### 5.2. Phần mềm còn thiếu gì (trước khi làm)
+
+- **Trả lời ngắn so theo chữ.** Đã thử: đáp án `0,5` thì `1/2` bị tính sai; đáp án `1;2` thì `2; 1` và `1 ; 2` cũng sai; `x = 2`, `12 cm`, `√12` với `2√3`, `(x+1)^2` với `x^2+2x+1` đều sai. Người soạn phải tự liệt kê từng cách viết.
+- **Chưa có câu tự luận**, nên chưa làm được đề vào lớp 10 và phần 3 điểm của đề định kỳ.
+- **Điểm mỗi câu là số nguyên**, nên chưa ghi được 0,25 điểm.
+- **Chưa có hình vẽ và đồ thị tương tác**, chỉ có ảnh.
+- **Nội dung Toán mới có lớp 6 tới lớp 9**: 2 khoá, 5 bộ, 50 câu. Tiểu học và THPT chưa có gì.
+
+### 5.3. Đề xuất theo thứ tự
+
+| # | Tính năng | Cấp | Công |
+|---|---|---|---|
+| T1 | Chấm đáp số theo giá trị: phân số, số thập phân, căn, tập nghiệm, biểu thức, đơn vị. Kèm bàn phím ký hiệu toán | Cả ba | Vừa |
+| T2 | Câu tự luận nhiều ý: gõ hoặc chụp ảnh bài làm, giáo viên chấm từng ý theo thang điểm, ghi nhận xét, trả bài | Cả ba | Lớn |
+| T3 | Khuôn đề có sẵn cho từng cấp, điểm lẻ 0,25, quy về thang 10, bốc câu từ ngân hàng | Cả ba | Vừa |
+| T4 | Bản đồ kiến thức theo lớp và mạch: Số và Đại số, Hình học và Đo lường, Thống kê và Xác suất. Mỗi em thấy chỗ vững, chỗ hổng và bài nên làm tiếp | Cả ba | Vừa |
+| T5 | Câu đổi số: soạn một lần, mỗi em và mỗi lần làm lại có số khác. Gợi ý mở từng bước | Cả ba | Vừa |
+| T6 | Hình học và đồ thị kéo được, học sinh đánh dấu điểm hay vẽ đường làm câu trả lời | THCS, THPT | Lớn |
+| T7 | Dạng bài cho em nhỏ: điền ô trống, nối, kéo thả sắp xếp, đặt tính dọc, nút nghe đọc đề | Tiểu học | Vừa |
+| T8 | Nội dung cho lớp 1 tới 5 và lớp 10 tới 12 | Tiểu học, THPT | Lớn |
+
+T8 mới có bộ luyện tập: 18 bộ, 274 câu cho lớp 1 tới 5 và 10 tới 12. Chưa có khoá học và tài liệu cho các lớp này. Câu hỏi cần giáo viên Toán đọc lại.
+
+Game cho tiểu học: đã làm cả sáu mục đề xuất: "Hái quýt", "Lật thẻ tìm cặp", "Vườn quýt", "Ếch qua cầu", "Cửa hàng của Quýt" và "Xếp hình" (31/12/2026).
+
+T1 và T2 đi trước vì T3, T5 và T6 đều dựa vào cách chấm đó.
+
+### 5.4. Lưu ý
+
+- **Không để AI chấm tự luận thành điểm chính thức.** Tài liệu 01 đã loại việc này. AI chỉ có thể gợi ý, và phải hỏi lại chủ dự án vì khi đó ảnh bài làm của học sinh được gửi ra ngoài.
+- **Ảnh bài làm là dữ liệu của trẻ em.** Chỉ em đó và giáo viên của lớp xem được, xoá theo tài khoản, có hạn lưu.
+- **Thư viện.** [MathLive và Compute Engine](https://github.com/cortex-js/compute-engine) dùng giấy phép MIT, [JSXGraph](https://jsxgraph.uni-bayreuth.de/home/) dùng LGPL hoặc MIT. [GeoGebra](https://geogebra.org/license) chỉ miễn phí cho mục đích phi thương mại nên không chọn. Compute Engine so được giá trị, nhưng chưa thử với bài làm thật.
+- **Giới hạn của khảo sát.** Thông tư và công văn đọc qua bản đăng lại, chưa đối chiếu bản gốc. Chưa có cấu trúc đề vào lớp 10 của Thanh Hoá. Chưa hỏi giáo viên Toán.

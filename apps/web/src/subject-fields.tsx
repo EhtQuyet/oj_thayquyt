@@ -65,21 +65,32 @@ export function useGrade(): number | null {
   return Number.isInteger(value) && value >= 1 && value <= 12 ? value : null;
 }
 
+/** Màn hẹp thì dãy lớp cuộn ngang: đưa lớp đang chọn vào giữa tầm nhìn. */
+const showCurrent = (nav: HTMLElement | null) => {
+  const now = nav?.querySelector<HTMLElement>("[aria-current]");
+  if (!nav || !now) return;
+  const [box, own] = [nav.getBoundingClientRect(), now.getBoundingClientRect()];
+  nav.scrollLeft += own.left - box.left - (box.width - own.width) / 2;
+};
+
 /** Lọc danh sách theo lớp. Mọi thứ cùng một lớp thì không cần nên không hiện. */
 export function GradeTabs({
   items,
   wanted,
+  all = true,
 }: {
   items: { grade: number | null }[];
   wanted: number | null;
+  /** Có mục "Mọi lớp" ở đầu. */
+  all?: boolean;
 }) {
   const grades = [...new Set(items.flatMap((i) => (i.grade === null ? [] : [i.grade])))].sort(
     (a, b) => a - b,
   );
   if (grades.length < 2 && wanted === null) return null;
   return (
-    <nav aria-label="Lớp" className="tq-loc-nhanh">
-      {[null, ...grades].map((grade) => (
+    <nav aria-label="Lớp" className="tq-loc-nhanh" ref={showCurrent}>
+      {[...(all ? [null] : []), ...grades].map((grade) => (
         <Link
           key={grade ?? "tat-ca"}
           to={grade === null ? "?" : `?lop=${grade}`}

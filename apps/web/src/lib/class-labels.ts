@@ -27,6 +27,12 @@ export const QUESTION_TYPES: Record<QuestionType, string> = {
   true_false: "Đúng hay sai",
   statements: "Đúng/sai bốn ý",
   short: "Trả lời ngắn",
+  fill: "Điền ô trống",
+  column: "Đặt tính rồi tính",
+  match: "Nối cặp",
+  order: "Xếp thứ tự",
+  graph: "Vẽ trên mặt phẳng toạ độ",
+  essay: "Tự luận",
 };
 export const MEETINGS: Record<MeetingProvider, string> = {
   meet: "Google Meet",

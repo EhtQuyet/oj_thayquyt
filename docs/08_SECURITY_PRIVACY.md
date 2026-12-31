@@ -51,7 +51,8 @@
 - Lưu ngoài web root; download qua signed URL.
 - Không thực thi file upload.
 - Với `.sb3`, xem là file ZIP: giới hạn kích thước và số entry, kiểm tra zip bomb. Tệp docx, pptx, xlsx cũng vậy.
-- Ảnh bài học được vẽ lại ở trình duyệt trước khi gửi, nên bỏ được vị trí chụp và thông tin máy ảnh. Ảnh học sinh nộp thì giữ nguyên tệp gốc.
+- Ảnh bài học được vẽ lại ở trình duyệt trước khi gửi, nên bỏ được vị trí chụp và thông tin máy ảnh. Tệp học sinh nộp cho bài giao thì giữ nguyên bản gốc.
+- Ảnh bài làm tự luận được vẽ lại như ảnh bài học trước khi gửi. Chỉ em đó, giáo viên của lớp và admin xem được; xoá tài khoản thì ảnh bị xoá theo. Ảnh không gửi cho AI. Thời hạn lưu ảnh: TBD.
 - Bucket không công khai. Link ký sẵn hết hạn sau 6 giờ; ai có link trong thời gian đó đều tải được, nên không đăng link ra ngoài.
 
 ## 4. Privacy and minors

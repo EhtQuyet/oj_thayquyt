@@ -6,7 +6,7 @@ import { Empty } from "../../empty.tsx";
 import { num } from "../../lib/class-labels.ts";
 import { library } from "../../lib/library.ts";
 import { useSession } from "../../lib/session.ts";
-import { subjectName } from "../../lib/subjects.ts";
+import { masteryPath, subjectName } from "../../lib/subjects.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { GradeTabs, useGrade } from "../../subject-fields.tsx";
 import { ListFrame, useQuickFind } from "../../list-frame.tsx";
@@ -14,6 +14,8 @@ import { LoadView } from "../../load-view.tsx";
 import { PageHead } from "../../page-head.tsx";
 import { RowActions, RowButton, RowLink } from "../../row-actions.tsx";
 import { TaskFailure, useTask } from "../../task.tsx";
+import { ActionLink } from "../../primary-link.tsx";
+import { GameStrip } from "./games/strip.tsx";
 import { ReviewStrip } from "./review-strip.tsx";
 
 /** Các bộ trắc nghiệm mở cho mọi học sinh tự luyện. */
@@ -30,7 +32,15 @@ export function QuizzesPage({ subject }: { subject: Subject }) {
         icon="quiz"
         title={title}
         lead={`Nộp xong biết điểm và lời giải ngay. Mỗi câu làm đúng lần đầu được ${XP.question} XP.`}
+        actions={
+          signedIn && (
+            <ActionLink icon="target" to={masteryPath(subject)}>
+              Bản đồ kiến thức
+            </ActionLink>
+          )
+        }
       />
+      <GameStrip subject={subject} />
       {signedIn && <ReviewStrip subject={subject} />}
       <LoadView state={state} retry={retry} what="các bài luyện">
         {(list) =>

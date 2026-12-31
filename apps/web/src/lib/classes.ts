@@ -40,6 +40,8 @@ import {
   type SlipCommentBody,
   slipCommentResponseSchema,
   slipsResponseSchema,
+  classMasteryResponseSchema,
+  type GradeEssayBody,
   startedResponseSchema,
   studentWorkResponseSchema,
   teacherAssignmentResponseSchema,
@@ -128,6 +130,10 @@ export const classDesk = {
   get: (id: string) => find(`/teacher/classrooms/${at(id)}`, teacherClassroomResponseSchema),
   report: (id: string) =>
     call("GET", `/teacher/classrooms/${at(id)}/report`, classReportResponseSchema),
+  mastery: (id: string) =>
+    call("GET", `/teacher/classrooms/${at(id)}/mastery`, classMasteryResponseSchema),
+  gradeEssay: (id: string, body: GradeEssayBody) =>
+    call("PUT", `/teacher/attempts/${at(id)}/grades`, teacherAttemptResponseSchema, body),
   slips: (id: string, month: string) =>
     find(`/teacher/classrooms/${at(id)}/slips?month=${at(month)}`, slipsResponseSchema),
   saveSlipComment: (id: string, userId: string, body: SlipCommentBody) =>

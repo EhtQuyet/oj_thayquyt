@@ -6,8 +6,10 @@ import {
   assignmentListResponseSchema,
   assignmentResponseSchema,
   attemptResponseSchema,
+  classMasteryResponseSchema,
   classroomResponseSchema,
   examLobbyResponseSchema,
+  masteryResponseSchema,
   myClassroomsResponseSchema,
   notificationsResponseSchema,
   type Question,
@@ -708,6 +710,126 @@ test("trắc nghiệm: không lộ đáp án khi đang làm, lưu từng phần,
     work: { state: "done", score: 10, attempts: 2 },
     attemptId: second,
   });
+});
+
+/** Vài byte đầu đúng kiểu PDF là đủ để nhận tệp. */
+const PDF = new TextEncoder().encode("%PDF-1.4\nbai lam\n%%EOF");
+const sendPage = async (who: Person) => {
+  const reply = await api.call("POST /uploads?purpose=essay&name=bai-lam.pdf", {
+    token: who.token,
+    body: PDF,
+  });
+  expect(reply.status).toBe(201);
+  return reply.body.data.id as string;
+};
+
+test("tự luận: nộp ảnh bài làm, giáo viên chấm từng ý, điểm cả bài tính lại và báo cho em", async () => {
+  const rubric = [
+    { id: "y1", text: "LOI-CHAM đặt ẩn", points: 1 },
+    { id: "y2", text: "Giải đúng", points: 0.5 },
+  ];
+  const essay = { ...questions[2], type: "essay", accepted: [], points: 1.5, rubric };
+  const { id: classId } = await newClass(khoi, lan);
+  const quizId = await newQuiz({ questions: [questions[0], essay] });
+  const { id, items } = await assign(classId, [quizItem(quizId)]);
+  const attemptId = await begin(khoi, items[0]);
+  const page = await sendPage(khoi);
+  const theirs = await sendPage(lan);
+  const put = (files: string[]) =>
+    send(khoi, `PUT /attempts/${attemptId}/answers`, {
+      answers: { [Q[2]]: ["Gọi x là số tuổi", ...files] },
+    }).then((r) => r.status);
+  expect(await put([theirs])).toBe(422);
+  expect(await put(["khong-phai-ma"])).toBe(422);
+  expect(await put([page])).toBe(200);
+  const doing = await send(khoi, `GET /attempts/${attemptId}`);
+  expect(JSON.stringify(doing.body)).not.toContain("LOI-CHAM");
+  expect(doing.body.data.files[page]?.name).toBe("bai-lam.pdf");
+
+  const grade = `PUT /teacher/attempts/${attemptId}/grades`;
+  const body = { questionId: Q[2], marks: { y1: 1, y2: 0.25 }, comment: "Thiếu điều kiện" };
+  expect(await refused(teacher, grade, body)).toEqual([409, "ATTEMPT_OPEN"]);
+  await done(khoi, `POST /attempts/${attemptId}/submit`, { answers: { [Q[0]]: ["a"] } });
+  const waiting = await attempt(khoi, attemptId);
+  expect(waiting.result).toMatchObject({ score: questions[0]?.points, waiting: 1, grades: {} });
+  expect((await mine(khoi, id)).items[0]?.work).toMatchObject({ state: "waiting", score: null });
+
+  expect(await refused(khoi, grade, body)).toEqual([403, "FORBIDDEN"]);
+  expect(await refused(other, grade, body)).toEqual([404, "NOT_FOUND"]);
+  expect(await refused(teacher, grade, { ...body, marks: { y1: 2, y2: 0 } })).toEqual([
+    422,
+    "VALIDATION_ERROR",
+  ]);
+  expect(await refused(teacher, grade, { ...body, marks: { y1: 1 } })).toEqual([
+    422,
+    "VALIDATION_ERROR",
+  ]);
+  const second = await begin(lan, items[0]);
+  await done(lan, `POST /attempts/${second}/submit`, { answers: { [Q[2]]: ["x = 3"] } });
+  const seen = teacherAttemptResponseSchema.parse(await done(teacher, grade, body)).data;
+  const total = (questions[0]?.points ?? 0) + 1.25;
+  expect(seen.result).toMatchObject({ score: total, waiting: 0 });
+  expect(seen.nextId).toBe(second);
+  expect((await attempt(khoi, attemptId)).result?.grades[Q[2]]?.comment).toBe("Thiếu điều kiện");
+  expect((await mine(khoi, id)).items[0]?.work.state).toBe("done");
+  const bell = notificationsResponseSchema.parse(await done(khoi, "GET /me/notifications")).data;
+  expect(bell.some((b) => b.link === `/lam-bai/${attemptId}`)).toBe(true);
+});
+
+test("câu đổi số: mỗi lượt một bộ số, chấm theo số của lượt đó", async () => {
+  const varied = {
+    ...questions[2],
+    prompt: "Tính [[a]] + 1",
+    code: "",
+    accepted: ["[[a+1]]"],
+    check: "value",
+    vars: [{ name: "a", min: 1, max: 1000, step: 1 }],
+  };
+  const { id: classId } = await newClass(khoi);
+  const { items } = await assign(classId, [quizItem(await newQuiz({ questions: [varied] }))]);
+  const prompts = new Set<string>();
+  for (let i = 0; i < 3; i++) {
+    const id = await begin(khoi, items[0]);
+    const prompt = (await attempt(khoi, id)).questions[0]?.prompt ?? "";
+    prompts.add(prompt);
+    const sum = Number(/\d+/.exec(prompt)?.[0]) + 1;
+    const reply = await done(khoi, `POST /attempts/${id}/submit`, {
+      answers: { [Q[2]]: [String(sum)] },
+    });
+    expect(reply.data.result.score).toBe(reply.data.result.total);
+  }
+  expect(prompts.size).toBeGreaterThan(1);
+});
+
+test("bản đồ kiến thức: em thấy theo chủ đề, giáo viên thấy em nào cần ôn, bài giấu điểm thì không lộ", async () => {
+  const topic = "Phương trình bậc nhất một ẩn";
+  const tagged = questions.map((q) => ({ ...q, topic }));
+  const { id: classId } = await newClass(khoi, lan);
+  await api.db
+    .update(schema.classrooms)
+    .set({ subject: "math", grade: 8 })
+    .where(eq(schema.classrooms.id, classId));
+  const quiz = (reveal: string) =>
+    newQuiz({ questions: tagged, subject: "math", grade: 8, reveal });
+  const hidden = await assign(classId, [quizItem(await quiz("never"))]);
+  const first = await begin(khoi, hidden.items[0]);
+  await done(khoi, `POST /attempts/${first}/submit`, { answers: right });
+  const map = async (who: Person) =>
+    masteryResponseSchema.parse(await done(who, "GET /me/mastery?subject=math&grade=8")).data;
+  const own = async (who: Person) => (await map(who)).topics.find((t) => t.name === topic);
+  expect(await own(khoi)).toMatchObject({ strand: "number", count: 0, state: "new" });
+
+  const shown = await assign(classId, [quizItem(await quiz("submit"))]);
+  const second = await begin(lan, shown.items[0]);
+  await done(lan, `POST /attempts/${second}/submit`, { answers: { [Q[0]]: ["b"] } });
+  expect(await own(lan)).toMatchObject({ count: 3, percent: 0, state: "weak" });
+
+  const route = `GET /teacher/classrooms/${classId}/mastery`;
+  const all = classMasteryResponseSchema.parse(await done(teacher, route)).data;
+  expect(all.topics).toHaveLength(1);
+  expect(all.topics[0]).toMatchObject({ name: topic, tried: 2, strong: 1, percent: 50 });
+  expect(all.topics[0]?.weak.map((w) => w.id)).toEqual([lan.id]);
+  expect(await refused(other, route)).toEqual([404, "NOT_FOUND"]);
 });
 
 test("công bố sau hạn: trước hạn học sinh không thấy điểm ở bất kỳ đâu, giáo viên thì thấy", async () => {

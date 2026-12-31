@@ -7,6 +7,7 @@ import { submittedAt } from "../../../lib/time.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { ListFrame } from "../../../list-frame.tsx";
 import { LoadView } from "../../../load-view.tsx";
+import { ClassMasteryList } from "../../subjects/mastery.tsx";
 import { ActionLink } from "../../../primary-link.tsx";
 import { RowActions, RowLink } from "../../../row-actions.tsx";
 
@@ -15,10 +16,16 @@ type Student = ClassReport["students"][number];
 export function Report({ id }: { id: string }) {
   const load = useCallback(() => classDesk.report(id), [id]);
   const { state, retry } = useLoad(load);
+  const topics = useLoad(useCallback(() => classDesk.mastery(id), [id]));
   return (
-    <LoadView state={state} retry={retry} what="báo cáo">
-      {(report) => <View report={report} />}
-    </LoadView>
+    <>
+      <LoadView state={state} retry={retry} what="báo cáo">
+        {(report) => <View report={report} />}
+      </LoadView>
+      <LoadView state={topics.state} retry={topics.retry} what="kết quả theo chủ đề">
+        {(map) => <ClassMasteryList map={map} />}
+      </LoadView>
+    </>
   );
 }
 

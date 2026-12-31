@@ -60,6 +60,12 @@ export const quizPath = (code: Subject) =>
 
 export const reviewPath = (code: Subject) => `${subjectHome(code)}/on-cau-sai`;
 
+/** Bản đồ kiến thức của môn. */
+export const masteryPath = (code: Subject) => `${subjectHome(code)}/ban-do`;
+
+/** Trò chơi tiểu học của môn. */
+export const gamesPath = (code: Subject) => `${subjectHome(code)}/tro-choi`;
+
 type Counts = Pick<SubjectInfo, "courses" | "problems" | "practice" | "documents">;
 const exercises = (c: Counts) => c.problems + c.practice;
 export const isEmpty = (c: Counts) => c.courses + exercises(c) + c.documents === 0;

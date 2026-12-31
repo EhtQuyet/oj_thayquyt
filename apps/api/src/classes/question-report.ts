@@ -1,6 +1,11 @@
 import {
   type Answers,
   answersSchema,
+  type EssayGrades,
+  essayGradesSchema,
+  isWaiting,
+  matchOf,
+  pointsOfAnswer,
   isAnswered,
   isCorrect,
   MAX_WRITTEN,
@@ -29,6 +34,7 @@ interface Sheet {
   student: string;
   questions: Question[];
   answers: Answers;
+  grades: EssayGrades;
 }
 
 function statOf(question: Question, sheets: Sheet[]): QuestionStat {
@@ -36,21 +42,29 @@ function statOf(question: Question, sheets: Sheet[]): QuestionStat {
   const written = new Map<string, { text: string; count: number }>();
   const missed: string[] = [];
   let [seen, right, blank, share] = [0, 0, 0, 0];
-  for (const { student, questions, answers } of sheets) {
+  for (const { student, questions, answers, grades } of sheets) {
     // Đề có thể được sửa giữa hai em: chấm theo đúng bản em đó đã nhận.
     const own = questions.find((q) => q.id === question.id);
     if (!own) continue;
     const answer = answers[own.id];
+    const grade = grades[own.id];
+    // Bài tự luận chưa chấm thì chưa biết em làm được bao nhiêu.
+    if (isWaiting(own, answer, grade)) continue;
     seen++;
-    share += shareOf(own, answer);
-    if (isCorrect(own, answer)) right++;
+    share += shareOf(own, answer, grade);
+    if (isCorrect(own, answer, grade)) right++;
     else missed.push(student);
     if (!isAnswered(answer)) {
       blank++;
       continue;
     }
-    if (own.type === "short") {
-      const text = (answer?.[0] ?? "").trim().replace(/\s+/g, " ");
+    if (own.type === "essay" || own.type === "order") continue;
+    if (own.options.length === 0) {
+      const said =
+        own.type === "graph"
+          ? pointsOfAnswer(answer).map(({ x, y }) => `(${x}; ${y})`)
+          : (answer ?? []).map((v) => v.trim() || "bỏ trống");
+      const text = said.join("; ").replace(/\s+/g, " ").replace(/\./g, ",");
       if (isCorrect(own, answer)) continue;
       const key = text.toLocaleLowerCase("vi");
       const same = written.get(key) ?? { text, count: 0 };
@@ -58,9 +72,13 @@ function statOf(question: Question, sheets: Sheet[]): QuestionStat {
       written.set(key, same);
       continue;
     }
-    for (const { id, correct } of own.options) {
+    for (const { id, correct, pair } of own.options) {
       const counted =
-        own.type === "statements" ? saidOf(answer, id) === correct : answer?.includes(id);
+        own.type === "statements"
+          ? saidOf(answer, id) === correct
+          : own.type === "match"
+            ? matchOf(answer, id) === pair?.id
+            : answer?.includes(id);
       if (counted) picks[id] = (picks[id] ?? 0) + 1;
     }
   }
@@ -139,6 +157,7 @@ async function readSets(db: Database, kind: Kind, id: string, user: AuthUser) {
             submittedAt: attempts.submittedAt,
             questionsJson: attempts.questionsJson,
             answersJson: attempts.answersJson,
+            gradesJson: attempts.gradesJson,
           })
           .from(attempts)
           .where(and(inArray(column, ids), isNotNull(attempts.submittedAt)))
@@ -158,6 +177,7 @@ async function readSets(db: Database, kind: Kind, id: string, user: AuthUser) {
             student,
             questions: readQuestions(row.questionsJson),
             answers: answersSchema.parse(row.answersJson),
+            grades: essayGradesSchema.parse(row.gradesJson),
           },
         ];
       }),

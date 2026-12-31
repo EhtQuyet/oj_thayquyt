@@ -1,6 +1,13 @@
-import { type Attempt, isAnswered, isCorrect } from "@thayquyt/contracts";
+import {
+  type Attempt,
+  isAnswered,
+  isCorrect,
+  outOfTen,
+  type Question,
+  scoredAlone,
+} from "@thayquyt/contracts";
 import { Button } from "@thayquyt/ui";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { library } from "../../lib/library.ts";
 import { quizPath } from "../../lib/subjects.ts";
@@ -70,7 +77,7 @@ export function AttemptResult({
 /** Câu sai tự vào phần ôn; nộp giấy trắng thì không, vì chưa làm chứ không phải làm sai. */
 function ComingBack({ attempt: { answers }, result }: { attempt: Attempt; result: Result }) {
   if (!Object.values(answers).some(isAnswered)) return null;
-  const wrong = result.questions.filter((q) => !isCorrect(q, answers[q.id])).length;
+  const wrong = scoredAlone(result.questions).filter((q) => !isCorrect(q, answers[q.id])).length;
   if (wrong === 0) return null;
   return <p className="mt-2">{wrong} câu chưa đúng sẽ quay lại để em ôn từ ngày mai.</p>;
 }
@@ -94,7 +101,14 @@ function Again({ quizId }: { quizId: string }) {
 
 type Result = NonNullable<Attempt["result"]>;
 
-function Score({ result: { score, total, judging, xp } }: { result: Result }) {
+function Score({
+  result: { score, total, judging, waiting, xp },
+  grade,
+}: {
+  result: Result;
+  grade: number | null;
+}) {
+  const ten = total === 10 && (grade === null || grade > 5) ? null : outOfTen(score, total, grade);
   const share = total > 0 ? Math.min(1, Math.max(0, score / total)) : 0;
   return (
     <div className="flex items-center gap-4">
@@ -107,6 +121,15 @@ function Score({ result: { score, total, judging, xp } }: { result: Result }) {
       </svg>
       <p aria-live="polite" className="font-tieu text-2xl font-bold">
         {num(score)} trên {num(total)} điểm
+        {/* Còn câu chưa chấm thì điểm thang 10 chưa có nghĩa. */}
+        {ten !== null && waiting === 0 && !judging && (
+          <span className="block text-base font-semibold">Thang 10: {num(ten)}</span>
+        )}
+        {waiting > 0 && (
+          <span className="block text-base font-normal">
+            Chưa tính {waiting} câu tự luận đang chờ chấm.
+          </span>
+        )}
         {xp > 0 && (
           <span className="block text-base font-semibold text-quyt-toi">+{xpText(xp)}</span>
         )}
@@ -128,17 +151,21 @@ export function Judged({
   attempt,
   result,
   who,
+  marking,
 }: {
   attempt: Attempt;
   result: Result;
   who?: string;
+  /** Ô chấm của giáo viên cho một câu tự luận. */
+  marking?: (question: Question) => ReactNode;
 }) {
-  const { problems, answers, numbers, startedAt, submittedAt: at } = attempt;
+  const { problems, answers, numbers, startedAt, submittedAt: at, files } = attempt;
+  const alone = attempt.kind === "practice";
   const [only, setOnly] = useState<Mark | null>(null);
   const questions = result.questions.map((question, i) => ({
     question,
     number: i + 1,
-    mark: markOf(question, answers[question.id]),
+    mark: markOf(question, answers[question.id], result.grades[question.id]),
   }));
   const count = (mark: Mark) => questions.filter((q) => q.mark === mark).length;
   const marks = MARK_ORDER.filter((m) => count(m) > 0);
@@ -148,10 +175,12 @@ export function Judged({
         aria-label="Kết quả"
         className="tq-khung grid gap-5 p-5 lg:sticky lg:top-[calc(var(--dau)+1rem)] lg:max-h-[calc(100dvh-var(--dau)-2rem)] lg:overflow-y-auto"
       >
-        <Score result={result} />
+        <Score result={result} grade={attempt.grade} />
         <dl className="tq-doi-dong">
           {questions.length > 0 &&
-            MARK_ORDER.filter((mark) => mark !== "part" || count(mark) > 0).map((mark) => (
+            MARK_ORDER.filter(
+              (mark) => (mark !== "part" && mark !== "waiting") || count(mark) > 0,
+            ).map((mark) => (
               <div key={mark}>
                 <dt>
                   <span className="tq-led" data-den={MARKS[mark].den} />
@@ -203,7 +232,7 @@ export function Judged({
                       ? "Không nộp"
                       : p.earned === null
                         ? "Đang chấm"
-                        : `${num(p.earned)} trên ${p.points} điểm`}
+                        : `${num(p.earned)} trên ${num(p.points)} điểm`}
                   </span>
                 </li>
               ))}
@@ -236,8 +265,13 @@ export function Judged({
                 images={attempt.images}
                 answer={answers[question.id]}
                 who={who}
+                grade={result.grades[question.id]}
+                files={files}
+                alone={alone}
                 note={numbers ? `câu ${numbers[question.id]} trên đề của em này` : undefined}
-              />
+              >
+                {question.type === "essay" && marking?.(question)}
+              </JudgedQuestion>
             ))}
         </ol>
       </div>

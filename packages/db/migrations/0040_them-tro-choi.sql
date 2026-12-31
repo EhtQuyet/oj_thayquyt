@@ -1,0 +1,2 @@
+ALTER TABLE "game_rounds" DROP CONSTRAINT "game_rounds_game_check";--> statement-breakpoint
+ALTER TABLE "game_rounds" ADD CONSTRAINT "game_rounds_game_check" CHECK ("game_rounds"."game" in ('catch', 'pairs', 'frog', 'shop', 'tiles'));

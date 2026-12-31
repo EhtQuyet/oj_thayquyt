@@ -1,21 +1,19 @@
-import { arrange, canShuffleQuestions, type Question, shuffleOrder } from "@thayquyt/contracts";
+import {
+  arrange,
+  blankAnswers,
+  canShuffleQuestions,
+  columnResult,
+  publicQuestion,
+  type Question,
+  randomFrom,
+  shuffleOrder,
+  variantOf,
+} from "@thayquyt/contracts";
 
 /** Một mã đề: cùng các câu, khác thứ tự. */
 export interface ExamVersion {
   code: string;
   questions: Question[];
-}
-
-/** Chuỗi ngẫu nhiên lặp lại được: cùng đề, cùng mã thì lần nào in cũng ra một thứ tự. */
-function randomFrom(seed: string) {
-  let h = 2166136261;
-  for (const c of seed) h = Math.imul(h ^ (c.codePointAt(0) ?? 0), 16777619);
-  return () => {
-    h = (h + 0x6d2b79f5) | 0;
-    let t = Math.imul(h ^ (h >>> 15), 1 | h);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 const TRIES = 20;
@@ -27,14 +25,18 @@ export function examVersions(
   questions: Question[],
   { count, first, seed }: { count: number; first: number; seed: string },
 ): ExamVersion[] {
-  if (count <= 1) return [{ code: String(first), questions }];
+  /** Câu đổi số: mỗi mã một bộ số, in lại vẫn ra đúng bộ đó. */
+  const numbered = (code: string) =>
+    questions.map((q) => variantOf(q, randomFrom(`${seed}:${code}:${q.id}`)));
+  if (count <= 1) return [{ code: String(first), questions: numbered(String(first)) }];
   const seen = new Set<string>();
   return Array.from({ length: count }, (_, i) => {
     const code = String(first + i);
     const random = randomFrom(`${seed}:${code}`);
-    let mixed = arrange(questions, shuffleOrder(questions, random));
+    const own = numbered(code);
+    let mixed = arrange(own, shuffleOrder(own, random));
     for (let n = 0; n < TRIES && seen.has(shape(mixed)); n++) {
-      mixed = arrange(questions, shuffleOrder(questions, random));
+      mixed = arrange(own, shuffleOrder(own, random));
     }
     seen.add(shape(mixed));
     return { code, questions: mixed };
@@ -42,13 +44,45 @@ export function examVersions(
 }
 
 const LETTERS = "ABCDEFGH";
+/** Hai cột của câu nối như lúc in: bên trái đánh số, bên phải đánh chữ. */
+export const matchColumns = (q: Question) => ({
+  left: q.options.map((o) => o.text),
+  right: publicQuestion(q).rights ?? [],
+});
+/** Các thẻ của câu xếp thứ tự, đã xáo như lúc in. */
+export const mixedCards = (q: Question) => publicQuestion(q).options;
+const pointAt = ({ x, y }: { x: number; y: number }) =>
+  `(${String(x).replace(".", ",")}; ${String(y).replace(".", ",")})`;
 /** Đáp án ngắn gọn để dò khi chấm tay: "B", "A, C", "Đ S Đ S", "12,5". */
-export const answerOf = ({ type, options, accepted }: Question) =>
-  type === "short"
-    ? (accepted[0] ?? "")
-    : type === "statements"
-      ? options.map((o) => (o.correct ? "Đ" : "S")).join(" ")
-      : options.flatMap((o, i) => (o.correct ? [LETTERS[i] ?? ""] : [])).join(", ");
+export function answerOf(q: Question): string {
+  const { type, options, accepted, column, graph } = q;
+  switch (type) {
+    case "short":
+      return accepted[0] ?? "";
+    case "fill":
+      return accepted.map((line) => blankAnswers(line)[0] ?? "").join("; ");
+    case "column":
+      return (column && columnResult(column)) ?? "";
+    case "match": {
+      const { right } = matchColumns(q);
+      return options
+        .map((o, i) => `${i + 1}${letterOf(right.findIndex((r) => r.id === o.pair?.id))}`)
+        .join(", ");
+    }
+    case "order": {
+      const cards = mixedCards(q);
+      return options.map((o) => letterOf(cards.findIndex((c) => c.id === o.id))).join(" ");
+    }
+    case "graph":
+      return (graph?.targets ?? []).map(pointAt).join(" ");
+    case "essay":
+      return "Chấm tay";
+    case "statements":
+      return options.map((o) => (o.correct ? "Đ" : "S")).join(" ");
+    default:
+      return options.flatMap((o, i) => (o.correct ? [letterOf(i)] : [])).join(", ");
+  }
+}
 export const letterOf = (index: number) => LETTERS[index] ?? "";
 
 const PARTS = [
@@ -58,6 +92,8 @@ const PARTS = [
   },
   { types: ["statements"], title: "Câu trắc nghiệm đúng sai" },
   { types: ["short"], title: "Câu trắc nghiệm trả lời ngắn" },
+  { types: ["fill", "column", "match", "order", "graph"], title: "Câu làm trực tiếp vào đề" },
+  { types: ["essay"], title: "Tự luận" },
 ];
 /** Chia đề thành các phần như đề của Bộ. Đề chỉ có một kiểu, hoặc phải giữ thứ tự câu, thì không chia. */
 export function partsOf(questions: Question[]) {

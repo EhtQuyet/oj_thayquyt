@@ -38,7 +38,7 @@ export const canShuffleQuestions = (questions: Pick<Question, "prompt">[]) =>
 
 /** Đề thi có phần chọn đáp án, phần bốn ý và phần trả lời ngắn; chỉ đảo trong từng phần. */
 const partOf = (type: QuestionType) =>
-  type === "statements" || type === "short" ? type : "choice";
+  type === "single" || type === "multiple" || type === "true_false" ? "choice" : type;
 
 function mix<T>(list: T[], random: () => number): T[] {
   const out = [...list];

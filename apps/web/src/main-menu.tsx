@@ -3,7 +3,7 @@ import { Icon, MenuIcon, type MenuIconName } from "@thayquyt/ui";
 import { useId } from "react";
 import { Link, useLocation } from "react-router";
 import { useMenuPath } from "./lib/here.ts";
-import { quizPath, reviewPath, subjectHome } from "./lib/subjects.ts";
+import { gamesPath, masteryPath, quizPath, reviewPath, subjectHome } from "./lib/subjects.ts";
 import { usePopover } from "./lib/use-popover.ts";
 
 interface Item {
@@ -154,7 +154,7 @@ export function MainMenu({
     to: quizPath(subject),
     label: "Luyện tập",
     icon: "quiz",
-    also: [reviewPath(subject)],
+    also: [reviewPath(subject), masteryPath(subject), gamesPath(subject)],
   };
   const classes = inClass ? [CLASS] : [];
 

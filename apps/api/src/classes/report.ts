@@ -253,6 +253,7 @@ async function examSheets(db: Database, examIds: string[]) {
         startedAt: attempts.startedAt,
         submittedAt: attempts.submittedAt,
         questionScore: attempts.questionScore,
+        waiting: attempts.waiting,
       })
       .from(attempts)
       .where(where);
@@ -265,7 +266,7 @@ async function examSheets(db: Database, examIds: string[]) {
       sheets.set(`${row.examId}:${row.userId}`, {
         at: row.submittedAt ?? row.startedAt,
         submitted: row.submittedAt !== null,
-        score: row.submittedAt && !judging ? score : null,
+        score: row.submittedAt && !judging && row.waiting === 0 ? score : null,
       });
     }
   }
