@@ -60,6 +60,7 @@ export function LeaderboardPage() {
     <>
       <title>Bảng xếp hạng - ThayQuyt</title>
       <PageHead
+        icon="trophy"
         title="Bảng xếp hạng"
         actions={<AchievementNav />}
         lead={
@@ -68,7 +69,7 @@ export function LeaderboardPage() {
             : "Học xong bài, giải đúng bài code, làm trắc nghiệm hay dự án Scratch là có XP."
         }
       />
-      <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3">
+      <div className="tq-khung-ds tq-thanh-ds justify-between">
         <nav aria-label="Xếp theo" className="tq-loc-nhanh">
           {(Object.keys(PERIODS) as Period[]).map((code) =>
             item(`XP ${PERIODS[code].toLowerCase()}`, by === "xp" && code === period, {

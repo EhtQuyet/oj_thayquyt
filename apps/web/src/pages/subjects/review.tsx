@@ -31,6 +31,7 @@ export function ReviewPage({ subject }: { subject: Subject }) {
     <>
       <title>{`Ôn lại câu sai ${subjectName(subject)} - ThayQuyt`}</title>
       <PageHead
+        icon="quiz"
         title="Ôn lại câu sai"
         back={{ to: quizPath(subject), label: "Các bài luyện" }}
         lead={`Câu em làm sai quay lại sau ${REVIEW_DAYS.join(", ")} ngày. Đúng ${REVIEW_STEPS} lần liền thì thôi.`}

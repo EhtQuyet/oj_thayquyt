@@ -1,5 +1,5 @@
 import { Button, Icon, TextField } from "@thayquyt/ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { ActionLink } from "./primary-link.tsx";
 import { useSearchParams } from "react-router";
 
@@ -15,7 +15,10 @@ export function useFilters(names: readonly string[]) {
   return { params, query, setParams };
 }
 
-/** Ô tìm và các ô lọc, đặt ở `tools` của ListFrame. Đổi bộ lọc luôn quay về trang 1. */
+/**
+ * Ô tìm và các ô lọc, đặt ở `tools` của ListFrame. Chọn một ô lọc là lọc ngay; ô tìm thì bấm Tìm
+ * hoặc Enter. Đổi bộ lọc luôn quay về trang 1.
+ */
 export function FilterForm({
   filters: { params, query, setParams },
   search,
@@ -30,9 +33,21 @@ export function FilterForm({
   children: ReactNode;
 }) {
   const filtered = [...new URLSearchParams(query).keys()].some((n) => n !== "page" && !(n in keep));
+  const form = useRef<HTMLFormElement>(null);
+  // Địa chỉ trang là gốc: bấm lùi, bỏ lọc thì các ô đổi theo mà con trỏ vẫn ở chỗ cũ.
+  useEffect(() => {
+    const now = new URLSearchParams(query);
+    for (const field of form.current?.elements ?? []) {
+      if (field instanceof HTMLSelectElement || field instanceof HTMLInputElement) {
+        const value = now.get(field.name);
+        if (value !== null || !(field.name in keep)) field.value = value ?? "";
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ khi địa chỉ đổi, không đè lên chữ đang gõ
+  }, [query]);
   return (
     <form
-      key={query}
+      ref={form}
       role="search"
       className="tq-loc"
       onSubmit={(e) => {
@@ -42,6 +57,9 @@ export function FilterForm({
           if (typeof value === "string" && value.trim()) next.set(name, value.trim());
         }
         setParams(next);
+      }}
+      onChange={(e) => {
+        if (e.target instanceof HTMLSelectElement) e.currentTarget.requestSubmit();
       }}
     >
       <div className="tq-o-tim">
@@ -55,11 +73,11 @@ export function FilterForm({
           maxLength={100}
           defaultValue={params.get("q") ?? ""}
         />
+        <Button type="submit" variant="secondary">
+          Tìm
+        </Button>
       </div>
       {children}
-      <Button type="submit" variant="secondary">
-        Tìm
-      </Button>
       {filtered && (
         <ActionLink icon="close" to={`?${new URLSearchParams(keep)}`} className="whitespace-nowrap">
           Bỏ lọc

@@ -12,8 +12,9 @@ export function Choice({
   value: string | null;
   items: { value: string; label: string }[];
 }) {
+  // Danh sách tải xong sau thì dựng lại ô, không thì ô quên mất giá trị trên địa chỉ trang.
   return (
-    <SelectField name={name} label={label} hideLabel defaultValue={value ?? ""}>
+    <SelectField key={items.length} name={name} label={label} hideLabel defaultValue={value ?? ""}>
       <option value="">{label}</option>
       {items.map((o) => (
         <option key={o.value} value={o.value}>

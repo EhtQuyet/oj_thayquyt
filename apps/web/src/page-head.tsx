@@ -22,23 +22,30 @@ export function BackLink({ to, label }: { to: string; label: ReactNode }) {
   );
 }
 
-/** Đầu trang của học sinh: tên trang, một câu và việc của trang. */
+/**
+ * Đầu trang của học sinh: tên trang, một câu và việc của trang.
+ * Trang đầu của một khu có `icon` (hình ở menu) hoặc `mark`: đầu trang thành khung màu,
+ * thanh lọc đứng ngay sau thì dính liền vào khung.
+ */
 export function PageHead({
   title,
   back,
   lead,
   actions,
+  icon,
+  mark = icon && <MenuIcon name={icon} size={48} />,
   children,
-}: Props & { children?: ReactNode }) {
+}: Props & { icon?: MenuIconName; mark?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="tq-mo tq-bang-dau">
-      <div className="min-w-0">
+    <div className="tq-mo tq-bang-dau" data-khu={mark ? "" : undefined}>
+      {mark && <span className="tq-hinh-khu">{mark}</span>}
+      <div className="tq-ten-trang">
         {back && <BackLink {...back} />}
         <h1 className="wrap-anywhere">{title}</h1>
         {lead && <div className="mt-0.5 max-w-prose">{lead}</div>}
         {children}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
+      {actions && <div className="tq-viec-trang">{actions}</div>}
     </div>
   );
 }

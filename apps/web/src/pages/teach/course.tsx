@@ -4,7 +4,7 @@ import { readSubject } from "../../lib/subjects.ts";
 import { useCallback, useState } from "react";
 import { useParams } from "react-router";
 import { CourseCover } from "../../course-cover.tsx";
-import { ImagePick } from "../../image-pick.tsx";
+import { CoverPick } from "../../cover-pick.tsx";
 import { api } from "../../lib/api.ts";
 import { teaching } from "../../lib/teaching.ts";
 import { useLeaveGuard } from "../../lib/use-leave-guard.tsx";
@@ -143,7 +143,7 @@ function Editor({ initial }: { initial: TeacherCourse }) {
             />
           ) : null
         }
-        preview={<CoursePreview seed={course.slug} cover={typed ?? course} course={course} />}
+        preview={<CoursePreview cover={typed ?? course} course={course} />}
         parts={{
           "muc-luc": {
             label: "Mục lục",
@@ -166,22 +166,14 @@ function Editor({ initial }: { initial: TeacherCourse }) {
 }
 
 /** Trang giới thiệu khoá, rút gọn: bìa, mô tả, học xong làm được gì, các chương. */
-function CoursePreview({
-  seed,
-  cover,
-  course,
-}: {
-  seed: string;
-  cover: Cover;
-  course: TeacherCourse;
-}) {
+function CoursePreview({ cover, course }: { cover: Cover; course: TeacherCourse }) {
   return (
     <StudentPreview title={cover.title || "Chưa có tên"}>
       <div className="grid items-start gap-5 sm:grid-cols-[11rem_minmax(0,1fr)]">
         <div aria-hidden="true" className="max-sm:hidden">
           <CourseCover
             image={course.cover}
-            seed={seed}
+            title={cover.title}
             subject={cover.subject}
             language={cover.language}
           />
@@ -233,28 +225,27 @@ function CoverPart({
   course: TeacherCourse;
   onChange: (course: TeacherCourse) => void;
 }) {
-  const save = async (coverId: string | null) =>
-    onChange(await teaching.updateCourse(course.id, { coverId }));
   return (
     <Part
       title="Ảnh bìa"
-      note="Ảnh ngang, đẹp nhất là 1200 × 675. Không có thì dùng bìa mặc định theo môn."
+      note="Ảnh ngang, đẹp nhất là 1200 × 675. Không có thì dùng bìa mặc định theo tên, ngôn ngữ và môn."
     >
       <div className="grid items-center gap-5 sm:grid-cols-[16rem_minmax(0,1fr)]">
         <div className="tq-bia-xem">
           <CourseCover
             image={course.cover}
-            seed={course.slug}
+            title={course.title}
             subject={course.subject}
             language={course.language}
           />
         </div>
         {course.editable && (
-          <ImagePick
-            purpose="course_cover"
-            label={course.cover ? "Đổi ảnh bìa" : "Tải ảnh bìa"}
-            onPicked={(file) => save(file.id)}
-            onRemove={course.cover ? () => save(null) : undefined}
+          <CoverPick
+            current={course.cover}
+            onPick={async (choice) => {
+              const coverId = choice && (await choice.fileId());
+              onChange(await teaching.updateCourse(course.id, { coverId }));
+            }}
           />
         )}
       </div>

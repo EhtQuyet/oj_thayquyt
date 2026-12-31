@@ -19,6 +19,7 @@ export function MyProjectsPage() {
     <div data-khoi="tieu-hoc" className="text-(length:--co-chu)">
       <title>Dự án em đã nộp - ThayQuyt</title>
       <PageHead
+        icon="block"
         title="Dự án em đã nộp"
         back={{ to: "/tin-hoc/scratch", label: "Các dự án Scratch" }}
       />

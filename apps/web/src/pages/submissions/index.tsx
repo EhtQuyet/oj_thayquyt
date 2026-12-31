@@ -63,6 +63,7 @@ export function SubmissionsPage() {
     <>
       <title>Bài nộp - ThayQuyt</title>
       <PageHead
+        icon="bolt"
         title="Bài nộp"
         actions={
           <ActionLink icon="notebook" to={errorNotebookPath}>

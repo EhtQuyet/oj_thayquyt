@@ -27,6 +27,7 @@ function Loaded() {
     <>
       <title>Đề thi - ThayQuyt</title>
       <PageHead
+        icon="paper"
         title="Đề thi"
         lead="Giải từng bài trong đề, hoặc bấm giờ thi thử cả đề như lúc thi thật."
         actions={items.some((p) => p.mine) && <Mine items={items} />}

@@ -62,7 +62,8 @@ test("danh mục: tìm kiếm ghi vào địa chỉ trang, không thấy thì c�
   });
   const book = await screen.findByRole("link", { name: /Nhập môn C\+\+/ });
   expect(book.getAttribute("href")).toBe("/khoa-hoc/nhap-mon-cpp");
-  expect(screen.getByText("2 bài, khoảng 1 giờ 15 phút")).toBeDefined();
+  expect(screen.getByText("2 bài")).toBeDefined();
+  expect(screen.getByText("1 giờ 15 phút")).toBeDefined();
   expect(screen.queryByRole("link", { name: "Soạn bài" })).toBeNull();
 
   type("Tên khoá học", "xyz");

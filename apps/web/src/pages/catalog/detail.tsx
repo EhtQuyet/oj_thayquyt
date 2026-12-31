@@ -82,7 +82,7 @@ function Course({ course, signedIn }: { course: CourseDetail; signedIn: boolean 
         </div>
         <CourseCover
           image={course.cover}
-          seed={course.slug}
+          title={course.title}
           subject={course.subject}
           language={course.language}
         />

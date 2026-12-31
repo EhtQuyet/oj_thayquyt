@@ -21,6 +21,7 @@ export function ClassesPage() {
         {(list) => (
           <>
             <PageHead
+              icon="people"
               title={list.length === 0 ? "Vào lớp" : "Lớp của em"}
               lead={list.length === 0 && "Có mã lớp thầy cô đưa là vào được ngay."}
             />

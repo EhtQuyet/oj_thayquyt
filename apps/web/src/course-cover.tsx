@@ -1,19 +1,8 @@
-import { CODING_SUBJECT, type Language, type Subject } from "@thayquyt/contracts";
-import { Art, type ArtName } from "@thayquyt/ui";
+import type { Language, Subject } from "@thayquyt/contracts";
+import { Art } from "@thayquyt/ui";
 import { useState } from "react";
+import { defaultCover } from "./lib/course-covers.ts";
 import { subjectLook } from "./lib/subjects.ts";
-
-const MARKS: Record<Language, string> = {
-  scratch: "khi bấm cờ",
-  cpp: "cout << x;",
-  python: "print(x)",
-};
-const ARTS: Record<Language | "none", [ArtName, ...ArtName[]]> = {
-  scratch: ["blocks", "flag"],
-  cpp: ["laptop", "basket", "slip"],
-  python: ["laptop", "cup", "basket"],
-  none: ["board", "books", "toolbox"],
-};
 
 /** Cùng một hạt giống luôn chọn ra cùng một thứ. */
 const pick = <T,>(seed: string, list: readonly [T, ...T[]]): T => {
@@ -32,50 +21,33 @@ export function SeedArt({ seed }: { seed: string }) {
   );
 }
 
-const coverArt = (seed: string, language: Language | null) => pick(seed, ARTS[language ?? "none"]);
-
 /**
- * Bìa của khoá học, khuôn 16:9: ảnh người soạn tải lên, không có thì hình mặc định theo môn và ngôn ngữ.
+ * Bìa của khoá học, khuôn 16:9: ảnh người soạn tải lên, không có thì ảnh mặc định theo loại khoá.
  * Tên khoá luôn viết bên ngoài nên bìa không cần đọc lên.
  */
 export function CourseCover({
   image,
-  seed,
+  title,
   subject,
   language,
 }: {
   image: string | null;
-  /** Chữ cố định của khoá để chọn hình, thường là đường dẫn. */
-  seed: string;
+  title: string;
   subject: Subject;
   language: Language | null;
 }) {
-  const mark =
-    subject !== CODING_SUBJECT ? subjectLook(subject).mark : language ? MARKS[language] : "tư duy";
   // Link ảnh có hạn: mở trang quá lâu thì quay về bìa mặc định.
   const [broken, setBroken] = useState<string | null>(null);
+  const own = image !== broken ? image : null;
   return (
-    <div
-      aria-hidden="true"
-      className="tq-bia"
-      data-ngon-ngu={language ?? undefined}
-      data-mau={subjectLook(subject).color}
-    >
-      {image && image !== broken ? (
-        <img
-          src={image}
-          alt=""
-          width="1200"
-          height="675"
-          className="tq-bia-anh"
-          onError={() => setBroken(image)}
-        />
-      ) : (
-        <>
-          <Art name={coverArt(seed, language)} size={128} />
-          {mark && <span className="tq-bia-ma">{mark}</span>}
-        </>
-      )}
+    <div aria-hidden="true" className="tq-bia" data-mau={subjectLook(subject).color}>
+      <img
+        src={own ?? defaultCover(title, subject, language)}
+        alt=""
+        width="1200"
+        height="675"
+        onError={() => own && setBroken(own)}
+      />
     </div>
   );
 }

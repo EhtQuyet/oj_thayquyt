@@ -50,12 +50,8 @@ export function SubjectHomePage({ subject }: { subject: Subject }) {
     <>
       <title>{`${subjectName(subject)} - ThayQuyt`}</title>
       <PageHead
-        title={
-          <span className="flex items-center gap-3" data-mau={look.color}>
-            <SubjectIcon name={look.icon} />
-            <span className="min-w-0">{subjectName(subject)}</span>
-          </span>
-        }
+        mark={<SubjectIcon name={look.icon} size={48} />}
+        title={subjectName(subject)}
         lead={counts && [counts.summary, countText(counts)].filter(Boolean).join(". ")}
       />
       {current && <Current course={current} />}
@@ -146,7 +142,7 @@ function Current({ course }: { course: Enrollment }) {
       </div>
       <CourseCover
         image={course.cover}
-        seed={slug}
+        title={course.title}
         subject={course.subject}
         language={course.language}
       />

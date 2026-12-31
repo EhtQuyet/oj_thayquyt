@@ -33,6 +33,7 @@ export function ScratchPage() {
     <div data-khoi="tieu-hoc" className="text-(length:--co-chu)">
       <title>Làm dự án Scratch - ThayQuyt</title>
       <PageHead
+        icon="block"
         title="Làm dự án Scratch"
         lead="Chọn một dự án, làm từng bước trong Scratch, rồi dán link để nộp."
         actions={
@@ -84,16 +85,19 @@ function List({ items }: { items: ActivitySummary[] }) {
       {items.map(({ slug, title, difficulty, goal }) => (
         <li key={slug} className="tq-the">
           <SeedArt seed={slug} />
-          <div className="flex flex-1 flex-col items-start gap-2 p-5">
-            <h2 className="text-xl">
+          <div className="tq-the-than">
+            <h2>
               <Link to={`/tin-hoc/scratch/${slug}`} className="tq-phu-dong wrap-anywhere">
                 {title}
               </Link>
             </h2>
-            <p className="line-clamp-3 wrap-anywhere">{goal}</p>
-            <p className="mt-auto pt-2">
-              <DifficultyMark difficulty={difficulty} />
-            </p>
+            <p className="line-clamp-3 text-muc-nhat wrap-anywhere">{goal}</p>
+          </div>
+          <div className="tq-the-chan">
+            <DifficultyMark difficulty={difficulty} />
+            <span aria-hidden="true" className="tq-nut tq-nut-nho tq-nut-the">
+              Xem dự án
+            </span>
           </div>
         </li>
       ))}

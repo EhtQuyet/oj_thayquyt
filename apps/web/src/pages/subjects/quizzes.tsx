@@ -28,23 +28,24 @@ export function QuizzesPage({ subject }: { subject: Subject }) {
     <>
       <title>{`${title} - ThayQuyt`}</title>
       <PageHead
+        icon="quiz"
         title={title}
         lead={`Nộp xong biết điểm và lời giải ngay. Mỗi câu làm đúng lần đầu được ${XP.question} XP.`}
       />
       {signedIn && <ReviewStrip subject={subject} />}
-      <div className="mt-5">
-        <LoadView state={state} retry={retry} what="các bài luyện">
-          {(list) =>
-            list.length === 0 ? (
+      <LoadView state={state} retry={retry} what="các bài luyện">
+        {(list) =>
+          list.length === 0 ? (
+            <div className="mt-5">
               <Empty image={VERDICTS.WRONG_ANSWER.image}>
                 <p>Môn {subjectName(subject)} chưa có bài luyện nào.</p>
               </Empty>
-            ) : (
-              <List list={list} />
-            )
-          }
-        </LoadView>
-      </div>
+            </div>
+          ) : (
+            <List list={list} />
+          )
+        }
+      </LoadView>
     </>
   );
 }

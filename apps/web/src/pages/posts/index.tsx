@@ -16,7 +16,11 @@ export function PostsPage() {
   return (
     <>
       <title>Bảng tin - ThayQuyt</title>
-      <PageHead title="Bảng tin" lead="Tin của ThayQuyt, mẹo học và các buổi thi sắp tới." />
+      <PageHead
+        icon="news"
+        title="Bảng tin"
+        lead="Tin của ThayQuyt, mẹo học và các buổi thi sắp tới."
+      />
       <div className="tq-hai-cot">
         {session.status === "loading" ? <div /> : <Feed key={session.status} />}
         <aside>

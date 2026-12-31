@@ -54,6 +54,7 @@ function CppPathView({ signedIn }: { signedIn: boolean }) {
     <>
       <title>Lộ trình C++ - ThayQuyt</title>
       <PageHead
+        icon="signpost"
         title="Lộ trình C++"
         lead="Học nền tảng, luyện thuật toán rồi làm đề có tính giờ."
         back={{ to: courses, label: "Khoá học Tin học" }}

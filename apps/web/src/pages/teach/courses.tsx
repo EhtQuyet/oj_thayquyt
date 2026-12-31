@@ -8,7 +8,7 @@ import {
   gradesOf,
   type TeacherCourseSummary,
 } from "@thayquyt/contracts";
-import { Button, Chips, TextField } from "@thayquyt/ui";
+import { ActionIcon, Button, Chips, TextField } from "@thayquyt/ui";
 import { useTeachingSubject } from "../../lib/here.ts";
 import { subjectName, readSubject, subjectOptions, subjectLine } from "../../lib/subjects.ts";
 import { GradeField } from "../../subject-fields.tsx";
@@ -18,6 +18,7 @@ import { CreateButton } from "../../create-button.tsx";
 import { ListFrame, useQuickFind } from "../../list-frame.tsx";
 import { DeskHead } from "../../page-head.tsx";
 import { CourseCover } from "../../course-cover.tsx";
+import { type CoverChoice, CoverPick } from "../../cover-pick.tsx";
 import { api } from "../../lib/api.ts";
 import { DIFFICULTIES, LANGUAGES, options } from "../../lib/course-labels.ts";
 import { teaching } from "../../lib/teaching.ts";
@@ -78,18 +79,20 @@ function Shelf({ courses: all }: { courses: TeacherCourseSummary[] }) {
             : "Không có khoá nào khớp."}
         </p>
       )}
-      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {shown.map((course) => (
           <li key={course.id} className="tq-the">
             <CourseCover
               image={course.cover}
-              seed={course.slug}
+              title={course.title}
               subject={course.subject}
               language={course.language}
             />
-            <div className="flex flex-1 flex-col items-start gap-1.5 p-5">
-              <StatusLamp status={course.status} />
-              <h2 className="mt-1 text-lg wrap-anywhere">
+            <div className="tq-the-than">
+              <p className="tq-the-dong">
+                {subjectLine(course)}, {course.educationLevel.name}
+              </p>
+              <h2 className="wrap-anywhere">
                 <Link to={`/soan/khoa/${course.id}`} className="tq-phu-dong">
                   {course.title}
                 </Link>
@@ -97,9 +100,15 @@ function Shelf({ courses: all }: { courses: TeacherCourseSummary[] }) {
               {course.liveVersion !== null && course.status === "draft" && (
                 <p className="text-sm">Học sinh đang thấy bản {course.liveVersion}</p>
               )}
-              <p className="mt-auto text-sm text-muc-nhat">
-                {subjectLine(course)}, {course.educationLevel.name}. {course.author} soạn.{" "}
-                {course.learnerCount} người học.
+              <p className="text-sm text-muc-nhat">{course.author} soạn</p>
+            </div>
+            <div className="tq-the-chan">
+              <StatusLamp status={course.status} />
+              <p className="tq-the-so">
+                <span>
+                  <ActionIcon name="people" />
+                  {course.learnerCount} người học
+                </span>
               </p>
             </div>
           </li>
@@ -118,6 +127,7 @@ function NewCourse() {
     subject: Subject;
     language: Language | null;
   }>({ title: "", subject, language: "cpp" });
+  const [picture, setPicture] = useState<CoverChoice | null>(null);
   const { next, plain, aiButton } = useCreateWithAi();
   const { errors, failure, pending, onSubmit } = useSubmit({
     schema: createCourseInputSchema,
@@ -127,7 +137,10 @@ function NewCourse() {
       language: values.language || null,
     }),
     async send(input) {
-      const course = await teaching.createCourse(input);
+      const course = await teaching.createCourse({
+        ...input,
+        coverId: picture && (await picture.fileId()),
+      });
       await navigate(next(`/soan/khoa/${course.id}`));
     },
   });
@@ -168,6 +181,18 @@ function NewCourse() {
             errors={errors}
           />
         )}
+        <fieldset className="min-w-0" disabled={pending}>
+          <legend className="font-medium">Ảnh bìa</legend>
+          <p className="mt-1 mb-3 text-sm text-muc-nhat">
+            Không chọn thì máy lấy bìa hợp với tên, ngôn ngữ và môn.
+          </p>
+          {picture && (
+            <div className="tq-bia-xem mb-3 max-w-64 lg:hidden">
+              <CourseCover {...cover} image={picture.url} />
+            </div>
+          )}
+          <CoverPick current={picture?.url ?? null} onPick={setPicture} />
+        </fieldset>
         {failure && <FormFailure>{failure.message}</FormFailure>}
         <div className="flex flex-wrap gap-3">
           <Button type="submit" disabled={pending} onClick={plain}>
@@ -176,9 +201,14 @@ function NewCourse() {
           {aiButton(pending)}
         </div>
       </div>
-      <div aria-hidden="true" className="max-lg:hidden">
+      <div aria-hidden="true" className="max-lg:hidden lg:sticky lg:top-20">
         <div className="tq-khung overflow-clip">
-          <CourseCover image={null} seed="moi" subject={cover.subject} language={cover.language} />
+          <CourseCover
+            image={picture?.url ?? null}
+            title={cover.title}
+            subject={cover.subject}
+            language={cover.language}
+          />
           <p className="p-4 font-semibold wrap-anywhere">{cover.title || "Tên khoá hiện ở đây"}</p>
         </div>
       </div>

@@ -63,7 +63,8 @@ export const blockSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("paragraph"), text: text(5000, "Nhập đoạn văn") }),
   z.object({
     type: z.literal("code"),
-    language: languageSchema.exclude(["scratch"]),
+    // HTML và SQL chỉ để đọc, không chấm bằng máy.
+    language: z.enum(["cpp", "python", "html", "sql"]),
     // Không trim: khoảng trắng đầu dòng là một phần của code.
     code: z
       .string()
@@ -194,7 +195,11 @@ const courseBase = z.object({
   language: languageSchema.nullable(),
   difficulty: difficultySchema,
 });
-export const createCourseInputSchema = courseBase.extend(newSubjectFields);
+export const createCourseInputSchema = courseBase.extend({
+  ...newSubjectFields,
+  /** Tệp vừa tải lên với mục đích `course_cover`; bỏ trống là dùng bìa mặc định. */
+  coverId: z.uuid().nullable().default(null),
+});
 export type CreateCourseInput = z.input<typeof createCourseInputSchema>;
 
 const courseFields = courseBase.extend({

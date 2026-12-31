@@ -21,22 +21,23 @@ export function DocumentsPage({ subject }: { subject: Subject }) {
     <>
       <title>{`${title} - ThayQuyt`}</title>
       <PageHead
+        icon="file"
         title={title}
         lead="Đề cương, phiếu bài tập và đề thi thầy cô đã duyệt, xem ngay tại đây hoặc tải về."
       />
-      <div className="mt-5">
-        <LoadView state={state} retry={retry} what="tài liệu">
-          {(list) =>
-            list.length === 0 ? (
+      <LoadView state={state} retry={retry} what="tài liệu">
+        {(list) =>
+          list.length === 0 ? (
+            <div className="mt-5">
               <Empty image={VERDICTS.WRONG_ANSWER.image}>
                 <p>Môn {subjectName(subject)} chưa có tài liệu nào.</p>
               </Empty>
-            ) : (
-              <List list={list} />
-            )
-          }
-        </LoadView>
-      </div>
+            </div>
+          ) : (
+            <List list={list} />
+          )
+        }
+      </LoadView>
     </>
   );
 }

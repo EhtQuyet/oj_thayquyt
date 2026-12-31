@@ -47,6 +47,7 @@ function View({ total, week, badges, recent }: Achievements) {
   return (
     <>
       <PageHead
+        icon="medal"
         title="Thành tích"
         lead={
           week > 0

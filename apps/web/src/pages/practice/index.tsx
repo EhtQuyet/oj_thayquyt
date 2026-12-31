@@ -54,6 +54,7 @@ export function PracticePage() {
     <>
       <title>Luyện tập - ThayQuyt</title>
       <PageHead
+        icon="code"
         title="Luyện tập"
         lead={
           <>

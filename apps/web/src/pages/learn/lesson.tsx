@@ -1,7 +1,7 @@
 import { useSubjectHere } from "../../lib/here.ts";
 import type { LearningCourse, LearningLesson } from "@thayquyt/contracts";
 import { Button, HealthBar } from "@thayquyt/ui";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { duration, LESSON_TYPES } from "../../lib/course-labels.ts";
 import { learning, lessonUrl } from "../../lib/learning.ts";
@@ -43,6 +43,13 @@ function Player({ initial }: { initial: LearningCourse }) {
   const all = course.modules.flatMap((m) => m.lessons);
   const lesson = all.find((l) => l.id === lessonId);
   const done = all.filter((l) => l.status === "completed").length;
+  const side = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // Khoá dài: cuộn riêng khung mục lục tới bài đang học, không đụng tới vị trí của trang.
+    const box = side.current;
+    const here = [...(box?.querySelectorAll<HTMLElement>('[aria-current="page"]') ?? [])].at(-1);
+    if (box && here) box.scrollTop = here.offsetTop - box.clientHeight / 2;
+  }, [lessonId]);
   return (
     <div data-khoi={course.educationLevel.code} className="text-(length:--co-chu)">
       <PageHead
@@ -51,7 +58,10 @@ function Player({ initial }: { initial: LearningCourse }) {
         lead={lesson && `${LESSON_TYPES[lesson.type]}, khoảng ${duration(lesson.durationMinutes)}`}
       />
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <aside className="tq-khung min-w-0 px-4 py-3 lg:sticky lg:top-[calc(var(--dau)+1rem)] lg:max-h-[calc(100dvh-var(--dau)-2rem)] lg:overflow-y-auto lg:py-4">
+        <aside
+          ref={side}
+          className="tq-khung min-w-0 px-4 py-3 lg:sticky lg:top-[calc(var(--dau)+1rem)] lg:max-h-[calc(100dvh-var(--dau)-2rem)] lg:overflow-y-auto lg:py-4"
+        >
           <HealthBar done={done} total={all.length} />
           <p className="mt-2 text-sm text-muc-nhat">
             Xong {done} trên {all.length} bài

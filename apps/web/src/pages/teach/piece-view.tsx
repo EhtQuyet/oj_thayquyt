@@ -209,6 +209,8 @@ function Fields({
 const FILES = [
   { language: "cpp", file: "main.cpp" },
   { language: "python", file: "main.py" },
+  { language: "html", file: "index.html" },
+  { language: "sql", file: "truy-van.sql" },
 ] as const;
 
 function CodeFields({

@@ -107,14 +107,16 @@ export function teachingService(deps: Dependencies): ServiceSchema {
         access: AUTHORS,
         input: createCourseInputSchema,
         async handler({ input, user, meta }) {
-          const { title, subject, grade, language, difficulty } = input;
+          const { title, subject, grade, language, difficulty, coverId } = input;
           assertGrade(input.educationLevel, grade);
+          if (coverId) await ownFile(db, coverId, user.id, "course_cover");
           const values = {
             title,
             subject,
             grade,
             language: subject === "informatics" ? language : null,
             difficulty,
+            coverId,
             educationLevelId: await educationLevelId(db, input.educationLevel),
             createdBy: user.id,
           };

@@ -23,6 +23,7 @@ export function ContestsPage() {
     <>
       <title>Contest - ThayQuyt</title>
       <PageHead
+        icon="target"
         title="Contest"
         lead="Thi code cùng giờ với các bạn, nộp xong biết kết quả ngay và có bảng điểm."
       />

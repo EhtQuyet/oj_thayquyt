@@ -15,7 +15,7 @@ Học lập trình là làm việc ở bàn thí nghiệm robot: mặt bàn sán
 
 1. **Mặt bàn gọn.** Nền gần trắng, thẻ trắng viền mảnh. Cả sản phẩm một bảng màu, các khu phân biệt bằng biểu tượng và tên chứ không bằng màu.
 2. **Quả quýt.** Nhân vật của ThayQuyt: quả cam tròn, lá xanh, mắt to, viền xanh đen. Mỗi kết quả chấm là một tình huống: ôm dấu tích, gãi đầu, ngủ gật bên đồng hồ, phồng má, ngã lăn, ghép không khớp. Quả quýt nhăn mặt thay cho học sinh, nên được phép hài hước ngay lúc các em làm sai. Logo là ảnh riêng do chủ dự án cung cấp (quả quýt đội mũ cử nhân, chữ "Thầy Quýt"), chỉ dùng qua component `Logo`, không vẽ lại; bot là quả quýt đeo màn hình; học sinh chọn quả màu khác cam.
-3. **Lộ trình.** Dãy ô nối dây trên giấy kẻ ô kỹ thuật, mũi chỉ đứng ở bài đang học. Tiến độ là thanh chia vạch, mỗi vạch một bài.
+3. **Lộ trình.** Dãy ô nối dây trên giấy kẻ ô kỹ thuật, mũi chỉ đứng ở bài đang học. Tiến độ là thanh liền, luôn kèm chữ số.
 4. **Màn thiết bị.** Vùng tối `.tq-dem`: máy chấm, code, số đo. Có dòng đang chạy, ô nhớ, dãy đèn test, phiếu kết quả. Đây là phần công nghệ, và nó phải chạy bằng dữ liệu thật.
 5. **Khối ghép.** Bài học giáo viên soạn là các khối xếp dọc, mỗi loại một ô màu nhỏ. Mấu ghép kiểu Scratch chỉ dùng ở trang Scratch.
 

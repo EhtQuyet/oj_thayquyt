@@ -14,6 +14,8 @@
   --chinh-dam: #1d4ed8; /* rê chuột, và chữ trên nền --chinh-nhat */
   --chinh-nhat: #eff5ff;
   --tren-chinh: #ffffff;
+  --nen-khu: #e3edff; /* đầu trang của một khu */
+  --vien-khu: #cbdcfb;
   --quyt: #f97316; /* thương hiệu và sự cố gắng của em: chuỗi ngày, nhiệm vụ, bài đang dở. Không dùng cho nút */
   --tren-quyt: #17243a; /* chữ trên nền cam, nền khối và nền khu, giữ nguyên cả ở vùng tối */
   --quyt-toi: #b45309; /* chữ cam trên nền trắng */

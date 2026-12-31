@@ -793,7 +793,7 @@ Quản trị thêm và sửa. Migration 0031 tạo sẵn mười môn; `code` kh
 
 ### courses
 `id, slug UNIQUE, title, summary, description, outcomes[], education_level_id, subject, grade nullable, language, difficulty, status, review_note, published_version_id, cover_id nullable, created_by`
-Đây là bản đang soạn. `language`: scratch, cpp, python hoặc rỗng. `difficulty`: basic, intermediate, advanced. `status`: draft, review, published, archived. `cover_id` rỗng thì dùng bìa mặc định.
+Đây là bản đang soạn. `language`: scratch, cpp, python hoặc rỗng. `difficulty`: basic, intermediate, advanced. `status`: draft, review, published, archived. `cover_id` rỗng thì web chọn bìa mặc định theo tên, ngôn ngữ và môn.
 
 ### course_versions
 `id, course_id, version, title, summary, search_text, education_level_id, language, difficulty, cover_id nullable, lesson_count, duration_minutes, content_json, published_by, created_at`
@@ -806,7 +806,7 @@ Xoá là đánh dấu `removed_at`, vì bản đã xuất bản và tiến độ
 ### lessons
 `id, module_id, title, lesson_type, content_json, duration_minutes, sort_order, removed_at`
 `lesson_type`: theory, practice. Bài không có trạng thái riêng, trạng thái nằm ở khoá học.
-`content_json` là cấu trúc block đã validate theo schema; không cho phép HTML/script tùy ý. Các khối hiện có: heading, paragraph, code, video (chỉ mã video YouTube), link (chỉ https), image và file (trỏ tới `media_assets`). Khối quiz và problem thêm khi làm module tương ứng.
+`content_json` là cấu trúc block đã validate theo schema; không cho phép HTML/script tùy ý. Các khối hiện có: heading, paragraph, code (`language`: cpp, python, html, sql; HTML chỉ hiện dạng chữ, không chạy), video (chỉ mã video YouTube), link (chỉ https), image và file (trỏ tới `media_assets`). Khối quiz và problem thêm khi làm module tương ứng.
 
 ### enrollments
 `id, user_id, course_id, enrolled_at, completed_at`
@@ -1760,7 +1760,7 @@ Không có endpoint cho client tự cộng XP.
 | `scratch` | sb3 | 10 MB | Mọi tài khoản |
 | `answer` | pdf, docx, pptx, xlsx, sb3, png, jpg, webp | 10 MB | Mọi tài khoản |
 
-Tải lên xong mới gắn tệp vào bài học hay bài nộp bằng `id`; chỉ gắn được tệp của chính mình. Ảnh đại diện gắn bằng `PATCH /me` với `avatarId`, bìa khoá bằng `PATCH /teacher/courses/:id` với `coverId`; gửi null là gỡ. `url` là link ký sẵn, hết hạn sau 6 giờ, và chỉ có trong phản hồi mà người gọi được xem. Tối đa 30 tệp mỗi 10 phút mỗi user. Chưa cấu hình kho tệp thì trả 503 `STORAGE_OFF`.
+Tải lên xong mới gắn tệp vào bài học hay bài nộp bằng `id`; chỉ gắn được tệp của chính mình. Ảnh đại diện gắn bằng `PATCH /me` với `avatarId`, bìa khoá bằng `POST /teacher/courses` hoặc `PATCH /teacher/courses/:id` với `coverId`; gửi null là gỡ. `url` là link ký sẵn, hết hạn sau 6 giờ, và chỉ có trong phản hồi mà người gọi được xem. Tối đa 30 tệp mỗi 10 phút mỗi user. Chưa cấu hình kho tệp thì trả 503 `STORAGE_OFF`.
 
 ## 10. Teacher and admin
 
@@ -1943,7 +1943,7 @@ Nền sáng, chữ xanh đậm, xanh dương cho thứ bấm được, cam cho t
 - **Mặt bàn**: khung trắng viền mảnh trên nền gần trắng, nút và thẻ phẳng. Cả sản phẩm một bảng màu; các khu phân biệt bằng tên và biểu tượng. Ít nhãn, ít viền. Dễ đọc là ưu tiên đầu tiên.
 - **Logo**: quả quýt đội mũ cử nhân trên cuốn sách mở và chữ "Thầy Quýt", do chủ dự án cung cấp. Dùng qua component `Logo`, giữ nguyên màu và tỉ lệ; icon ứng dụng ở `apps/web/public`.
 - **Quả quýt**: nhân vật của ThayQuyt, dùng cho bot, hình đại diện và kết quả chấm: quả cam tròn, lá xanh, mắt to; học sinh chọn một trong sáu màu khác cam. Mỗi verdict là một tình huống của nó; quả quýt nhăn mặt chứ giao diện không chê học sinh.
-- **Lộ trình**: bài học là dãy ô nối dây trên giấy kẻ ô, tiến độ là thanh chia vạch.
+- **Lộ trình**: bài học là dãy ô nối dây trên giấy kẻ ô, tiến độ là thanh liền kèm chữ số.
 - **Màn thiết bị**: vùng tối cho code và máy chấm, có đèn trạng thái và ô nhớ chạy bằng dữ liệu thật.
 - **Khối ghép**: nội dung bài học là các khối cắm vào nhau như khối lệnh Scratch.
 
@@ -2076,7 +2076,7 @@ Bài code, dự án Scratch, trắc nghiệm và khoá học dùng chung một k
 ### Chọn môn và khu của từng môn
 - `/`: khung chào nền xanh nhạt (`.tq-khung-chon`) có lời chào theo buổi, câu hỏi hôm nay học môn nào và quýt bot cùng sách, máy tính ở bên phải; rồi lưới thẻ môn, không đặt thêm gì khác. Thẻ bo góc `--bo-the` 24px, ảnh 16:9 sát mép, dưới là dải màu của môn với tranh, tên môn trên một dòng và nút mũi tên tròn; rê chuột thì viền và nút đậm lên. Ở đây và trang mọi khoá học, đầu trang không có menu. Môn chưa có bài ghi "Sắp có bài".
 - Menu và đầu trang quản lý dùng `MenuIcon`: 44 hình chủ dự án thiết kế (`packages/ui/src/hinh/menu`, webp 96px), viền xanh đen dày, mỗi mục một màu cố định. Nút, danh sách và thông báo dùng `ActionIcon`: việc nào có hình trong bộ này thì hiện đúng hình đó. `Button` nhận `icon` cho nút phụ. Độ khó, ô số bài và ô chữ A, B, C viền xanh đen cho cùng nét. Giữ `Icon` nét mảnh cho nút xanh đậm, đóng hộp thoại, mũi tên mở danh sách, kính lúp.
-- Mỗi môn một màu nền và một tranh nhỏ (`SubjectIcon`, tệp ở `apps/web/public/mon`), dùng ở thẻ, đầu trang của môn và bìa mặc định. Hình chưa có tranh thì là nét trắng trên ô màu của môn. Đổi môn bằng logo hoặc mục Chọn môn học trong menu tài khoản.
+- Mỗi môn một màu nền và một tranh nhỏ (`SubjectIcon`, tệp ở `apps/web/public/mon`), dùng ở thẻ, đầu trang của môn và bìa mặc định của môn. Khoá học chưa có ảnh riêng thì dùng một trong tám bìa ở `apps/web/public/bia`, chọn theo tên khoá, ngôn ngữ rồi môn. Hình chưa có tranh thì là nét trắng trên ô màu của môn. Đổi môn bằng logo hoặc mục Chọn môn học trong menu tài khoản.
 - Khu của môn nằm ở đường dẫn quản trị đặt (`/toan`, `/ngu-van`). `/tin-hoc` là trang chủ Tin học. Trang đầu của môn: khoá đang học dở, bài cần nộp, khoá học, luyện tập, tài liệu. Mục nào trống thì không chiếm chỗ.
 - Màn chọn môn không có menu. Chỗ đó chạy một dải giới thiệu nền xanh nhạt, mỗi ý một hình của menu, từ phải sang trái (`IntroTicker`), rê chuột vào thì dừng; máy đặt giảm chuyển động thì đứng yên, dưới 768px thì ẩn. Dòng chữ chỉ nói điều phần mềm đang có thật.
 - Menu đổi theo môn đang học. Tin học trên máy tính bày hết các mục hay dùng, chỉ gom mục phụ (Lộ trình C++, Đề thi, Tài liệu, Sổ tay lỗi sai, Bảng tin) vào "Thêm"; Trắc nghiệm, Bài nộp và Xếp hạng luôn thấy ngay. Dưới 1024px thanh đáy có năm ô: Trang chủ, Học tập, Luyện tập, Thi, Thêm; bốn ô sau bật danh sách lên.

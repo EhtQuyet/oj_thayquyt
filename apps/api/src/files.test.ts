@@ -314,6 +314,19 @@ test("bìa khoá học: người soạn tải lên, học sinh chỉ thấy sau 
   const edit = (who: { token: string }, body: unknown) =>
     send(who, `PATCH /teacher/courses/${id}`, body);
   expect((await edit(teacher, { coverId })).body.data.cover).toContain("/course_cover/");
+  // Chọn bìa ngay lúc tạo khoá; tệp của người khác thì không gắn được.
+  const create = (who: { token: string }) =>
+    send(who, "POST /teacher/courses", {
+      title: "Khoá có bìa từ đầu",
+      educationLevel: "thcs",
+      language: "cpp",
+      difficulty: "basic",
+      coverId,
+    });
+  const covered = await create(teacher);
+  expect(covered.status).toBe(201);
+  expect(covered.body.data.cover).toContain("/course_cover/");
+  expect((await create(await signUp("teacher"))).status).toBeGreaterThanOrEqual(400);
   // Người duyệt lưu lại khoá thì giữ được bìa, nhưng không gắn được tệp của người khác.
   const editor = await signUp("content_editor");
   expect((await edit(editor, { coverId })).status).toBe(200);

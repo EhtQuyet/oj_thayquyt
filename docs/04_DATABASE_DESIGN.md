@@ -80,7 +80,7 @@ Quản trị thêm và sửa. Migration 0031 tạo sẵn mười môn; `code` kh
 
 ### courses
 `id, slug UNIQUE, title, summary, description, outcomes[], education_level_id, subject, grade nullable, language, difficulty, status, review_note, published_version_id, cover_id nullable, created_by`
-Đây là bản đang soạn. `language`: scratch, cpp, python hoặc rỗng. `difficulty`: basic, intermediate, advanced. `status`: draft, review, published, archived. `cover_id` rỗng thì dùng bìa mặc định.
+Đây là bản đang soạn. `language`: scratch, cpp, python hoặc rỗng. `difficulty`: basic, intermediate, advanced. `status`: draft, review, published, archived. `cover_id` rỗng thì web chọn bìa mặc định theo tên, ngôn ngữ và môn.
 
 ### course_versions
 `id, course_id, version, title, summary, search_text, education_level_id, language, difficulty, cover_id nullable, lesson_count, duration_minutes, content_json, published_by, created_at`
@@ -93,7 +93,7 @@ Xoá là đánh dấu `removed_at`, vì bản đã xuất bản và tiến độ
 ### lessons
 `id, module_id, title, lesson_type, content_json, duration_minutes, sort_order, removed_at`
 `lesson_type`: theory, practice. Bài không có trạng thái riêng, trạng thái nằm ở khoá học.
-`content_json` là cấu trúc block đã validate theo schema; không cho phép HTML/script tùy ý. Các khối hiện có: heading, paragraph, code, video (chỉ mã video YouTube), link (chỉ https), image và file (trỏ tới `media_assets`). Khối quiz và problem thêm khi làm module tương ứng.
+`content_json` là cấu trúc block đã validate theo schema; không cho phép HTML/script tùy ý. Các khối hiện có: heading, paragraph, code (`language`: cpp, python, html, sql; HTML chỉ hiện dạng chữ, không chạy), video (chỉ mã video YouTube), link (chỉ https), image và file (trỏ tới `media_assets`). Khối quiz và problem thêm khi làm module tương ứng.
 
 ### enrollments
 `id, user_id, course_id, enrolled_at, completed_at`
