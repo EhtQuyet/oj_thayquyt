@@ -151,6 +151,35 @@ test("giáo viên thấy việc đang chờ, dẫn vào khu quản lý có số 
   expect(within(desk).queryByRole("link", { name: "Tài khoản" })).toBeNull();
 });
 
+test("nhiệm vụ hôm nay: xong thì nhận xu ngay ở trang chủ", async () => {
+  const home = (claimed: boolean) =>
+    ok({
+      coins: claimed ? 10 : 0,
+      pets: [],
+      items: [],
+      tasks: [
+        { task: "level", done: 0, claimed: false },
+        { task: "clean", done: 2, claimed: false },
+        { task: "study", done: 1, claimed },
+      ],
+      asleep: false,
+    });
+  await open("/tin-hoc", {
+    "POST /auth/refresh": () => session("student"),
+    "GET /me/assignments": () => ok([]),
+    "GET /me/enrollments": () => ok([]),
+    "GET /me/pets": () => home(false),
+    "POST /me/pets/tasks": () => home(true),
+  });
+  const today = within(await screen.findByRole("region", { name: "Nhiệm vụ hôm nay" }));
+  // Chỉ việc đã xong mới có nút nhận.
+  expect(today.getAllByRole("button")).toHaveLength(1);
+  fireEvent.click(today.getByRole("button", { name: "Nhận 10 xu" }));
+  expect(await today.findByText("Đã nhận")).toBeDefined();
+  expect(calls.at(-1)?.body).toEqual({ task: "study" });
+  expect(screen.getByText("10 xu", { selector: ".tq-dai-game *" })).toBeDefined();
+});
+
 test("menu tài khoản: mở bằng tên, Escape thì đóng", async () => {
   await open("/tin-hoc", {
     "POST /auth/refresh": () => session("student"),

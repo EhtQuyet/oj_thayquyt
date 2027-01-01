@@ -148,14 +148,14 @@ export function TopPanel() {
 }
 
 /** Lời của các bạn ở bảng tin và bài code. Chưa có gì hoặc lỗi mạng thì không chiếm chỗ. */
-export function RecentPanel() {
+export function RecentPanel({ limit }: { limit?: number }) {
   const { state } = useLoad(community.recent);
   const [now] = useState(() => Date.now());
   if (state.status !== "ready" || state.data.length === 0) return null;
   return (
     <Panel title="Bình luận gần đây">
       <ul>
-        {state.data.map(({ id, author, body, createdAt, place }) => (
+        {state.data.slice(0, limit).map(({ id, author, body, createdAt, place }) => (
           <li key={id} className="flex items-start gap-3">
             <AuthorFace author={author} />
             <div className="min-w-0 flex-1 text-sm">

@@ -22,7 +22,8 @@ interface Group {
 const CLASS: Item = { to: "/lop", label: "Lớp", icon: "people", also: ["/bai-giao", "/thi"] };
 const CPP: Item = { to: cppPath, label: "Lộ trình C++", icon: "signpost" };
 const NOTEBOOK: Item = { to: errorNotebookPath, label: "Sổ tay lỗi sai", icon: "notebook" };
-const NEWS: Item = { to: "/tin-hoc/bang-tin", label: "Bảng tin", icon: "news" };
+/** Bảng tin nằm ở trang chủ, nên đọc tin thì mục Trang chủ sáng. */
+const NEWS = "/tin-hoc/bang-tin";
 const CODE: Item = { to: "/tin-hoc/luyen-tap", label: "Luyện tập", icon: "code" };
 const SCRATCH: Item = {
   to: "/tin-hoc/scratch",
@@ -182,7 +183,7 @@ export function MainMenu({
     ...mine(CONTESTS, SENT, { ...RANKS, also: [BADGES.to] }),
     ...classes,
   ];
-  const more = [CPP, PAPERS, documents, ...mine(NOTEBOOK), NEWS];
+  const more = [CPP, PAPERS, documents, ...mine(NOTEBOOK)];
   // Thanh đáy điện thoại chỉ đủ năm ô.
   const groups: Group[] = [
     { label: "Học tập", icon: "book", items: [courses, CPP, documents] },
@@ -198,7 +199,6 @@ export function MainMenu({
       items: [
         ...classes,
         ...mine(SENT, NOTEBOOK, RANKS, BADGES),
-        NEWS,
         { to: "/", label: "Chọn môn học", icon: "cards" },
       ],
     },
@@ -207,7 +207,7 @@ export function MainMenu({
   return (
     // Chuyển trang thì nhóm đang mở tự đóng.
     <div className="tq-menu" key={key}>
-      <MainLink item={home} current={false} />
+      <MainLink item={home} current={under(at, NEWS)} />
       {wide.map((item) => (
         <MainLink key={item.to} item={item} current={item === current} className="max-lg:hidden" />
       ))}

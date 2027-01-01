@@ -1,10 +1,14 @@
-import { CODING_SUBJECT, type Me } from "@thayquyt/contracts";
+import { CODING_SUBJECT, type Me, type PetHome } from "@thayquyt/contracts";
+import { ART, GAME_ART } from "@thayquyt/ui";
+import { useState } from "react";
 import { Link } from "react-router";
 import { deskHome } from "../../desk-nav.tsx";
 import { achievements } from "../../lib/achievements.ts";
 import { api } from "../../lib/api.ts";
+import { isTeacher } from "../../lib/classes.ts";
 import { community } from "../../lib/community.ts";
 import { judging } from "../../lib/judging.ts";
+import { pets } from "../../lib/library.ts";
 import { progress } from "../../lib/progress.ts";
 import { useSession } from "../../lib/session.ts";
 import { type LoadState, useLoad } from "../../lib/use-load.ts";
@@ -14,13 +18,18 @@ import { Book } from "../catalog/index.tsx";
 import { Panel } from "../../panel.tsx";
 import { Loading } from "../../loading.tsx";
 import { Homework } from "../learn/homework.tsx";
-import { PostList } from "../posts/parts.tsx";
+import { PostRows } from "../posts/parts.tsx";
 import { ReviewStrip } from "../subjects/review-strip.tsx";
+import { Calendar } from "./calendar.tsx";
 import { ErrorCabinet } from "./error-cabinet.tsx";
 import { GuestHero, StaffHero } from "./heroes.tsx";
+import { Quests } from "./quests.tsx";
+import { Badges, JourneyBand } from "./rewards.tsx";
 import { LEVEL_CONTENT } from "./samples.tsx";
-import { ContestPanel, RecentPanel, TopPanel } from "./side.tsx";
-import { Activity, Goal, Missions, Solve, Study, Suggested, Welcome } from "./today.tsx";
+import { RecentPanel, TopPanel } from "./side.tsx";
+import { Teaching } from "./teaching.tsx";
+import { Activity, Solve, Study, Suggested, Welcome } from "./today.tsx";
+import { Tree } from "./tree.tsx";
 
 /** Trang chủ của môn Tin học. */
 export function HomePage() {
@@ -29,32 +38,23 @@ export function HomePage() {
   if (session.status !== "user") return <GuestHome />;
   const { user } = session;
   if (deskHome(user.roles) === null) return <StudentHome user={user} />;
-  return (
-    <>
-      <title>Tin học - ThayQuyt</title>
-      <StaffHero name={user.displayName} roles={user.roles} />
-      <div className="tq-hai-cot">
-        <Feed />
-        <aside>
-          <ContestPanel />
-          <TopPanel />
-          <RecentPanel />
-        </aside>
-      </div>
-    </>
-  );
+  return <StaffHome user={user} />;
 }
 
 const nextProblem = () => judging.next();
 const ready = <T,>(state: LoadState<T>) => (state.status === "ready" ? state.data : null);
 
-/** Từ trên xuống: em đang tới đâu, học tiếp và bài phải nộp, rồi mới tới gợi ý và tin tức. */
+/** Từ trên xuống: học tiếp và cây của em, nhiệm vụ, việc gần hạn, game, phần thưởng, sau cùng là tin. */
 function StudentHome({ user }: { user: Me }) {
   const mine = ready(useLoad(progress.mine).state);
   const points = ready(useLoad(achievements.mine).state);
   const tried = ready(useLoad(judging.tried).state);
   const { state: next } = useLoad(nextProblem);
   const problem = ready(next);
+  const loaded = ready(useLoad(pets.home).state);
+  /** Nhà thú cưng sau khi nhận xu của nhiệm vụ. */
+  const [changed, setChanged] = useState<PetHome | null>(null);
+  const home = changed ?? loaded;
   return (
     <>
       <title>Tin học - ThayQuyt</title>
@@ -64,27 +64,63 @@ function StudentHome({ user }: { user: Me }) {
         points={points}
         solved={tried && tried.filter((p) => p.solved).length}
       />
-      <ReviewStrip subject={CODING_SUBJECT} onlyDue />
-      {/* Có bài cần nộp thì nó đứng cột phải, cao bằng hai ô bên trái; không có thì hai ô đứng ngang hàng. */}
-      <div className="mt-5 grid gap-5 md:grid-cols-2">
+      <div className="tq-hang-chinh">
         <Study />
-        <Homework subject={CODING_SUBJECT} className="md:row-span-2" />
+        {mine && <Tree initial={mine} />}
+      </div>
+      <ReviewStrip subject={CODING_SUBJECT} onlyDue />
+      {mine && <Quests list={mine.missions} home={home} onHome={setChanged} />}
+      <div className="tq-viec-hoc">
+        <Homework subject={CODING_SUBJECT} limit={3} />
+        <Calendar student limit={3} />
         <Solve next={next} />
       </div>
-      <div className="tq-hai-cot">
-        <div>
-          {problem && tried && <Suggested next={problem} tried={tried} />}
-          {points && <Activity entries={points.recent} />}
-          {mine && <Missions list={mine.missions} />}
-          <Feed compact />
-        </div>
-        <aside>
-          {mine && <Goal initial={mine} />}
-          <ContestPanel />
-          <TopPanel />
-          <RecentPanel />
-        </aside>
+      <JourneyBand home={home} />
+      <div className="tq-hang-doi">
+        {problem && tried && <Suggested next={problem} tried={tried} />}
+        {points && points.badges.length > 0 && <Badges list={points.badges} />}
+        <TopPanel />
+        {points && <Activity entries={points.recent} />}
       </div>
+      <div className="tq-hang-doi">
+        <NewsList />
+        <RecentPanel limit={3} />
+      </div>
+    </>
+  );
+}
+
+/** Thầy cô: việc đang chờ, lớp và lịch dạy trước. Người soạn không dạy lớp nào thì thấy lịch thi. */
+function StaffHome({ user }: { user: Me }) {
+  return (
+    <>
+      <title>Tin học - ThayQuyt</title>
+      <StaffHero name={user.displayName} roles={user.roles} />
+      {isTeacher(user.roles) ? (
+        <>
+          <Teaching />
+          <div className="tq-hang-doi">
+            <TopPanel />
+            <RecentPanel limit={4} />
+          </div>
+          <div className="tq-hang-doi">
+            <NewsList />
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="tq-hang-doi">
+            <TopPanel />
+            <div>
+              <Calendar limit={2} />
+              <NewsList />
+            </div>
+          </div>
+          <div className="tq-hang-doi">
+            <RecentPanel limit={3} />
+          </div>
+        </>
+      )}
     </>
   );
 }
@@ -127,47 +163,62 @@ function GuestHome() {
         </h2>
         <EducationLevels />
       </section>
-      <div className="pt-7">
-        <div className="tq-hai-cot">
-          <Feed />
-          <aside>
-            <ContestPanel />
-            <Panel title="Có tài khoản thì được gì">
-              <ul>
-                <li>Nộp bài và xem kết quả từng test</li>
-                <li>Thi contest, có rating và bảng xếp hạng</li>
-                <li>Mục tiêu mỗi ngày, nhiệm vụ tuần và tháng</li>
-                <li>Hỏi bài, bình luận bằng biệt danh</li>
-              </ul>
-            </Panel>
-          </aside>
-        </div>
-      </div>
       <ErrorCabinet />
+      <section aria-labelledby="co-tai-khoan" className="pt-12">
+        <h2 id="co-tai-khoan" className="text-2xl sm:text-3xl">
+          Có tài khoản thì được gì?
+        </h2>
+        <ul className="tq-loi-ich">
+          {PERKS.map(({ image, name, text }) => (
+            <li key={name}>
+              <img src={image} alt="" loading="lazy" />
+              <div>
+                <h3>{name}</h3>
+                <p className="text-muc-nhat">{text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <JourneyBand />
+      </section>
+      <div className="tq-hang-doi">
+        <Calendar guest />
+      </div>
+      <div className="tq-hang-doi">
+        <NewsList />
+      </div>
     </>
   );
 }
 
-const POSTS_SHOWN = 5;
-const COMPACT_SHOWN = 3;
+const PERKS = [
+  {
+    image: GAME_ART.tree6,
+    name: "Một cây quýt của riêng em",
+    text: "Ngày nào có học thì cây lớn thêm, từ hạt tới lúc chín quả.",
+  },
+  {
+    image: ART.cup,
+    name: "Huy hiệu, cấp và bảng xếp hạng",
+    text: "Học xong bài, giải đúng bài code thì được XP. Thi contest thì có rating.",
+  },
+  {
+    image: ART.basket,
+    name: "Nhiệm vụ mỗi ngày",
+    text: "Mục tiêu nhỏ hôm nay, mốc thưởng theo tuần và theo tháng.",
+  },
+];
+
+const POSTS_SHOWN = 3;
 const newest = () => community.posts(new URLSearchParams());
 
-/** `compact`: vài tin gọn, không ảnh bìa lớn. */
-function Feed({ compact = false }: { compact?: boolean }) {
+/** Vài bài mới nhất của bảng tin, chỉ tên bài. */
+function NewsList() {
   const { state, retry } = useLoad(newest);
   return (
-    <Panel title="Bảng tin" more={{ to: "/tin-hoc/bang-tin", label: "Tất cả bài" }}>
+    <Panel icon="news" title="Bảng tin" more={{ to: "/tin-hoc/bang-tin", label: "Tất cả bài" }}>
       <LoadView state={state} retry={retry} what="bảng tin">
-        {({ data }) =>
-          data.length === 0 ? (
-            <p className="px-5 py-4 text-muc-nhat">Chưa có bài viết nào.</p>
-          ) : (
-            <PostList
-              compact={compact}
-              items={data.slice(0, compact ? COMPACT_SHOWN : POSTS_SHOWN)}
-            />
-          )
-        }
+        {({ data }) => <PostRows items={data.slice(0, POSTS_SHOWN)} />}
       </LoadView>
     </Panel>
   );

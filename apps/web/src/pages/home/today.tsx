@@ -1,34 +1,33 @@
 import {
   type Achievements,
   CODING_SUBJECT,
-  DAILY_GOALS,
+  type Enrollment,
+  levelOf,
   type Me,
-  type Mission,
   type NextProblem,
   type Progress,
   tierOf,
   type TriedProblem,
   type XpEntry,
 } from "@thayquyt/contracts";
-import { Button, HealthBar, Icon } from "@thayquyt/ui";
+import { Art, Button, HealthBar } from "@thayquyt/ui";
 import { type ReactNode, useCallback, useState } from "react";
 import { Link } from "react-router";
+import { CourseCover } from "../../course-cover.tsx";
 import { Face } from "../../face.tsx";
 import { SOURCES, xpText } from "../../lib/achievements.ts";
 import { doneCount, learning, lessonUrl } from "../../lib/learning.ts";
 import { practice, TOPICS } from "../../lib/problems.ts";
-import { progress } from "../../lib/progress.ts";
 import { ago } from "../../lib/time.ts";
 import { type LoadState, useLoad } from "../../lib/use-load.ts";
 import { Panel } from "../../panel.tsx";
 import { ActionLink, PrimaryLink } from "../../primary-link.tsx";
-import { TaskFailure, useTask } from "../../task.tsx";
 import { DifficultyMark } from "../practice/difficulty.tsx";
 import { nextReason } from "../practice/next-up.tsx";
 
 // Trang chủ có phần mở đầu riêng, không dùng đầu trang chung. soi-bo-qua: h1
 
-/** Một hàng gọn ở đầu trang: em là ai và đang tới đâu. */
+/** Một hàng gọn ở đầu trang: em là ai, cấp mấy và đang tới đâu. */
 export function Welcome({
   user,
   mine,
@@ -47,13 +46,11 @@ export function Welcome({
     <section aria-label="Em đang tới đâu" className="tq-chao">
       <div className="flex min-w-0 items-center gap-3.5">
         {student && (
-          <Face photo={user.avatar} color={student.bugColor} name={displayName} size={48} />
+          <Face photo={user.avatar} color={student.bugColor} name={displayName} size={64} />
         )}
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h1 className="text-2xl wrap-anywhere">Chào {displayName.trim().split(/\s+/).at(-1)}</h1>
-          {student?.publicNickname && (
-            <p className="text-sm text-muc-nhat wrap-anywhere">{student.publicNickname}</p>
-          )}
+          {points && <LevelBar xp={points.total} />}
         </div>
       </div>
       <dl>
@@ -62,12 +59,12 @@ export function Welcome({
           value={mine && `${mine.streak} ngày`}
           note={mine && `Dài nhất ${mine.bestStreak} ngày`}
         />
-        <Figure label="Bài code đã giải" value={solved} note="trong kho luyện tập" />
         <Figure
           label="XP tuần này"
           value={points?.week}
           note={points && `Tất cả ${xpText(points.total)}`}
         />
+        <Figure label="Bài code đã giải" value={solved} note="trong kho luyện tập" />
         <Figure
           label="Rating"
           value={mine && (rating ?? "Chưa có")}
@@ -75,6 +72,24 @@ export function Welcome({
         />
       </dl>
     </section>
+  );
+}
+
+/** Cấp của em, cùng cách tính với cấp trong Hành trình. */
+function LevelBar({ xp }: { xp: number }) {
+  const { level, from, to } = levelOf(xp);
+  return (
+    <div className="tq-cap-do">
+      <p>
+        <b>Cấp {level}</b>
+        <span>
+          còn {to - xp} XP lên cấp {level + 1}
+        </span>
+      </p>
+      <span aria-hidden="true" className="tq-ti-le">
+        <span style={{ width: `${Math.round(((xp - from) / (to - from)) * 100)}%` }} />
+      </span>
+    </div>
   );
 }
 
@@ -119,6 +134,8 @@ function Door({
 }
 
 const STUDY = "Học tiếp trong khoá";
+/** Các khoá đang học dở khác, hiện dưới bài học tiếp. */
+const OTHERS = 2;
 
 export function Study() {
   const { state, retry } = useLoad(learning.enrollments);
@@ -165,29 +182,67 @@ export function Study() {
   }
   const done = doneCount(course);
   const total = course.lessons.length;
+  const others = list.filter((e) => e !== course && e.nextLessonId !== null).slice(0, OTHERS);
   return (
-    <Door
-      label={STUDY}
-      title={lesson.title}
-      action={
-        <>
-          <PrimaryLink to={lessonUrl(course.courseId, lesson.id)}>
-            {done === 0 && lesson.status === "not_started" ? "Bắt đầu học" : "Học tiếp"}
-          </PrimaryLink>
-          <ActionLink icon="book" to={`/khoa-hoc/${course.slug}`}>
-            Xem mục lục
-          </ActionLink>
-        </>
-      }
-    >
-      <p className="mt-1 mb-2.5 flex justify-between gap-4 text-sm text-muc-nhat">
-        <span className="min-w-0 wrap-anywhere">{course.title}</span>
-        <span className="shrink-0 tabular-nums">
-          Xong {done} trên {total} bài
-        </span>
-      </p>
-      <HealthBar done={done} total={total} />
-    </Door>
+    <section aria-label={STUDY} className="tq-khung tq-hoc-tiep">
+      <div className="tq-hoc-tiep-chinh">
+        <CourseCover
+          image={course.cover}
+          title={course.title}
+          subject={course.subject}
+          language={course.language}
+        />
+        <div className="flex min-w-0 flex-col justify-center">
+          <p className="text-sm text-muc-nhat wrap-anywhere">{course.title}</p>
+          <h2 className="mt-0.5 text-2xl wrap-anywhere">{lesson.title}</h2>
+          <p className="mt-3 mb-1.5 text-sm tabular-nums">
+            Xong {done} trên {total} bài
+          </p>
+          <HealthBar done={done} total={total} />
+          <div className="flex flex-wrap items-center gap-3 pt-5">
+            <PrimaryLink to={lessonUrl(course.courseId, lesson.id)}>
+              {done === 0 && lesson.status === "not_started" ? "Bắt đầu học" : "Học tiếp"}
+            </PrimaryLink>
+            <ActionLink icon="book" to={`/khoa-hoc/${course.slug}`}>
+              Xem mục lục
+            </ActionLink>
+          </div>
+        </div>
+      </div>
+      {others.length > 0 && (
+        <ul aria-label="Khoá khác đang học">
+          {others.map((other) => (
+            <CourseRow key={other.courseId} course={other} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function CourseRow({ course }: { course: Enrollment }) {
+  const done = doneCount(course);
+  const total = course.lessons.length;
+  return (
+    <li>
+      <div className="min-w-0">
+        <Link
+          to={lessonUrl(course.courseId, course.nextLessonId ?? "")}
+          className="tq-phu-dong font-semibold wrap-anywhere"
+        >
+          {course.title}
+        </Link>
+        <p className="truncate text-sm text-muc-nhat">
+          Bài tới: {course.lessons.find((l) => l.id === course.nextLessonId)?.title}
+        </p>
+      </div>
+      <div>
+        <p className="mb-1 text-sm text-muc-nhat tabular-nums">
+          {done} trên {total} bài
+        </p>
+        <HealthBar done={done} total={total} />
+      </div>
+    </li>
   );
 }
 
@@ -219,6 +274,9 @@ export function Solve({ next }: { next: LoadState<NextProblem | null> }) {
           <ActionLink icon="code" to={`/tin-hoc/luyen-tap/${problem.slug}`}>
             {problem.why === "unfinished" ? "Làm tiếp" : "Làm bài này"}
           </ActionLink>
+          <span className="ml-auto">
+            <Art name="laptop" size={96} />
+          </span>
         </>
       }
     >
@@ -227,80 +285,6 @@ export function Solve({ next }: { next: LoadState<NextProblem | null> }) {
         <DifficultyMark difficulty={problem.difficulty} />
       </p>
     </Door>
-  );
-}
-
-/** Mục tiêu trong ngày và hai tuần gần đây. Nghỉ một hôm thì chỉ đếm lại, kỷ lục vẫn giữ. */
-export function Goal({ initial }: { initial: Progress }) {
-  const [mine, setMine] = useState(initial);
-  const { busy, failure, run } = useTask();
-  const { goal, days } = mine;
-  const today = days.at(-1)?.count ?? 0;
-  const reached = today >= goal;
-  return (
-    <Panel title={reached ? "Xong mục tiêu hôm nay" : `Hôm nay: ${today} trên ${goal} việc`}>
-      <div className="p-5">
-        <p className="text-sm text-muc-nhat">
-          {reached
-            ? `Em đã làm ${today} việc. Muốn làm thêm thì cứ làm.`
-            : "Học xong một bài, giải đúng một bài code hay đúng từ nửa bộ trắc nghiệm là một việc."}
-        </p>
-        <Fortnight days={days} goal={goal} />
-        <TaskFailure failure={failure} />
-        <label className="mt-4 flex items-center justify-between gap-3 text-sm">
-          Mục tiêu mỗi ngày
-          <select
-            className="tq-o-nhap w-auto"
-            value={goal}
-            disabled={busy}
-            onChange={(e) =>
-              void run(async () => setMine(await progress.saveGoal(Number(e.target.value))))
-            }
-          >
-            {DAILY_GOALS.map((n) => (
-              <option key={n} value={n}>
-                {n} việc
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-    </Panel>
-  );
-}
-
-const WEEKDAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
-const weekday = (day: string) => WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()];
-const shortDay = (day: string) => `${Number(day.slice(8))}/${Number(day.slice(5, 7))}`;
-
-/** Hai hàng, mỗi hàng một tuần, nên cùng cột là cùng thứ. Ô có viền là hôm nay. Ô đậm: đủ mục tiêu; ô nhạt: có làm. */
-function Fortnight({ days, goal }: Pick<Progress, "days" | "goal">) {
-  return (
-    <div className="tq-hai-tuan">
-      <div aria-hidden="true">
-        {days.slice(-7).map(({ day }) => (
-          <span key={day}>{weekday(day)}</span>
-        ))}
-      </div>
-      <ol aria-label="14 ngày gần đây">
-        {days.map(({ day, count }, i) => {
-          const today = i === days.length - 1;
-          const name = `${today ? "Hôm nay, " : ""}${weekday(day)} ${shortDay(day)}`;
-          return (
-            <li
-              key={day}
-              title={`${name}: ${count} việc`}
-              data-nay={today || undefined}
-              data-muc={count >= goal ? "du" : count > 0 ? "co" : undefined}
-            >
-              <span className="sr-only">{name}: </span>
-              {count}
-              <span className="sr-only"> việc</span>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
   );
 }
 
@@ -373,57 +357,5 @@ export function Activity({ entries }: { entries: XpEntry[] }) {
         ))}
       </ul>
     </Panel>
-  );
-}
-
-const PERIODS: Record<Mission["period"], { title: string; end: string }> = {
-  week: { title: "Tuần này", end: "Chủ nhật" },
-  month: { title: "Tháng này", end: "cuối tháng" },
-};
-
-/** Tới mốc là XP tự cộng, không phải bấm nhận. */
-export function Missions({ list }: { list: Mission[] }) {
-  return (
-    <Panel title="Nhiệm vụ" more={{ to: "/tin-hoc/thanh-tich", label: "Điểm của em" }}>
-      <div className="grid gap-x-10 gap-y-6 p-5 md:grid-cols-2">
-        {list.map((mission) => (
-          <Track key={mission.period} mission={mission} />
-        ))}
-      </div>
-    </Panel>
-  );
-}
-
-function Track({ mission: { period, done, steps } }: { mission: Mission }) {
-  const { title, end } = PERIODS[period];
-  const next = steps.find((s) => s.need > done);
-  return (
-    <section aria-label={`Nhiệm vụ ${title.toLowerCase()}`}>
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
-        <h3>{title}</h3>
-        <p className="text-sm text-muc-nhat">
-          {next
-            ? `Thêm ${next.need - done} việc trước ${end} là được ${next.xp} XP`
-            : `Đủ mọi mốc với ${done} việc`}
-        </p>
-      </div>
-      <ol className="tq-chang">
-        {steps.map(({ need, xp }, i) => {
-          const from = steps[i - 1]?.need ?? 0;
-          const part = Math.min(1, Math.max(0, (done - from) / (need - from)));
-          return (
-            <li key={need} data-xong={done >= need || undefined}>
-              <i aria-hidden="true" style={{ width: `${part * 100}%` }} />
-              <span className="tq-chang-moc">
-                {done >= need ? <Icon name="check" /> : need}
-                {done >= need && <span className="sr-only">Đã xong {need}</span>}
-                <span className="sr-only"> việc</span>
-              </span>
-              <span className="tabular-nums text-muc-nhat">+{xp} XP</span>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
   );
 }

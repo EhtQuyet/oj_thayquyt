@@ -1,5 +1,5 @@
-import type { FileRef, PostContest, PostSummary } from "@thayquyt/contracts";
-import { ActionIcon } from "@thayquyt/ui";
+import type { PostContest, PostKind, PostSummary } from "@thayquyt/contracts";
+import { ActionIcon, MenuIcon, type MenuIconName } from "@thayquyt/ui";
 import { useState } from "react";
 import { Link } from "react-router";
 import { community, POST_KINDS } from "../../lib/community.ts";
@@ -7,22 +7,33 @@ import { useSession } from "../../lib/session.ts";
 import { ago, dateOf, period, submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { Panel } from "../../panel.tsx";
+import { ActionLink } from "../../primary-link.tsx";
 import { useTask } from "../../task.tsx";
 
 import { contestStatus } from "../home/side.tsx";
 
+/** Cuộc thi đi kèm bài viết: đang ở đâu, lúc nào và nút vào thẳng. */
 export function PostContestInfo({ contest }: { contest?: PostContest | null }) {
   if (!contest) return null;
+  const now = Date.parse(contest.serverNow);
   return (
-    <p className="mt-2 text-sm text-muc-nhat">
-      <Link to={`/tin-hoc/contest/${contest.id}`} className="relative">
-        Xem cuộc thi {contest.title}
-      </Link>
-      <span className="block">
-        {contestStatus(contest, Date.parse(contest.serverNow))} · {contest.problemCount} bài
-      </span>
-      <span className="block">{period(contest.startsAt, contest.endsAt)}</span>
-    </p>
+    <div className="tq-tin-thi">
+      <MenuIcon name="target" size={28} />
+      <p className="min-w-0 flex-1 basis-48 text-sm">
+        <b className="block font-semibold">
+          {contestStatus(contest, now)}, {contest.problemCount} bài
+        </b>
+        {period(contest.startsAt, contest.endsAt)}
+      </p>
+      <ActionLink
+        small
+        icon="view"
+        to={`/tin-hoc/contest/${contest.id}`}
+        aria-label={`Xem cuộc thi ${contest.title}`}
+      >
+        Xem cuộc thi
+      </ActionLink>
+    </div>
   );
 }
 
@@ -104,32 +115,40 @@ function Counts({ post }: { post: PostSummary }) {
 }
 
 const Title = ({ post, className }: { post: PostSummary; className: string }) => (
-  <h3 className={`mt-1 wrap-anywhere ${className}`}>
+  <h3 className={`mt-1 text-pretty wrap-anywhere ${className}`}>
     <Link to={postUrl(post.id)} className="tq-phu-dong">
       {post.title}
     </Link>
   </h3>
 );
 
-/** Bài đứng đầu: ảnh bên trái, chữ bên phải. */
-function Lead({ post, image }: { post: PostSummary; image: FileRef }) {
+const KIND_ICONS: Record<PostKind, MenuIconName> = { news: "news", tip: "cap", event: "flag" };
+
+/** Hình đứng trước bài: ảnh của bài, không có thì biểu tượng của loại bài. */
+function Picture({ post }: { post: PostSummary }) {
+  if (post.image) {
+    return (
+      <img
+        src={post.image.url}
+        alt=""
+        width="160"
+        height="112"
+        loading="lazy"
+        className="mt-1 h-16 w-24 shrink-0 rounded-md bg-nen object-cover"
+      />
+    );
+  }
   return (
-    <div className="grid items-center gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <img src={image.url} alt="" width="640" height="360" className="tq-anh-bia" />
-      <div className="min-w-0">
-        <Byline post={post} />
-        <Title post={post} className="text-2xl" />
-        <p className="mt-2 line-clamp-4 wrap-anywhere">{post.excerpt}</p>
-        <PostContestInfo contest={post.contest} />
-        <Counts post={post} />
-      </div>
-    </div>
+    <span className="tq-o-hinh mt-0.5" data-tin={post.kind}>
+      <MenuIcon name={KIND_ICONS[post.kind]} size={28} />
+    </span>
   );
 }
 
 function Brief({ post }: { post: PostSummary }) {
   return (
     <div className="flex h-full gap-4">
+      <Picture post={post} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Byline post={post} />
         <Title post={post} className="text-lg" />
@@ -139,66 +158,42 @@ function Brief({ post }: { post: PostSummary }) {
           <Counts post={post} />
         </div>
       </div>
-      {post.image && <Thumb image={post.image} className="h-20 w-28" />}
     </div>
   );
 }
 
-const Thumb = ({ image, className }: { image: FileRef; className: string }) => (
-  <img
-    src={image.url}
-    alt=""
-    width="160"
-    height="112"
-    loading="lazy"
-    className={`mt-1 shrink-0 rounded-md bg-nen object-cover ${className}`}
-  />
-);
-
-/** Trang bảng tin: bài đầu có ảnh thì trải hết bề ngang, các bài sau thành thẻ hai cột. */
+/** Trang bảng tin: mỗi bài một thẻ, hai cột. */
 export function PostCards({ items }: { items: PostSummary[] }) {
   return (
     <ul className="grid gap-4 md:grid-cols-2">
-      {items.map((post, i) => {
-        const cover = i === 0 && post.image;
-        return (
-          <li key={post.id} className={`tq-the p-4 sm:p-5 ${cover ? "md:col-span-2" : ""}`}>
-            {cover ? <Lead post={post} image={cover} /> : <Brief post={post} />}
-          </li>
-        );
-      })}
+      {items.map((post) => (
+        <li key={post.id} className="tq-the p-4 sm:p-5">
+          <Brief post={post} />
+        </li>
+      ))}
     </ul>
   );
 }
 
-/** Các bài viết xếp dọc trong một khung. */
-export function PostList({
-  items,
-  compact = false,
-}: {
-  items: PostSummary[];
-  /** Chỉ tên bài và một dòng đầu, dùng khi tin tức không phải việc chính của trang. */
-  compact?: boolean;
-}) {
+/** Bảng tin gọn cho trang chủ: mỗi bài một dòng, đọc tiếp thì bấm vào. */
+export function PostRows({ items }: { items: PostSummary[] }) {
+  if (items.length === 0) return <p className="text-muc-nhat">Chưa có bài viết nào.</p>;
   return (
-    <ul>
-      {items.map((post, i) => (
-        <li key={post.id}>
-          {compact ? (
-            <div className="flex gap-5">
-              <div className="min-w-0 flex-1">
-                <Byline post={post} />
-                <Title post={post} className="text-base" />
-                <p className="line-clamp-1 text-sm text-muc-nhat">{post.excerpt}</p>
-                <PostContestInfo contest={post.contest} />
-              </div>
-              {post.image && <Thumb image={post.image} className="h-16 w-24" />}
-            </div>
-          ) : i === 0 && post.image ? (
-            <Lead post={post} image={post.image} />
-          ) : (
-            <Brief post={post} />
-          )}
+    <ul className="tq-tin-gon">
+      {items.map((post) => (
+        <li key={post.id} className="flex items-center gap-3.5">
+          <span className="tq-o-hinh" data-tin={post.kind}>
+            <MenuIcon name={KIND_ICONS[post.kind]} size={28} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <Link to={postUrl(post.id)} className="tq-phu-dong font-semibold wrap-anywhere">
+              {post.title}
+            </Link>
+            <p className="text-sm text-muc-nhat">
+              {POST_KINDS[post.kind]}, {dateOf(post.publishedAt)}
+              {post.pinned && ", đang ghim"}
+            </p>
+          </div>
         </li>
       ))}
     </ul>

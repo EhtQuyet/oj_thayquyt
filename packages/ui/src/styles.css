@@ -7546,6 +7546,9 @@
     border-bottom: 1px solid var(--ke);
   }
   .tq-muc-dau h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     font-size: 1.0625rem;
   }
   .tq-muc-dau > a {
@@ -7591,6 +7594,291 @@
   }
   .tq-muc > p {
     padding: 1rem 1.25rem;
+  }
+
+  /*
+   * Trang chủ xếp theo hàng, các khung cùng hàng cao bằng nhau nên không hở chỗ trống bên cạnh.
+   * Hàng chính: học tiếp rộng, cây quýt hẹp. Hàng việc: hai hoặc ba khung. Hàng đôi: chia đều.
+   */
+  .tq-hang-chinh,
+  .tq-viec-hoc,
+  .tq-hang-doi {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 1.25rem;
+  }
+  .tq-hang-doi > div {
+    display: grid;
+    align-content: start;
+    gap: 1.25rem;
+  }
+  .tq-hang-chinh > *,
+  .tq-viec-hoc > *,
+  .tq-hang-doi > * {
+    min-width: 0;
+  }
+  .tq-can-nop {
+    display: grid;
+  }
+  @media (width >= 48rem) {
+    .tq-viec-hoc,
+    .tq-hang-doi:has(> :nth-child(2)) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tq-viec-hoc > :nth-child(3) {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (width >= 64rem) {
+    .tq-hang-chinh:has(> :nth-child(2)) {
+      grid-template-columns: minmax(0, 1fr) 23rem;
+    }
+  }
+  @media (width >= 80rem) {
+    .tq-viec-hoc:has(> :nth-child(3)) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .tq-viec-hoc > :nth-child(3) {
+      grid-column: auto;
+    }
+  }
+  :is(.tq-hang-chinh, .tq-hang-chinh + .tq-khung) + .tq-muc {
+    margin-top: 1.25rem;
+  }
+
+  /* Khoá đang học dở: bìa và bài tới ở trên, các khoá khác mỗi khoá một dòng. */
+  .tq-hoc-tiep {
+    display: flex;
+    flex-direction: column;
+    overflow: clip;
+  }
+  .tq-hoc-tiep-chinh {
+    display: grid;
+    flex: 1;
+    gap: 1.25rem;
+    padding: 1.25rem;
+  }
+  .tq-hoc-tiep .tq-bia {
+    border-radius: var(--bo-vua);
+  }
+  .tq-hoc-tiep > ul > li {
+    position: relative;
+    display: grid;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    padding: 0.75rem 1.25rem;
+    border-top: 1px solid var(--ke);
+  }
+  .tq-hoc-tiep > ul > li:hover {
+    background: var(--nen);
+  }
+  @media (width >= 40rem) {
+    .tq-hoc-tiep-chinh {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: center;
+    }
+    .tq-hoc-tiep > ul > li {
+      grid-template-columns: minmax(0, 1fr) 11rem;
+    }
+  }
+
+  /* Cây quýt lớn theo số ngày học. */
+  .tq-cay {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    background: var(--ve-troi);
+  }
+  .tq-cay > img {
+    flex-shrink: 0;
+    width: 7.5rem;
+    height: auto;
+  }
+
+  /* Nhiệm vụ: hôm nay bên trái, tuần và tháng bên phải. */
+  .tq-nhiem-vu {
+    display: grid;
+    gap: 1.5rem 2.5rem;
+    padding: 1.25rem;
+  }
+  .tq-nhiem-vu > div {
+    display: grid;
+    align-content: space-between;
+    gap: 1.5rem;
+  }
+  .tq-nhiem-vu li:not(.tq-chang > li) {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 0.625rem;
+  }
+  .tq-nhiem-vu ul > li + li {
+    border-top: 1px solid var(--ke);
+  }
+  .tq-viec-dau {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--vien-nut);
+    border-radius: 50%;
+  }
+  li[data-xong] > .tq-viec-dau {
+    border-color: var(--la);
+    background: var(--la);
+    color: var(--giay);
+  }
+  .tq-thuong {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    flex-shrink: 0;
+    font-size: 0.875rem;
+    font-weight: var(--do-dam);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (width >= 64rem) {
+    .tq-nhiem-vu:has(> :nth-child(2)) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Dải vào Hành trình: cảnh thật của game, chữ nằm trên nền trắng cho dễ đọc. */
+  .tq-dai-game {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    margin-top: 1.25rem;
+    padding: 1rem 1.25rem;
+    border-radius: var(--bo-lon);
+    background-color: var(--ve-troi);
+    background-position: 50% 62%;
+    background-size: cover;
+  }
+  .tq-dai-game > h2 {
+    width: min(19rem, 58%);
+  }
+  .tq-dai-game > h2 > img {
+    width: 100%;
+    height: auto;
+  }
+  .tq-dai-game > img {
+    width: 7rem;
+    height: 7rem;
+    object-fit: contain;
+  }
+  .tq-dai-game > div {
+    display: flex;
+    flex: 1 1 20rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    max-width: 34rem;
+    padding: 0.875rem 1rem;
+    border-radius: var(--bo-lon);
+    background: var(--giay);
+  }
+
+  .tq-dai-game > div > div {
+    flex: 1 1 13rem;
+    min-width: 0;
+  }
+
+  .tq-huy-nho > .tq-huy-hieu {
+    width: 52px;
+    height: 52px;
+  }
+
+  /* Cấp của em dưới lời chào. */
+  .tq-cap-do {
+    max-width: 17rem;
+    margin-top: 0.25rem;
+  }
+  .tq-cap-do > p {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+    margin-bottom: 0.25rem;
+    font-size: 0.875rem;
+  }
+  .tq-cap-do span {
+    color: var(--muc-nhat);
+    font-variant-numeric: tabular-nums;
+  }
+  .tq-cap-do > .tq-ti-le > span {
+    background: var(--quyt);
+  }
+
+  /* Lớp đang dạy: tên lớp, bài và buổi tới, số bài chờ chấm. */
+  .tq-lop-day > li {
+    display: grid;
+    align-items: center;
+    gap: 0.375rem 1.25rem;
+  }
+  .tq-muc > .tq-lop-day > li {
+    padding-block: 0.875rem;
+  }
+
+  /* Khách: có tài khoản thì được gì. */
+  .tq-loi-ich {
+    display: grid;
+    gap: 1.5rem 2rem;
+    margin-top: 1.25rem;
+  }
+  .tq-loi-ich > li {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .tq-loi-ich img {
+    flex-shrink: 0;
+    width: 5.5rem;
+    height: 5.5rem;
+    object-fit: contain;
+  }
+  @media (width >= 64rem) {
+    .tq-loi-ich {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* Bảng tin gọn ở cuối trang chủ. Đứng một mình thì chia ba cột. */
+  [data-tin="event"] {
+    --tin-nen: #fff3e6;
+  }
+  [data-tin="tip"] {
+    --tin-nen: #eaf8ef;
+  }
+  .tq-o-hinh[data-tin] {
+    background: var(--tin-nen, var(--chinh-nhat));
+  }
+  @media (width >= 64rem) {
+    .tq-hang-doi > .tq-muc:only-child > .tq-tin-gon {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .tq-hang-doi > .tq-muc:only-child > .tq-tin-gon > li {
+      border-top: 0;
+    }
+  }
+
+  /* Cuộc thi kèm theo bài viết. */
+  .tq-tin-thi {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem 0.75rem;
+    margin-top: 0.875rem;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--ke);
+    border-radius: var(--bo-vua);
+    background: var(--giay);
   }
 
   /* Đầu trang chủ của học sinh: tên em bên trái, bốn con số bên phải. */

@@ -77,6 +77,10 @@ export async function open(path: string, handlers: Record<string, Handler>) {
     "GET /me/reviews?": () =>
       ok({ due: 0, waiting: 0, known: 0, nextOn: null, items: [], images: {} }),
     "GET /me/problems/next": () => ok(null),
+    "GET /me/pets": () => ok({ coins: 0, pets: [], items: [], tasks: [], asleep: false }),
+    "GET /me/journey/wallet": () => ok({ xp: 0, stars: 0, coins: 0 }),
+    "GET /me/classrooms": () => ok([]),
+    "GET /teacher/classrooms": () => ok([]),
     "GET /posts?": () => ok([], { meta: { page: 1, pageSize: 10, total: 0 } }),
     "GET /comments/recent": () => ok([]),
     "GET /catalog/contests": () => ok({ items: [], serverNow: "2026-12-25T03:00:00.000Z" }),

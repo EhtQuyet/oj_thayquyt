@@ -41,7 +41,9 @@ export function StaffHero({ name, roles }: { name: string; roles: RoleCode[] }) 
       <div className="min-w-0 flex-1 basis-72">
         <h1 className="text-2xl wrap-anywhere sm:text-3xl">Chào {name}</h1>
         {desk && tasks.length === 0 && (
-          <p className="mt-1 text-muc-nhat">Không có bài nào chờ chấm hay chờ duyệt.</p>
+          <p className="mt-1 text-muc-nhat">
+            Không có dự án Scratch chờ chấm hay nội dung chờ duyệt.
+          </p>
         )}
         {tasks.length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-2">
