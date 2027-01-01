@@ -30,6 +30,7 @@ Phiên bản: 1.1 | Ngày: 23/12/2026 | Trạng thái: Baseline để phát tri�
 - `docs/11_THREAT_MODEL_JUDGE0.md`: Threat model cho luồng chạy code.
 - `docs/12_OPERATIONS_RUNBOOK.md`: Triển khai, quay lui, sao lưu, sự cố, sức chịu tải và hỗ trợ người dùng.
 - `docs/13_FEATURE_PROPOSALS.md`: Khảo sát thị trường và tính năng đề xuất, chưa chốt.
+- `docs/14_GO_LIVE.md`: Những thứ cần thuê, mua và các việc cần làm để đưa phần mềm lên mạng.
 - `docs/adr/`: Ghi chép quyết định kiến trúc chi tiết.
 
 ## 3. Nguyên tắc đọc tài liệu
