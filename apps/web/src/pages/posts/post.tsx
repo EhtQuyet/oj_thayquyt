@@ -8,10 +8,10 @@ import { useSession } from "../../lib/session.ts";
 import { useLoad } from "../../lib/use-load.ts";
 import { LoadView } from "../../load-view.tsx";
 import { NotHere } from "../../not-here.tsx";
-import { BackLink } from "../../page-head.tsx";
+import { PageHead } from "../../page-head.tsx";
 import { Panel } from "../../panel.tsx";
 import { ContestPanel, RecentPanel } from "../home/side.tsx";
-import { Byline, LikeButton, OtherPosts, PostContestInfo } from "./parts.tsx";
+import { Byline, Counts, KIND_ICONS, OtherPosts, PostContestInfo } from "./parts.tsx";
 
 export function PostPage() {
   const session = useSession();
@@ -43,30 +43,23 @@ function View({ post, signedIn }: { post: Post; signedIn: boolean }) {
   return (
     <>
       <title>{`${post.title} - ThayQuyt`}</title>
+      <PageHead
+        icon={KIND_ICONS[post.kind]}
+        back={{ to: "/tin-hoc/bang-tin", label: "Bảng tin" }}
+        title={post.title}
+        lead={<Byline post={post} />}
+      />
       <div className="tq-hai-cot">
         <div>
-          <article className="tq-khung p-5 sm:p-8">
-            <div className="mx-auto max-w-184">
-              <BackLink to="/tin-hoc/bang-tin" label="Bảng tin" />
-              <h1 className="mt-1 mb-2 text-3xl wrap-anywhere">{post.title}</h1>
-              <Byline post={post} />
-              <PostContestInfo contest={post.contest} />
-              {post.image && (
-                <img
-                  src={post.image.url}
-                  alt=""
-                  width="1200"
-                  height="525"
-                  className="tq-anh-bia mt-5"
-                />
-              )}
-              <div className="tq-doc mt-5">
-                <LinkedText>{post.body}</LinkedText>
-              </div>
-              <div className="mt-4 -ml-2.5">
-                <LikeButton post={post} />
-              </div>
-            </div>
+          <article className="tq-khung tq-bai-tin">
+            {post.image && (
+              <img src={post.image.url} alt="" width="1200" height="525" className="tq-anh-bia" />
+            )}
+            <LinkedText>{post.body}</LinkedText>
+            <PostContestInfo large contest={post.contest} />
+            <footer>
+              <Counts post={post} />
+            </footer>
           </article>
           <div id="binh-luan">
             <Panel title="Bình luận">
@@ -78,8 +71,9 @@ function View({ post, signedIn }: { post: Post; signedIn: boolean }) {
         </div>
         <aside>
           <OtherPosts except={post.id} />
-          <ContestPanel />
-          {signedIn && <RecentPanel />}
+          {/* Bài đã kèm cuộc thi thì khỏi nhắc lại ở cột bên. */}
+          {!post.contest && <ContestPanel />}
+          {signedIn && <RecentPanel limit={4} />}
         </aside>
       </div>
     </>

@@ -324,6 +324,9 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | GET, PUT, DELETE | `/teacher/journey/:id` | Xem kèm `missing` (còn thiếu gì để giao hoặc mở), lưu cả chặng tối đa 8 ải, xoá chặng chưa giao. Ải đã có người chơi thì không bỏ được: 409 `LEVEL_IN_USE`. Chặng đang dùng mà lưu thiếu trả 409 `NOT_READY` |
 | POST | `/teacher/journey/:id/share` | `action` như các kho nội dung khác |
 | GET | `/teacher/assignment-items/:id/journey` | Báo cáo chặng đã giao: số sao từng ải của từng em, các câu hay sai ngay lần đầu |
+| GET | `/teacher/checks/:kind/:id` | Mọi câu kèm đáp án của một chặng (`journey`) hoặc một bộ (`quiz`) để duyệt. Mỗi câu có `stamp` và `checked` |
+| PUT | `/teacher/checks/mark` | `quizId`, `questionId`, `stamp`, `checked`. Câu vừa bị sửa nơi khác trả 409 `QUESTION_CHANGED` |
+| PUT | `/teacher/checks/question` | `quizId`, `stamp`, `question`. Thay đúng một câu, câu đó được tính là đạt |
 | POST | `/teacher/quizzes/:id/copy` | Nhân bản bộ của mình |
 | POST | `/teacher/quizzes/:id/share` | `action`: open (giáo viên thì thành chờ duyệt, người duyệt thì mở luôn), close |
 | GET | `/teacher/questions` | Ngân hàng câu hỏi. Lọc `subject` (bắt buộc), `grade`, `topic`, `level`, `type`, `q`, `mine`, `untagged`, `page`. Kèm số câu của từng chủ đề |
@@ -433,6 +436,9 @@ Không có endpoint cho client tự cộng XP.
 | GET | `/comments/recent` | Các bình luận mới nhất ở mọi nơi |
 | POST | `/comments` | Viết bình luận. Thiếu biệt danh trả `NEED_NICKNAME`, đang thi trả `IN_EXAM` |
 | DELETE | `/comments/:id` | Người viết, `teacher`, `content_editor`, `support` và admin |
+| POST | `/comments/:id/reports` | Báo cáo bình luận của người khác: `reason` (`rude`, `bully`, `contact`, `answer`, `spam`), `note` tối đa 300 ký tự. Mỗi người một lần cho một bình luận, báo lại thì giữ lượt cũ. Tối đa 20 lượt mỗi giờ. `GET /comments` trả `reported` cho người đang xem |
+| GET | `/teacher/reports` | Bình luận bị báo cáo chưa ai xem, kèm lý do và lời nhắn, không kèm người báo. Cùng quyền với việc gỡ bình luận. `userId` chỉ có với `support` và admin |
+| POST | `/teacher/reports/:id` | `:id` là mã bình luận. `action`: remove (gỡ), keep (giữ lại). Trả hàng chờ còn lại |
 | GET, POST | `/teacher/posts` | Danh sách kể cả bản nháp, tạo bài. `content_editor` và admin. `contestId` gắn bài với một contest mở cho mọi người; bài đọc ra có `contest` với giờ và số bài hiện tại |
 | GET, PUT, DELETE | `/teacher/posts/:id` | Đọc, lưu, đăng hay rút về, xoá. Đang đăng thì không xoá được (`POST_OPEN`) |
 | GET | `/catalog/contests` | Contest mở cho mọi người, khách xem được: chỉ tên, giờ, số người ghi tên |

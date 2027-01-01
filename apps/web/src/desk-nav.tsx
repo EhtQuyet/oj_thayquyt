@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { canSupport } from "./lib/admin.ts";
 import { isTeacher } from "./lib/classes.ts";
-import { canPost } from "./lib/community.ts";
+import { canModerate, canPost } from "./lib/community.ts";
 import { canHost } from "./lib/contests.ts";
 import { useDesk } from "./lib/desk.ts";
 import { useTeachingSubject } from "./lib/here.ts";
@@ -84,6 +84,7 @@ const GROUPS: { name: string; items: (Item & { show: (roles: RoleCode[]) => bool
         to: "/soan/trac-nghiem",
         label: "Trắc nghiệm",
         icon: "quiz",
+        also: ["/soan/duyet/trac-nghiem"],
         count: "quizzes",
         waiting: "bộ trắc nghiệm chờ duyệt",
         show: isAuthor,
@@ -92,6 +93,7 @@ const GROUPS: { name: string; items: (Item & { show: (roles: RoleCode[]) => bool
         to: "/soan/hanh-trinh",
         label: "Hành trình",
         icon: "signpost",
+        also: ["/soan/duyet/hanh-trinh"],
         count: "journeys",
         waiting: "chặng hành trình chờ duyệt",
         show: isAuthor,
@@ -114,6 +116,14 @@ const GROUPS: { name: string; items: (Item & { show: (roles: RoleCode[]) => bool
       { to: "/quan-tri", label: "Tổng quan", icon: "cards", show: isAdmin },
       { to: "/quan-tri/mon-hoc", label: "Môn học", icon: "books", show: isAdmin },
       { to: "/quan-tri/nguoi-dung", label: "Tài khoản", icon: "person", show: canSupport },
+      {
+        to: "/soan/bao-cao",
+        label: "Báo cáo",
+        icon: "flag",
+        count: "reports",
+        waiting: "bình luận bị báo cáo",
+        show: canModerate,
+      },
       { to: "/quan-tri/so-lieu", label: "Số liệu", icon: "chart", show: isAdmin },
       { to: "/quan-tri/nhat-ky", label: "Nhật ký", icon: "clock", show: isAdmin },
       { to: "/quan-tri/may-cham", label: "Máy chấm", icon: "chip", show: isAdmin },
@@ -155,7 +165,7 @@ export function DeskNav() {
   const { pathname } = useLocation();
   const [openAt, setOpenAt] = useState<string | null>(null);
   const roles = session.status === "user" ? session.user.roles : [];
-  const desk = useDesk(isAuthor(roles) ? pathname : null);
+  const desk = useDesk(canModerate(roles) ? pathname : null);
   const subject = deskSubject(pathname, useTeachingSubject());
   const all = groupsFor(roles);
   const groups = all
@@ -165,7 +175,7 @@ export function DeskNav() {
     }))
     .filter(({ items }) => items.length > 0);
   const items = all.flatMap((g) => g.items);
-  // Người hỗ trợ chỉ có một nơi để tới, thanh một mục là thừa.
+  // Chỉ có một nơi để tới thì thanh một mục là thừa.
   if (items.length < 2) return null;
 
   const here = items.find((i) => isHere(pathname, i));

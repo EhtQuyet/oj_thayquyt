@@ -4,7 +4,7 @@ import { FirstOne } from "../first-one.tsx";
 import { useConfirm } from "@thayquyt/ui";
 import { useTeachingSubject } from "../../../lib/here.ts";
 import { subjectLine, subjectName } from "../../../lib/subjects.ts";
-import { ShareLamp, useShareSteps } from "../share.tsx";
+import { ShareLamp, usePublisher, useShareSteps } from "../share.tsx";
 import { useState } from "react";
 import { Link } from "react-router";
 import { CreateButton } from "../../../create-button.tsx";
@@ -70,6 +70,7 @@ function List({ initial }: { initial: QuizSummary[] }) {
   const ofSubject = subject ? items.filter((q) => q.subject === subject) : items;
   const { found, box } = useQuickFind(ofSubject);
   const stepsOf = useShareSteps();
+  const publisher = usePublisher();
   async function remove({ id, title }: QuizSummary) {
     const yes = await ask({
       title: `Xoá bộ "${title}"?`,
@@ -119,28 +120,43 @@ function List({ initial }: { initial: QuizSummary[] }) {
             </span>
             <ShareLamp share={quiz.share} />
             <RowActions>
+              {quiz.questionCount > 0 && publisher && quiz.share === "review" && (
+                <RowLink
+                  main
+                  to={`/soan/duyet/trac-nghiem/${quiz.id}`}
+                  icon="check"
+                  about={quiz.title}
+                >
+                  Duyệt câu hỏi
+                </RowLink>
+              )}
               {quiz.questionCount > 0 &&
-                stepsOf(quiz).map(({ action, label }) => (
-                  <RowButton
-                    key={action}
-                    icon={action === "open" ? "check" : "close"}
-                    about={quiz.title}
-                    disabled={busy}
-                    onClick={() =>
-                      void run(async () => {
-                        const { share } = await classDesk.shareQuiz(quiz.id, action);
-                        // Trả lại rồi thì bộ của người khác không còn trong danh sách này.
-                        setItems((now) =>
-                          now
-                            .map((q) => (q.id === quiz.id ? { ...q, share } : q))
-                            .filter((q) => q.own || q.share !== "private"),
-                        );
-                      })
-                    }
-                  >
-                    {label}
-                  </RowButton>
-                ))}
+                stepsOf(quiz)
+                  // Bộ người khác gửi duyệt thì đọc câu rồi mở ngay ở màn duyệt.
+                  .filter(
+                    ({ action }) => action === "close" || !publisher || quiz.share !== "review",
+                  )
+                  .map(({ action, label }) => (
+                    <RowButton
+                      key={action}
+                      icon={action === "open" ? "check" : "close"}
+                      about={quiz.title}
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          const { share } = await classDesk.shareQuiz(quiz.id, action);
+                          // Trả lại rồi thì bộ của người khác không còn trong danh sách này.
+                          setItems((now) =>
+                            now
+                              .map((q) => (q.id === quiz.id ? { ...q, share } : q))
+                              .filter((q) => q.own || q.share !== "private"),
+                          );
+                        })
+                      }
+                    >
+                      {label}
+                    </RowButton>
+                  ))}
               <RowLink to={`/soan/trac-nghiem/${quiz.id}`} icon="edit" about={quiz.title}>
                 Soạn
               </RowLink>

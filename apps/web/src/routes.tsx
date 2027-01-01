@@ -87,7 +87,9 @@ import { TeachContestsPage } from "./pages/teach/contests/index.tsx";
 import { TeachPapersPage } from "./pages/teach/papers/index.tsx";
 import { TeachPaperPage } from "./pages/teach/papers/paper.tsx";
 import { TeachShell } from "./pages/teach/shell.tsx";
-import { canPost } from "./lib/community.ts";
+import { canModerate, canPost } from "./lib/community.ts";
+import { CheckPage } from "./pages/teach/check.tsx";
+import { ReportsPage } from "./pages/teach/reports.tsx";
 import { canHost } from "./lib/contests.ts";
 import { canCompile } from "./lib/papers.ts";
 import { NewPasswordPage } from "./pages/account/new-password.tsx";
@@ -250,6 +252,12 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                path: "soan/bao-cao",
+                handle: RONG,
+                element: <TeachShell allow={canModerate} />,
+                children: [{ index: true, element: <ReportsPage /> }],
+              },
+              {
                 path: "soan",
                 handle: RONG,
                 element: <TeachShell />,
@@ -273,6 +281,7 @@ export const routes: RouteObject[] = [
                   { path: "trac-nghiem/:id", element: <TeachQuizPage /> },
                   { path: "hanh-trinh", element: <TeachJourneysPage /> },
                   { path: "hanh-trinh/:id", element: <TeachJourneyPage /> },
+                  { path: "duyet/:loai/:id", element: <CheckPage /> },
                   { path: "ky-thi/:id", element: <TeachExamPage /> },
                   { path: "luot/:id", element: <TeachAttemptPage /> },
                   { path: "cham", element: <GradingListPage /> },

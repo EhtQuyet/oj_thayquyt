@@ -87,11 +87,17 @@ function Editor({ initial }: { initial: Item }) {
             : "Giao cho lớp ở trang bài giao, mục Hành trình."
         }`}
         actions={
-          chapter.levels.length > 0 &&
-          subjectInfo(chapter.subject)?.open && (
-            <ActionLink icon="view" to={`${journeyPath(chapter.subject)}?chang=${chapter.id}`}>
-              Chơi thử
-            </ActionLink>
+          chapter.levels.length > 0 && (
+            <>
+              <ActionLink icon="check" to={`/soan/duyet/hanh-trinh/${chapter.id}`}>
+                Duyệt câu hỏi
+              </ActionLink>
+              {subjectInfo(chapter.subject)?.open && (
+                <ActionLink icon="view" to={`${journeyPath(chapter.subject)}?chang=${chapter.id}`}>
+                  Chơi thử
+                </ActionLink>
+              )}
+            </>
           )
         }
       >

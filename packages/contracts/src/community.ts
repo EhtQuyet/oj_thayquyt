@@ -122,6 +122,8 @@ export const commentSchema = z.object({
   createdAt: z.string(),
   mine: z.boolean(),
   canRemove: z.boolean(),
+  /** Người đang xem đã báo cáo bình luận này. */
+  reported: z.boolean().default(false),
 });
 export type Comment = z.infer<typeof commentSchema>;
 export const commentListResponseSchema = z.object({ data: z.array(commentSchema), meta });
@@ -132,3 +134,33 @@ export const recentCommentSchema = commentSchema
   .extend({ place: z.object({ title: z.string(), link: z.string() }) });
 export type RecentComment = z.infer<typeof recentCommentSchema>;
 export const recentCommentsResponseSchema = z.object({ data: z.array(recentCommentSchema) });
+
+// ---- Báo cáo bình luận ----
+
+export const REPORTS_PER_HOUR = 20;
+export const MAX_REPORT_NOTE = 300;
+export const reportReasonSchema = z.enum(["rude", "bully", "contact", "answer", "spam"]);
+export type ReportReason = z.infer<typeof reportReasonSchema>;
+export const reportCommentBodySchema = z.object({
+  reason: reportReasonSchema,
+  note: text(MAX_REPORT_NOTE).default(""),
+});
+export type ReportCommentBody = z.input<typeof reportCommentBodySchema>;
+export const reportCommentInputSchema = reportCommentBodySchema.extend({ id });
+
+/** Một bình luận đang chờ xem, kèm mọi lượt báo. Không nói ai báo. */
+export const reportedCommentSchema = recentCommentSchema.extend({
+  /** Để mở trang tài khoản; chỉ quản trị viên và người hỗ trợ nhận được. */
+  userId: id.nullable(),
+  reports: z.array(
+    z.object({ reason: reportReasonSchema, note: z.string(), createdAt: z.string() }),
+  ),
+});
+export type ReportedComment = z.infer<typeof reportedCommentSchema>;
+export const reportedCommentsResponseSchema = z.object({ data: z.array(reportedCommentSchema) });
+export const handleReportInputSchema = z.object({
+  /** Mã bình luận. */
+  id,
+  action: z.enum(["remove", "keep"]),
+});
+export type ReportAction = z.infer<typeof handleReportInputSchema>["action"];

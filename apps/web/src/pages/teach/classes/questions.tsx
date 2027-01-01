@@ -385,6 +385,38 @@ export function QuestionsEditor({
   );
 }
 
+/** Các ô của đúng một câu, cho chỗ sửa nhanh ngoài trang soạn. `at` là "cau". */
+export function QuestionFields({
+  question,
+  subject,
+  grade,
+  errors,
+  onChange,
+  onImage,
+}: {
+  question: DraftQuestion;
+  subject: Subject;
+  grade: number | null;
+  errors: Errors;
+  onChange: (question: DraftQuestion) => void;
+  onImage: (file: FileRef) => void;
+}) {
+  return (
+    <FormulaBar subject={subject}>
+      <OneQuestion
+        at="cau"
+        question={question}
+        topics={curriculumOf(subject, grade).map((t) => t.name)}
+        subject={subject}
+        coding={subject === "informatics"}
+        errors={errors}
+        onChange={onChange}
+        onImage={onImage}
+      />
+    </FormulaBar>
+  );
+}
+
 function OneQuestion({
   at,
   question,

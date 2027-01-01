@@ -1,5 +1,8 @@
 import {
   answerJourneyInputSchema,
+  checkInputSchema,
+  fixQuestionInputSchema,
+  markQuestionInputSchema,
   answerReviewInputSchema,
   journeyQuerySchema,
   createJourneyInputSchema,
@@ -65,6 +68,7 @@ import {
   saveChapter,
   shareChapter,
 } from "../journey/studio.ts";
+import { fixQuestion, loadCheck, markQuestion } from "../library/checks.ts";
 import { enforceLimit } from "../rate-limit.ts";
 import { listPractice, startPractice } from "../library/practice.ts";
 import { answerReview, loadReview } from "../library/reviews.ts";
@@ -288,6 +292,22 @@ export function libraryService(deps: Dependencies): ServiceSchema {
           await claimTask(db, user.id, input.task);
           return { data: await petHome(db, user.id) };
         },
+      }),
+
+      questionCheck: defineAction({
+        access: AUTHORS,
+        input: checkInputSchema,
+        handler: async ({ input, user }) => ({ data: await loadCheck(db, storage, input, user) }),
+      }),
+      markQuestion: defineAction({
+        access: AUTHORS,
+        input: markQuestionInputSchema,
+        handler: async ({ input, user }) => ({ data: await markQuestion(db, input, user) }),
+      }),
+      fixQuestion: defineAction({
+        access: AUTHORS,
+        input: fixQuestionInputSchema,
+        handler: async ({ input, user }) => ({ data: await fixQuestion(db, input, user) }),
       }),
 
       journeyDesk: defineAction({

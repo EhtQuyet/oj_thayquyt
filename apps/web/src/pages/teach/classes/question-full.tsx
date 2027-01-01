@@ -65,10 +65,10 @@ export function QuestionFull({
               <span className="shrink-0">
                 {statements ? `${"abcd"[i] ?? ""})` : `${"ABCDEFGH"[i] ?? ""}.`}
               </span>
-              <span className="min-w-0">
+              <span className="min-w-0 flex-1">
                 <FormulaText>{o.text || "Chưa có đáp án"}</FormulaText>
                 {statements ? (o.correct ? " (Đúng)" : " (Sai)") : null}
-                {!statements && o.correct && <span className="sr-only"> (đáp án đúng)</span>}
+                {!statements && o.correct && " (đúng)"}
               </span>
             </li>
           ))}

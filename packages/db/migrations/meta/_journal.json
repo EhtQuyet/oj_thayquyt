@@ -316,6 +316,13 @@
       "when": 1798761882736,
       "tag": "0044_thu-cung",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798813304048,
+      "tag": "0045_bao-cao-va-duyet-cau",
+      "breakpoints": true
     }
   ]
 }

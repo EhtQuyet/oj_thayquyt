@@ -230,6 +230,10 @@ PK `(user_id, question_id)`. Lịch ôn các câu từng làm sai.
 - `items_json` giữ câu hỏi như lúc phát ra để máy chủ chấm lại; `answers_json` là lần chọn đầu tiên của từng câu.
 - Ván bỏ dở quá một ngày bị xoá khi em bắt đầu ván mới. Vườn quýt không có bảng riêng, tính từ `xp_transactions` và bảng này.
 
+### question_checks
+`quiz_id, question_id, stamp, user_id, created_at`
+Câu đã có người đọc và cho đạt. PK `(quiz_id, question_id)`. `stamp` là dấu vân tay nội dung câu: câu bị sửa thì dấu lệch và phải đọc lại. Dấu đạt chỉ giúp người duyệt, không chặn việc mở ở trang soạn.
+
 ### journey_chapters
 `id, subject, grade, title, summary, free_order, share, created_by, created_at, updated_at`
 Một chặng của hành trình, ví dụ Phân số lớp 6. `free_order` true thì mọi ải mở sẵn. `share`: private, review, open, cùng nghĩa với kho nội dung. Chặng private chỉ người soạn và học sinh của lớp được giao thấy.
@@ -364,7 +368,7 @@ Mục tiêu mỗi ngày nằm ở `student_profiles.daily_goal`. Chuỗi ngày, 
 `id, season_id, user_id, xp_total, rank, calculated_at`
 
 ### posts, post_likes, comments
-Bảng tin: `posts` có loại (news, tip, event), nội dung chữ thường, ảnh bìa, ghim, `published_at` (trống là bản nháp), `contest_id` nullable (contest được nhắc tới; xoá contest thì để trống). `post_likes` có PK `(post_id, user_id)`. `comments` thuộc đúng một bài viết hoặc một bài code (CHECK).
+Bảng tin: `posts` có loại (news, tip, event), nội dung chữ thường, ảnh bìa, ghim, `published_at` (trống là bản nháp), `contest_id` nullable (contest được nhắc tới; xoá contest thì để trống). `post_likes` có PK `(post_id, user_id)`. `comments` thuộc đúng một bài viết hoặc một bài code (CHECK). `comment_reports` có PK `(comment_id, user_id)`, gồm `reason, note, handled_at, handled_by`; gỡ hay giữ bình luận thì mọi lượt báo đang chờ đều được đánh dấu đã xử lý.
 
 ## 10. Notification and audit
 

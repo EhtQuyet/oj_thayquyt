@@ -6,16 +6,43 @@ import { community, POST_KINDS } from "../../lib/community.ts";
 import { useSession } from "../../lib/session.ts";
 import { ago, dateOf, period, submittedAt } from "../../lib/time.ts";
 import { useLoad } from "../../lib/use-load.ts";
+import { examPhase } from "../classes/parts.tsx";
 import { Panel } from "../../panel.tsx";
-import { ActionLink } from "../../primary-link.tsx";
+import { ActionLink, PrimaryLink } from "../../primary-link.tsx";
 import { useTask } from "../../task.tsx";
 
 import { contestStatus } from "../home/side.tsx";
 
 /** Cuộc thi đi kèm bài viết: đang ở đâu, lúc nào và nút vào thẳng. */
-export function PostContestInfo({ contest }: { contest?: PostContest | null }) {
+export function PostContestInfo({
+  contest,
+  large = false,
+}: {
+  contest?: PostContest | null;
+  /** Trang chi tiết: thêm tên cuộc thi, nút là việc chính của trang. */
+  large?: boolean;
+}) {
   if (!contest) return null;
   const now = Date.parse(contest.serverNow);
+  const to = `/tin-hoc/contest/${contest.id}`;
+  if (large) {
+    const open = examPhase(contest, now) === "open";
+    return (
+      <div className="tq-tin-thi" data-lon>
+        <MenuIcon name="target" size={48} />
+        <div className="min-w-0 flex-1 basis-60">
+          <p className={`text-sm font-semibold ${open ? "text-la" : "text-muc-nhat"}`}>
+            {contestStatus(contest, now)}
+          </p>
+          <h2 className="text-xl wrap-anywhere">{contest.title}</h2>
+          <p className="text-sm text-muc-nhat">
+            {contest.problemCount} bài, {period(contest.startsAt, contest.endsAt)}
+          </p>
+        </div>
+        <PrimaryLink to={to}>Xem cuộc thi</PrimaryLink>
+      </div>
+    );
+  }
   return (
     <div className="tq-tin-thi">
       <MenuIcon name="target" size={28} />
@@ -25,12 +52,7 @@ export function PostContestInfo({ contest }: { contest?: PostContest | null }) {
         </b>
         {period(contest.startsAt, contest.endsAt)}
       </p>
-      <ActionLink
-        small
-        icon="view"
-        to={`/tin-hoc/contest/${contest.id}`}
-        aria-label={`Xem cuộc thi ${contest.title}`}
-      >
+      <ActionLink small icon="view" to={to} aria-label={`Xem cuộc thi ${contest.title}`}>
         Xem cuộc thi
       </ActionLink>
     </div>
@@ -101,7 +123,7 @@ export function LikeButton({ post }: { post: PostSummary }) {
   );
 }
 
-function Counts({ post }: { post: PostSummary }) {
+export function Counts({ post }: { post: PostSummary }) {
   return (
     <div className="-ml-2.5 flex items-center">
       <LikeButton post={post} />
@@ -122,7 +144,11 @@ const Title = ({ post, className }: { post: PostSummary; className: string }) =>
   </h3>
 );
 
-const KIND_ICONS: Record<PostKind, MenuIconName> = { news: "news", tip: "cap", event: "flag" };
+export const KIND_ICONS: Record<PostKind, MenuIconName> = {
+  news: "news",
+  tip: "cap",
+  event: "flag",
+};
 
 /** Hình đứng trước bài: ảnh của bài, không có thì biểu tượng của loại bài. */
 function Picture({ post }: { post: PostSummary }) {
@@ -162,10 +188,10 @@ function Brief({ post }: { post: PostSummary }) {
   );
 }
 
-/** Trang bảng tin: mỗi bài một thẻ, hai cột. */
+/** Trang bảng tin: mỗi bài một thẻ, xếp dọc để ít bài cũng không hở một góc. */
 export function PostCards({ items }: { items: PostSummary[] }) {
   return (
-    <ul className="grid gap-4 md:grid-cols-2">
+    <ul className="grid gap-4">
       {items.map((post) => (
         <li key={post.id} className="tq-the p-4 sm:p-5">
           <Brief post={post} />

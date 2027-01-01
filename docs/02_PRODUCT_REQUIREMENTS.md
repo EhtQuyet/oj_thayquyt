@@ -203,6 +203,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-12.2 Người đã đăng nhập thích bài viết, bình luận ở bài viết và bài code. Học sinh phải có biệt danh và chỉ hiện biệt danh.
 - FR-12.3 Không nhận địa chỉ web, email hay số điện thoại trong bình luận. Người viết tự gỡ được; giáo viên, người biên tập, support và admin gỡ được mọi bình luận, có ghi nhật ký.
 - FR-12.4 Đang trong giờ thi thì không đọc, không viết được bình luận.
+- FR-12.7 Người đọc báo cáo được bình luận của người khác, kèm lý do. Giáo viên, người biên tập, support và admin xem hàng chờ rồi gỡ hoặc giữ lại.
 
 ### FR-11 Administration
 - FR-11.1 Quản lý user, role, permission.

@@ -26,7 +26,7 @@ import { RowActions, RowButton, RowLink } from "../../../row-actions.tsx";
 import { TaskFailure, useTask } from "../../../task.tsx";
 import { FormFailure } from "../../account/parts.tsx";
 import { FirstOne } from "../first-one.tsx";
-import { ShareLamp, useShareSteps } from "../share.tsx";
+import { ShareLamp, usePublisher, useShareSteps } from "../share.tsx";
 
 export function TeachJourneysPage() {
   const { state, retry } = useLoad(journeyDesk.list);
@@ -115,6 +115,7 @@ function List({ initial }: { initial: JourneySummary[] }) {
   const ofSubject = subject ? items.filter((c) => c.subject === subject) : items;
   const { found, box } = useQuickFind(ofSubject);
   const stepsOf = useShareSteps();
+  const publisher = usePublisher();
   async function remove({ id, title }: JourneySummary) {
     const yes = await ask({
       title: `Xoá chặng "${title}"?`,
@@ -162,27 +163,40 @@ function List({ initial }: { initial: JourneySummary[] }) {
             </span>
             <ShareLamp share={chapter.share} />
             <RowActions>
+              {chapter.levelCount > 0 && publisher && chapter.share !== "open" && (
+                <RowLink
+                  main
+                  to={`/soan/duyet/hanh-trinh/${chapter.id}`}
+                  icon="check"
+                  about={chapter.title}
+                >
+                  Duyệt câu hỏi
+                </RowLink>
+              )}
               {chapter.levelCount > 0 &&
-                stepsOf(chapter).map(({ action, label }) => (
-                  <RowButton
-                    key={action}
-                    icon={action === "open" ? "check" : "close"}
-                    about={chapter.title}
-                    disabled={busy}
-                    onClick={() =>
-                      void run(async () => {
-                        const { share } = await journeyDesk.share(chapter.id, action);
-                        setItems((now) =>
-                          now
-                            .map((c) => (c.id === chapter.id ? { ...c, share } : c))
-                            .filter((c) => c.own || c.share !== "private"),
-                        );
-                      })
-                    }
-                  >
-                    {label}
-                  </RowButton>
-                ))}
+                stepsOf(chapter)
+                  // Người duyệt đọc câu rồi mở ngay ở màn duyệt.
+                  .filter(({ action }) => action === "close" || !publisher)
+                  .map(({ action, label }) => (
+                    <RowButton
+                      key={action}
+                      icon={action === "open" ? "check" : "close"}
+                      about={chapter.title}
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          const { share } = await journeyDesk.share(chapter.id, action);
+                          setItems((now) =>
+                            now
+                              .map((c) => (c.id === chapter.id ? { ...c, share } : c))
+                              .filter((c) => c.own || c.share !== "private"),
+                          );
+                        })
+                      }
+                    >
+                      {label}
+                    </RowButton>
+                  ))}
               <RowLink to={`/soan/hanh-trinh/${chapter.id}`} icon="edit" about={chapter.title}>
                 Soạn
               </RowLink>

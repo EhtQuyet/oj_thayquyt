@@ -42,7 +42,7 @@ export function StaffHero({ name, roles }: { name: string; roles: RoleCode[] }) 
         <h1 className="text-2xl wrap-anywhere sm:text-3xl">Chào {name}</h1>
         {desk && tasks.length === 0 && (
           <p className="mt-1 text-muc-nhat">
-            Không có dự án Scratch chờ chấm hay nội dung chờ duyệt.
+            Không có dự án Scratch chờ chấm, nội dung chờ duyệt hay bình luận bị báo cáo.
           </p>
         )}
         {tasks.length > 0 && (

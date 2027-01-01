@@ -491,6 +491,7 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-12.2 Người đã đăng nhập thích bài viết, bình luận ở bài viết và bài code. Học sinh phải có biệt danh và chỉ hiện biệt danh.
 - FR-12.3 Không nhận địa chỉ web, email hay số điện thoại trong bình luận. Người viết tự gỡ được; giáo viên, người biên tập, support và admin gỡ được mọi bình luận, có ghi nhật ký.
 - FR-12.4 Đang trong giờ thi thì không đọc, không viết được bình luận.
+- FR-12.7 Người đọc báo cáo được bình luận của người khác, kèm lý do. Giáo viên, người biên tập, support và admin xem hàng chờ rồi gỡ hoặc giữ lại.
 
 ### FR-11 Administration
 - FR-11.1 Quản lý user, role, permission.
@@ -964,6 +965,10 @@ PK `(user_id, question_id)`. Lịch ôn các câu từng làm sai.
 - `items_json` giữ câu hỏi như lúc phát ra để máy chủ chấm lại; `answers_json` là lần chọn đầu tiên của từng câu.
 - Ván bỏ dở quá một ngày bị xoá khi em bắt đầu ván mới. Vườn quýt không có bảng riêng, tính từ `xp_transactions` và bảng này.
 
+### question_checks
+`quiz_id, question_id, stamp, user_id, created_at`
+Câu đã có người đọc và cho đạt. PK `(quiz_id, question_id)`. `stamp` là dấu vân tay nội dung câu: câu bị sửa thì dấu lệch và phải đọc lại. Dấu đạt chỉ giúp người duyệt, không chặn việc mở ở trang soạn.
+
 ### journey_chapters
 `id, subject, grade, title, summary, free_order, share, created_by, created_at, updated_at`
 Một chặng của hành trình, ví dụ Phân số lớp 6. `free_order` true thì mọi ải mở sẵn. `share`: private, review, open, cùng nghĩa với kho nội dung. Chặng private chỉ người soạn và học sinh của lớp được giao thấy.
@@ -1098,7 +1103,7 @@ Mục tiêu mỗi ngày nằm ở `student_profiles.daily_goal`. Chuỗi ngày, 
 `id, season_id, user_id, xp_total, rank, calculated_at`
 
 ### posts, post_likes, comments
-Bảng tin: `posts` có loại (news, tip, event), nội dung chữ thường, ảnh bìa, ghim, `published_at` (trống là bản nháp), `contest_id` nullable (contest được nhắc tới; xoá contest thì để trống). `post_likes` có PK `(post_id, user_id)`. `comments` thuộc đúng một bài viết hoặc một bài code (CHECK).
+Bảng tin: `posts` có loại (news, tip, event), nội dung chữ thường, ảnh bìa, ghim, `published_at` (trống là bản nháp), `contest_id` nullable (contest được nhắc tới; xoá contest thì để trống). `post_likes` có PK `(post_id, user_id)`. `comments` thuộc đúng một bài viết hoặc một bài code (CHECK). `comment_reports` có PK `(comment_id, user_id)`, gồm `reason, note, handled_at, handled_by`; gỡ hay giữ bình luận thì mọi lượt báo đang chờ đều được đánh dấu đã xử lý.
 
 ## 10. Notification and audit
 
@@ -1714,6 +1719,9 @@ Vai trò `teacher`, chỉ với lớp mình phụ trách; `admin` làm được 
 | GET, PUT, DELETE | `/teacher/journey/:id` | Xem kèm `missing` (còn thiếu gì để giao hoặc mở), lưu cả chặng tối đa 8 ải, xoá chặng chưa giao. Ải đã có người chơi thì không bỏ được: 409 `LEVEL_IN_USE`. Chặng đang dùng mà lưu thiếu trả 409 `NOT_READY` |
 | POST | `/teacher/journey/:id/share` | `action` như các kho nội dung khác |
 | GET | `/teacher/assignment-items/:id/journey` | Báo cáo chặng đã giao: số sao từng ải của từng em, các câu hay sai ngay lần đầu |
+| GET | `/teacher/checks/:kind/:id` | Mọi câu kèm đáp án của một chặng (`journey`) hoặc một bộ (`quiz`) để duyệt. Mỗi câu có `stamp` và `checked` |
+| PUT | `/teacher/checks/mark` | `quizId`, `questionId`, `stamp`, `checked`. Câu vừa bị sửa nơi khác trả 409 `QUESTION_CHANGED` |
+| PUT | `/teacher/checks/question` | `quizId`, `stamp`, `question`. Thay đúng một câu, câu đó được tính là đạt |
 | POST | `/teacher/quizzes/:id/copy` | Nhân bản bộ của mình |
 | POST | `/teacher/quizzes/:id/share` | `action`: open (giáo viên thì thành chờ duyệt, người duyệt thì mở luôn), close |
 | GET | `/teacher/questions` | Ngân hàng câu hỏi. Lọc `subject` (bắt buộc), `grade`, `topic`, `level`, `type`, `q`, `mine`, `untagged`, `page`. Kèm số câu của từng chủ đề |
@@ -1823,6 +1831,9 @@ Không có endpoint cho client tự cộng XP.
 | GET | `/comments/recent` | Các bình luận mới nhất ở mọi nơi |
 | POST | `/comments` | Viết bình luận. Thiếu biệt danh trả `NEED_NICKNAME`, đang thi trả `IN_EXAM` |
 | DELETE | `/comments/:id` | Người viết, `teacher`, `content_editor`, `support` và admin |
+| POST | `/comments/:id/reports` | Báo cáo bình luận của người khác: `reason` (`rude`, `bully`, `contact`, `answer`, `spam`), `note` tối đa 300 ký tự. Mỗi người một lần cho một bình luận, báo lại thì giữ lượt cũ. Tối đa 20 lượt mỗi giờ. `GET /comments` trả `reported` cho người đang xem |
+| GET | `/teacher/reports` | Bình luận bị báo cáo chưa ai xem, kèm lý do và lời nhắn, không kèm người báo. Cùng quyền với việc gỡ bình luận. `userId` chỉ có với `support` và admin |
+| POST | `/teacher/reports/:id` | `:id` là mã bình luận. `action`: remove (gỡ), keep (giữ lại). Trả hàng chờ còn lại |
 | GET, POST | `/teacher/posts` | Danh sách kể cả bản nháp, tạo bài. `content_editor` và admin. `contestId` gắn bài với một contest mở cho mọi người; bài đọc ra có `contest` với giờ và số bài hiện tại |
 | GET, PUT, DELETE | `/teacher/posts/:id` | Đọc, lưu, đăng hay rút về, xoá. Đang đăng thì không xoá được (`POST_OPEN`) |
 | GET | `/catalog/contests` | Contest mở cho mọi người, khách xem được: chỉ tên, giờ, số người ghi tên |
@@ -2392,6 +2403,7 @@ Yêu cầu thiết kế:
 - Ảnh đại diện hiện ngay sau khi tải lên cho mọi người đã đăng nhập, không duyệt trước. Trang hồ sơ nhắc không dùng ảnh có tên trường, lớp hay địa chỉ. Trình duyệt vẽ lại ảnh về 320 × 320 nên thông tin máy ảnh và vị trí chụp bị bỏ. Hỗ trợ và admin gỡ được, việc gỡ được ghi nhật ký; đổi ảnh, gỡ ảnh hoặc xoá tài khoản thì tệp cũ bị xoá.
 - Bảng xếp hạng mặc định hiện, học sinh tắt lúc nào cũng được (chủ dự án chốt ngày 25/12/2026). Chưa đặt nickname thì hiện tên hiển thị, ở bảng xếp hạng và bảng điểm contest; danh sách bài nộp không hiện tên thật. Nickname trùng tên hiển thị thì coi như chưa đặt. Trang đăng ký nói trước điều này. API không trả mã tài khoản hay email. Cần rà lại cùng phần đồng ý của phụ huynh trước khi mở cho học sinh thật. Phải đăng nhập mới xem được, kể cả phần ba hạng đầu trên trang chủ.
 - Bình luận chỉ hiện biệt danh của học sinh, không nhận địa chỉ web, email, số điện thoại, giới hạn 5 lần mỗi phút. Bộ lọc này không chặn được mọi cách ghi lách, nên vẫn cần người xem lại và quy định cộng đồng trước khi mở rộng rãi.
+- Người đọc báo cáo được bình luận. Người phụ trách thấy lý do và lời nhắn nhưng không thấy ai báo. Bình luận không tự ẩn theo số lượt báo, để không ai dùng nút này mà bịt lời bạn. Lượt báo nằm trong bản tải dữ liệu của người báo và bị xoá cùng tài khoản.
 - Danh sách bài nộp cho mọi người đã đăng nhập thấy đề nào vừa được nộp và kết quả, chỉ với bài luyện tập. Tên thật và code chỉ hiện với chính em và người có quyền chấm; em nào có biệt danh và không ẩn mình thì các bạn thấy biệt danh. Tìm bằng tên thật không ra bài của người mình không có quyền xem.
 - Bot hỏi đáp gửi câu hỏi, vài tin gần nhất và đề bài đang mở tới OpenRouter rồi tới nơi chạy model, thường ở nước ngoài. Không gửi tên, email, mã tài khoản, lớp hay test ẩn, nhưng học sinh vẫn có thể tự gõ thông tin riêng vào. Yêu cầu nào cũng đặt `data_collection: deny`, để OpenRouter không chọn nơi chạy có giữ lại dữ liệu. Máy chủ của mình không lưu nội dung. Phần này phải nằm trong đợt rà soát pháp lý trước khi bật cho học sinh thật.
 - Gợi ý sửa lỗi gửi đề, loại lỗi, ngôn ngữ và code em đã nộp theo cùng đường đó. Không gửi tên, dữ liệu test hay kết quả từng test. Khác với trò chuyện, câu gợi ý được lưu cùng bài nộp.
@@ -3125,7 +3137,9 @@ T8 mới có bộ luyện tập: 18 bộ, 274 câu cho lớp 1 tới 5 và 10 t�
 
 Game cho tiểu học: đã làm cả sáu mục đề xuất: "Hái quýt", "Lật thẻ tìm cặp", "Vườn quýt", "Ếch qua cầu", "Cửa hàng của Quýt" và "Xếp hình" (31/12/2026).
 
-"Hành trình chinh phục kiến thức": đã làm bản đầy đủ (31/12/2026), gồm trang dựng chặng, bản đồ thế giới và tinh thể, giao cho lớp kèm báo cáo, câu sai vào phần ôn lại, 10 chặng cho 7 môn. Thêm cấp, thú cưng và nhiệm vụ mỗi ngày (01/01/2027), hình thú cưng đang là hình tạm. Chưa làm: câu chọn vùng trên ảnh, câu nghe âm thanh. Từ 31/12/2026 game đứng riêng ở màn chọn môn, phủ kín cửa sổ trình duyệt, có tiếng hiệu ứng. Hướng tiếp theo: nhạc nền, cấp của nhân vật tính từ sao và tinh thể, nuôi thú cưng. Câu hỏi cần giáo viên từng môn đọc lại trước khi mở.
+"Hành trình chinh phục kiến thức": đã làm bản đầy đủ (31/12/2026), gồm trang dựng chặng, bản đồ thế giới và tinh thể, giao cho lớp kèm báo cáo, câu sai vào phần ôn lại, 10 chặng cho 7 môn. Thêm cấp, thú cưng và nhiệm vụ mỗi ngày (01/01/2027), hình thú cưng đang là hình tạm. Chưa làm: câu chọn vùng trên ảnh, câu nghe âm thanh. Từ 31/12/2026 game đứng riêng ở màn chọn môn, phủ kín cửa sổ trình duyệt, có tiếng hiệu ứng. Hướng tiếp theo: nhạc nền, cấp của nhân vật tính từ sao và tinh thể, nuôi thú cưng. Câu hỏi cần giáo viên từng môn đọc lại trước khi mở: đã có màn duyệt nhanh (01/01/2027), đọc từng câu kèm đáp án, bấm Đạt hoặc sửa ngay, đạt hết thì mở.
+
+Vật lí và Hoá học lớp 10 (01/01/2027): mỗi môn một khoá 6 bài và 3 bộ trắc nghiệm 10 câu, đang chờ duyệt. Nút báo cáo bình luận và trang xử lý: đã làm (01/01/2027).
 
 T1 và T2 đi trước vì T3, T5 và T6 đều dựa vào cách chấm đó.
 

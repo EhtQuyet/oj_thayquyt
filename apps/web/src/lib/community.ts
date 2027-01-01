@@ -11,6 +11,10 @@ import {
   postResponseSchema,
   type PostSort,
   recentCommentsResponseSchema,
+  type ReportAction,
+  type ReportCommentBody,
+  reportedCommentsResponseSchema,
+  type ReportReason,
   type RoleCode,
   type SavePostBody,
 } from "@thayquyt/contracts";
@@ -38,6 +42,15 @@ export const community = {
   say: (target: CommentTarget, body: string) =>
     call("POST", "/comments", commentResponseSchema, { ...target, body }),
   remove: (id: string) => call("DELETE", `/comments/${id}`, removedSchema),
+  report: (id: string, body: ReportCommentBody) =>
+    call("POST", `/comments/${id}/reports`, removedSchema, body),
+};
+
+/** Hàng chờ bình luận bị báo cáo, cho người phụ trách. */
+export const reportDesk = {
+  list: () => call("GET", "/teacher/reports", reportedCommentsResponseSchema),
+  handle: (id: string, action: ReportAction) =>
+    call("POST", `/teacher/reports/${id}`, reportedCommentsResponseSchema, { action }),
 };
 
 const path = (id: string) => `/teacher/posts/${encodeURIComponent(id)}`;
@@ -53,6 +66,18 @@ export const postDesk = {
 /** Chỉ để quyết định có hiện đường vào phần viết bài hay không; API tự kiểm tra quyền. */
 export const canPost = (roles: RoleCode[]) =>
   roles.includes("content_editor") || roles.includes("admin");
+
+/** Ai gỡ được bình luận của người khác thì cũng xem được hàng chờ báo cáo. */
+export const canModerate = (roles: RoleCode[]) =>
+  roles.some((r) => r === "teacher" || r === "content_editor" || r === "support" || r === "admin");
+
+export const REPORT_REASONS: Record<ReportReason, string> = {
+  rude: "Nói tục, xúc phạm",
+  bully: "Trêu chọc, bắt nạt",
+  contact: "Xin thông tin riêng, rủ gặp",
+  answer: "Lộ đáp án",
+  spam: "Quảng cáo, không liên quan",
+};
 
 export const POST_KINDS: Record<PostKind, string> = {
   news: "Thông báo",

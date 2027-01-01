@@ -873,6 +873,23 @@ export const quizzes = pgTable(
   ],
 );
 
+/** Câu hỏi đã có người đọc kỹ và cho đạt. Câu bị sửa thì dấu vân tay lệch, phải đọc lại. */
+export const questionChecks = pgTable(
+  "question_checks",
+  {
+    quizId: uuid("quiz_id")
+      .notNull()
+      .references(() => quizzes.id, { onDelete: "cascade" }),
+    questionId: uuid("question_id").notNull(),
+    stamp: text("stamp").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.quizId, t.questionId] }), index().on(t.userId)],
+);
+
 export const exams = pgTable(
   "exams",
   {
@@ -1662,6 +1679,32 @@ export const comments = pgTable(
       .on(t.createdAt.desc())
       .where(sql`${t.removedAt} is null`),
     check("comments_target_check", sql`num_nonnulls(${t.postId}, ${t.problemId}) = 1`),
+  ],
+);
+
+/** Người đọc báo một bình luận không hay. Mỗi người báo một bình luận một lần. */
+export const commentReports = pgTable(
+  "comment_reports",
+  {
+    commentId: uuid("comment_id")
+      .notNull()
+      .references(() => comments.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    reason: text("reason").notNull(),
+    note: text("note").notNull().default(""),
+    createdAt: createdAt(),
+    /** Người phụ trách đã xem, dù gỡ hay giữ. */
+    handledAt: at("handled_at"),
+    handledBy: uuid("handled_by").references(() => users.id),
+  },
+  (t) => [
+    primaryKey({ columns: [t.commentId, t.userId] }),
+    index().on(t.userId),
+    index("comment_reports_waiting_index")
+      .on(t.createdAt)
+      .where(sql`${t.handledAt} is null`),
   ],
 );
 

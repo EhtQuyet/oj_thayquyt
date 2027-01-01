@@ -44,6 +44,8 @@ const PATHS: [prefix: string, section: Section][] = [
   ["/soan/hanh-trinh", "xep-hang"],
   ["/soan/tai-lieu", "tai-lieu"],
   ["/soan/bang-tin", "chung"],
+  ["/soan/bao-cao", "chung"],
+  ["/soan/duyet", "xep-hang"],
   ["/soan", "khoa-hoc"],
 ];
 

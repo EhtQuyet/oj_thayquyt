@@ -61,6 +61,7 @@ const ACTIONS: Record<string, string> = {
   "user.reset_password": "Cấp mật khẩu mới",
   "classroom.create_accounts": "Tạo tài khoản cho lớp",
   "comment.remove": "Gỡ bình luận",
+  "comment.keep": "Giữ bình luận bị báo cáo",
   "classroom.add_member": "Thêm học sinh vào lớp",
   "classroom.remove_member": "Đưa học sinh ra khỏi lớp",
   "classroom.change_code": "Đổi mã lớp",

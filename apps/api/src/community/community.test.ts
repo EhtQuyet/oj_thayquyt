@@ -7,6 +7,7 @@ import {
   postListResponseSchema,
   postResponseSchema,
   recentCommentsResponseSchema,
+  reportedCommentsResponseSchema,
   type RoleCode,
   type SavePostBody,
 } from "@thayquyt/contracts";
@@ -204,4 +205,54 @@ test("bài viết gắn contest: chỉ nhận contest mở cho mọi người, l
     .set({ status: "draft" })
     .where(eq(schema.contests.id, open.id));
   expect(await read()).toBeNull();
+});
+
+test("báo cáo bình luận: mỗi người một lần, không tự báo mình, giữ hoặc gỡ thì hết hàng chờ", async () => {
+  const { id: postId } = await publish({ title: "Bài để báo cáo" });
+  const lan = await signUp("Đỗ Lan");
+  await as(lan, "PATCH /me", { publicNickname: "Thỏ Trắng" });
+  const say = async (body: string) =>
+    (await as(mai, "POST /comments", { postId, body })).body.data.id as string;
+  const first = await say("Dở quá");
+  const second = await say("Câu thứ hai");
+  const report = (who: Person, id: string, reason = "rude", note = "") =>
+    as(who, `POST /comments/${id}/reports`, { reason, note });
+  const queue = async (who: Person) =>
+    reportedCommentsResponseSchema.parse((await as(who, "GET /teacher/reports")).body).data;
+
+  expect((await report(mai, first)).status).toBe(404);
+  expect((await report(lan, first, "linh tinh")).status).toBe(422);
+  expect((await report(lan, first, "rude", "Nói bạn em")).status).toBe(200);
+  expect((await report(lan, first, "spam")).status).toBe(200);
+  await report(lan, second);
+  const seen = commentListResponseSchema.parse(
+    (await as(lan, `GET /comments?postId=${postId}`)).body,
+  ).data;
+  expect(seen.map((c) => c.reported)).toEqual([true, true]);
+
+  expect((await as(lan, "GET /teacher/reports")).status).toBe(403);
+  const waiting = await queue(teacher);
+  expect(waiting.map((c) => c.id)).toEqual([first, second]);
+  expect(waiting[0]).toMatchObject({
+    author: { name: "Mèo Code" },
+    place: { title: "Bài để báo cáo" },
+    userId: null,
+    reports: [{ reason: "rude", note: "Nói bạn em" }],
+  });
+  const support = await signUp("Hỗ trợ", "support");
+  expect((await queue(support))[0]?.userId).toBe(mai.id);
+  const desk = (await as(support, "GET /teacher/desk")).body.data;
+  expect(desk).toMatchObject({ reports: 2, grading: 0 });
+
+  await as(teacher, `POST /teacher/reports/${first}`, { action: "keep" });
+  expect((await queue(teacher)).map((c) => c.id)).toEqual([second]);
+  // Đã xem rồi thì báo lại không mở lại hàng chờ.
+  await report(lan, first);
+  expect(await queue(teacher)).toHaveLength(1);
+  await as(teacher, `POST /teacher/reports/${second}`, { action: "remove" });
+  expect(await queue(teacher)).toEqual([]);
+  const left = commentListResponseSchema.parse(
+    (await as(lan, `GET /comments?postId=${postId}`)).body,
+  ).data;
+  expect(left.map((c) => c.id)).toEqual([first]);
 });

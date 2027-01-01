@@ -21,6 +21,11 @@ import {
   type LibraryType,
   myClassroomsResponseSchema,
   notificationsResponseSchema,
+  type CheckKind,
+  checkedQuestionResponseSchema,
+  type FixQuestionBody,
+  type MarkQuestionBody,
+  questionCheckResponseSchema,
   quizListResponseSchema,
   questionReportResponseSchema,
   quizResponseSchema,
@@ -124,6 +129,16 @@ const assignment = (method: Method, path: string, body?: unknown) =>
   call(method, `/teacher${path}`, teacherAssignmentResponseSchema, body);
 const workPath = (itemId: string, userId: string, last: string) =>
   `/teacher/assignment-items/${at(itemId)}/${last}/${at(userId)}`;
+
+/** Duyệt nhanh: đọc và cho đạt từng câu của một chặng hoặc một bộ trắc nghiệm. */
+export const checkDesk = {
+  read: (kind: CheckKind, id: string) =>
+    find(`/teacher/checks/${kind}/${at(id)}`, questionCheckResponseSchema),
+  mark: (body: MarkQuestionBody) =>
+    call("PUT", "/teacher/checks/mark", checkedQuestionResponseSchema, body),
+  fix: (body: FixQuestionBody) =>
+    call("PUT", "/teacher/checks/question", checkedQuestionResponseSchema, body),
+};
 
 export const classDesk = {
   list: () => call("GET", "/teacher/classrooms", teacherClassroomsResponseSchema),

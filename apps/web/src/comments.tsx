@@ -1,9 +1,9 @@
 import { Face } from "./face.tsx";
-import { type Comment, commentText } from "@thayquyt/contracts";
-import { Button, TextAreaField, useConfirm } from "@thayquyt/ui";
+import { type Comment, commentText, MAX_REPORT_NOTE, type ReportReason } from "@thayquyt/contracts";
+import { Button, Chips, Dialog, TextAreaField, useConfirm } from "@thayquyt/ui";
 import { type SubmitEvent, useCallback, useState } from "react";
 import { useLocation } from "react-router";
-import { community, type CommentTarget } from "./lib/community.ts";
+import { community, type CommentTarget, REPORT_REASONS } from "./lib/community.ts";
 import { useSession } from "./lib/session.ts";
 import { ago, submittedAt } from "./lib/time.ts";
 import { useLoad } from "./lib/use-load.ts";
@@ -60,6 +60,7 @@ function List({
   const [page, setPage] = useState(1);
   const { busy, failure, run } = useTask();
   const [ask, dialog] = useConfirm();
+  const [reporting, setReporting] = useState<Comment | null>(null);
   const [now] = useState(() => Date.now());
 
   const older = () =>
@@ -88,6 +89,18 @@ function List({
   return (
     <div>
       {dialog}
+      {reporting && (
+        <ReportDialog
+          comment={reporting}
+          onClose={() => setReporting(null)}
+          onSent={() => {
+            setItems((all) =>
+              all.map((c) => (c.id === reporting.id ? { ...c, reported: true } : c)),
+            );
+            setReporting(null);
+          }}
+        />
+      )}
       {nameless ? (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <p>Bình luận chỉ hiện biệt danh. Em đặt biệt danh rồi viết được ngay.</p>
@@ -134,6 +147,24 @@ function List({
                   Gỡ
                 </button>
               )}
+              {comment.reported ? (
+                <p role="status" className="mt-1 text-sm text-muc-nhat">
+                  Em đã báo cáo, thầy cô sẽ xem.
+                </p>
+              ) : (
+                !comment.mine &&
+                !comment.canRemove && (
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-label={`Báo cáo bình luận của ${comment.author.name}`}
+                    className="-mb-2 min-h-11 cursor-pointer text-sm font-semibold text-muc-nhat hover:text-muc"
+                    onClick={() => setReporting(comment)}
+                  >
+                    Báo cáo
+                  </button>
+                )
+              )}
             </div>
           </li>
         ))}
@@ -145,6 +176,65 @@ function List({
         </Button>
       )}
     </div>
+  );
+}
+
+/** Học sinh báo một bình luận không hay. Người viết không biết ai báo. */
+function ReportDialog({
+  comment,
+  onClose,
+  onSent,
+}: {
+  comment: Comment;
+  onClose: () => void;
+  onSent: () => void;
+}) {
+  const [reason, setReason] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string>();
+  const { busy, failure, run } = useTask();
+  async function send(event: SubmitEvent) {
+    event.preventDefault();
+    if (!reason) return setError("Chọn một lý do");
+    if (await run(() => community.report(comment.id, { reason: reason as ReportReason, note }))) {
+      onSent();
+    }
+  }
+  return (
+    <Dialog title="Báo cáo bình luận" onClose={onClose}>
+      <form noValidate className="grid gap-5" onSubmit={(e) => void send(e)}>
+        <blockquote className="rounded-md bg-nen px-4 py-3">
+          <b className="font-semibold wrap-anywhere">{comment.author.name}</b>
+          <p className="line-clamp-4 whitespace-pre-line wrap-anywhere">{comment.body}</p>
+        </blockquote>
+        <Chips
+          name="ly-do"
+          legend="Bình luận này có gì không ổn?"
+          options={Object.entries(REPORT_REASONS).map(([value, label]) => ({ value, label }))}
+          value={reason}
+          onChange={(value) => {
+            setReason(value);
+            setError(undefined);
+          }}
+          error={error}
+        />
+        <TextAreaField
+          name="ghi-them"
+          label="Nói thêm cho thầy cô"
+          hint="Có thể bỏ trống. Chỉ thầy cô đọc được, người viết không biết ai báo."
+          rows={2}
+          maxLength={MAX_REPORT_NOTE}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+        <TaskFailure failure={failure} />
+        <div>
+          <Button type="submit" disabled={busy}>
+            {busy ? "Đang gửi" : "Gửi báo cáo"}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 

@@ -6,6 +6,7 @@ export * from "./auth.ts";
 export * from "./bank.ts";
 export * from "./bugs.ts";
 export * from "./catalog.ts";
+export * from "./checks.ts";
 export * from "./classrooms.ts";
 export * from "./community.ts";
 export * from "./contests.ts";

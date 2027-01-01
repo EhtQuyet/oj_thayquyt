@@ -27,6 +27,7 @@ import {
 } from "../courses/store.ts";
 import { insertWithSlug } from "../courses/text.ts";
 import { AUTHORS, isPublisher, startTransition } from "../courses/workflow.ts";
+import { countReported, MODERATORS } from "../community/comments.ts";
 import { AppError } from "../errors.ts";
 import { assertLessonFiles, ownFile } from "../files/store.ts";
 import { gradable } from "../scratch/submissions.ts";
@@ -62,7 +63,7 @@ export function teachingService(deps: Dependencies): ServiceSchema {
     actions: {
       /** Số việc đang chờ, hiện cạnh từng mục của khu quản lý. */
       desk: defineAction({
-        access: AUTHORS,
+        access: MODERATORS,
         async handler({ user }) {
           const inReview = async (
             table: typeof courses | typeof problems | typeof scratchActivities,
@@ -70,32 +71,41 @@ export function teachingService(deps: Dependencies): ServiceSchema {
           const asked = async (
             table: typeof quizzes | typeof documents | typeof journeyChapters,
           ) => (isPublisher(user) ? db.$count(table, eq(table.share, "review")) : 0);
-          const [[waiting], ofCourses, ofProblems, ofScratch, ofQuizzes, ofDocuments, ofJourneys] =
-            await Promise.all([
-              db
-                .select({ total: count() })
-                .from(scratchSubmissions)
-                .innerJoin(
-                  scratchActivities,
-                  eq(scratchActivities.id, scratchSubmissions.activityId),
-                )
-                .where(and(gradable(user), eq(scratchSubmissions.status, "SUBMITTED"))),
-              inReview(courses),
-              inReview(problems),
-              inReview(scratchActivities),
-              asked(quizzes),
-              asked(documents),
-              asked(journeyChapters),
-            ]);
+          const [
+            [waiting],
+            ofCourses,
+            ofProblems,
+            ofScratch,
+            ofQuizzes,
+            ofDocuments,
+            ofJourneys,
+            reports,
+          ] = await Promise.all([
+            db
+              .select({ total: count() })
+              .from(scratchSubmissions)
+              .innerJoin(scratchActivities, eq(scratchActivities.id, scratchSubmissions.activityId))
+              .where(and(gradable(user), eq(scratchSubmissions.status, "SUBMITTED"))),
+            inReview(courses),
+            inReview(problems),
+            inReview(scratchActivities),
+            asked(quizzes),
+            asked(documents),
+            asked(journeyChapters),
+            countReported(db),
+          ]);
           return {
             data: {
-              grading: waiting?.total ?? 0,
+              grading: user.roles.some((r) => AUTHORS.some((a) => a === r))
+                ? (waiting?.total ?? 0)
+                : 0,
               courses: ofCourses,
               problems: ofProblems,
               scratch: ofScratch,
               quizzes: ofQuizzes,
               documents: ofDocuments,
               journeys: ofJourneys,
+              reports,
             },
           };
         },

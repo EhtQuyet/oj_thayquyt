@@ -107,6 +107,21 @@ test("bài viết: thích, bỏ thích khi máy chủ báo lỗi, gửi bình lu
   expect(bodyOf("POST /comments")).toEqual({ postId: uid(50), body: "Em hiểu rồi ạ" });
 });
 
+test("bài viết: dòng đánh số thành danh sách, đọc tin thì mục Thêm sáng chứ không phải Trang chủ", async () => {
+  await open(`/tin-hoc/bang-tin/${uid(50)}`, {
+    [`GET /posts/${uid(50)}`]: () =>
+      ok({ ...post, body: "Thử hai thứ:\n2. Số nhỏ nhất\n3. Số lớn nhất\n\nXong." }),
+  });
+  const item = await screen.findByText("Số nhỏ nhất");
+  const list = item.closest("ol");
+  expect(list?.start).toBe(2);
+  expect(list?.querySelectorAll("li")).toHaveLength(2);
+  expect(screen.getByRole("link", { name: "Trang chủ" }).getAttribute("aria-current")).toBeNull();
+  for (const more of screen.getAllByRole("button", { name: "Thêm" })) {
+    expect(more.getAttribute("aria-current")).toBe("true");
+  }
+});
+
 test("chưa có biệt danh thì được dẫn đi đặt trước khi bình luận", async () => {
   await open(`/tin-hoc/bang-tin/${uid(50)}`, {
     "POST /auth/refresh": student(null),
@@ -140,4 +155,30 @@ test("soạn bài: lưu rồi mới đăng được, bài đang đăng thì khô
   expect(await screen.findByRole("button", { name: "Rút về bản nháp" })).toBeDefined();
   expect(calls.at(-1)?.body).toMatchObject({ body: "Nội dung mới", published: true });
   expect(screen.queryByRole("button", { name: "Xoá" })).toBeNull();
+});
+
+test("báo cáo bình luận: chọn lý do rồi gửi, bình luận của mình thì không có nút", async () => {
+  const comment = (n: number, mine: boolean) => ({
+    id: uid(n),
+    author: { name: mine ? "Mèo" : "Cáo", staff: false, bugColor: "do", avatar: null },
+    body: mine ? "Của em" : "Nói bậy",
+    createdAt: "2026-12-30T01:00:00.000Z",
+    mine,
+    canRemove: mine,
+  });
+  await open(`/tin-hoc/bang-tin/${uid(50)}`, {
+    "POST /auth/refresh": student("Mèo"),
+    [`GET /posts/${uid(50)}`]: () => ok(post),
+    [`GET /comments?postId=${uid(50)}&page=1`]: () =>
+      ok([comment(61, true), comment(62, false)], { meta: { page: 1, pageSize: 20, total: 2 } }),
+    [`POST /comments/${uid(62)}/reports`]: () => ok({ id: uid(62) }),
+  });
+  expect(await screen.findAllByRole("button", { name: /^Báo cáo bình luận/ })).toHaveLength(1);
+  press("Báo cáo bình luận của Cáo");
+  press("Gửi báo cáo");
+  expect(screen.getByText("Chọn một lý do")).toBeDefined();
+  fireEvent.click(screen.getByLabelText("Nói tục, xúc phạm"));
+  press("Gửi báo cáo");
+  expect(await screen.findByText(/Em đã báo cáo/)).toBeDefined();
+  expect(bodyOf(`POST /comments/${uid(62)}/reports`)).toEqual({ reason: "rude", note: "" });
 });

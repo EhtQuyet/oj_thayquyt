@@ -14,6 +14,7 @@ const {
   classroomMembers,
   classrooms,
   classroomSchedules,
+  commentReports,
   comments,
   contestParticipants,
   contests,
@@ -25,6 +26,7 @@ const {
   journeyLevels,
   journeyRuns,
   questionAwards,
+  questionChecks,
   questionReviews,
   quizzes,
   lessonProgress,
@@ -87,6 +89,8 @@ export async function personalData(db: Database, userId: string) {
     journeyList,
     petList,
     coinList,
+    reportList,
+    checkList,
   ] = await Promise.all([
     loadMe(db, null, userId),
     db
@@ -348,6 +352,21 @@ export async function personalData(db: Database, userId: string) {
       .from(coinTransactions)
       .where(eq(coinTransactions.userId, userId))
       .orderBy(asc(coinTransactions.createdAt)),
+    db
+      .select({
+        reason: commentReports.reason,
+        note: commentReports.note,
+        createdAt: commentReports.createdAt,
+      })
+      .from(commentReports)
+      .where(eq(commentReports.userId, userId))
+      .orderBy(asc(commentReports.createdAt)),
+    db
+      .select({ quiz: quizzes.title, createdAt: questionChecks.createdAt })
+      .from(questionChecks)
+      .innerJoin(quizzes, eq(quizzes.id, questionChecks.quizId))
+      .where(eq(questionChecks.userId, userId))
+      .orderBy(asc(questionChecks.createdAt)),
   ]);
   const { id, email, displayName, roles, student } = me;
   return {
@@ -379,6 +398,8 @@ export async function personalData(db: Database, userId: string) {
     journey: journeyList,
     pets: petList,
     coins: coinList,
+    commentReports: reportList,
+    questionChecks: checkList,
   };
 }
 
@@ -402,8 +423,10 @@ export async function eraseUser(tx: Database, userId: string) {
     contestParticipants,
     trials,
     postLikes,
+    commentReports,
     comments,
     questionReviews,
+    questionChecks,
     gameRounds,
     journeyRuns,
     pets,

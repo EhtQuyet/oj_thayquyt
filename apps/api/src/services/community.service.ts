@@ -2,17 +2,29 @@ import {
   addCommentInputSchema,
   commentListQuerySchema,
   COMMENTS_PER_MINUTE,
+  handleReportInputSchema,
   idInputSchema,
   likeInputSchema,
   LIKES_PER_MINUTE,
   postListQuerySchema,
+  reportCommentInputSchema,
+  REPORTS_PER_HOUR,
   savePostBodySchema,
   savePostInputSchema,
 } from "@thayquyt/contracts";
 import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
 import type { Dependencies } from "../app.ts";
-import { addComment, listComments, recentComments, removeComment } from "../community/comments.ts";
+import {
+  addComment,
+  handleReport,
+  listComments,
+  listReported,
+  MODERATORS,
+  recentComments,
+  removeComment,
+  reportComment,
+} from "../community/comments.ts";
 import {
   createPost,
   POST_ROLES,
@@ -75,6 +87,28 @@ export function communityService(deps: Dependencies): ServiceSchema {
         async handler({ input, user }) {
           await removeComment(db, user, input.id);
           return { data: { id: input.id } };
+        },
+      }),
+
+      reportComment: defineAction({
+        access: "user",
+        input: reportCommentInputSchema,
+        async handler({ input, user }) {
+          await enforceLimit(limiter, `report:${user.id}`, REPORTS_PER_HOUR, 3600);
+          await reportComment(db, user, input);
+          return { data: { id: input.id } };
+        },
+      }),
+      reported: defineAction({
+        access: MODERATORS,
+        handler: async ({ user }) => ({ data: await listReported(db, storage, user) }),
+      }),
+      handleReport: defineAction({
+        access: MODERATORS,
+        input: handleReportInputSchema,
+        async handler({ input, user }) {
+          await handleReport(db, user, input);
+          return { data: await listReported(db, storage, user) };
         },
       }),
 

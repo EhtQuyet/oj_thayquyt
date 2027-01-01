@@ -7,6 +7,7 @@ import {
   journeyRunResponseSchema,
   masteryResponseSchema,
   petHomeResponseSchema,
+  questionCheckResponseSchema,
   journeyReportResponseSchema,
   journeyWorldResponseSchema,
   type Question,
@@ -462,4 +463,52 @@ test("giáo viên dựng chặng, Thần Hộ Môn trộn câu, giao cho lớp v
   expect(gone.body.error.code).toBe("LEVEL_IN_USE");
   const cut = await send(teacher, `PUT ${path}`, body([keep(second, quizIds[1] ?? "")]));
   expect(cut.body.error.code).toBe("LEVEL_IN_USE");
+});
+
+test("duyệt câu hỏi: cho đạt, sửa xong thì đạt luôn, câu bị sửa nơi khác thì phải đọc lại", async () => {
+  const read = async (who: Who) =>
+    questionCheckResponseSchema.parse(await done(who, `GET /teacher/checks/journey/${chapter}`))
+      .data;
+  const check = await read(teacher);
+  expect(check.groups).toHaveLength(3);
+  const group = check.groups[0];
+  const [a, b] = group?.questions ?? [];
+  if (!group || !a || !b) throw new Error("Thiếu câu hỏi");
+  expect(a.checked).toBe(false);
+  const { quizId } = group;
+  const mark = { quizId, questionId: a.question.id, stamp: a.stamp, checked: true };
+  expect((await send(other, "PUT /teacher/checks/mark", mark)).status).toBe(403);
+  const stranger = await signUp("teacher");
+  expect((await send(stranger, "PUT /teacher/checks/mark", mark)).status).toBe(404);
+  await done(teacher, "PUT /teacher/checks/mark", mark);
+
+  const question = { ...b.question, explanation: "Cộng thêm một đơn vị." };
+  const fix = { quizId, stamp: b.stamp, question };
+  const fixed = (await done(teacher, "PUT /teacher/checks/question", fix)).data;
+  expect(fixed).toMatchObject({
+    checked: true,
+    question: { explanation: "Cộng thêm một đơn vị." },
+  });
+  const again = await send(teacher, "PUT /teacher/checks/question", fix);
+  expect(again.body.error.code).toBe("QUESTION_CHANGED");
+
+  const states = async () =>
+    (await read(teacher)).groups[0]?.questions.slice(0, 3).map((q) => q.checked);
+  expect(await states()).toEqual([true, true, false]);
+  const quiz = (await done(teacher, `GET /teacher/quizzes/${quizId}`)).data;
+  quiz.questions[0].explanation = "Sửa ở trang soạn";
+  await done(teacher, `PUT /teacher/quizzes/${quizId}`, quiz);
+  expect(await states()).toEqual([false, true, false]);
+  await done(teacher, "PUT /teacher/checks/mark", {
+    quizId,
+    questionId: b.question.id,
+    stamp: fixed.stamp,
+    checked: false,
+  });
+  expect(await states()).toEqual([false, false, false]);
+
+  const alone = questionCheckResponseSchema.parse(
+    await done(teacher, `GET /teacher/checks/quiz/${quizId}`),
+  ).data;
+  expect(alone.groups).toHaveLength(1);
 });

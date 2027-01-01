@@ -18,6 +18,7 @@ import { classDesk } from "../../../lib/classes.ts";
 import { useLoad } from "../../../lib/use-load.ts";
 import { LoadView } from "../../../load-view.tsx";
 import { NotHere } from "../../../not-here.tsx";
+import { ActionLink } from "../../../primary-link.tsx";
 import { TaskFailure, useTask } from "../../../task.tsx";
 import { ShareLamp, useShareSteps } from "../share.tsx";
 import { AiDraft } from "../ai-draft.tsx";
@@ -175,6 +176,11 @@ function Editor({ initial }: { initial: Quiz }) {
         actions={
           <>
             <ShareLamp share={quiz.share} />
+            {quiz.questions.length > 0 && (
+              <ActionLink icon="check" to={`/soan/duyet/trac-nghiem/${quiz.id}`}>
+                Duyệt câu hỏi
+              </ActionLink>
+            )}
             <PrintWord paper={quiz} unsaved={editor.save.unsaved} />
             {quiz.questions.length > 0 &&
               stepsOf(quiz).map(({ action, label }) => (

@@ -1,4 +1,5 @@
 import {
+  type Question,
   type Quiz,
   quizSchema,
   type QuizSummary,
@@ -146,6 +147,30 @@ export function saveQuiz(
       .where(eq(quizzes.id, id));
     if (!isPublisher(user)) await reviewAgain(tx, id);
   });
+}
+
+export const visibleQuiz = editable;
+/** Thay đúng một câu, các câu khác giữ nguyên. Trả lại câu như đã lưu. */
+export async function saveOneQuestion(
+  tx: Database,
+  id: string,
+  question: Question,
+  user: AuthUser,
+): Promise<Question> {
+  const [quiz] = await tx.select().from(quizzes).where(editable(id, user));
+  if (!quiz) throw notFound();
+  const old = readQuestions(quiz.questionsJson);
+  const questions = old.map((q) => (q.id === question.id ? question : q));
+  await assertQuestionImages(tx, questions, old, user.id);
+  const [saved] = await tx
+    .update(quizzes)
+    .set({ questionsJson: questions, share: shareAfterEdit(quiz.share, user) })
+    .where(eq(quizzes.id, id))
+    .returning({ json: quizzes.questionsJson });
+  if (!isPublisher(user)) await reviewAgain(tx, id);
+  const now = readQuestions(saved?.json).find((q) => q.id === question.id);
+  if (!now) throw notFound();
+  return now;
 }
 
 /** Mở cho học sinh cả trang tự luyện, hoặc đóng lại. Lượt đang làm dở vẫn làm tiếp được. */
