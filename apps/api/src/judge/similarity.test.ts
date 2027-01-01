@@ -100,3 +100,10 @@ test("lớp 100 em nộp bài dài gần mức tối đa vẫn so xong nhanh", (
   findSimilar(Array.from({ length: 100 }, (_, i) => by(String(i), long(i + 1))));
   expect(performance.now() - started).toBeLessThan(8000);
 });
+
+test("hai dòng tăng tốc nhập xuất của code mẫu không tính vào độ giống", () => {
+  const speedUp = "ios_base::sync_with_stdio(false);\n  cin.tie(NULL); cout.tie(0);";
+  const withStarter = DIGITS.replace("int main() {", `int main() {\n  ${speedUp}`);
+  const shapes = (code: string) => tokenize(code, "cpp17").map((t) => t.shape);
+  expect(shapes(withStarter)).toEqual(shapes(DIGITS));
+});

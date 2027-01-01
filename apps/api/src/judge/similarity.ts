@@ -30,8 +30,9 @@ interface Token {
   line: number;
 }
 
+// Hai dòng tăng tốc nhập xuất có sẵn trong code mẫu, nên bỏ qua như `using namespace std`.
 const LEXERS = {
-  cpp: /\/\/[^\n]*|\/\*[^]*?(?:\*\/|(?![^]))|^[ \t]*#[^\n]*|\busing\s+namespace\s+\w+\s*;|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|[A-Za-z_]\w*|\d[\w.]*|\n|[^\s\w]/gm,
+  cpp: /\/\/[^\n]*|\/\*[^]*?(?:\*\/|(?![^]))|^[ \t]*#[^\n]*|\busing\s+namespace\s+\w+\s*;|\bios(?:_base)?\s*::\s*sync_with_stdio\s*\([^)\n]*\)\s*;|\bc(?:in|out)\s*\.\s*tie\s*\([^)\n]*\)\s*;|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|[A-Za-z_]\w*|\d[\w.]*|\n|[^\s\w]/gm,
   python:
     /#[^\n]*|"""[^]*?(?:"""|(?![^]))|'''[^]*?(?:'''|(?![^]))|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|[A-Za-z_]\w*|\d[\w.]*|\n|[^\s\w]/g,
 };
@@ -46,7 +47,9 @@ export function tokenize(code: string, languageCode: string): Token[] {
     for (const c of text) if (c === "\n") line++;
     const skipped = python
       ? text.startsWith("#")
-      : /^(?:\/\/|\/\*|\s*#|using\s+namespace\b)/.test(text);
+      : /^(?:\/\/|\/\*|\s*#|using\s+namespace\b|ios(?:_base)?\s*::|c(?:in|out)\s*\.\s*tie\b)/.test(
+          text,
+        );
     if (text === "\n" || skipped) continue;
     let shape = text;
     if (/^["']/.test(text)) shape = '"';

@@ -1,10 +1,13 @@
 import type { LanguageCode } from "@thayquyt/contracts";
 
 const STARTERS: Record<LanguageCode, string> = {
-  cpp17: `#include <iostream>
+  cpp17: `#include <bits/stdc++.h>
+
 using namespace std;
 
 int main() {
+    ios_base::sync_with_stdio(false);
+    cin.tie(NULL);
     
     return 0;
 }
