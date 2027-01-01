@@ -10,6 +10,11 @@ import {
   journeyRunResponseSchema,
   journeySummariesResponseSchema,
   journeyWalletResponseSchema,
+  type DailyTask,
+  type PetFood,
+  petHomeResponseSchema,
+  type PetItem,
+  type PetSpecies,
   journeyWorldResponseSchema,
   teacherJourneyResponseSchema,
   type CreateJourneyBody,
@@ -119,6 +124,19 @@ export const journey = {
     (await authorized("/me/journey/world", journeyWorldResponseSchema, { method: "GET" })).data,
   wallet: async () =>
     (await authorized("/me/journey/wallet", journeyWalletResponseSchema, { method: "GET" })).data,
+};
+
+const home = async (method: Method, path = "", body?: unknown) =>
+  (await authorized(`/me/pets${path}`, petHomeResponseSchema, { method, body })).data;
+/** Nhà thú cưng. Việc nào cũng trả lại cả nhà sau khi đổi. */
+export const pets = {
+  home: () => home("GET"),
+  adopt: (species: PetSpecies, name: string) => home("POST", "", { species, name }),
+  save: (id: string, name: string, active: boolean) => home("PUT", `/${id}`, { name, active }),
+  feed: (food: PetFood) => home("POST", "/food", { food }),
+  buy: (item: PetItem) => home("POST", "/items", { item }),
+  place: (item: PetItem, placed: boolean) => home("PUT", `/items/${item}`, { placed }),
+  claim: (task: DailyTask) => home("POST", "/tasks", { task }),
 };
 
 const oneChapter = async (method: Method, path: string, body?: unknown) =>

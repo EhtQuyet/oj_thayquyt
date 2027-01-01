@@ -1532,6 +1532,73 @@ export const journeyRuns = pgTable(
   ],
 );
 
+/** Sổ xu của game: cộng khi chơi và làm nhiệm vụ, trừ khi mua. Số xu của em là tổng `amount`. */
+export const coinTransactions = pgTable(
+  "coin_transactions",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    sourceType: text("source_type").notNull(),
+    amount: integer("amount").notNull(),
+    /** Ải nào, món gì, để em tải dữ liệu về đọc vẫn hiểu. */
+    reason: text("reason").notNull(),
+    /** Chặn cộng hay trừ hai lần cho cùng một việc. */
+    idempotencyKey: text("idempotency_key").notNull().unique(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index().on(t.userId, t.createdAt.desc()),
+    check(
+      "coin_transactions_source_check",
+      sql`${t.sourceType} in ('level', 'task', 'egg', 'food', 'item')`,
+    ),
+    check(
+      "coin_transactions_amount_check",
+      sql`case when ${t.sourceType} in ('level', 'task') then ${t.amount} > 0 else ${t.amount} < 0 end`,
+    ),
+  ],
+);
+
+export const pets = pgTable(
+  "pets",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    species: text("species").notNull(),
+    name: text("name").notNull(),
+    /** Điểm lớn, chỉ tăng. Tuổi tính ra từ đây. */
+    growth: integer("growth").notNull().default(0),
+    /** Bạn đang đi cùng em. */
+    active: boolean("active").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique().on(t.userId, t.species),
+    uniqueIndex("pets_active_unique")
+      .on(t.userId)
+      .where(sql`${t.active}`),
+    check("pets_growth_check", sql`${t.growth} >= 0`),
+  ],
+);
+
+/** Cảnh nền và đồ bày em đã mua cho nhà thú cưng. */
+export const petItems = pgTable(
+  "pet_items",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    item: text("item").notNull(),
+    placed: boolean("placed").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.item] })],
+);
+
 // ---- Bảng tin và bình luận ----
 
 export const posts = pgTable(

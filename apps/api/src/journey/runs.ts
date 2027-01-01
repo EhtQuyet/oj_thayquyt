@@ -47,12 +47,14 @@ import { conflict, iso, memberOf, notFound } from "../classes/shared.ts";
 import { isPublisher } from "../courses/workflow.ts";
 import { questionImages } from "../files/store.ts";
 import { mix, type Random } from "../games/random.ts";
+import { coinsOf } from "../pets/coins.ts";
 
 const {
   assignmentItems,
   assignments,
   classroomMembers,
   classrooms,
+  coinTransactions,
   journeyChapters,
   journeyLevels,
   journeyRuns,
@@ -81,6 +83,8 @@ export const stateSchema = z.object({
   log: z.array(z.object({ id: z.string(), answer: z.array(z.string()), correct: z.boolean() })),
   xp: z.number(),
   coins: z.number().default(0),
+  /** Lượt này có tính cho em: chặng đang mở hoặc được giao, không phải chơi thử. */
+  real: z.boolean().default(false),
   badge: badgeCodeSchema.nullable().default(null),
 });
 type State = z.infer<typeof stateSchema>;
@@ -115,7 +119,8 @@ export const editableBy = (user: AuthUser) =>
 const mayEdit = (chapter: { createdBy: string; share: string }, user: AuthUser) =>
   chapter.createdBy === user.id || (isPublisher(user) && chapter.share !== "private");
 /** Đúng ngay lần đầu, kể cả khi ải còn dở. */
-const firstTry = ({ marks }: State) => Object.values(marks).filter((m) => m.done && m.clean).length;
+export const firstTry = ({ marks }: State) =>
+  Object.values(marks).filter((m) => m.done && m.clean).length;
 
 type Placed = { id: string; kind: string; stars: number };
 /** Ải mở khi ải trước đã qua, Thần Hộ Môn mở khi đã qua mọi ải khác. Đã qua thì không khoá lại. */
@@ -226,27 +231,21 @@ export const journeyWorld = async (db: Database, user: AuthUser): Promise<Journe
   }));
 
 /**
- * XP, sao và xu của em. Xu ghi ở từng lượt chơi nên chặng có đóng lại thì xu đã được vẫn còn; sau này
- * có chỗ tiêu thì trừ vào tổng này.
+ * XP, sao và xu của em. Xu có sổ riêng nên chặng có đóng lại thì xu đã được vẫn còn.
  */
 export async function journeyWallet(db: Database, user: AuthUser): Promise<JourneyWallet> {
-  const [world, [points], [purse]] = await Promise.all([
+  const [world, [points], coins] = await Promise.all([
     journeyWorld(db, user),
     db
       .select({ total: sql<number>`coalesce(sum(${xpTransactions.points}), 0)::int` })
       .from(xpTransactions)
       .where(eq(xpTransactions.userId, user.id)),
-    db
-      .select({
-        total: sql<number>`coalesce(sum((${journeyRuns.stateJson}->>'coins')::int), 0)::int`,
-      })
-      .from(journeyRuns)
-      .where(and(eq(journeyRuns.userId, user.id), isNotNull(journeyRuns.finishedAt))),
+    coinsOf(db, user.id),
   ]);
   return {
     xp: points?.total ?? 0,
     stars: world.reduce((sum, c) => sum + (c.open ? c.stars : 0), 0),
-    coins: purse?.total ?? 0,
+    coins,
   };
 }
 
@@ -408,6 +407,7 @@ export async function startJourney(
     log: [],
     xp: 0,
     coins: 0,
+    real: false,
     badge: null,
   };
   await db
@@ -501,7 +501,16 @@ export async function answerJourney(
           state.badge = await newBadge(tx, user.id);
         }
       }
+      state.real = real;
       if (real) state.coins += (await starsAbove(tx, run, stars)) * JOURNEY_COINS.star;
+      if (state.coins > 0)
+        await tx.insert(coinTransactions).values({
+          userId: user.id,
+          sourceType: "level",
+          amount: state.coins,
+          reason: `${chapter.title}: ${level.title}`,
+          idempotencyKey: `level:${run.id}`,
+        });
     }
     const [row] = await tx
       .update(journeyRuns)

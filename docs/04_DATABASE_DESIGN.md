@@ -244,6 +244,21 @@ Một chặng của hành trình, ví dụ Phân số lớp 6. `free_order` true
 - `questions_json` là 5 câu đã bốc số và đảo đáp án. `state_json` giữ thứ tự câu còn lại, số lần sai, câu nào đúng ngay lần đầu, nhật ký trả lời và `coins` là xu được ở lượt đó. Số xu của em là tổng `coins` các lượt đã xong.
 - Sao của ải là số lớn nhất trong các lượt đã xong, không lưu riêng.
 
+### coin_transactions
+`id, user_id, source_type, amount, reason, idempotency_key unique, created_at`
+
+- Sổ xu của game, số xu của em là tổng `amount`. `source_type`: level, task (cộng), egg, food, item (trừ). CHECK: dấu của `amount` khớp với loại.
+- Mỗi lượt chơi có xu ghi một dòng `level:<lượt>`. Nhiệm vụ: `task:<em>:<ngày>:<nhiệm vụ>`. Khi tiêu thì khoá dòng `users` của em rồi mới đọc tổng, nên bấm mua hai lần cùng lúc không tiêu quá.
+- Migration `0044` chuyển xu đã có ở `journey_runs.state_json` vào sổ.
+
+### pets
+`id, user_id, species, name, growth, active, created_at`
+
+Unique `(user_id, species)`; mỗi em có nhiều nhất một bạn `active`. `growth` chỉ tăng, tuổi và giá nằm trong `packages/contracts/src/pets.ts`.
+
+### pet_items
+`user_id, item, placed, created_at`, khoá chính `(user_id, item)`. Mỗi chỗ (cảnh, trái, phải, đồ chơi) bày một món.
+
 ### assignments
 `id, classroom_id, title, instructions, opens_at nullable, due_at nullable, late_policy, max_attempts nullable, scoring_policy, status, published_at, created_by, created_at, updated_at`
 - `late_policy`: block, accept. `scoring_policy`: best, last. `status`: draft, published, archived.

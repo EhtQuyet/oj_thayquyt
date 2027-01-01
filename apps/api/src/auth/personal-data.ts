@@ -19,6 +19,7 @@ const {
   contests,
   courses,
   enrollments,
+  coinTransactions,
   exams,
   gameRounds,
   journeyLevels,
@@ -32,6 +33,8 @@ const {
   notifications,
   outboxEvents,
   papers,
+  petItems,
+  pets,
   postLikes,
   posts,
   problems,
@@ -82,6 +85,8 @@ export async function personalData(db: Database, userId: string) {
     slipList,
     gameList,
     journeyList,
+    petList,
+    coinList,
   ] = await Promise.all([
     loadMe(db, null, userId),
     db
@@ -325,6 +330,24 @@ export async function personalData(db: Database, userId: string) {
       .innerJoin(journeyLevels, eq(journeyLevels.id, journeyRuns.levelId))
       .where(eq(journeyRuns.userId, userId))
       .orderBy(asc(journeyRuns.startedAt)),
+    db
+      .select({
+        species: pets.species,
+        name: pets.name,
+        growth: pets.growth,
+        createdAt: pets.createdAt,
+      })
+      .from(pets)
+      .where(eq(pets.userId, userId)),
+    db
+      .select({
+        amount: coinTransactions.amount,
+        reason: coinTransactions.reason,
+        createdAt: coinTransactions.createdAt,
+      })
+      .from(coinTransactions)
+      .where(eq(coinTransactions.userId, userId))
+      .orderBy(asc(coinTransactions.createdAt)),
   ]);
   const { id, email, displayName, roles, student } = me;
   return {
@@ -354,6 +377,8 @@ export async function personalData(db: Database, userId: string) {
     monthlyComments: slipList,
     games: gameList,
     journey: journeyList,
+    pets: petList,
+    coins: coinList,
   };
 }
 
@@ -381,6 +406,9 @@ export async function eraseUser(tx: Database, userId: string) {
     questionReviews,
     gameRounds,
     journeyRuns,
+    pets,
+    petItems,
+    coinTransactions,
     attempts,
     attendance,
     slipComments,

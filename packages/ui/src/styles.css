@@ -5297,6 +5297,369 @@
     }
   }
 
+  /* Cấp và thanh XP trong ô đầu của dãy số. */
+  .tq-cap-game {
+    display: grid;
+    gap: 0.125rem;
+    line-height: 1.2;
+  }
+  .tq-game progress {
+    display: block;
+    width: 100%;
+    height: 0.75rem;
+    overflow: clip;
+    border: 0;
+    border-radius: var(--bo-nho);
+    background: var(--game-kem-dam);
+    appearance: none;
+  }
+  .tq-game progress::-webkit-progress-bar {
+    background: var(--game-kem-dam);
+  }
+  .tq-game progress::-webkit-progress-value {
+    background: var(--game-nut);
+    transition: inline-size 300ms ease-out;
+  }
+  .tq-game progress::-moz-progress-bar {
+    background: var(--game-nut);
+  }
+  .tq-game .tq-cap-game > progress {
+    width: 3.5rem;
+    height: 0.375rem;
+  }
+
+  /* Đáy bản đồ: việc nên đi tiếp bên trái, thú cưng bên phải. Màn hẹp thì hai hàng của một thanh. */
+  .tq-game-day {
+    position: relative;
+    z-index: 2;
+  }
+  .tq-game-thu {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.375rem 1.25rem;
+    border-top: 4px solid var(--game-vien);
+    background: var(--giay);
+    color: var(--muc);
+    line-height: 1.3;
+    text-decoration: none;
+  }
+  .tq-game-thu:hover {
+    background: var(--chinh-nhat);
+  }
+  .tq-game-thu > img {
+    width: 3rem;
+    height: 3rem;
+    object-fit: contain;
+  }
+  .tq-game-thu b,
+  .tq-game-thu span span {
+    display: block;
+  }
+  .tq-game-thu span span {
+    font-size: 0.875rem;
+    color: var(--muc-nhat);
+  }
+  @media (width >= 40rem) {
+    .tq-game-day {
+      position: static;
+    }
+    .tq-game-thu {
+      position: absolute;
+      right: 1.5rem;
+      bottom: 1.5rem;
+      z-index: 2;
+      padding: 0.5rem 1.25rem 0.5rem 0.75rem;
+      border: 3px solid var(--game-vien);
+      border-bottom-width: 7px;
+      border-radius: var(--bo-lon);
+      background: var(--game-kem);
+    }
+    .tq-game-thu > img {
+      width: 4rem;
+      height: 4rem;
+    }
+  }
+
+  /*
+   * Nhà thú cưng: cảnh phủ kín, bạn đồng hành đứng trên mặt đất ở giữa, hai bảng hai bên. Màn hẹp thì
+   * cảnh ở trên, hai bảng nối nhau phía dưới.
+   */
+  .tq-nha-thu {
+    position: relative;
+    display: grid;
+    flex: 1;
+    align-content: start;
+    background: var(--game-kem);
+  }
+  .tq-nha-bang {
+    min-width: 0;
+    padding: 1.25rem 1rem 1.5rem;
+    background: var(--game-kem);
+    --nen: var(--giay);
+  }
+  .tq-nha-bang + .tq-nha-bang {
+    border-top: 4px solid var(--game-vien);
+  }
+  .tq-nha-san {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 23rem;
+    padding: 0.75rem 1rem 1rem;
+    border-bottom: 4px solid var(--game-vien);
+    background: var(--ve-troi) var(--canh) bottom / cover;
+  }
+  .tq-nha-tuoi {
+    width: min(100%, 22rem);
+    margin-inline: auto;
+    padding: 0.625rem 1.25rem 0.75rem;
+    border: 3px solid var(--game-vien);
+    border-radius: var(--bo-lon);
+    background: var(--game-kem);
+    text-align: center;
+  }
+  .tq-nha-tuoi h2 {
+    font-size: 1.375rem;
+    overflow-wrap: anywhere;
+  }
+  .tq-nha-tuoi progress {
+    margin-block: 0.375rem 0.25rem;
+  }
+  .tq-nha-dat {
+    position: relative;
+    display: grid;
+    flex: 1;
+    align-items: end;
+    justify-items: center;
+    width: 100%;
+    max-width: 58rem;
+    margin-inline: auto;
+    container-type: inline-size;
+  }
+  .tq-nha-dat > *,
+  .tq-thu {
+    --thu: min(40cqw, 42dvh);
+  }
+  .tq-nha-dat > img {
+    position: absolute;
+    width: auto;
+    object-fit: contain;
+  }
+  .tq-nha-dat > [data-o="left"] {
+    bottom: 1rem;
+    left: 0;
+    height: calc(var(--thu) * 0.8);
+  }
+  .tq-nha-dat > [data-o="right"] {
+    right: 0;
+    bottom: 1rem;
+    height: calc(var(--thu) * 0.44);
+  }
+  .tq-nha-dat > [data-o="toy"] {
+    right: 18.5%;
+    bottom: 0;
+    z-index: 1;
+    height: calc(var(--thu) * 0.3);
+  }
+  .tq-thu {
+    position: relative;
+    width: var(--thu);
+    height: var(--thu);
+  }
+  .tq-thu > img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform-origin: bottom;
+    animation: tq-thu-tho 3.2s ease-in-out infinite;
+  }
+  .tq-thu > img[data-trung] {
+    height: 80%;
+    margin-top: 20%;
+  }
+  .tq-thu > img[data-vui] {
+    animation:
+      tq-thu-nhay 900ms ease-out,
+      tq-thu-tho 3.2s ease-in-out 900ms infinite;
+  }
+  .tq-thu[data-ngu] > img {
+    filter: saturate(0.6) brightness(0.9);
+    animation-duration: 6s;
+  }
+  .tq-thu > span {
+    position: absolute;
+    top: 0;
+    right: -0.5rem;
+    color: var(--muc);
+    font-size: 1.5rem;
+    font-weight: var(--do-lon);
+    rotate: -12deg;
+  }
+  @keyframes tq-thu-tho {
+    50% {
+      transform: scale(1.02, 0.97);
+    }
+  }
+  @keyframes tq-thu-nhay {
+    0%,
+    45%,
+    100% {
+      transform: none;
+    }
+    8%,
+    53% {
+      transform: scale(1.08, 0.9);
+    }
+    25% {
+      transform: translateY(-18%);
+    }
+    70% {
+      transform: translateY(-9%);
+    }
+  }
+  .tq-nha-viec,
+  .tq-nha-hang {
+    display: grid;
+    margin-top: 0.75rem;
+  }
+  .tq-nha-viec > li,
+  .tq-nha-hang > li {
+    padding-block: 0.875rem;
+    border-top: 2px solid var(--game-kem-dam);
+  }
+  .tq-nha-viec > li {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .tq-nha-hang > li {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr) minmax(5.5rem, auto);
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 0.625rem;
+  }
+  .tq-nha-hang img[width="72"] {
+    width: 4rem;
+    height: 3.5rem;
+    object-fit: contain;
+  }
+  .tq-nha-hang img[data-canh] {
+    border-radius: var(--bo-nho);
+    object-fit: cover;
+  }
+  .tq-nha-hang div > span {
+    display: block;
+    font-size: 0.9375rem;
+    color: var(--muc-nhat);
+  }
+  .tq-gia-xu {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-weight: var(--do-lon);
+  }
+  .tq-nha-tab {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: var(--bo-vua);
+    background: var(--game-kem-dam);
+  }
+  .tq-nha-tab > button {
+    flex: 1;
+    min-height: var(--cham);
+    border-radius: var(--bo-nho);
+    color: var(--game-go);
+    font-weight: var(--do-dam);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tq-nha-tab > [aria-pressed="true"] {
+    background: var(--giay);
+    color: var(--muc);
+  }
+  .tq-chon-trung {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-block: 1rem;
+  }
+  .tq-chon-trung > label {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 0.25rem;
+    border: 3px solid transparent;
+    border-radius: var(--bo-lon);
+    font-weight: var(--do-dam);
+    text-align: center;
+    cursor: pointer;
+  }
+  .tq-chon-trung > label:hover {
+    background: var(--game-kem-dam);
+  }
+  .tq-chon-trung > label:has(:checked) {
+    border-color: var(--game-nut-canh);
+    background: var(--game-kem-dam);
+  }
+  .tq-chon-trung > label:has(:focus-visible) {
+    outline: 2px solid var(--muc);
+    outline-offset: 2px;
+  }
+  .tq-chon-trung input {
+    position: absolute;
+    opacity: 0;
+  }
+  .tq-chon-trung img {
+    width: min(100%, 7rem);
+    height: auto;
+  }
+  @media (width >= 64rem) {
+    .tq-nha-thu {
+      grid-template-columns: 20rem minmax(0, 1fr) 23rem;
+      align-content: stretch;
+      align-items: start;
+      gap: 1.5rem;
+      padding: 1.5rem;
+      background: var(--ve-troi) var(--canh) bottom / cover;
+    }
+    .tq-nha-bang,
+    .tq-nha-bang + .tq-nha-bang {
+      padding: 1.25rem;
+      border: 3px solid var(--game-vien);
+      border-bottom-width: 7px;
+      border-radius: var(--bo-the);
+    }
+    .tq-nha-bang[data-cho="viec"] {
+      grid-area: 1 / 1;
+    }
+    .tq-nha-bang[data-cho="hang"] {
+      grid-area: 1 / 3;
+      max-height: calc(100dvh - 9rem);
+      overflow-y: auto;
+    }
+    .tq-nha-san {
+      grid-area: 1 / 2;
+      align-self: stretch;
+      min-height: calc(100dvh - 9rem);
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .tq-nha-thu[data-chua] {
+      grid-template-columns: minmax(0, 54rem);
+      place-content: center;
+    }
+    .tq-nha-thu[data-chua] > .tq-nha-bang {
+      padding: 2rem;
+    }
+    .tq-nha-thu[data-chua] .tq-chon-trung {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+
   /* Màn chọn môn: lời chào và cổng vào game đứng cạnh nhau, màn hẹp thì chồng lên. */
   .tq-mo-dau {
     display: grid;

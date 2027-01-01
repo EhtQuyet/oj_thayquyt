@@ -6,6 +6,7 @@ import {
   type JourneyRun,
   journeyRunResponseSchema,
   masteryResponseSchema,
+  petHomeResponseSchema,
   journeyReportResponseSchema,
   journeyWorldResponseSchema,
   type Question,
@@ -17,7 +18,7 @@ import {
 import { schema } from "@thayquyt/db";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
-import { isLocked } from "./journey/runs.ts";
+import { isLocked, journeyMarks } from "./journey/runs.ts";
 import { startTestApi, type TestApi } from "./testing.ts";
 
 type Who = { token: string; id: string };
@@ -262,7 +263,9 @@ test("chơi lại không thêm XP, sao không giảm, và bản đồ kiến th�
   expect(map.grade).toBe(6);
   const topic = map.topics.find((t) => t.name === TOPIC);
   expect(topic?.count).toBeGreaterThanOrEqual(JOURNEY_QUESTIONS * 2);
-  expect(topic?.percent).toBeLessThan(100);
+  // Sổ giữ lần đầu của từng câu: một câu ở bài trên và ba câu ở `worse` vẫn là sai, dù sau đó đã làm đúng.
+  const marks = await journeyMarks(api.db, pupil.id, "math");
+  expect(marks.filter((m) => !m.right)).toHaveLength(4);
 });
 
 test("bộ câu hỏi của ải thì không xoá được, dữ liệu của em tải về được", async () => {
@@ -406,6 +409,13 @@ test("giáo viên dựng chặng, Thần Hộ Môn trộn câu, giao cho lớp v
   expect((await run(other, ids[0] ?? "", 2)).result?.xp).toBe(20);
   await run(pupil, ids[0] ?? "");
   await run(pupil, ids[1] ?? "");
+  // Ải của lớp giao cũng tính vào nhiệm vụ trong ngày.
+  const daily = petHomeResponseSchema.parse(await done(pupil, "GET /me/pets")).data.tasks;
+  expect(daily.map((t) => [t.task, t.done])).toEqual([
+    ["level", 1],
+    ["clean", 5],
+    ["study", 0],
+  ]);
   const [snapshot] = await api.db
     .select()
     .from(schema.journeyRuns)

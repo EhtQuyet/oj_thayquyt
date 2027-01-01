@@ -17,6 +17,12 @@ import {
   saveSubjectInputSchema,
   shareInputSchema,
   subjectInputSchema,
+  adoptPetInputSchema,
+  buyPetItemInputSchema,
+  feedPetInputSchema,
+  petTaskInputSchema,
+  placePetItemInputSchema,
+  savePetInputSchema,
 } from "@thayquyt/contracts";
 import type { ServiceSchema } from "moleculer";
 import { actionFactory } from "../action.ts";
@@ -33,6 +39,15 @@ import {
   shareDocument,
 } from "../library/documents.ts";
 import { finishGame, listGames, startGame } from "../games/rounds.ts";
+import {
+  adoptPet,
+  buyPetItem,
+  claimTask,
+  feedPet,
+  petHome,
+  placePetItem,
+  savePet,
+} from "../pets/home.ts";
 import {
   answerJourney,
   listJourney,
@@ -219,6 +234,60 @@ export function libraryService(deps: Dependencies): ServiceSchema {
       journeyWallet: defineAction({
         access: "user",
         handler: async ({ user }) => ({ data: await journeyWallet(db, user) }),
+      }),
+
+      /** Nhà thú cưng. Mọi việc ở đây đều trả lại cả nhà sau khi đổi. */
+      petHome: defineAction({
+        access: "user",
+        handler: async ({ user }) => ({ data: await petHome(db, user.id) }),
+      }),
+      adoptPet: defineAction({
+        access: "user",
+        input: adoptPetInputSchema,
+        async handler({ input: { species, name }, user }) {
+          await adoptPet(db, user.id, species, name);
+          return { data: await petHome(db, user.id) };
+        },
+      }),
+      savePet: defineAction({
+        access: "user",
+        input: savePetInputSchema,
+        async handler({ input, user }) {
+          await savePet(db, user.id, input);
+          return { data: await petHome(db, user.id) };
+        },
+      }),
+      feedPet: defineAction({
+        access: "user",
+        input: feedPetInputSchema,
+        async handler({ input, user }) {
+          await feedPet(db, user.id, input.food);
+          return { data: await petHome(db, user.id) };
+        },
+      }),
+      buyPetItem: defineAction({
+        access: "user",
+        input: buyPetItemInputSchema,
+        async handler({ input, user }) {
+          await buyPetItem(db, user.id, input.item);
+          return { data: await petHome(db, user.id) };
+        },
+      }),
+      placePetItem: defineAction({
+        access: "user",
+        input: placePetItemInputSchema,
+        async handler({ input, user }) {
+          await placePetItem(db, user.id, input.item, input.placed);
+          return { data: await petHome(db, user.id) };
+        },
+      }),
+      claimPetTask: defineAction({
+        access: "user",
+        input: petTaskInputSchema,
+        async handler({ input, user }) {
+          await claimTask(db, user.id, input.task);
+          return { data: await petHome(db, user.id) };
+        },
       }),
 
       journeyDesk: defineAction({

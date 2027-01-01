@@ -1,7 +1,7 @@
 import { ActionIcon, Button, Icon, JOURNEY_ART } from "@thayquyt/ui";
 import type { ComponentProps, CSSProperties, MouseEvent, ReactNode } from "react";
 import { Navigate, Outlet, ScrollRestoration, useParams } from "react-router";
-import type { Subject } from "@thayquyt/contracts";
+import { levelOf, type Subject } from "@thayquyt/contracts";
 import {
   canFullScreen,
   enterFullScreen,
@@ -104,7 +104,21 @@ export function Pill({
     </div>
   );
 }
-const num = (n: number) => n.toLocaleString("vi-VN");
+export const num = (n: number) => n.toLocaleString("vi-VN");
+
+/** Cấp của em và thanh XP tới cấp sau. */
+function LevelPill({ xp }: { xp: number }) {
+  const { level, from, to } = levelOf(xp);
+  return (
+    <div title={`${num(xp)} XP, còn ${num(to - xp)} XP nữa là lên cấp ${level + 1}`}>
+      <dt className="tq-dau-xp">XP</dt>
+      <dd className="tq-cap-game">
+        Cấp {level}
+        <progress value={xp - from} max={to - from} aria-label={`Tới cấp ${level + 1}`} />
+      </dd>
+    </div>
+  );
+}
 
 /** Thanh trên cùng của mọi màn trong game. Lối thoát luôn ở góc phải. */
 export function GameBar({
@@ -159,10 +173,7 @@ export function GameBar({
           <dl>
             {wallet && (
               <>
-                <div>
-                  <dt className="tq-dau-xp">XP</dt>
-                  <dd>{num(wallet.xp)}</dd>
-                </div>
+                <LevelPill xp={wallet.xp} />
                 <Pill image={JOURNEY_ART.star} name="Sao">
                   {num(wallet.stars)}
                 </Pill>

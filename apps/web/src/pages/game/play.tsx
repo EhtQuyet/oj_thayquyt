@@ -1,6 +1,7 @@
 import {
   isAnswered,
   isComplete,
+  levelOf,
   type JourneyAnswered,
   type JourneyResult,
   type JourneyRun,
@@ -10,7 +11,7 @@ import { Button, JOURNEY_ART, Medal } from "@thayquyt/ui";
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { BADGE_TEXTS } from "../../lib/achievements.ts";
-import { loadWallet } from "../../lib/game-wallet.ts";
+import { loadWallet, useWallet } from "../../lib/game-wallet.ts";
 import { ApiRequestError } from "../../lib/api.ts";
 import { playSound } from "../../lib/game-sound.ts";
 import { journey } from "../../lib/library.ts";
@@ -274,12 +275,17 @@ function Passed({
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
   const boss = level.kind === "boss";
+  const [fresh, setFresh] = useState(false);
   useEffect(() => {
-    void loadWallet();
+    void loadWallet().then(() => setFresh(true));
     playSound(boss ? "crystal" : "win");
     // Mỗi sao một tiếng, nối sau khúc nhạc.
     for (let i = 0; i < stars; i++) playSound("star", (boss ? 1.4 : 0.9) + i * 0.28);
   }, [boss, stars]);
+  const wallet = useWallet();
+  const now = wallet ? levelOf(wallet.xp).level : 0;
+  // Ví đã đọc lại sau ải này thì mới trừ ngược ra được cấp trước đó.
+  const levelUp = wallet && fresh && now > levelOf(Math.max(0, wallet.xp - xp)).level ? now : null;
   const home = journeyPath(subject);
   const { crystal, crystalName, guardian } = journeyLook(subject);
   const map = { to: `${home}?chang=${chapter.id}`, state: { from: level.id } };
@@ -317,6 +323,14 @@ function Passed({
                   XP
                 </span>
                 +{xp} XP
+              </li>
+            )}
+            {levelUp && (
+              <li>
+                <span className="tq-dau-xp" aria-hidden="true">
+                  {levelUp}
+                </span>
+                Lên cấp {levelUp}
               </li>
             )}
             {coins > 0 && (
@@ -365,7 +379,7 @@ function Passed({
 }
 
 /** Pháo giấy rơi một lần khi thắng Thần Hộ Môn. */
-function Confetti() {
+export function Confetti() {
   return (
     <div aria-hidden="true" className="tq-phao-giay">
       {Array.from({ length: 36 }, (_, i) => (

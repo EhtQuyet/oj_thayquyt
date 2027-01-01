@@ -25,6 +25,7 @@ import { GamesPage } from "./pages/subjects/games/index.tsx";
 import { PlayPage } from "./pages/subjects/games/play.tsx";
 import { TeachJourneyPage } from "./pages/teach/journey/chapter.tsx";
 import { TeachJourneysPage } from "./pages/teach/journey/index.tsx";
+import { PetPage } from "./pages/game/pet.tsx";
 import { JourneyPlayPage } from "./pages/game/play.tsx";
 import { JourneyPage } from "./pages/game/region.tsx";
 import { GameWorld, InSubject } from "./pages/game/screen.tsx";
@@ -177,6 +178,7 @@ const game: RouteObject = {
       element: <RequireUser />,
       children: [
         { index: true, element: <WorldPage /> },
+        { path: "thu-cung", element: <PetPage /> },
         { path: ":mon", element: <InSubject page={JourneyPage} /> },
         { path: ":mon/:ai", element: <InSubject page={JourneyPlayPage} /> },
       ],

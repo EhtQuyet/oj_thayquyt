@@ -110,6 +110,13 @@ Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TB
 | GET | `/me/journey/runs/:id` | Đọc lại một lượt, có `result` khi đã xong: `stars`, `firstTry`, `xp`, `coins`, `badge` (huy hiệu vừa mở), `next` |
 | POST | `/me/journey/runs/:id/answers` | Trả lời câu đang hỏi: `turn` và `answer` (mảng rỗng là xin xem lời giải). Trả `correct`, `solution` (null khi còn được thử lại) và `run`. `turn` cũ trả 409 `JOURNEY_MOVED`. Tối đa 400 lần một giờ |
 | GET | `/me/journey/wallet` | Số trên thanh game: `xp`, `stars`, `coins` |
+| GET | `/me/pets` | Nhà thú cưng: `coins`, `pets`, `items`, `tasks` của hôm nay, `asleep`. Mọi đường dẫn dưới đây đều trả lại cả nhà sau khi đổi; thiếu xu trả 409 `COINS_SHORT` |
+| POST | `/me/pets` | Nhận trứng: `species`, `name`. Đã có loài đó trả 409 `PET_OWNED` |
+| PUT | `/me/pets/:id` | Đổi `name`, và `active: true` để cho bạn này đi cùng |
+| POST | `/me/pets/food` | Cho bạn đang đi cùng ăn: `food`. Còn là trứng trả 409 `PET_EGG`, lớn hết cỡ trả 409 `PET_GROWN` |
+| POST | `/me/pets/items` | Mua một món và bày ra: `item`. Đã có thì chỉ bày lại, không trừ xu |
+| PUT | `/me/pets/items/:item` | Bày hoặc cất: `placed` |
+| POST | `/me/pets/tasks` | Nhận thưởng nhiệm vụ: `task`. Chưa xong trả 409 `TASK_UNDONE`, nhận lại thì không có thêm |
 | GET | `/me/journey/world` | Bản đồ thế giới: các chặng em thấy ở mọi môn, số ải đã qua, đã thắng Thần Hộ Môn chưa. `open` là false với chặng chưa mở, chỉ người soạn bài nhận được |
 | GET | `/me/enrollments` | Khóa đã vào học kèm tiến độ từng bài, mới học gần đây đứng đầu |
 | GET | `/me/cpp-path` | Học sinh: `placement` (điểm đánh giá đầu vào, `reviewTopic`), `solved` (bài sắp xếp và tìm kiếm giải đúng bằng C++), `finishedTrials` |

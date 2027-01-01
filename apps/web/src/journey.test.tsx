@@ -185,7 +185,7 @@ test("bản đồ thế giới: đếm tinh thể, vùng có chặng thì bấm 
     `/hanh-trinh/toan?chang=${uid(61)}`,
   );
   expect(screen.getAllByText("1/2")).toHaveLength(1);
-  expect(await screen.findByText("1.240")).toBeDefined();
+  expect(await screen.findByText("Cấp 7")).toBeDefined();
   expect(screen.getAllByText("Chưa mở")).toHaveLength(5);
   // Thế giới riêng: không có menu và chân trang của trang học, luôn có lối ra.
   expect(screen.queryByRole("navigation", { name: "Chính" })).toBeNull();

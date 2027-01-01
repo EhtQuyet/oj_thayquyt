@@ -427,10 +427,13 @@ Mức ưu tiên: P0 = bắt buộc MVP; P1 = nên có nếu đủ nguồn lực;
 - FR-07.27 Vườn quýt: mỗi bài học, bài luyện, bài tập, dự án hoặc ván chơi làm xong là một lần tưới, 10 lần thì cây chín quả. Mỗi ngày tính tối đa 3 ván chơi. Nghỉ học cây không héo.
 - FR-07.10 Trang lớp cho giao bài nhanh (tên, hạn, chọn bài từ kho) và theo dõi từng bài (còn bao lâu, mấy em nộp đủ, điểm trung bình) lẫn từng em.
 - FR-07.28 Hành trình: mỗi chặng là vài ải nối nhau rồi tới Thần Hộ Môn. Mỗi ải 5 câu từ một bộ trắc nghiệm. Sai lần đầu thì có gợi ý và làm lại; sai nữa hoặc xem lời giải thì câu đó quay lại ở cuối ải với bộ số khác, nên qua ải nghĩa là câu nào em cũng tự làm đúng. Không mạng, không tính giờ, rời đi giữa chừng vẫn chơi tiếp được.
-- FR-07.29 Qua ải được 1 sao, đúng ngay lần đầu từ 80% được 2 sao, đúng hết được 3 sao; sao không giảm. Lần đầu qua ải được 20 XP, Thần Hộ Môn 50 XP. Mỗi sao mới được 10 xu, tinh thể đầu tiên của chặng được 50 xu; chơi lại mà không hơn sao cũ thì không thêm. Xu chưa có chỗ tiêu. Ải mở lần lượt, qua hết các ải thì mới gặp Thần Hộ Môn. Thắng Thần Hộ Môn lần đầu được huy hiệu "Người giữ tinh thể". Kết quả lần đầu của từng câu tính vào bản đồ kiến thức.
+- FR-07.29 Qua ải được 1 sao, đúng ngay lần đầu từ 80% được 2 sao, đúng hết được 3 sao; sao không giảm. Lần đầu qua ải được 20 XP, Thần Hộ Môn 50 XP. Mỗi sao mới được 10 xu, tinh thể đầu tiên của chặng được 50 xu; chơi lại mà không hơn sao cũ thì không thêm. Xu tiêu ở nhà thú cưng. Ải mở lần lượt, qua hết các ải thì mới gặp Thần Hộ Môn. Thắng Thần Hộ Môn lần đầu được huy hiệu "Người giữ tinh thể". Kết quả lần đầu của từng câu tính vào bản đồ kiến thức.
 - FR-07.30 Giáo viên tự dựng chặng: từ 3 tới 8 ải, ải cuối là Thần Hộ Môn, mỗi ải một bộ trắc nghiệm từ 5 câu. Chặng dùng riêng cho lớp thì giao ngay, muốn mở cho mọi học sinh thì gửi duyệt. Có thể cho vào ải theo thứ tự hoặc tự chọn.
 - FR-07.31 Giao chặng trong bài giao của lớp: điểm theo số ải đã qua, thắng Thần Hộ Môn là đủ điểm; lượt chơi trước khi giao cũng được tính. Giáo viên xem số sao từng ải của từng em và câu cả lớp hay sai. Câu em sai lần đầu vào phần Ôn lại câu sai.
 - FR-07.32 Hành trình là game riêng, mở từ màn chọn môn và phủ kín cửa sổ trình duyệt, luôn có nút thoát và nút tắt tiếng. Bản đồ thế giới có sáu vùng, mỗi vùng là một nhóm môn. Thắng Thần Hộ Môn của một chặng được một tinh thể.
+- FR-07.33 Cấp của em tính từ tổng XP ở mọi môn, hiện ở thanh trên của game: cấp 2 cần 50 XP, cấp 3 cần 150, cấp 4 cần 300. Cấp không giảm trừ khi điểm bị điều chỉnh.
+- FR-07.34 Thú cưng có sáu loài, mỗi loài bốn tuổi: trứng, mới nở (20 điểm lớn), đang lớn (100), trưởng thành (300). Quả trứng đầu được tặng, quả sau giá 150 xu. Trứng nở nhờ nhiệm vụ trong ngày; nở rồi thì mua thức ăn bằng xu để lớn nhanh hơn. Xu còn mua được cảnh và đồ bày. Em nghỉ quá 3 ngày thì bạn ấy ngủ: không đói, không ốm, không nhỏ lại, học một bài là dậy.
+- FR-07.35 Mỗi ngày có ba nhiệm vụ: qua một ải, đúng ngay lần đầu 5 câu trong ải, học một bài hoặc chơi một ván ở trang môn học. Chỉ tính ải của chặng đang mở hoặc được giao. Mỗi việc thưởng 10 xu và 10 điểm lớn, nhận một lần trong ngày theo giờ Việt Nam. Bỏ ngày nào thì thôi ngày đó, không mất gì.
 
 ### FR-08 Classroom and live meeting
 - FR-08.1 Giáo viên tạo lớp, mời học sinh bằng mã/link hoặc thêm trực tiếp.
@@ -974,6 +977,21 @@ Một chặng của hành trình, ví dụ Phân số lớp 6. `free_order` true
 - `questions_json` là 5 câu đã bốc số và đảo đáp án. `state_json` giữ thứ tự câu còn lại, số lần sai, câu nào đúng ngay lần đầu, nhật ký trả lời và `coins` là xu được ở lượt đó. Số xu của em là tổng `coins` các lượt đã xong.
 - Sao của ải là số lớn nhất trong các lượt đã xong, không lưu riêng.
 
+### coin_transactions
+`id, user_id, source_type, amount, reason, idempotency_key unique, created_at`
+
+- Sổ xu của game, số xu của em là tổng `amount`. `source_type`: level, task (cộng), egg, food, item (trừ). CHECK: dấu của `amount` khớp với loại.
+- Mỗi lượt chơi có xu ghi một dòng `level:<lượt>`. Nhiệm vụ: `task:<em>:<ngày>:<nhiệm vụ>`. Khi tiêu thì khoá dòng `users` của em rồi mới đọc tổng, nên bấm mua hai lần cùng lúc không tiêu quá.
+- Migration `0044` chuyển xu đã có ở `journey_runs.state_json` vào sổ.
+
+### pets
+`id, user_id, species, name, growth, active, created_at`
+
+Unique `(user_id, species)`; mỗi em có nhiều nhất một bạn `active`. `growth` chỉ tăng, tuổi và giá nằm trong `packages/contracts/src/pets.ts`.
+
+### pet_items
+`user_id, item, placed, created_at`, khoá chính `(user_id, item)`. Mỗi chỗ (cảnh, trái, phải, đồ chơi) bày một món.
+
 ### assignments
 `id, classroom_id, title, instructions, opens_at nullable, due_at nullable, late_policy, max_attempts nullable, scoring_policy, status, published_at, created_by, created_at, updated_at`
 - `late_policy`: block, accept. `scoring_policy`: best, last. `status`: draft, published, archived.
@@ -1481,6 +1499,13 @@ Endpoint xin, xác nhận và thu hồi đồng ý của người giám hộ: TB
 | GET | `/me/journey/runs/:id` | Đọc lại một lượt, có `result` khi đã xong: `stars`, `firstTry`, `xp`, `coins`, `badge` (huy hiệu vừa mở), `next` |
 | POST | `/me/journey/runs/:id/answers` | Trả lời câu đang hỏi: `turn` và `answer` (mảng rỗng là xin xem lời giải). Trả `correct`, `solution` (null khi còn được thử lại) và `run`. `turn` cũ trả 409 `JOURNEY_MOVED`. Tối đa 400 lần một giờ |
 | GET | `/me/journey/wallet` | Số trên thanh game: `xp`, `stars`, `coins` |
+| GET | `/me/pets` | Nhà thú cưng: `coins`, `pets`, `items`, `tasks` của hôm nay, `asleep`. Mọi đường dẫn dưới đây đều trả lại cả nhà sau khi đổi; thiếu xu trả 409 `COINS_SHORT` |
+| POST | `/me/pets` | Nhận trứng: `species`, `name`. Đã có loài đó trả 409 `PET_OWNED` |
+| PUT | `/me/pets/:id` | Đổi `name`, và `active: true` để cho bạn này đi cùng |
+| POST | `/me/pets/food` | Cho bạn đang đi cùng ăn: `food`. Còn là trứng trả 409 `PET_EGG`, lớn hết cỡ trả 409 `PET_GROWN` |
+| POST | `/me/pets/items` | Mua một món và bày ra: `item`. Đã có thì chỉ bày lại, không trừ xu |
+| PUT | `/me/pets/items/:item` | Bày hoặc cất: `placed` |
+| POST | `/me/pets/tasks` | Nhận thưởng nhiệm vụ: `task`. Chưa xong trả 409 `TASK_UNDONE`, nhận lại thì không có thêm |
 | GET | `/me/journey/world` | Bản đồ thế giới: các chặng em thấy ở mọi môn, số ải đã qua, đã thắng Thần Hộ Môn chưa. `open` là false với chặng chưa mở, chỉ người soạn bài nhận được |
 | GET | `/me/enrollments` | Khóa đã vào học kèm tiến độ từng bài, mới học gần đây đứng đầu |
 | GET | `/me/cpp-path` | Học sinh: `placement` (điểm đánh giá đầu vào, `reviewTopic`), `solved` (bài sắp xếp và tìm kiếm giải đúng bằng C++), `finishedTrials` |
@@ -2122,11 +2147,12 @@ Từ 1024px, lộ trình chủ đề là cột bên trái, mỗi chủ đề m�
 
 ### Hành trình
 - Game là một thế giới riêng, không nằm trong môn nào. Lối vào duy nhất là khung cạnh lời chào ở màn chọn môn; trong khu môn học không có dải mời hay mục menu. Bấm "Vào game" thì game phủ kín cửa sổ trình duyệt, không tự chiếm cả màn hình thiết bị; muốn vậy thì bấm nút phóng to ở thanh trên. Ra khỏi game bằng "Thoát game" hoặc nút quay lại đều trả về cửa sổ thường.
-- Khung game (`pages/game/screen.tsx`): thanh trên có lối về, tên màn (màn mở đầu là logo của game), ảnh đại diện, XP, sao, xu (bản đồ thế giới thêm tinh thể), nút âm thanh, nút toàn màn hình, nút thoát ở góc phải. Không có menu, chân trang, chuông và bot. Bảng và nút của game dùng bộ màu `--game-*`: bảng kem bo góc có cạnh dưới dày, nút chính cam vàng, bấm thì lún; không dùng nút xanh của trang học. Mỗi màn nhiều nhất một bảng nằm trên cảnh, nhân vật đứng trên mặt đất của cảnh, bảng không đè lên nhân vật. Ngoại lệ là biển tên trên bản đồ và thẻ tên ải ngay dưới mốc.
+- Khung game (`pages/game/screen.tsx`): thanh trên có lối về, tên màn (màn mở đầu là logo của game), ảnh đại diện, cấp kèm thanh XP, sao, xu (bản đồ thế giới thêm tinh thể), nút âm thanh, nút toàn màn hình, nút thoát ở góc phải. Không có menu, chân trang, chuông và bot. Bảng và nút của game dùng bộ màu `--game-*`: bảng kem bo góc có cạnh dưới dày, nút chính cam vàng, bấm thì lún; không dùng nút xanh của trang học. Mỗi màn nhiều nhất một bảng nằm trên cảnh, nhân vật đứng trên mặt đất của cảnh, bảng không đè lên nhân vật. Ngoại lệ là biển tên trên bản đồ và thẻ tên ải ngay dưới mốc.
 - `/hanh-trinh/:môn`: từ 1024px, bản đồ con đường của vùng (`ROAD_ART`, khung 3:1) chạy hết bề ngang, mốc đặt theo `ROAD_SPOTS`, thẻ dưới mốc chỉ có tên ải và số sao. Mốc có số thứ tự; ải đang tới có vòng sáng và nhún nhẹ; Thần Hộ Môn chưa mở thì tối đi và có ổ khoá nhỏ. Vừa qua ải mà về bản đồ thì Quýt đi từ ải đó tới ải mới. Dưới bản đồ là một bảng kem trên nền cỏ: tên chặng, số sao, tinh thể ở giữa; ải nên đi tiếp và một nút chính ở bên phải; Quýt và Thần Hộ Môn đứng hai đầu. Màn hẹp: dải cảnh, bảng thông tin, rồi danh sách ải xếp dọc. Ải khoá không phải liên kết và nói rõ qua ải nào thì mở. Ải đã qua mà đang chơi lại dở không giành chỗ của ải mới.
 - `/hanh-trinh/:môn/:ải`: cảnh phủ kín, bảng câu hỏi ở trên, dưới đất là hàng phiến đá dẫn tới cổng; màn hẹp thì dải đất lên trên, bảng ở dưới. Mỗi câu xong Quýt bước thêm một phiến và cổng sáng thêm một tinh thể. Đúng: Quýt nhảy, có tiếng và lời giải ngắn. Sai: Quýt nghĩ, hiện gợi ý và cho thử lại, không mất gì đã có. Thần Hộ Môn đứng thay cổng ở cảnh đấu trường. Qua ải: cổng mở và sáng, Quýt đi vào, sao hiện từng ngôi rồi tới XP và xu; thắng Thần Hộ Môn thì được trao tinh thể, có pháo giấy một lần và huy hiệu nếu vừa đạt. Máy đặt giảm chuyển động thì mọi thứ đứng yên ở trạng thái cuối. Không đồng hồ, không mạng.
 - Môn có nhiều chặng thì một hàng nút chọn chặng nằm đầu bảng thông tin, vuốt ngang được ở màn hẹp.
 - `/hanh-trinh`: bản đồ sáu vùng phủ kín màn hình, biển tên đặt theo phần trăm trên ảnh; màn hẹp thì kéo để xem và mở ra ở đúng vùng em đang đi. Bấm biển tên thì hiện danh sách chặng của vùng, góc dưới luôn có chặng nên đi tiếp. Mỗi vùng có cảnh, Thần Hộ Môn và tinh thể riêng (`REGION_ART`); tinh thể chưa có thì xám.
+- `/hanh-trinh/thu-cung`: cảnh phủ kín, thú cưng đứng trên mặt đất ở giữa, nhiệm vụ hôm nay bên trái, cửa hàng ba mục bên phải; dưới 1024px thì cảnh ở trên, hai bảng nối nhau bên dưới. Đồ bày có chỗ cố định nên không che thú cưng. Ăn hay lớn thêm thì bạn ấy nhảy, sang tuổi mới thì có pháo giấy. Lối vào ở góc dưới phải bản đồ thế giới, có thưởng chờ thì ghi rõ. Hình ở `PET_ART`, `PET_ITEM_ART`. Không hối thúc: không đếm ngược, không báo đói, không trừ điểm.
 - Tiếng trong game (`lib/game-sound.ts`) tạo bằng nốt nhạc ngay trên máy: bấm, đúng, sai, gặp Thần Hộ Môn, qua ải, tinh thể, từng ngôi sao. Mặc định bật, chỉ kêu sau khi em bấm, tắt được và nhớ trên máy. Tiếng báo sai trầm và mềm. Tiếng chỉ đi kèm, mọi kết quả đều có chữ và hình.
 - Chặng chưa mở có dải báo cho người soạn bài, kèm nút sang trang soạn.
 - `/soan/hanh-trinh`: danh sách và trang dựng chặng. Thiếu gì để giao hay mở thì ghi thành danh sách ngay cạnh nút, không đợi bấm mới báo lỗi.
@@ -3098,7 +3124,7 @@ T8 mới có bộ luyện tập: 18 bộ, 274 câu cho lớp 1 tới 5 và 10 t�
 
 Game cho tiểu học: đã làm cả sáu mục đề xuất: "Hái quýt", "Lật thẻ tìm cặp", "Vườn quýt", "Ếch qua cầu", "Cửa hàng của Quýt" và "Xếp hình" (31/12/2026).
 
-"Hành trình chinh phục kiến thức": đã làm bản đầy đủ (31/12/2026), gồm trang dựng chặng, bản đồ thế giới và tinh thể, giao cho lớp kèm báo cáo, câu sai vào phần ôn lại, 10 chặng cho 7 môn. Chưa làm: chỗ tiêu xu, câu chọn vùng trên ảnh, câu nghe âm thanh. Từ 31/12/2026 game đứng riêng ở màn chọn môn, phủ kín cửa sổ trình duyệt, có tiếng hiệu ứng. Hướng tiếp theo: nhạc nền, cấp của nhân vật tính từ sao và tinh thể, nuôi thú cưng. Câu hỏi cần giáo viên từng môn đọc lại trước khi mở.
+"Hành trình chinh phục kiến thức": đã làm bản đầy đủ (31/12/2026), gồm trang dựng chặng, bản đồ thế giới và tinh thể, giao cho lớp kèm báo cáo, câu sai vào phần ôn lại, 10 chặng cho 7 môn. Thêm cấp, thú cưng và nhiệm vụ mỗi ngày (01/01/2027), hình thú cưng đang là hình tạm. Chưa làm: câu chọn vùng trên ảnh, câu nghe âm thanh. Từ 31/12/2026 game đứng riêng ở màn chọn môn, phủ kín cửa sổ trình duyệt, có tiếng hiệu ứng. Hướng tiếp theo: nhạc nền, cấp của nhân vật tính từ sao và tinh thể, nuôi thú cưng. Câu hỏi cần giáo viên từng môn đọc lại trước khi mở.
 
 T1 và T2 đi trước vì T3, T5 và T6 đều dựa vào cách chấm đó.
 

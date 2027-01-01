@@ -1,14 +1,16 @@
 import {
+  DAILY_TASKS,
   JOURNEY_REGIONS,
   type JourneyRegion,
   type JourneyWorld,
   regionOf,
 } from "@thayquyt/contracts";
-import { Dialog, JOURNEY_ART } from "@thayquyt/ui";
+import { Dialog, JOURNEY_ART, PET_ART } from "@thayquyt/ui";
 import { useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import { regionArt } from "../../lib/journey-look.ts";
-import { journey } from "../../lib/library.ts";
+import { journey, pets } from "../../lib/library.ts";
+import { petImage } from "../../lib/pet-look.ts";
 import { useSession } from "../../lib/session.ts";
 import { journeyPath, subjectInfo, subjectName } from "../../lib/subjects.ts";
 import { useLoad } from "../../lib/use-load.ts";
@@ -89,28 +91,31 @@ function WorldMap({ world, next }: { world: JourneyWorld; next: Chapter | undefi
           </ul>
         </div>
       </div>
-      <div className="tq-game-tiep">
-        {next ? (
-          <>
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold wrap-anywhere">
-                {next.title} lớp {next.grade}
-              </p>
-              <p className="text-sm text-muc-nhat">
-                {subjectName(next.subject)}. {stateOf(next)}
-              </p>
-            </div>
-            <PrimaryLink to={chapterPath(next)}>
-              {next.passed > 0 ? "Đi tiếp" : "Lên đường"}
-            </PrimaryLink>
-          </>
-        ) : world.length > 0 ? (
-          <p>Em đã lấy đủ tinh thể. Bấm vào một vùng để chơi lại.</p>
-        ) : (
-          <p>
-            Các vùng đất chưa mở chặng nào. Thầy cô mở chặng đầu tiên là em lên đường được ngay.
-          </p>
-        )}
+      <div className="tq-game-day">
+        <PetLink />
+        <div className="tq-game-tiep">
+          {next ? (
+            <>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold wrap-anywhere">
+                  {next.title} lớp {next.grade}
+                </p>
+                <p className="text-sm text-muc-nhat">
+                  {subjectName(next.subject)}. {stateOf(next)}
+                </p>
+              </div>
+              <PrimaryLink to={chapterPath(next)}>
+                {next.passed > 0 ? "Đi tiếp" : "Lên đường"}
+              </PrimaryLink>
+            </>
+          ) : world.length > 0 ? (
+            <p>Em đã lấy đủ tinh thể. Bấm vào một vùng để chơi lại.</p>
+          ) : (
+            <p>
+              Các vùng đất chưa mở chặng nào. Thầy cô mở chặng đầu tiên là em lên đường được ngay.
+            </p>
+          )}
+        </div>
       </div>
       {picked && (
         <Dialog
@@ -121,6 +126,29 @@ function WorldMap({ world, next }: { world: JourneyWorld; next: Chapter | undefi
         </Dialog>
       )}
     </>
+  );
+}
+
+/** Lối vào nhà thú cưng, báo luôn có thưởng đang chờ nhận. Chưa đọc được thì vẫn vào được. */
+function PetLink() {
+  const { state } = useLoad(pets.home);
+  const home = state.status === "ready" ? state.data : null;
+  const pet = home?.pets.find((p) => p.active);
+  const waiting = home?.tasks.some((t) => !t.claimed && t.done >= DAILY_TASKS[t.task].need);
+  return (
+    <Link to="/hanh-trinh/thu-cung" className="tq-game-thu">
+      <img src={pet ? petImage(pet) : PET_ART.cat[0]} alt="" width={64} height={64} />
+      <span>
+        <b>{pet?.name ?? "Thú cưng"}</b>
+        <span>
+          {waiting
+            ? "Có thưởng chờ em nhận"
+            : home?.pets.length === 0
+              ? "Chọn quả trứng đầu tiên"
+              : "Nhiệm vụ hôm nay"}
+        </span>
+      </span>
+    </Link>
   );
 }
 
